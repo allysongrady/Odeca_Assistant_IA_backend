@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional //EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:v="urn:schemas-microsoft-com:vml" lang="en">
+
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" type="text/css" hs-webfonts="true" href="https://fonts.googleapis.com/css?family=Lato|Lato:i,b,bi">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{SUBJECT}}</title>
+    <style>
+        body {
+            font-family: Lato, sans-serif;
+            background-color: #F5F8FA;
+            color: #33475B;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            color: #5D4D3A; /* Couleur café */
+        }
+        p {
+            line-height: 1.5;
+        }
+        a {
+            color: #53AF50;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        {% comment %} <h2>Objet : Vos identifiants de connexion à la plateforme Système National de Traçabilité du Café</h2> {% endcomment %}
+        <p>Bonjour {{NOM}}  {{PRENOM}},</p>
+        <p>Nous avons le plaisir de vous informer que votre compte utilisateur a été créé avec succès sur la plateforme Système National de Traçabilité du Café.</p>
+        <p>Voici vos identifiants de connexion :</p>
+        <p>
+            Nom d'utilisateur : {{nom_utilisateur}}<br>
+            Mot de passe temporaire : {{mot_de_passe_temporaire}}
+        </p>
+        <p>
+            Lien de connexion : <a href="{{URL_de_connexion}}">{{URL_de_connexion}}</a>
+        </p>
+        <p>Nous vous recommandons de vous connecter dès que possible et de modifier votre mot de passe temporaire pour garantir la sécurité de votre compte.</p>
+        <p>Merci de votre collaboration et bienvenue sur la plateforme.</p>
+        <p>Cordialement,<br>L'équipe de Système National de Traçabilité du Café</p>
+    </div>
+</body>
+
+</html>
