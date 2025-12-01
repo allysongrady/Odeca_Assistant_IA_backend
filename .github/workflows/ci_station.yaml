@@ -19,4 +19,5 @@ jobs:
           port: ${{ secrets.PORT }}
           script: |
             cd ${{ secrets.REMOTE_PATH }} &&
-            git pull origin main
+            git pull origin main &&
+            sudo systemctl restart station.service
