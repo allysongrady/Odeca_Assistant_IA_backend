@@ -2,7 +2,7 @@ from datetime import timedelta
 from dotenv import load_dotenv
 from pathlib import Path
 import sys
-import os
+import os 
 
 load_dotenv()
 sys.dont_write_bytecode = True
