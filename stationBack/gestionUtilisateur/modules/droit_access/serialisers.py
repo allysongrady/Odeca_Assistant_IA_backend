@@ -9,14 +9,14 @@ class I_droit_accessSerializers(FlexFieldsModelSerializer):
         model=droit_access
         fields="__all__"
 class J_droit_accessSerializers(FlexFieldsModelSerializer):
-    MODULE_ROUTE_ID = serializers.PrimaryKeyRelatedField(read_only=True)
-    MODULE_ID = serializers.PrimaryKeyRelatedField(read_only=True)
-    PROFIL_ID = serializers.PrimaryKeyRelatedField(read_only=True)
+    module_route_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    module_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    profil_id = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model=droit_access 
         fields="__all__"
         expandable_fields = {
-          'MODULE_ROUTE_ID': J_module_routeSerializers,         
-          'PROFIL_ID': I_admin_profil_userSerializers,         
-          'MODULE_ID': I_moduleSerializers,         
+          'module_route_id': J_module_routeSerializers,         
+          'profil_id': I_admin_profil_userSerializers,         
+          'module_id': I_moduleSerializers,         
           }

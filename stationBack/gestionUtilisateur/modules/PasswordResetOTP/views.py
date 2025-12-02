@@ -28,7 +28,7 @@ def forgot_password_request(request):
         email = serializer.validated_data['email']
         
         try:
-            user = User.objects.get(LOG_IN=email)
+            user = User.objects.get(log_in=email)
             
             # Invalidate any existing OTPs for this user
             PasswordResetOTP.objects.filter(
@@ -47,7 +47,7 @@ def forgot_password_request(request):
             )
             
             # Send OTP email
-            user_name = f"{user.NOM} {user.PRENOM}".strip()
+            user_name = f"{user.nom} {user.prenom}".strip()
             email_sent = send_otp_email(email, otp, user_name)
             
             if email_sent:
@@ -87,7 +87,7 @@ def verify_otp(request):
         otp = serializer.validated_data['otp']
         
         try:
-            user = User.objects.get(LOG_IN=email)
+            user = User.objects.get(log_in=email)
 
             otp_record = PasswordResetOTP.objects.filter(
                 user_id=user,
@@ -140,7 +140,7 @@ def resend_otp(request):
         email = serializer.validated_data['email']
         
         try:
-            user = User.objects.get(LOG_IN=email)
+            user = User.objects.get(log_in=email)
 
             recent_otp = PasswordResetOTP.objects.filter(
                 user_id=user,
@@ -169,7 +169,7 @@ def resend_otp(request):
             )
             
             # Send OTP email
-            user_name = f"{user.NOM} {user.PRENOM}".strip()
+            user_name = f"{user.nom} {user.prenom}".strip()
             email_sent = send_otp_email(email, otp, user_name)
             
             if email_sent:
@@ -211,7 +211,7 @@ def reset_password(request):
         new_password = serializer.validated_data['password']
         
         try:
-            user = User.objects.get(LOG_IN=email)
+            user = User.objects.get(log_in=email)
             
             otp_record = PasswordResetOTP.objects.filter(
                 user_id=user,

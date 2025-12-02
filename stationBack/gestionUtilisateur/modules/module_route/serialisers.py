@@ -9,11 +9,11 @@ class I_module_routeSerializers(FlexFieldsModelSerializer):
         fields="__all__"
         
 class J_module_routeSerializers(FlexFieldsModelSerializer):
-    MODULE_ID = serializers.PrimaryKeyRelatedField(read_only=True)
+    module_id = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model=module_route
         fields="__all__"
         expandable_fields = {
-          'MODULE_ID': I_moduleSerializers,         
+          'module_id': I_moduleSerializers,         
           }
         

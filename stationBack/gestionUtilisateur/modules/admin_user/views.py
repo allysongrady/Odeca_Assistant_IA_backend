@@ -26,12 +26,12 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
 class AdminUserViewSet(viewsets.ModelViewSet):
-    queryset = admin_user.objects.all().order_by('NOM')
+    queryset = admin_user.objects.all().order_by('nom')
     serializer_class= AdminUserSerializer2
     pagination_class=CustomPagination
     filter_backends = [FB,FS]
-    filterset_fields = ['profil_id','LOG_IN']
-    search_fields = ['TELEPHONE','NOM','PRENOM']
+    filterset_fields = ['profil_id','log_in']
+    search_fields = ['telephone','nom','prenom']
     
     def paginate_queryset(self, queryset):
         if self.request.query_params.get('no_pagination', 'false').lower() == 'true':
@@ -41,14 +41,14 @@ class AdminUserViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         try:
             user = admin_user.objects.create_user(
-                LOG_IN=serializer.validated_data['LOG_IN'],
+                log_in=serializer.validated_data['log_in'],
                 password=serializer.validated_data['password'],
-                NOM=serializer.validated_data['NOM'],
-                PHOTO=serializer.validated_data.get('PHOTO'),
-                PRENOM=serializer.validated_data['PRENOM'],
-                TELEPHONE=serializer.validated_data['TELEPHONE'],
-                EMAIL_PRO=serializer.validated_data['EMAIL_PRO'],
-                PROFIL_ID=serializer.validated_data['PROFIL_ID'],
+                nom=serializer.validated_data['nom'],
+                photo=serializer.validated_data.get('photo'),
+                prenom=serializer.validated_data['prenom'],
+                telephone=serializer.validated_data['telephone'],
+                email_pro=serializer.validated_data['email_pro'],
+                profil_id=serializer.validated_data['profil_id'],
                 matricule=serializer.validated_data['matricule'],
                 is_active=True,
             )
@@ -68,29 +68,29 @@ class get_secretireView(APIView):
             return Response({"detail": "Le paramètre 'profil_id' est obligatoire."},status=status.HTTP_400_BAD_REQUEST)
 
         queryset = admin_user_2.objects.select_related(
-            "PROFIL_ID", "direction_id", "fonction_id"
+            "profil_id", "direction_id", "fonction_id"
         ).filter(
-            PROFIL_ID=profil_id,
+            profil_id=profil_id,
             fonction_id__in=[9,11]
         )
-        qs=queryset.values('ADMIN_ID','NOM','PRENOM','LOG_IN','TELEPHONE','EMAIL_PRO','PHOTO','PROFIL_ID','direction_id','direction_id__direction_nom','fonction_id','fonction_id__description','matricule')
+        qs=queryset.values('admin_id','nom','prenom','log_in','telephone','email_pro','photo','profil_id','direction_id','direction_id__direction_nom','fonction_id','fonction_id__description','matricule')
         return Response(qs, status=status.HTTP_200_OK)
 
 class get_secretireView2(APIView):
     def get(self, request):
-        profils = admin_profil_user.objects.values_list("PROFIL_ID", flat=True)
+        profils = admin_profil_user.objects.values_list("profil_id", flat=True)
 
         if not profils:
             return Response({"message": "aucun profil trouver"}, status=404)
 
         qs = admin_user_2.objects.select_related(
-            "PROFIL_ID", "direction_id", "fonction_id"
+            "profil_id", "direction_id", "fonction_id"
         ).filter(
             PROFIL_ID__in=profils,
             fonction_id__in=[9, 11,73]
         ).values(
-            'ADMIN_ID', 'NOM', 'PRENOM',
-            'PROFIL_ID', 'PROFIL_ID__PROFIL_DESCR','PROFIL_ID__DESCRIPTION',
+            'admin_id', 'nom', 'prenom',
+            'profil_id', 'PROFIL_ID__PROFIL_DESCR','PROFIL_ID__DESCRIPTION',
             'fonction_id', 'fonction_id__description'
         ).order_by("PROFIL_ID__PROFIL_DESCR")
 
@@ -104,13 +104,13 @@ def insert_admin_user(request):
         data = request.data.copy()
 
         # Vérification si le login ou l’email existe déjà
-        if admin_user.objects.filter(LOG_IN=data.get('LOG_IN')).exists():
+        if admin_user.objects.filter(log_in=data.get('log_in')).exists():
             return Response(
                 {"error": "Ce nom d'utilisateur existe déjà."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if admin_user.objects.filter(EMAIL_PRO=data.get('EMAIL_PRO')).exists():
+        if admin_user.objects.filter(email_pro=data.get('email_pro')).exists():
             return Response(
                 {"error": "Cet email est déjà utilisé."},
                 status=status.HTTP_400_BAD_REQUEST
@@ -131,14 +131,14 @@ def insert_admin_user(request):
             
             # try:
             #     context = {
-            #         'NOM': user.NOM,
-            #         'PRENOM': user.PRENOM,
-            #         'nom_utilisateur': user.LOG_IN,
+            #         'nom': user.nom,
+            #         'prenom': user.prenom,
+            #         'nom_utilisateur': user.log_in,
             #         'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
             #     }
             #     subject = 'Création de votre compte administrateur'
             #     from_email = settings.EMAIL_HOST_USER
-            #     to_email = user.EMAIL_PRO
+            #     to_email = user.email_pro
 
             #     html_message = render_to_string('send_mail.html', context)
             #     message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
@@ -170,7 +170,7 @@ def insert_admin_user(request):
 def admin_user_delete_update(request, pk):
     try:
         try:
-            user = admin_user.objects.get(ADMIN_ID=pk)
+            user = admin_user.objects.get(admin_id=pk)
         except admin_user.DoesNotExist:
             return Response({'error': 'Utilisateur non trouvé.'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -213,9 +213,9 @@ def change_password_admin(request):
     try:
         _A_PASS_WORD=request.data.get('A_PASSWORD')
         _N_PASS_WORD=request.data.get('N_PASSWORD')
-        _ADMIN_ID=request.data.get("ADMIN_ID")
+        _ADMIN_ID=request.data.get("admin_id")
         
-        user = admin_user.objects.get(ADMIN_ID=_ADMIN_ID)
+        user = admin_user.objects.get(admin_id=_ADMIN_ID)
     except admin_user.DoesNotExist:
         return Response({"errors": "Utilisateur non trouve"},status=status.HTTP_404_NOT_FOUND)
 

@@ -14,34 +14,34 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     filter_backends =[FB]
     
     filterset_fields = [
-    'MODULE_ID',
-    'MODULE_ROUTE_ID',
-    'MODULE_ROUTE_ID__MODULE_ID',
+    'module_id',
+    'module_route_id',
+    'module_route_id__module_id',
     'profil_id',
     ]
 
     permit_list_expands = [
-        'MODULE_ID',
-        'MODULE_ROUTE_ID',
-        'MODULE_ROUTE_ID.MODULE_ID',
-        'PROFIL_ID',
+        'module_id',
+        'module_route_id',
+        'module_route_id.module_id',
+        'profil_id',
     ]
     
 
 
 class get_droit_et_acceer_aux_modules(APIView):
     async def get(self, request, id_profil):
-        qs = droit_access.objects.filter(PROFIL_ID=id_profil) \
-            .select_related("MODULE_ID", "MODULE_ROUTE_ID") \
+        qs = droit_access.objects.filter(profil_id=id_profil) \
+            .select_related("module_id", "module_route_id") \
             .values(
-                'MODULE_ID__MODULE_ID',
-                'MODULE_ID__MODULE_DESCR',
-                'MODULE_ID__ICON',
-                "MODULE_ROUTE_ID__PATH",
-                "NIVEAU_MENU",
+                'module_id__module_id',
+                'module_id__module_descr',
+                'module_id__icon',
+                "module_route_id__path",
+                "niveau_menu",
             ) \
             .distinct() \
-            .order_by("NIVEAU_MENU")
+            .order_by("niveau_menu")
 
         data = await sync_to_async(list)(qs)
         return Response(data, status=status.HTTP_200_OK)
@@ -49,15 +49,15 @@ class get_droit_et_acceer_aux_modules(APIView):
 class ModulesWithRoutesView(APIView):
     async def get(self, request, profil_id):
         poste_id = request.query_params.get('poste_id')
-        qs = droit_access.objects.filter(PROFIL_ID=profil_id)
+        qs = droit_access.objects.filter(profil_id=profil_id)
 
         if poste_id:
             qs = qs.filter(POSTE_ID=poste_id)
 
         qs = (
-            qs.exclude(MODULE_ID__isnull=True)
-              .select_related("MODULE_ID", "MODULE_ROUTE_ID")
-              .order_by("NIVEAU_MENU")
+            qs.exclude(module_id__isnull=True)
+              .select_related("module_id", "module_route_id")
+              .order_by("niveau_menu")
         )
 
         droit_list = await sync_to_async(list)(qs)
@@ -65,20 +65,20 @@ class ModulesWithRoutesView(APIView):
         module_data = {}
 
         for da in droit_list:
-            module = da.MODULE_ID
-            route = da.MODULE_ROUTE_ID
+            module = da.module_id
+            route = da.module_route_id
 
-            if module.MODULE_ID not in module_data:
-                module_data[module.MODULE_ID] = {
+            if module.module_id not in module_data:
+                module_data[module.module_id] = {
                     "module": module,
                     "routes": []
                 }
 
-            module_data[module.MODULE_ID]["routes"].append({
+            module_data[module.module_id]["routes"].append({
                 "route": route,
-                "CREATE_FLAG": da.CREATE_FLAG,
-                "UPDATE_FLAG": da.UPDATE_FLAG,
-                "DELETE_FLAG": da.DELETE_FLAG,
+                "create_flag": da.create_flag,
+                "update_flag": da.update_flag,
+                "delete_flag": da.delete_flag,
             })
 
         result = []
@@ -88,29 +88,29 @@ class ModulesWithRoutesView(APIView):
             routes = data["routes"]
 
             result.append({
-                "MODULE_DESCR": module.MODULE_DESCR,
-                "PATH": module.PATH,
-                "ICON": module.ICON,
+                "module_descr": module.module_descr,
+                "path": module.path,
+                "icon": module.icon,
                 "ROUTES": [
                     {
-                        "NOM_ROUTE": r["route"].NOM_ROUTE,
-                        "PATH": r["route"].PATH,
-                        "COLLECT": r["route"].COLLECT,
-                        "CREATE_FLAG": r["CREATE_FLAG"],
-                        "UPDATE_FLAG": r["UPDATE_FLAG"],
-                        "DELETE_FLAG": r["DELETE_FLAG"],
+                        "nom_route": r["route"].nom_route,
+                        "path": r["route"].path,
+                        "collect": r["route"].collect,
+                        "create_flag": r["create_flag"],
+                        "update_flag": r["update_flag"],
+                        "delete_flag": r["delete_flag"],
                     }
                     for r in routes
                 ]
             })
-
+           
         return Response(result, status=status.HTTP_200_OK)
 
 
     
 # class get_droit_et_acceer_aux_modules(APIView):
 #     async def get(self, request, id_profil):
-#         data=droit_access.objects.filter(PROFIL_ID=id_profil).select_related("MODULE_ID","MODULE_ROUTE_ID").values('MODULE_ID__MODULE_ID','MODULE_ID__MODULE_DESCR','MODULE_ID__ICON',"MODULE_ROUTE_ID__PATH","NIVEAU_MENU").distinct().order_by("NIVEAU_MENU")
+#         data=droit_access.objects.filter(profil_id=id_profil).select_related("module_id","module_route_id").values('module_id__module_id','MODULE_ID__MODULE_DESCR','MODULE_ID__ICON',"MODULE_ROUTE_ID__PATH","NIVEAU_MENU").distinct().order_by("NIVEAU_MENU")
 #         return Response(data)
 
 
@@ -118,26 +118,26 @@ class ModulesWithRoutesView(APIView):
 #     def get(self, request, profil_id):
 #         poste_id = request.query_params.get('poste_id', None)
 
-#         droit_access_qs = droit_access.objects.filter(PROFIL_ID=profil_id)
+#         droit_access_qs = droit_access.objects.filter(profil_id=profil_id)
 #         if poste_id:
 #             droit_access_qs = droit_access_qs.filter(POSTE_ID=poste_id)
 
 #         droit_access_list = (
 #             droit_access_qs
 #             .exclude(MODULE_ID__isnull=True)
-#             .select_related('MODULE_ID', 'MODULE_ROUTE_ID')
+#             .select_related('module_id', 'module_route_id')
 #             .order_by('NIVEAU_MENU')
 #         )
 
 #         module_data = {}
 #         for da in droit_access_list:
-#             module = da.MODULE_ID
-#             route = da.MODULE_ROUTE_ID
+#             module = da.module_id
+#             route = da.module_route_id
              
-#             if module.MODULE_ID not in module_data:
-#                 module_data[module.MODULE_ID] = {'module': module, 'routes': []}
+#             if module.module_id not in module_data:
+#                 module_data[module.module_id] = {'module': module, 'routes': []}
             
-#             module_data[module.MODULE_ID]['routes'].append({
+#             module_data[module.module_id]['routes'].append({
 #                 'route': route,
 #                 'CREATE_FLAG': da.CREATE_FLAG,
 #                 'UPDATE_FLAG': da.UPDATE_FLAG,
@@ -151,13 +151,13 @@ class ModulesWithRoutesView(APIView):
             
 #             module_dict = {
 #                 'MODULE_DESCR': module.MODULE_DESCR,
-#                 'PATH': module.PATH,
+#                 'path': module.path,
 #                 'ICON': module.ICON,
 #                 'ROUTES': [
 #                     {
-#                         'NOM_ROUTE': r['route'].NOM_ROUTE,
-#                         'PATH': r['route'].PATH,
-#                         'COLLECT': r['route'].COLLECT,
+#                         'nom_route': r['route'].nom_route,
+#                         'path': r['route'].path,
+#                         'collect': r['route'].collect,
 #                         'CREATE_FLAG': r['CREATE_FLAG'],
 #                         'UPDATE_FLAG': r['UPDATE_FLAG'],
 #                         'DELETE_FLAG': r['DELETE_FLAG'],

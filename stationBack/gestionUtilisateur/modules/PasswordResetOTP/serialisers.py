@@ -14,7 +14,7 @@ class ForgotPasswordRequestSerializer(serializers.Serializer):
         except DjangoValidationError:
             raise serializers.ValidationError("Adresse email invalide")
 
-        if not User.objects.filter(LOG_IN=value).exists():
+        if not User.objects.filter(log_in=value).exists():
             raise serializers.ValidationError("Aucun compte associé à cette adresse email")
         
         return value
@@ -34,7 +34,7 @@ class ResendOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()
     
     def validate_email(self, value):
-        if not User.objects.filter(LOG_IN=value).exists():
+        if not User.objects.filter(log_in=value).exists():
             raise serializers.ValidationError("Aucun compte associé à cette adresse email")
         return value
 
