@@ -10,3 +10,5 @@ pip install --upgrade uv
 
 uvicorn stationBack.asgi:application --lifespan off --reload --port 8000
 locust -f locustfile.py --host http://127.0.0.1:8000
+
+https://pypi.org/project/drf-flex-fields/

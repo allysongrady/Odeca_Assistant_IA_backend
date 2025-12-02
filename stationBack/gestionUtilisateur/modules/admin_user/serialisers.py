@@ -37,11 +37,11 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['TELEPHONE'] = user.TELEPHONE
         token['PHOTO'] = user.PHOTO.url if user.PHOTO else 'N/A'
         token['PROFIL_ID'] = getattr(user.PROFIL_ID, 'PROFIL_ID', 'N/A') if user.PROFIL_ID else 'N/A'
-        token['direction_id'] = getattr(user.direction_id, 'direction_id', 'N/A') if user.direction_id else 'N/A'
-        token['direction_nom'] = (getattr(user.direction_id, 'direction_nom', 'N/A') if user.direction_id else 'N/A')
+        # token['direction_id'] = getattr(user.direction_id, 'direction_id', 'N/A') if user.direction_id else 'N/A'
+        # token['direction_nom'] = (getattr(user.direction_id, 'direction_nom', 'N/A') if user.direction_id else 'N/A')
         token['PROFIL_DESCR'] = (getattr(user.PROFIL_ID, 'PROFIL_DESCR', 'N/A') if user.PROFIL_ID else 'N/A')
         token['IS_REGION'] = (getattr(user.PROFIL_ID, 'IS_REGION', 'N/A') if user.PROFIL_ID else 'N/A')
-        token['fonction_id'] = getattr(user.fonction_id, 'id', 'N/A') if user.fonction_id else 'N/A'
+        # token['fonction_id'] = getattr(user.fonction_id, 'id', 'N/A') if user.fonction_id else 'N/A'
         token['fonction_nom'] = (getattr(user.fonction_id, 'description', 'N/A') if user.fonction_id else 'N/A')
  
         return token
