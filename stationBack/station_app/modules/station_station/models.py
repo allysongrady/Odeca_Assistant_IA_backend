@@ -1,6 +1,6 @@
 from django.db import models
 class station_station(models.Model):
-    code_societe=models.CharField(max_length=100,null=True,db_column='societe_code')
+    code_societe=models.CharField(max_length=100,null=True,db_column='code_societe')
     nom=models.CharField(max_length=100,null=True,db_column='nom')
     code=models.CharField(max_length=100,null=True,db_column='code')
     lat=models.CharField(max_length=100,null=True,db_column='lat')
