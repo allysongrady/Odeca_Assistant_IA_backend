@@ -1,4 +1,4 @@
-from rest_framework import serializers
+from adrf import serializers
 from .models import module_route
 from gestionUtilisateur.modules.module_.serialisers import I_moduleSerializers
 from rest_flex_fields.serializers import FlexFieldsModelSerializer

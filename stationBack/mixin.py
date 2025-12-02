@@ -1,24 +1,25 @@
 from django.core.exceptions import FieldError
 from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
 from asgiref.sync import sync_to_async
 
 class DynamicExpandMixin:
     async def get_queryset(self):
-        base_queryset = await sync_to_async(super().get_queryset)()
+        queryset = await sync_to_async(super().get_queryset)()
         expand_param = self.request.query_params.get('expand', '')
         
         if not expand_param:
-            return base_queryset
+            return queryset
 
         expands = [e.strip() for e in expand_param.split(',') if e.strip()]
         orm_paths = [e.replace('.', '__') for e in expands]
 
         if orm_paths:
             try:
-                base_queryset = await sync_to_async(base_queryset.select_related)(*orm_paths)
+                queryset = await sync_to_async(queryset.select_related)(*orm_paths)
             except FieldError as exc:
                 raise ValidationError({'expand': f'Paramètre expand invalide : {str(exc)}. Paths fournis : {orm_paths}'})
-        return base_queryset
+        return queryset
     
 
     def get_serializer_class(self):
@@ -33,3 +34,7 @@ class DynamicExpandMixin:
         if no_pagination:
             return None
         return super().paginate_queryset(queryset)
+
+class CustomPagination(PageNumberPagination):
+    page_size = 5
+    page_size_query_param = 'page_size'
