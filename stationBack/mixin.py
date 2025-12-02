@@ -4,8 +4,8 @@ from rest_framework.pagination import PageNumberPagination
 from asgiref.sync import sync_to_async
 
 class DynamicExpandMixin:
-    async def get_queryset(self):
-        queryset = await sync_to_async(super().get_queryset)()
+    def get_queryset(self):
+        queryset = super().get_queryset()
         expand_param = self.request.query_params.get('expand', '')
         
         if not expand_param:
@@ -16,7 +16,7 @@ class DynamicExpandMixin:
 
         if orm_paths:
             try:
-                queryset = await sync_to_async(queryset.select_related)(*orm_paths)
+                queryset = queryset.select_related(*orm_paths)
             except FieldError as exc:
                 raise ValidationError({'expand': f'Paramètre expand invalide : {str(exc)}. Paths fournis : {orm_paths}'})
         return queryset
