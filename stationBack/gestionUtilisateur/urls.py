@@ -2,7 +2,7 @@ from gestionUtilisateur.modules.admin_user.views import get_secretireView, get_s
 from gestionUtilisateur.modules.admin_profil_user.views import admin_profil_userAPIView
 from gestionUtilisateur.modules.module_route.views import module_routeAPIView
 from gestionUtilisateur.modules.module_.views import moduleAPIView
-from gestionUtilisateur.modules.droit_access.views import droit_accessAPIView,get_droit_et_acceer_aux_modules,ModulesWithRoutesView
+from gestionUtilisateur.modules.droit_access.views import droit_accessAPIView,get_droit_et_acceer_aux_modules,ModulesWithRoutesView,ModulesWithRoutesView2
 from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView ,SpectacularRedocView
 from gestionUtilisateur.modules.PasswordResetOTP import views as views_pass
@@ -35,6 +35,7 @@ urlpatterns = [
     path("get_secretaire/",get_secretireView.as_view(),name='get_secretireView'),
     path("get_profil_secretaire/",get_secretireView2.as_view(),name='get_secretireView2'),
     re_path("get_access/", ModulesWithRoutesView.as_view(), name='get_modules_with_routes'),
+    re_path("module_access_admin/", ModulesWithRoutesView2.as_view(), name='ModulesWithRoutesView2'),
     
     path('api/forgot-password/request/', views_pass.forgot_password_request, name='forgot_password_request'),
     path('api/forgot-password/verify-otp/', views_pass.verify_otp, name='verify_otp'),

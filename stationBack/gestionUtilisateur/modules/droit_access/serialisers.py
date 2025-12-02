@@ -2,9 +2,9 @@ from .models import droit_access
 from rest_framework import serializers
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from gestionUtilisateur.modules.module_.serialisers import I_moduleSerializers
+from localisation_app.modules.syst_fonction.serialisers import I_SystFonctionSerializer
 from gestionUtilisateur.modules.module_route.serialisers import J_module_routeSerializers
 from gestionUtilisateur.modules.admin_profil_user.serialisers import I_admin_profil_userSerializers
-from localisation_app.modules.syst_fonction.serialisers import I_SystFonctionSerializer
 class I_droit_accessSerializers(FlexFieldsModelSerializer):
     class Meta:
         model=droit_access
