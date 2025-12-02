@@ -30,7 +30,7 @@ class AdminUserViewSet(viewsets.ModelViewSet):
     serializer_class= AdminUserSerializer2
     pagination_class=CustomPagination
     filter_backends = [FB,FS]
-    filterset_fields = ['PROFIL_ID','LOG_IN']
+    filterset_fields = ['profil_id','LOG_IN']
     search_fields = ['TELEPHONE','NOM','PRENOM']
     
     def paginate_queryset(self, queryset):
@@ -49,8 +49,6 @@ class AdminUserViewSet(viewsets.ModelViewSet):
                 TELEPHONE=serializer.validated_data['TELEPHONE'],
                 EMAIL_PRO=serializer.validated_data['EMAIL_PRO'],
                 PROFIL_ID=serializer.validated_data['PROFIL_ID'],
-                direction_id=serializer.validated_data['direction_id'],
-                fonction_id=serializer.validated_data['fonction_id'],
                 matricule=serializer.validated_data['matricule'],
                 is_active=True,
             )

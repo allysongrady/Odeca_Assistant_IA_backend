@@ -65,7 +65,7 @@ class admin_user_2(models.Model):
     TELEPHONE = models.CharField(max_length=25, null=True, db_column='TELEPHONE')
     EMAIL_PRO = models.CharField(max_length=50, null=True, db_column='EMAIL_PRO')
     PHOTO=models.ImageField(upload_to='admin_user/PHOTOS', null=True, db_column='PHOTO', max_length=300)
-    PROFIL_ID = models.ForeignKey(admin_profil_user, null=True, on_delete=models.CASCADE, db_column='PROFIL_ID',related_name="admin_user1")
+    PROFIL_ID = models.ForeignKey(admin_profil_user, null=True, on_delete=models.CASCADE, db_column='profil_id',related_name="admin_user1")
     # direction_id = models.ForeignKey(SystDirection, null=True, on_delete=models.CASCADE, db_column='direction_id',related_name="syst_direction_user1")
     # fonction_id=models.ForeignKey(SystFonction, null=True, on_delete=models.CASCADE, db_column='fonction_id', related_name="syst_fonction_user1")
     id_qualification=models.IntegerField(null=True, db_column='id_qualification')
