@@ -17,7 +17,7 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'MODULE_ID',
     'MODULE_ROUTE_ID',
     'MODULE_ROUTE_ID__MODULE_ID',
-    'PROFIL_ID',
+    'profil_id',
     ]
 
     permit_list_expands = [
