@@ -61,6 +61,9 @@ INSTALLED_APPS = [
     "corsheaders",
     'localisation_app',
     'adrf',
+    'syst_app',
+    'societe_app',
+    'station_app',
     
 ]
 
