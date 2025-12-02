@@ -30,15 +30,25 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
 
 
 class get_droit_et_acceer_aux_modules(APIView):
-    async def get(self, request, id_profil):
-        qs = droit_access.objects.filter(profil_id=id_profil) \
-            .select_related("module_id", "module_route_id") \
+    async def get(self, request):
+        
+        id_profil = request.query_params.get('id_profil')
+        code_societe = request.query_params.get('code_societe')
+        fonction_id = request.query_params.get('fonction_id')
+        
+        if not id_profil or not code_societe or not fonction_id:
+            return Response({"detail":"veuillez fournir  id_profil et code_societe"})
+        
+        qs = droit_access.objects.filter(profil_id=id_profil,code_societe=code_societe,fonction_id=fonction_id) \
+            .select_related("module_id", "module_route_id",'fonction_id') \
             .values(
                 'module_id__module_id',
                 'module_id__module_descr',
                 'module_id__icon',
                 "module_route_id__path",
                 "niveau_menu",
+                "fonction_id",
+                "fonction_id__description",
             ) \
             .distinct() \
             .order_by("niveau_menu")
@@ -47,12 +57,16 @@ class get_droit_et_acceer_aux_modules(APIView):
         return Response(data, status=status.HTTP_200_OK)
     
 class ModulesWithRoutesView(APIView):
-    async def get(self, request, profil_id):
-        poste_id = request.query_params.get('poste_id')
-        qs = droit_access.objects.filter(profil_id=profil_id)
+    async def get(self, request):
+        
+        id_profil = request.query_params.get('id_profil')
+        code_societe = request.query_params.get('code_societe')
+        fonction_id = request.query_params.get('fonction_id')
+        
+        if not id_profil or not code_societe or not fonction_id:
+            return Response({"detail":"veuillez fournir  id_profil et code_societe fonction_id"})
 
-        if poste_id:
-            qs = qs.filter(POSTE_ID=poste_id)
+        qs = droit_access.objects.filter(profil_id=id_profil,code_societe=code_societe,fonction_id=fonction_id)
 
         qs = (
             qs.exclude(module_id__isnull=True)
@@ -91,7 +105,7 @@ class ModulesWithRoutesView(APIView):
                 "module_descr": module.module_descr,
                 "path": module.path,
                 "icon": module.icon,
-                "ROUTES": [
+                "routes": [
                     {
                         "nom_route": r["route"].nom_route,
                         "path": r["route"].path,

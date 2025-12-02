@@ -34,7 +34,7 @@ urlpatterns = [
     path("get_droit_et_acceer_aux_modules",get_droit_et_acceer_aux_modules.as_view(),name='get_droit_et_acceer_aux_modules'),
     path("get_secretaire/",get_secretireView.as_view(),name='get_secretireView'),
     path("get_profil_secretaire/",get_secretireView2.as_view(),name='get_secretireView2'),
-    re_path(r'^get_access/profil_id=(?P<profil_id>\d+)/$', ModulesWithRoutesView.as_view(), name='get_modules_with_routes'),
+    re_path("get_access/", ModulesWithRoutesView.as_view(), name='get_modules_with_routes'),
     
     path('api/forgot-password/request/', views_pass.forgot_password_request, name='forgot_password_request'),
     path('api/forgot-password/verify-otp/', views_pass.verify_otp, name='verify_otp'),
