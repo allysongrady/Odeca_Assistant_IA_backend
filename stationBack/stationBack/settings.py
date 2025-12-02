@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "django_filters",
     "corsheaders",
+    'localisation_app',
     'adrf',
     
 ]
@@ -165,8 +166,8 @@ SIMPLE_JWT = {
     "AUDIENCE": None,
     "ISSUER": None,
     "AUTH_HEADER_TYPES": ("Bearer",),
-    "USER_ID_FIELD": "ADMIN_ID",
-    "USER_ID_CLAIM": "ADMIN_ID",
+    "USER_ID_FIELD": "admin_id",
+    "USER_ID_CLAIM": "admin_id",
     "AUTH_TOKEN_CLASSES": ("rest_framework_simplejwt.tokens.AccessToken",),
     "TOKEN_TYPE_CLAIM": "token_type",
     "JTI_CLAIM": "jti",
