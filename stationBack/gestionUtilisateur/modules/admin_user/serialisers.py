@@ -3,7 +3,6 @@ from ...models import *
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_flex_fields import FlexFieldsModelSerializer
 from gestionUtilisateur.modules.admin_profil_user.serialisers import I_admin_profil_userSerializers
-from localisation_app.modules.syst_fonction.serialisers import I_SystFonctionSerializer
 from rest_framework.exceptions import AuthenticationFailed
 class admin_userSerializers(serializers.ModelSerializer):
     class Meta:
@@ -26,7 +25,6 @@ class J_AdminUserSerializer2(FlexFieldsModelSerializer):
         extra_kwargs = {'ADMIN_ID': {'read_only': True}}
         expandable_fields = {
             'PROFIL_ID': I_admin_profil_userSerializers,
-            'fonction_id': I_SystFonctionSerializer,
         }  
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod

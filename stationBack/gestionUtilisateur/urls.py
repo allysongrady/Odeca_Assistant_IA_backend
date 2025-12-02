@@ -8,7 +8,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView ,Sp
 from gestionUtilisateur.modules.PasswordResetOTP import views as views_pass
 from gestionUtilisateur.modules.UserAPIKey.views import *
 from django.urls import path, re_path
-from rest_framework import routers
+from adrf import routers
 
 
 router=routers.DefaultRouter()
@@ -23,9 +23,9 @@ router.register("api_key",user_api_keyAPIView)
 
 urlpatterns = [
     
-    path('odeca-conakry/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('odeca-conakry/api/V2/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('odeca-conakry/api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+    path('station/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('station/api/V2/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('station/api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     path('api/login/fa2a3293-533b-4788-a2f0-0b04f7fdf260', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/refresh/token/4788-a2f0-0b04f7fdf260-fa2a3293-533b', TokenRefreshView.as_view(), name='token_refresh'),
     path('change_password_admin',change_password_admin ),

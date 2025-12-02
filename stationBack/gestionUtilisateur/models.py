@@ -1,7 +1,7 @@
 from django.db import models
 from gestionUtilisateur.modules.admin_profil_user.models import admin_profil_user
-from localisation_app.modules.syst_direction.models import SystDirection
-from localisation_app.modules.syst_fonction.models import SystFonction
+# from localisation_app.modules.syst_direction.models import SystDirection
+# from localisation_app.modules.syst_fonction.models import SystFonction
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager, Group, Permission
   
 class AdminUserManager(BaseUserManager):
@@ -24,8 +24,8 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     EMAIL_PRO = models.CharField(max_length=255, null=True, db_column='EMAIL_PRO')
     PHOTO=models.ImageField(upload_to='admin_user/PHOTOS', null=True, db_column='PHOTO', max_length=300)
     PROFIL_ID = models.ForeignKey(admin_profil_user, null=True, on_delete=models.CASCADE, db_column='PROFIL_ID',related_name="admin_user")
-    direction_id = models.ForeignKey(SystDirection, null=True, on_delete=models.CASCADE, db_column='direction_id',related_name="syst_direction_user")
-    fonction_id=models.ForeignKey(SystFonction, null=True, on_delete=models.CASCADE, db_column='fonction_id', related_name="syst_fonction_user")
+    # direction_id = models.ForeignKey(SystDirection, null=True, on_delete=models.CASCADE, db_column='direction_id',related_name="syst_direction_user")
+    # fonction_id=models.ForeignKey(SystFonction, null=True, on_delete=models.CASCADE, db_column='fonction_id', related_name="syst_fonction_user")
     id_qualification=models.IntegerField(null=True, db_column='id_qualification')
     matricule = models.CharField(max_length=100, null=True, db_column='matricule')
     is_active = models.BooleanField(default=True, db_column='IS_ACTIF')
@@ -66,17 +66,17 @@ class admin_user_2(models.Model):
     EMAIL_PRO = models.CharField(max_length=50, null=True, db_column='EMAIL_PRO')
     PHOTO=models.ImageField(upload_to='admin_user/PHOTOS', null=True, db_column='PHOTO', max_length=300)
     PROFIL_ID = models.ForeignKey(admin_profil_user, null=True, on_delete=models.CASCADE, db_column='PROFIL_ID',related_name="admin_user1")
-    direction_id = models.ForeignKey(SystDirection, null=True, on_delete=models.CASCADE, db_column='direction_id',related_name="syst_direction_user1")
-    fonction_id=models.ForeignKey(SystFonction, null=True, on_delete=models.CASCADE, db_column='fonction_id', related_name="syst_fonction_user1")
+    # direction_id = models.ForeignKey(SystDirection, null=True, on_delete=models.CASCADE, db_column='direction_id',related_name="syst_direction_user1")
+    # fonction_id=models.ForeignKey(SystFonction, null=True, on_delete=models.CASCADE, db_column='fonction_id', related_name="syst_fonction_user1")
     id_qualification=models.IntegerField(null=True, db_column='id_qualification')
     is_requerant=models.SmallIntegerField(null=True,default=0, db_column='is_requerant')
     matricule = models.CharField(max_length=100, null=True, db_column='matricule')
     is_active = models.BooleanField(default=True, db_column='IS_ACTIF')
     is_staff = None
-    
+     
     class Meta:
         managed=False
-        db_table = 'admin_user'
+        db_table = 'admin_user' 
 
     def __str__(self):
         return self.NOM

@@ -53,13 +53,13 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'gestionUtilisateur',
-    'localisation_app',
     'drf_spectacular',
     "django_extensions",
     "rest_framework",
     "rest_framework_simplejwt",
     "django_filters",
     "corsheaders",
+    'adrf',
     
 ]
 
@@ -139,10 +139,6 @@ DATABASES = {
 #         "PASSWORD": "npg_gZ4eYlSdwr3o",
 #         "HOST": "ep-tiny-sound-agslibpd-pooler.c-2.eu-central-1.aws.neon.tech",
 #         "PORT": "5432",
-#         "OPTIONS": {
-#             "sslmode": "require",
-#             "channel_binding": "require",
-#         }
 #     }
 # }
 
