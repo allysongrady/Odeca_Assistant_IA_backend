@@ -1,5 +1,6 @@
 from station_app.modules.station_station.views import *
 from station_app.modules.syst_capteur.views import *
+from station_app.modules.syst_produit.views import *
 
 from django.urls import path, re_path
 from adrf import routers
@@ -8,6 +9,7 @@ from adrf import routers
 router=routers.DefaultRouter()
 router.register("station_station",station_stationAPIView,basename="station_station")
 router.register("syst_capteur",syst_capteurAPIView,basename="syst_capteur")
+router.register("syst_produit",syst_produitAPIView,basename="syst_produit")
 
 
 
