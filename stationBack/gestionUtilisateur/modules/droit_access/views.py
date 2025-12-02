@@ -12,7 +12,20 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read=J_droit_accessSerializers
     serializer_class_write=I_droit_accessSerializers
     filter_backends =[FB]
-    filterset_fields = ["MODULE_ROUTE_ID","MODULE_ID","PROFIL_ID"]
+    
+    filterset_fields = [
+    'MODULE_ID',
+    'MODULE_ROUTE_ID',
+    'MODULE_ROUTE_ID__MODULE_ID',
+    'PROFIL_ID',
+    ]
+
+    permit_list_expands = [
+        'MODULE_ID',
+        'MODULE_ROUTE_ID',
+        'MODULE_ROUTE_ID.MODULE_ID',
+        'PROFIL_ID',
+    ]
     
 
 

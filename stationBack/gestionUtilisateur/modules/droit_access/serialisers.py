@@ -1,5 +1,5 @@
-from rest_framework import serializers
 from .models import droit_access
+from rest_framework import serializers
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from gestionUtilisateur.modules.module_.serialisers import I_moduleSerializers
 from gestionUtilisateur.modules.module_route.serialisers import J_module_routeSerializers
