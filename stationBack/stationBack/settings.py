@@ -60,6 +60,9 @@ INSTALLED_APPS = [
     "django_filters",
     "corsheaders",
     'adrf',
+    'syst_app',
+    'societe_app',
+    'station_app',
     
 ]
 

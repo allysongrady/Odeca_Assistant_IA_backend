@@ -8,3 +8,9 @@ wheels/
 
 # Virtual environments
 .venv
+stationBack/societe_app/__init__.py
+stationBack/societe_app/migrations/__init__.py
+stationBack/station_app/__init__.py
+stationBack/station_app/migrations/__init__.py
+stationBack/syst_app/__init__.py
+stationBack/syst_app/migrations/__init__.py
