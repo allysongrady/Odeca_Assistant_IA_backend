@@ -1,7 +1,7 @@
 from django.db import models
 class station_station(models.Model):
     code_societe=models.CharField(max_length=100,null=True,db_column='code_societe')
-    nom=models.CharField(max_length=100,null=True,db_column='nom')
+    description=models.CharField(max_length=100,null=True,db_column='description')
     code=models.CharField(max_length=100,null=True,db_column='code')
     lat=models.CharField(max_length=100,null=True,db_column='lat')
     lon=models.CharField(max_length=100,null=True,db_column='lon')
@@ -11,5 +11,5 @@ class station_station(models.Model):
         # managed:False
         db_table = 'station_station'
     def __str__(self):
-        return self.nom 
+        return self.description 
 
