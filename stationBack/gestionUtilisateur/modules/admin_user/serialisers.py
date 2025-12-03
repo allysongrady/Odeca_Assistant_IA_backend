@@ -31,6 +31,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['prenom'] = user.prenom
         token['log_in'] = user.log_in
         token['telephone'] = user.telephone
+        token['code_societe'] = user.code_societe
         token['photo'] = user.photo.url if user.photo else 'N/A'
         token['profil_id'] = getattr(user.profil_id, 'profil_id', 'N/A') if user.profil_id else 'N/A'
         token['profil_descr'] = (getattr(user.profil_id, 'profil_descr', 'N/A') if user.profil_id else 'N/A')
