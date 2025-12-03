@@ -8,7 +8,8 @@ class syst_capteur(models.Model):
     uid=models.CharField(max_length=255, null=True, db_column="uid")
     date_insertion = models.DateTimeField(auto_now_add=True, db_column="date_insertion")
 
-    
+
+
 
     class Meta:
         db_table = 'syst_capteur'
