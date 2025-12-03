@@ -35,7 +35,7 @@ class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         password_hash = make_password("12345")
         data_user = {
             "log_in": societe.email,
-            "nom": societe.email,
+            "nom": societe.responsable,
             "telephone": societe.telephone,
             "code_societe": code_societe,
             "password": password_hash,
