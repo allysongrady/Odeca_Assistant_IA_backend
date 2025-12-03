@@ -1,5 +1,4 @@
 from django.db import models
-
 class admin_profil_user(models.Model):
     profil_id=models.BigAutoField(primary_key=True) 
     profil_descr=models.CharField(max_length=100,null=True)

@@ -1,4 +1,4 @@
-from gestionUtilisateur.modules.admin_user.views import get_secretireView, get_secretireView2,insert_admin_user,admin_user_delete_update, AdminUserViewSet,change_password_admin,CustomTokenObtainPairView
+from gestionUtilisateur.modules.admin_user.views import insert_admin_user,admin_user_delete_update, AdminUserViewSet,change_password_admin,CustomTokenObtainPairView
 from gestionUtilisateur.modules.admin_profil_user.views import admin_profil_userAPIView
 from gestionUtilisateur.modules.module_route.views import module_routeAPIView
 from gestionUtilisateur.modules.module_.views import moduleAPIView
@@ -7,9 +7,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView ,SpectacularRedocView
 from gestionUtilisateur.modules.PasswordResetOTP import views as views_pass
 from gestionUtilisateur.modules.UserAPIKey.views import *
-from django.urls import path, re_path
+from django.urls import path
 from adrf import routers
-
 
 router=routers.DefaultRouter()
 router.register("admin_user",AdminUserViewSet)
@@ -18,8 +17,6 @@ router.register("module",moduleAPIView)
 router.register("module_route",module_routeAPIView)
 router.register("droit_access",droit_accessAPIView)
 router.register("api_key",user_api_keyAPIView)
-
-
 
 urlpatterns = [
     
@@ -32,10 +29,8 @@ urlpatterns = [
     path('insert_admin_user/',insert_admin_user ),
     path('admin_user_delete_update/<int:pk>/',admin_user_delete_update,name='admin_user_delete_update' ),
     path("get_droit_et_acceer_aux_modules",get_droit_et_acceer_aux_modules.as_view(),name='get_droit_et_acceer_aux_modules'),
-    path("get_secretaire/",get_secretireView.as_view(),name='get_secretireView'),
-    path("get_profil_secretaire/",get_secretireView2.as_view(),name='get_secretireView2'),
-    re_path("get_access/", ModulesWithRoutesView.as_view(), name='get_modules_with_routes'),
-    re_path("module_access_admin/", ModulesWithRoutesView2.as_view(), name='ModulesWithRoutesView2'),
+    path("get_access/", ModulesWithRoutesView.as_view(), name='get_modules_with_routes'),
+    path("module_access_admin/", ModulesWithRoutesView2.as_view(), name='ModulesWithRoutesView2'),
     
     path('api/forgot-password/request/', views_pass.forgot_password_request, name='forgot_password_request'),
     path('api/forgot-password/verify-otp/', views_pass.verify_otp, name='verify_otp'),

@@ -3,46 +3,36 @@ from gestionUtilisateur.models import *
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework import viewsets
+from adrf import viewsets
 from django.contrib.auth.hashers import check_password,make_password
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django_filters.rest_framework import DjangoFilterBackend as FB
 from rest_framework.filters import SearchFilter as FS
-from rest_framework.pagination import PageNumberPagination
-
-from django.core.mail import send_mail
+from django.core.mail import send_mail,EmailMultiAlternatives
 from django.template.loader import render_to_string
-from django.utils.html import strip_tags
 from django.conf import settings
 from gestionUtilisateur.modules.admin_profil_user.models import admin_profil_user
 from rest_framework.views import APIView 
-from django.shortcuts import get_list_or_404
-
-class CustomPagination(PageNumberPagination):
-    page_size = 10
-    page_size_query_param = 'page_size'
+from mixin import CustomPagination,DynamicExpandMixin
+from rest_flex_fields.views import FlexFieldsModelViewSet
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
-class AdminUserViewSet(viewsets.ModelViewSet):
+class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = admin_user.objects.all().order_by('nom')
-    serializer_class= AdminUserSerializer2
+    serializer_class_write= J_AdminUserSerializer2
+    serializer_class_read= I_AdminUserSerializer2
     pagination_class=CustomPagination
     filter_backends = [FB,FS]
     filterset_fields = ['profil_id','log_in']
     search_fields = ['telephone','nom','prenom']
-    
-    def paginate_queryset(self, queryset):
-        if self.request.query_params.get('no_pagination', 'false').lower() == 'true':
-            return None
-        return super().paginate_queryset(queryset)
 
     def perform_create(self, serializer):
         try:
             user = admin_user.objects.create_user(
                 log_in=serializer.validated_data['log_in'],
-                password=serializer.validated_data['password'],
+                password=make_password(serializer.validated_data['password']),
                 nom=serializer.validated_data['nom'],
                 photo=serializer.validated_data.get('photo'),
                 prenom=serializer.validated_data['prenom'],
@@ -50,53 +40,36 @@ class AdminUserViewSet(viewsets.ModelViewSet):
                 email_pro=serializer.validated_data['email_pro'],
                 profil_id=serializer.validated_data['profil_id'],
                 matricule=serializer.validated_data['matricule'],
-                is_active=True,
-            )
+                is_active=True)
+            
+            
+            context = {
+                    'nom': user.nom,
+                    'prenom': user.prenom,
+                    'nom_utilisateur': user.log_in,
+                    'mot_de_passe': serializer.validated_data['password'],
+                    'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
+                }
+            subject = 'creation du compte'
+            from_email = settings.EMAIL_HOST_USER
+            to_email = user.log_in
 
-            serializer.instance = user
+            html_message = render_to_string('send_mail.html', context)
+            message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
+            message.attach_alternative(html_message, "text/html")
+            message.send(fail_silently=True)
+            
+            Response({"detail":"utilisateur cree avec succees","data":serializer.data})
             
         except Exception as e:
-            print(f"Erreur lors de la création de l'utilisateur: {e}")
             Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-class get_secretireView(APIView):
-    def get(self, request):
-        profil_id = request.query_params.get("profil_id")
-
-        if not profil_id:
-            return Response({"detail": "Le paramètre 'profil_id' est obligatoire."},status=status.HTTP_400_BAD_REQUEST)
-
-        queryset = admin_user_2.objects.select_related(
-            "profil_id", "direction_id", "fonction_id"
-        ).filter(
-            profil_id=profil_id,
-            fonction_id__in=[9,11]
-        )
-        qs=queryset.values('admin_id','nom','prenom','log_in','telephone','email_pro','photo','profil_id','direction_id','direction_id__direction_nom','fonction_id','fonction_id__description','matricule')
-        return Response(qs, status=status.HTTP_200_OK)
-
-class get_secretireView2(APIView):
-    def get(self, request):
-        profils = admin_profil_user.objects.values_list("profil_id", flat=True)
-
-        if not profils:
-            return Response({"message": "aucun profil trouver"}, status=404)
-
-        qs = admin_user_2.objects.select_related(
-            "profil_id", "direction_id", "fonction_id"
-        ).filter(
-            PROFIL_ID__in=profils,
-            fonction_id__in=[9, 11,73]
-        ).values(
-            'admin_id', 'nom', 'prenom',
-            'profil_id', 'PROFIL_ID__PROFIL_DESCR','PROFIL_ID__DESCRIPTION',
-            'fonction_id', 'fonction_id__description'
-        ).order_by("PROFIL_ID__PROFIL_DESCR")
-
-        return Response(list(qs), status=200)
-
     
+    
+    def paginate_queryset(self, queryset):
+        if self.request.query_params.get('no_pagination', 'false').lower() == 'true':
+            return None
+        return super().paginate_queryset(queryset)
+ 
 
 @api_view(['POST'])
 def insert_admin_user(request):
@@ -125,7 +98,7 @@ def insert_admin_user(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        serializer = admin_userSerializers(data=data)
+        serializer = I_AdminUserSerializer2(data=data)
         if serializer.is_valid():
             user = serializer.save(is_active=True)
             
@@ -175,7 +148,7 @@ def admin_user_delete_update(request, pk):
             return Response({'error': 'Utilisateur non trouvé.'}, status=status.HTTP_404_NOT_FOUND)
 
         if request.method in ['PUT', 'PATCH']:
-            serializer = AdminUserSerializer2(user, data=request.data, partial=(request.method=='PATCH'))
+            serializer = I_AdminUserSerializer2(user, data=request.data, partial=(request.method=='PATCH'))
             if serializer.is_valid():
                 serializer.save()
                 return Response(serializer.data, status=status.HTTP_200_OK)
@@ -224,7 +197,7 @@ def change_password_admin(request):
     new_hashed_password = make_password(_N_PASS_WORD)
     
     data={"password":new_hashed_password}
-    serializer = admin_userSerializers(user, data=data ,partial=True)
+    serializer = I_AdminUserSerializer2(user, data=data ,partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data, status=status.HTTP_200_OK)
