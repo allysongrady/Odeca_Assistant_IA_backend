@@ -2,6 +2,8 @@ from station_app.modules.station_station.views import *
 from station_app.modules.syst_capteur.views import *
 from station_app.modules.syst_produit.views import *
 from station_app.modules.syst_capteur_statut.views import *
+from station_app.modules.station_citerne.views import *
+from station_app.modules.station_citerne_capteur.views import *
 
 from django.urls import path, re_path
 from adrf import routers
@@ -12,6 +14,8 @@ router.register("station_station",station_stationAPIView,basename="station_stati
 router.register("syst_capteur",syst_capteurAPIView,basename="syst_capteur")
 router.register("syst_produit",syst_produitAPIView,basename="syst_produit")
 router.register("syst_capteur_statut",syst_capteur_statutAPIView,basename="syst_capteur_statut")
+router.register("station_citerne",station_citerneAPIView,basename="station_citerne")
+router.register("station_citerne_capteur",station_citerne_capteurAPIView,basename="station_citerne_capteur")
 
 
 
