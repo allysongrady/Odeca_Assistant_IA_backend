@@ -8,6 +8,8 @@ from .serialisers import J_societe_societeSerializers,I_societe_societeSerialize
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 from rest_framework.response import Response
 from django.contrib.auth.hashers import make_password
+from datetime import datetime
+from rest_framework import status
 class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = societe_societe.objects.all().order_by('-id')
     serializer_class_read =J_societe_societeSerializers
@@ -18,24 +20,42 @@ class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     permit_list_expands = ['pays_id']
     
     async def perform_create(self, serializer):
-        societe = await sync_to_async(serializer.save)()
-        password_hash = await sync_to_async(make_password)("12345")
+        try:
+            societe = await sync_to_async(serializer.save)()
+            now = datetime.now()
+            jour = now.strftime("%d")
+            mois = now.strftime("%m")
+            compteur = f"{societe.id:04d}"
 
-        data_user = {
-            "log_in": societe.email,
-            "nom": societe.email,
-            "telephone": societe.telephone,
-            "code_societe": societe.code_societe,
-            "password": password_hash,
-            "is_active": 1,
-            "profil_id": 2,
-        }
+            code_societe = f"UID{jour}{mois}{compteur}"
 
-        admin_serializer = I_AdminUserSerializer2(data=data_user)
+            password_hash = await sync_to_async(make_password)("12345")
 
-        # Validation et sauvegarde async
-        await sync_to_async(admin_serializer.is_valid)(raise_exception=True)
-        await sync_to_async(admin_serializer.save)()
+            data_user = {
+                "log_in": societe.email,
+                "nom": societe.email,
+                "telephone": societe.telephone,
+                "code_societe": code_societe,
+                "password": password_hash,
+                "is_active": 1,
+                "profil_id": 2,
+            }
 
-        # Réponse finale
-        return Response({"detail": "enregistrement effectué avec succès."}, status=201)
+            admin_serializer = I_AdminUserSerializer2(data=data_user)
+
+            await sync_to_async(admin_serializer.is_valid)(raise_exception=True)
+            await sync_to_async(admin_serializer.save)()
+
+            return Response(
+                {
+                    "detail": "Enregistrement effectué avec succès.",
+                    "code_societe": code_societe
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        except Exception as e:
+            return Response(
+                {"detail": "Erreur lors de l’enregistrement", "error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
