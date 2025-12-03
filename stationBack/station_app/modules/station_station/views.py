@@ -12,15 +12,9 @@ class station_stationAPIView(FlexFieldsModelViewSet):
         # 1️⃣ Récupérer le dernier ID existant
         last_id = station_station.objects.aggregate(max_id=Max('id'))["max_id"]
         next_id = (last_id + 1) if last_id else 1  # Si aucune donnée en DB, commence à 1
-        code_numero = f"000{next_id}"
-        if len(next_id) == 1:
-            code_numero = f"000{next_id}"
-        elif len(next_id) == 2:
-            code_numero = f"00{next_id}"
-        elif len(next_id) == 3:
-            code_numero = f"0{next_id}"
-        else:
-            code_numero = f"{next_id}"    
+        # 2️⃣ Génération propre du code sur 4 chiffres
+        code_numero = str(next_id).zfill(4)  
+        # Exemple : 1 → "0001", 25 → "0025"    
 
         # 2️⃣ Construire le code
         year = date.today().strftime("%y")
