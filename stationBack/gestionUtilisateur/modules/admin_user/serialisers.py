@@ -2,8 +2,8 @@ from ...models import *
 from rest_framework import serializers
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from gestionUtilisateur.modules.admin_profil_user.serialisers import I_admin_profil_userSerializers
 from localisation_app.modules.syst_fonction.serialisers import I_SystFonctionSerializer
+from gestionUtilisateur.modules.admin_profil_user.serialisers import I_admin_profil_userSerializers
 class I_AdminUserSerializer2(FlexFieldsModelSerializer):
     password = serializers.CharField(write_only=True)
     class Meta:
@@ -34,6 +34,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['code_societe'] = user.code_societe
         token['photo'] = user.photo.url if user.photo else 'N/A'
         token['profil_id'] = getattr(user.profil_id, 'profil_id', 'N/A') if user.profil_id else 'N/A'
+        token['fonction_id'] = getattr(user.fonction_id, 'fonction_id', 'N/A') if user.fonction_id else 'N/A'
         token['profil_descr'] = (getattr(user.profil_id, 'profil_descr', 'N/A') if user.profil_id else 'N/A')
         token['fonction_nom'] = (getattr(user.fonction_id, 'description', 'N/A') if user.fonction_id else 'N/A')
  

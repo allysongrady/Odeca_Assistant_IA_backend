@@ -4,6 +4,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 from adrf import viewsets
+from asgiref.sync import sync_to_async
 from django.contrib.auth.hashers import check_password,make_password
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django_filters.rest_framework import DjangoFilterBackend as FB
@@ -64,13 +65,60 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
         except Exception as e:
             Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
+    async def partial_update(self, request, *args, **kwargs):
+        admin_id = request.data.get("admin_id")
+        a_password = request.data.get("a_password")
+        n_password = request.data.get("n_password")
+
+        if admin_id and n_password:
+            try:
+                user = await admin_user.objects.aget(admin_id=admin_id)
+                password_ok = await sync_to_async(check_password)(
+                    a_password,
+                    user.password
+                )
+                if not password_ok:
+                    return Response(
+                        {"detail": "Ancien mot de passe incorrect"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                # Mise à jour du mot de passe
+                user.password = make_password(n_password)
+                await sync_to_async(user.save)()
+
+                return Response(
+                    {"detail": "Mot de passe modifié avec succès"},
+                    status=status.HTTP_200_OK
+                )
+
+            except admin_user.DoesNotExist:
+                return Response(
+                    {"detail": "Utilisateur non trouvé"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            except Exception as e:
+                return Response(
+                    {"detail": "Erreur lors du changement de mot de passe", "error": str(e)},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+
+        user = await self.aget_object()
+
+        serializer = I_AdminUserSerializer2(user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+
+        await sync_to_async(serializer.save)()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
     
     def paginate_queryset(self, queryset):
         if self.request.query_params.get('no_pagination', 'false').lower() == 'true':
             return None
         return super().paginate_queryset(queryset)
- 
-
+    
+            
 @api_view(['POST'])
 def insert_admin_user(request):
     try:
@@ -201,4 +249,3 @@ def change_password_admin(request):
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data, status=status.HTTP_200_OK)
-    
