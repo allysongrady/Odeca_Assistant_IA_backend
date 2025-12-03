@@ -26,7 +26,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read= I_AdminUserSerializer2
     pagination_class=CustomPagination
     filter_backends = [FB,FS]
-    filterset_fields = ['profil_id','log_in']
+    filterset_fields = ['profil_id','log_in',"code_societe","fonction_id"]
     search_fields = ['telephone','nom','prenom']
 
     def perform_create(self, serializer):
