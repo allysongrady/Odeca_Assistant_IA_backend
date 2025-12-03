@@ -10,7 +10,6 @@ from adrf import routers
 router=routers.DefaultRouter()
 router.register("station_station",station_stationAPIView,basename="station_station")
 router.register("syst_capteur",syst_capteurAPIView,basename="syst_capteur")
-router.register("syst_capteur",syst_capteurAPIView,basename="syst_capteur")
 router.register("syst_capteur_statut",syst_capteur_statutAPIView,basename="syst_capteur_statut")
 
 
