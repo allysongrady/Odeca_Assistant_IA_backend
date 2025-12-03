@@ -4,10 +4,10 @@ from typing import List, Optional, Tuple
 
 # ADAPTATION ADRF : Import conditionnel des sérialiseurs
 try:
-    from adrf import serializers
+    from rest_framework import serializers
     ADRF_AVAILABLE = True
 except ImportError:
-    from rest_framework import serializers
+    from adrf import serializers
     ADRF_AVAILABLE = False
 
 from rest_flex_fields import (

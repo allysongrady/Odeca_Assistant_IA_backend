@@ -5,10 +5,10 @@ une collection est demandée via la méthode list.
 
 # ADAPTATION ADRF : Import conditionnel des vues
 try:
-    from adrf.viewsets import ModelViewSet
+    from rest_framework.viewsets import ModelViewSet
     ADRF_AVAILABLE = True
 except ImportError:
-    from rest_framework.viewsets import ModelViewSet
+    from adrf.viewsets import ModelViewSet
     ADRF_AVAILABLE = False
 
 
