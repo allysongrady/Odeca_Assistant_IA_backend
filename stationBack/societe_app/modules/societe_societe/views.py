@@ -16,7 +16,7 @@ class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_write=I_societe_societeSerializers
     filter_backends = [FB]
     pagination_class=CustomPagination
-    filterset_fields = ["pays_id"]
+    filterset_fields = ["pays_id","code_societe"]
     permit_list_expands = ['pays_id']
     
     def create(self, request, *args, **kwargs):
