@@ -20,58 +20,38 @@ class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     permit_list_expands = ['pays_id']
     
     def create(self, request, *args, **kwargs):
-        """
-        Note : La view reste sync pour DRF, mais les opérations potentiellement async sont await via sync_to_async
-        """
-        try:
-            serializer = self.serializer_class_write(data=request.data)
-            serializer.is_valid(raise_exception=True)
+        serializer = self.serializer_class_write(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
-            # Sauvegarder la société (sync_to_async pour éviter blocage event-loop)
-            societe = sync_to_async(serializer.save)()
-            societe = societe.result()  # attendre le résultat
+        # sauvegarde sync
+        societe = serializer.save()
 
-            # Générer code société
-            now = datetime.now()
-            jour = now.strftime("%d")
-            mois = now.strftime("%m")
-            compteur = f"{societe.id:04d}"
-            code_societe = f"UID{jour}{mois}{compteur}"
+        now = datetime.now()
+        code_societe = f"UID{now.strftime('%d')}{now.strftime('%m')}{societe.id:04d}"
 
-            # Mettre à jour la société
-            societe.code_societe = code_societe
-            sync_to_async(societe.save)().result()
+        societe.code_societe = code_societe
+        societe.save()
 
-            # Création admin user
-            password_hash = sync_to_async(make_password)("12345").result()
+        # création admin user
+        password_hash = make_password("12345")
+        data_user = {
+            "log_in": societe.email,
+            "nom": societe.email,
+            "telephone": societe.telephone,
+            "code_societe": code_societe,
+            "password": password_hash,
+            "is_active": 1,
+            "profil_id": 2,
+        }
 
-            data_user = {
-                "log_in": societe.email,
-                "nom": societe.email,
-                "telephone": societe.telephone,
-                "code_societe": code_societe,
-                "password": password_hash,
-                "is_active": 1,
-                "profil_id": 2,
-            }
+        admin_serializer = I_AdminUserSerializer2(data=data_user)
+        admin_serializer.is_valid(raise_exception=True)
+        admin_serializer.save()
 
-            admin_serializer = I_AdminUserSerializer2(data=data_user)
-            admin_serializer.is_valid(raise_exception=True)
-            sync_to_async(admin_serializer.save)().result()
-
-            return Response(
-                {
-                    "detail": "Enregistrement effectué avec succès.",
-                    "code_societe": code_societe
-                },
-                status=status.HTTP_201_CREATED
-            )
-
-        except Exception as e:
-            return Response(
-                {"detail": "Erreur lors de l’enregistrement", "error": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        return Response(
+            {"detail": "Enregistrement effectué avec succès.", "code_societe": code_societe},
+            status=201
+        )
     
     # async def create(self, request, *args, **kwargs):
     #     try:
