@@ -1,5 +1,6 @@
 from .models import societe_societe
 from rest_framework import serializers
+from adrf import serializers as serializer
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from localisation_app.modules.syst_pays.serialisers import I_syst_paysSerializers
 
