@@ -6,10 +6,12 @@ from station_app.modules.station_citerne.views import *
 from station_app.modules.station_citerne_capteur.views import *
 from station_app.modules.station_pompe.views import *
 from station_app.modules.station_shift.views import *
-
-from django.urls import path, re_path
+from station_app.modules.station_devise.views import station_deviseAPIView
+from station_app.modules.station_affectation.views import station_affectationAPIView
+from station_app.modules.station_pompe_index_initial.views import station_pompe_index_initialAPIView
+from station_app.modules.station_pompe_index_final.views import station_pompe_index_finalAPIView
+from django.urls import path
 from adrf import routers
-
 
 router=routers.DefaultRouter()
 router.register("station_station",station_stationAPIView,basename="station_station")
@@ -20,8 +22,10 @@ router.register("station_citerne",station_citerneAPIView,basename="station_citer
 router.register("station_citerne_capteur",station_citerne_capteurAPIView,basename="station_citerne_capteur")
 router.register("station_pompe",station_pompeAPIView,basename="station_pompe")
 router.register("station_shift",station_shiftAPIView,basename="station_shift")
-
-
+router.register("station_devise",station_deviseAPIView,basename="station_deviseAPIView")
+router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
+router.register("station_pompe_index_initial",station_pompe_index_initialAPIView,basename="station_pompe_index_initialAPIView")
+router.register("station_pompe_index_final",station_pompe_index_finalAPIView,basename="station_pompe_index_finalAPIView")
 
 
 urlpatterns = [
