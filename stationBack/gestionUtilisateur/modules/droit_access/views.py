@@ -2,12 +2,12 @@
 from adrf.views import APIView
 from .models import droit_access
 from rest_framework import status
-from mixin import DynamicExpandMixin,CustomPagination
 from asgiref.sync import sync_to_async
 from rest_framework.response import Response
-from gestionUtilisateur.modules.module_route.models import module_route
+from mixin import DynamicExpandMixin,CustomPagination
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django_filters.rest_framework import DjangoFilterBackend as FB
+from gestionUtilisateur.modules.module_route.models import module_route
 from .serialisers import I_droit_accessSerializers,J_droit_accessSerializers
 class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = droit_access.objects.all().order_by()
