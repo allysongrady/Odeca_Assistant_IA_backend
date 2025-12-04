@@ -3,8 +3,9 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from .serialisers import I_station_stationSerializers
 from .models import station_station
 from django.db.models import Max
+from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
 
-class station_stationAPIView(FlexFieldsModelViewSet):
+class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_station.objects.all().order_by('-id')
     serializer_class = I_station_stationSerializers
 
