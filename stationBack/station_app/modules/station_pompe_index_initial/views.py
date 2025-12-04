@@ -32,11 +32,11 @@ class station_pompe_index_initialAPIView(DynamicExpandMixin,FlexFieldsModelViewS
     'affectation_id.pompiste_id.fonction_id',
 ]
 
-search_fields = [
-    'user_id__prenom',
-    'user_id__code_societe',
-    'affectation_id__shift_id__description',
-    'affectation_id__shift_id__code_societe',
-]
+    search_fields = [
+        'user_id__prenom',
+        'user_id__code_societe',
+        'affectation_id__shift_id__description',
+        'affectation_id__shift_id__code_societe',
+    ]
     
     
