@@ -10,6 +10,7 @@ class station_pompe_index_initialFilter(django_filters.FilterSet):
     class Meta:
         model = station_pompe_index_initial
         fields = [
+            "is_cloture",
             'user_id',
             'user_id__profil_id',
             'user_id__fonction_id',
