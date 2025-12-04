@@ -17,14 +17,17 @@ class station_citerne_capteurAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     filter_backends = [FB,SF]
     pagination_class=CustomPagination 
     filterset_class=station_citerne_capteurFilter
+    
     search_fields = [
         'capteur_id__description',
         'citerne_id__description',
-        
-        
         ]
+
+
     permit_list_expands = [
     'citerne_id',
+    'citerne_id.station_id',
+    'citerne_id.produit_id',
     'capteur_id',
 ]
    

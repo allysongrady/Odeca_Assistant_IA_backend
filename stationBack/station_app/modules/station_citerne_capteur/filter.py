@@ -16,4 +16,7 @@ class station_citerne_capteurFilter(django_filters.FilterSet):
     'citerne_id',
     'capteur_id',
     'is_actif',
+    'citerne_id__station_id',
+    'citerne_id__produit_id',
+
 ]

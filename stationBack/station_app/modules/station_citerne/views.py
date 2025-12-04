@@ -21,12 +21,10 @@ class station_citerneAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         'station_id__code_societe',
         'station_id__nom',
         'station_id__code',
-        'station_id__lat',
-        'station_id__lon',
         
         ]
     permit_list_expands = [
-    'station_id',
-    'produit_id',
-]
+        'station_id',
+        'produit_id',
+    ]
    
