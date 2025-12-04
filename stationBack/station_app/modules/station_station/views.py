@@ -4,10 +4,12 @@ from .models import station_station
 from .serialisers import I_station_stationSerializers
 from rest_framework.exceptions import ValidationError
 from rest_flex_fields.views import FlexFieldsModelViewSet
+from mixin import DynamicExpandMixin,CustomPagination
 
-class station_stationAPIView(FlexFieldsModelViewSet):
+class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_station.objects.all().order_by('-id')
     serializer_class = I_station_stationSerializers
+    pagination_class=CustomPagination
 
     def perform_create(self, serializer):
         description = serializer.validated_data.get("description")
