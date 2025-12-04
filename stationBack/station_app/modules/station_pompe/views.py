@@ -26,6 +26,10 @@ class station_pompeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         ]
     permit_list_expands = [
     'citerne_id',
+    'citerne_id.station_id',
+    'citerne_id.produit_id',
     'user_id',
+    'user_id.profil_id',
+    'user_id.fonction_id',
 ]
    

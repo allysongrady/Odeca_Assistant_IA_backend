@@ -2,12 +2,8 @@ from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
 from django_filters.rest_framework import DjangoFilterBackend as FB
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import SearchFilter as SF
-from rest_framework.response import Response
 from .filter import station_citerneFilter
 from .models import station_citerne
-from rest_framework import status
-from django.db import transaction
-from datetime import datetime
 from .serialisers import *
 
 class station_citerneAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
@@ -21,12 +17,10 @@ class station_citerneAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         'station_id__code_societe',
         'station_id__nom',
         'station_id__code',
-        'station_id__lat',
-        'station_id__lon',
         
         ]
     permit_list_expands = [
-    'station_id',
-    'produit_id',
-]
+        'station_id',
+        'produit_id',
+    ]
    

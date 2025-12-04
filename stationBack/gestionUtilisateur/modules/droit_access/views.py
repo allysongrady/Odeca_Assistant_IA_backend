@@ -2,18 +2,19 @@
 from adrf.views import APIView
 from .models import droit_access
 from rest_framework import status
-from mixin import DynamicExpandMixin
 from asgiref.sync import sync_to_async
 from rest_framework.response import Response
-from gestionUtilisateur.modules.module_route.models import module_route
+from mixin import DynamicExpandMixin,CustomPagination
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django_filters.rest_framework import DjangoFilterBackend as FB
+from gestionUtilisateur.modules.module_route.models import module_route
 from .serialisers import I_droit_accessSerializers,J_droit_accessSerializers
 class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = droit_access.objects.all().order_by()
     serializer_class_read=J_droit_accessSerializers
     serializer_class_write=I_droit_accessSerializers
     filter_backends =[FB]
+    pagination_class=CustomPagination
     
     filterset_fields = [
     'module_id',
@@ -30,6 +31,19 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         'profil_id',
         "fonction_id",
     ]
+    
+    def get_serializer_class(self):
+        if hasattr(self, 'serializer_class_read') and hasattr(self, 'serializer_class_write'):
+            if self.request.method in ['GET', 'HEAD']:
+                return self.serializer_class_read
+            return self.serializer_class_write
+        return super().get_serializer_class()
+
+    def paginate_queryset(self, queryset):
+        no_pagination = self.request.query_params.get('no_pagination', 'false').lower() == 'true'
+        if no_pagination:
+            return None
+        return super().paginate_queryset(queryset)
     
 
 class get_droit_et_acceer_aux_modules(APIView):

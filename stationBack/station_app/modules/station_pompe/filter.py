@@ -18,7 +18,11 @@ class station_pompeFilter(django_filters.FilterSet):
     class Meta:
         model = station_pompe
         fields = [
-    'citerne_id',
-    'user_id',
+            'citerne_id',
+            'citerne_id__station_id',
+            'citerne_id__produit_id',
+            'user_id',
+            'user_id__profil_id',
+            'user_id__fonction_id',
  
 ]
