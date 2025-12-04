@@ -10,6 +10,7 @@ class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_station.objects.all().order_by('-id')
     serializer_class = I_station_stationSerializers
     pagination_class=CustomPagination
+    filterset_fields = ["code_societe"]
 
     def perform_create(self, serializer):
         description = serializer.validated_data.get("description")
@@ -23,18 +24,3 @@ class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         today = date.today()
         code = f"UID{today.strftime('%d')}{today.strftime('%m')}{code_numero}"
         serializer.save(code=code)
-
-
-
-
-
-
-
-
-        # admin_user.objects.create(
-        #     nom=serializer['nom'],
-        #     email=serializer['email_contact'],
-        #     first_name=serializer['nom_responsable'],
-        # )
-
- 

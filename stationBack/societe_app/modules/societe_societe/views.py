@@ -10,6 +10,8 @@ from rest_framework.response import Response
 from django.contrib.auth.hashers import make_password
 from datetime import datetime
 from rest_framework import status
+from rest_framework.views import APIView
+from station_app.modules.station_station.models import station_station
 class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = societe_societe.objects.all().order_by('-id')
     serializer_class_read =J_societe_societeSerializers
@@ -50,4 +52,46 @@ class societe_societeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         return Response(
             {"detail": "Enregistrement effectué avec succès.", "code_societe": code_societe},
             status=201
+        )
+        
+
+class GetSocieteFromQuery(APIView):
+    def get(self, request):
+        
+        code_societe = request.query_params.get("code_societe")
+        if not code_societe:
+            return Response(
+                {"detail": "Le paramètre 'code_societe' est obligatoire."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        station_exists = station_station.objects.filter(code_societe=code_societe).exists()
+        if not station_exists:
+            return Response(
+                {"detail": "Aucune station trouvée avec ce code_societe."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+            
+        societe = (
+            societe_societe.objects
+            .filter(code_societe=code_societe)
+            .values(
+                *[field.name for field in societe_societe._meta.fields],
+                "pays_id__id","pays_id__nom","pays_id__capitale","pays_id_code"                                   # champ joint
+            )
+            .first()
+        )
+
+        if not societe:
+            return Response(
+                {"detail": "Aucune société trouvée pour ce code_societe."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        return Response(
+            {
+                "message": "Données récupérées avec succès.",
+                "data": societe
+            },
+            status=status.HTTP_200_OK
         )
