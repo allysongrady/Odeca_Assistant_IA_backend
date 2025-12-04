@@ -31,6 +31,19 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         "fonction_id",
     ]
     
+    def get_serializer_class(self):
+        if hasattr(self, 'serializer_class_read') and hasattr(self, 'serializer_class_write'):
+            if self.request.method in ['GET', 'HEAD']:
+                return self.serializer_class_read
+            return self.serializer_class_write
+        return super().get_serializer_class()
+
+    def paginate_queryset(self, queryset):
+        no_pagination = self.request.query_params.get('no_pagination', 'false').lower() == 'true'
+        if no_pagination:
+            return None
+        return super().paginate_queryset(queryset)
+    
 
 class get_droit_et_acceer_aux_modules(APIView):
     async def get(self, request):
