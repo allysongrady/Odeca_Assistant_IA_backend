@@ -13,9 +13,9 @@ class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     filterset_fields = ["code_societe"]
 
     def perform_create(self, serializer):
-        description = serializer.validated_data.get("description")
-        if station_station.objects.filter(description=description).exists():
-            raise ValidationError({"detail": "Cette description existe déjà dans le système.","status": 400})
+        # description = serializer.validated_data.get("description")
+        # if station_station.objects.filter(description=description).exists():
+        #     raise ValidationError({"detail": "Cette description existe déjà dans le système.","status": 400})
 
         last_id = station_station.objects.aggregate(max_id=Max('id'))["max_id"]
         next_id = (last_id + 1) if last_id else 1
