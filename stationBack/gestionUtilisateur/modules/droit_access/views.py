@@ -2,7 +2,7 @@
 from adrf.views import APIView
 from .models import droit_access
 from rest_framework import status
-from mixin import DynamicExpandMixin
+from mixin import DynamicExpandMixin,CustomPagination
 from asgiref.sync import sync_to_async
 from rest_framework.response import Response
 from gestionUtilisateur.modules.module_route.models import module_route
@@ -14,6 +14,7 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read=J_droit_accessSerializers
     serializer_class_write=I_droit_accessSerializers
     filter_backends =[FB]
+    pagination_class=CustomPagination
     
     filterset_fields = [
     'module_id',
