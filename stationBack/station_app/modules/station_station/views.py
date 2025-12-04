@@ -1,28 +1,25 @@
 from datetime import date
-from rest_flex_fields.views import FlexFieldsModelViewSet
-from .serialisers import I_station_stationSerializers
-from .models import station_station
 from django.db.models import Max
+from .models import station_station
+from .serialisers import I_station_stationSerializers
+from rest_framework.exceptions import ValidationError
+from rest_flex_fields.views import FlexFieldsModelViewSet
 
 class station_stationAPIView(FlexFieldsModelViewSet):
     queryset = station_station.objects.all().order_by('-id')
     serializer_class = I_station_stationSerializers
 
     def perform_create(self, serializer):
-        # 1️⃣ Récupérer le dernier ID existant
+        description = serializer.validated_data.get("description")
+        if station_station.objects.filter(description=description).exists():
+            raise ValidationError({"detail": "Cette description existe déjà dans le système.","status": 400})
+
         last_id = station_station.objects.aggregate(max_id=Max('id'))["max_id"]
-        next_id = (last_id + 1) if last_id else 1  # Si aucune donnée en DB, commence à 1
-        # 2️⃣ Génération propre du code sur 4 chiffres
-        code_numero = str(next_id).zfill(4)  
-        # Exemple : 1 → "0001", 25 → "0025"    
+        next_id = (last_id + 1) if last_id else 1
+        code_numero = str(next_id).zfill(4)
 
-        # 2️⃣ Construire le code
-        year = date.today().strftime("%y")
-        month = date.today().strftime("%m")
-        day = date.today().strftime("%d")
-        code = f"UID{day}{month}{code_numero}"
-
-        # 3️⃣ Enregistrer l'objet
+        today = date.today()
+        code = f"UID{today.strftime('%d')}{today.strftime('%m')}{code_numero}"
         serializer.save(code=code)
 
 
