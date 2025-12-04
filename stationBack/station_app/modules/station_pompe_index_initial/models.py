@@ -7,7 +7,7 @@ class station_pompe_index_initial(models.Model):
     index_initial = models.FloatField(null=True, blank=True)
     photo = models.ImageField(upload_to="pompe_index/photos/",max_length=255,db_column="photo")
     user_id = models.ForeignKey(admin_user, on_delete=models.SET_NULL, null=True, db_column='user_id')
-    date_insertion = models.DateTimeField(null=True, blank=True) 
+    date_insertion = models.DateTimeField(auto_now_add=True,null=True, blank=True) 
     is_cloture = models.SmallIntegerField(default=0)
     affectation_id = models.ForeignKey(station_affectation, on_delete=models.CASCADE, db_column='affectation_id')
 

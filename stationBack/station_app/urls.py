@@ -10,6 +10,7 @@ from station_app.modules.station_devise.views import station_deviseAPIView
 from station_app.modules.station_affectation.views import station_affectationAPIView
 from station_app.modules.station_pompe_index_initial.views import station_pompe_index_initialAPIView
 from station_app.modules.station_pompe_index_final.views import station_pompe_index_finalAPIView
+from station_app.modules.station_prix_produit.views import station_prix_produitAPIView
 from django.urls import path
 from adrf import routers
 
@@ -26,6 +27,7 @@ router.register("station_devise",station_deviseAPIView,basename="station_deviseA
 router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
 router.register("station_pompe_index_initial",station_pompe_index_initialAPIView,basename="station_pompe_index_initialAPIView")
 router.register("station_pompe_index_final",station_pompe_index_finalAPIView,basename="station_pompe_index_finalAPIView")
+router.register("station_prix_produit",station_prix_produitAPIView,basename="station_prix_produitAPIView")
 
 
 urlpatterns = [
