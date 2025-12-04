@@ -77,7 +77,7 @@ class GetSocieteFromQuery(APIView):
             .filter(code_societe=code_societe)
             .values(
                 *[field.name for field in societe_societe._meta.fields],
-                "pays_id__id","pays_id__nom","pays_id__capitale"                                  # champ joint
+                "pays_id__nom","pays_id__capitale"                                  # champ joint
             )
             .first()
         )
