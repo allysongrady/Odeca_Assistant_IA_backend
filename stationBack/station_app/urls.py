@@ -8,9 +8,12 @@ from station_app.modules.station_pompe.views import *
 from station_app.modules.station_shift.views import *
 from station_app.modules.station_devise.views import station_deviseAPIView
 from station_app.modules.station_affectation.views import station_affectationAPIView
+from station_app.modules.station_citerne_stock.views import station_citerne_stockAPIView
 from station_app.modules.station_pompe_index_initial.views import station_pompe_index_initialAPIView
 from station_app.modules.station_pompe_index_final.views import station_pompe_index_finalAPIView
 from station_app.modules.station_prix_produit.views import station_prix_produitAPIView
+from station_app.modules.station_citerne_stock_entree.views import station_citerne_stock_entreeAPIView
+
 from django.urls import path
 from adrf import routers
 
@@ -24,10 +27,13 @@ router.register("station_citerne_capteur",station_citerne_capteurAPIView,basenam
 router.register("station_pompe",station_pompeAPIView,basename="station_pompe")
 router.register("station_shift",station_shiftAPIView,basename="station_shift")
 router.register("station_devise",station_deviseAPIView,basename="station_deviseAPIView")
-router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
+
 router.register("station_pompe_index_initial",station_pompe_index_initialAPIView,basename="station_pompe_index_initialAPIView")
 router.register("station_pompe_index_final",station_pompe_index_finalAPIView,basename="station_pompe_index_finalAPIView")
 router.register("station_prix_produit",station_prix_produitAPIView,basename="station_prix_produitAPIView")
+router.register("station_citerne_stock",station_citerne_stockAPIView,basename="station_citerne_stockAPIView")
+router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
+router.register("station_citerne_stock_entree",station_citerne_stock_entreeAPIView,basename="station_citerne_stock_entreeAPIView")
 
 
 urlpatterns = [

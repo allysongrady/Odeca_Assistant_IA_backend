@@ -1,7 +1,7 @@
 from django.db import models
 from station_app.modules.syst_produit.models import syst_produit
 from station_app.modules.station_station.models import station_station
-from station_app.modules.station_devise.models  import station_devise
+# from station_app.modules.station_devise.models  import station_devise
 
 
 class station_prix_produit(models.Model):
@@ -19,12 +19,12 @@ class station_prix_produit(models.Model):
         db_column='station_id'
     )
 
-    devise_id = models.ForeignKey(
-        station_devise,
-        on_delete=models.SET_NULL,
-        null=True,
-        db_column='devise_id'
-    )
+    # devise_id = models.ForeignKey(
+    #     station_devise,
+    #     on_delete=models.SET_NULL,
+    #     null=True,
+    #     db_column='devise_id'
+    # )
 
     code_societe = models.CharField(
         max_length=100,

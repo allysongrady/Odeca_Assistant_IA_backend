@@ -12,4 +12,5 @@ class station_prix_produitFilter(django_filters.FilterSet):
         fields = [
             'produit_id',
             'station_id',
-            'devise_id',]
+            # 'devise_id',
+            ]
