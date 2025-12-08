@@ -13,6 +13,12 @@ SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 DEBUG = True
 CORS_ORIGIN_ALLOW_ALL = True
 
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "https://votre-domaine.com",
+]
+
+
 CORS_ALLOW_HEADERS = [
     'accept',
     'accept-encoding',

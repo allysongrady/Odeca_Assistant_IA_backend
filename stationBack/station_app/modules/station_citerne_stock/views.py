@@ -30,7 +30,6 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'citerne_id.produit_id',
     ]
     
-    @csrf_exempt
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.serializer_class_write(data=request.data)
