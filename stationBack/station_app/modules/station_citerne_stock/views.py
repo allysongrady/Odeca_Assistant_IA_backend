@@ -50,7 +50,6 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         
 
         stock.qte_theorique = qte_finale
-        stock.qte_reel = 0
         stock.save()
 
         # ----------------------------
@@ -61,7 +60,6 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             qte_initiale=qte_initiale,
             qte_apro=qte_apro,
             qte_finale=qte_finale,
-            qte_reelle=0,
             user_id=request.data.get("user_id")
         )
 
