@@ -37,14 +37,17 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
 
         citerne = serializer.validated_data["citerne_id"]
         qte_apro = serializer.validated_data.get("qte_theorique", 0)
+        is_verification=None
 
         try:
             stock = station_citerne_stock.objects.get(citerne_id=citerne)
+            is_verification=1
         except station_citerne_stock.DoesNotExist:
             stock = station_citerne_stock.objects.create(citerne_id=citerne,qte_theorique=request.data.get("qte_theorique",0),)
-
-        qte_initiale = stock.qte_theorique or 0
+            
+        qte_initiale = stock.qte_theorique if is_verification==1 else 0
         qte_finale = qte_initiale + qte_apro
+        
 
         stock.qte_theorique = qte_finale
         stock.qte_reel = qte_finale
