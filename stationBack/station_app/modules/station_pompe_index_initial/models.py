@@ -9,6 +9,7 @@ class station_pompe_index_initial(models.Model):
     user_id = models.ForeignKey(admin_user, on_delete=models.SET_NULL, null=True, db_column='user_id')
     date_insertion = models.DateTimeField(auto_now_add=True,null=True, blank=True) 
     is_cloture = models.SmallIntegerField(default=0)
+    code_societe = models.CharField(max_length=100,null=True,blank=True)
     affectation_id = models.ForeignKey(station_affectation, on_delete=models.CASCADE, db_column='affectation_id')
 
     class Meta:

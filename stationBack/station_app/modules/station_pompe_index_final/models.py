@@ -13,6 +13,7 @@ class station_pompe_index_final(models.Model):
     montant_reel = models.FloatField(null=True, blank=True)
     manquant = models.FloatField(null=True, blank=True)
     commentaire = models.TextField(null=True, blank=True)
+    code_societe = models.CharField(max_length=100,null=True,blank=True)
     date_insertion = models.DateTimeField(auto_now_add=True,null=True, blank=True)
     is_manquant = models.SmallIntegerField(default=0)
 

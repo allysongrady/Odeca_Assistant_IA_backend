@@ -21,6 +21,7 @@ class station_citerne_capteurAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     search_fields = [
         'capteur_id__description',
         'citerne_id__description',
+        'code_societe',
         ]
 
 

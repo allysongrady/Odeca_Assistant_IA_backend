@@ -21,6 +21,7 @@ class station_pompeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         'user_id__nom',
         'user_id__prenom',
         'citerne_id__description',
+        "code_societe",
         
         
         ]

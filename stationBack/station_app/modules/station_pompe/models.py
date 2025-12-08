@@ -8,6 +8,7 @@ class station_pompe(models.Model):
     citerne_id = models.ForeignKey(station_citerne, on_delete=models.CASCADE, null=True, db_column='citerne_id')
     user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')
     debit=models.FloatField(null=True, db_column="debit")
+    code_societe = models.CharField(max_length=100,null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_column="created_at")
     updated_at = models.DateTimeField(null=True, db_column="updated_at")
 

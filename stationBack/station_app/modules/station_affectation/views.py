@@ -29,4 +29,5 @@ class station_affectationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
 
     search_fields = [
+        'code_societe',
     ]

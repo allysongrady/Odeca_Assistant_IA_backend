@@ -9,6 +9,7 @@ class station_citerne(models.Model):
     produit_id=models.ForeignKey(syst_produit, on_delete=models.CASCADE, null=True, db_column='produit_id')
     seuil_alerte=models.FloatField(null=True, db_column="seuil_alerte")
     seuil_critique=models.FloatField(null=True, db_column="seuil_critique")
+    code_societe = models.CharField(max_length=100,null=True,blank=True)
     date_insertion = models.DateTimeField(auto_now_add=True, db_column="date_insertion")
 
     
