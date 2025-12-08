@@ -3,6 +3,7 @@ from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
 from django_filters.rest_framework import DjangoFilterBackend as FB
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import SearchFilter as SF
+from django.views.decorators.csrf import csrf_exempt
 from .filter import station_citerne_stockFilter
 from rest_framework.response import Response
 from .models import station_citerne_stock
@@ -29,6 +30,7 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'citerne_id.produit_id',
     ]
     
+    @csrf_exempt
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.serializer_class_write(data=request.data)
