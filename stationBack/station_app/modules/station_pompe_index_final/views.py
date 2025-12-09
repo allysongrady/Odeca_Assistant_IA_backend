@@ -59,6 +59,7 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
         data={
             "citerne_id":int(request.data.get("citerne_id")),
             "qte_initiale":stock.qte_theorique,
+            "qte_apro":volume_vendu,
             "volume_vendu":volume_vendu,
             "qte_finale":stock.qte_theorique - volume_vendu,
             "user_id":int(request.data.get("user_id")) if request.data.get("user_id") else None,
