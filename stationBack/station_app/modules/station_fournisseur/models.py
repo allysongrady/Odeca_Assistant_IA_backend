@@ -1,7 +1,7 @@
 from django.db import models
 from station_app.modules.syst_produit.models import syst_produit
-from station_app.modules.station_station.models import station_station
-from station_app.modules.station_devise.models  import station_devise
+from station_app.modules.station_type_fournisseur.models import station_type_fournisseur
+
 
 
 class station_fournisseur(models.Model):
@@ -14,7 +14,7 @@ class station_fournisseur(models.Model):
     )
 
     type_fournisseur_id = models.ForeignKey(
-        station_station,
+        station_type_fournisseur,
         on_delete=models.CASCADE,
         db_column='type_fournisseur_id'
     )
