@@ -8,7 +8,10 @@ class station_citerne_stock_entreeFilter(django_filters.FilterSet):
         fields = [ 'citerne_id',
                     'citerne_id__station_id',
                     'citerne_id__produit_id',
+                    'fournisseur_id',
+                    'fournisseur_id__produit_id',
+                    'fournisseur_id__type_fournisseur_id',
                     'user_id',
-                    'user_id__profil_id',    
+                    'user_id__profil_id',
                     'user_id__fonction_id',
         ]

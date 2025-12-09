@@ -60,7 +60,8 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             qte_initiale=qte_initiale,
             qte_apro=qte_apro,
             qte_finale=qte_finale,
-            user_id=request.data.get("user_id")
+            user_id=request.data.get("user_id"),
+            **request.data
         )
 
         return Response(self.serializer_class_read(stock).data,status=status.HTTP_201_CREATED)
