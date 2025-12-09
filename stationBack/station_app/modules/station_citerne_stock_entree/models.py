@@ -17,6 +17,7 @@ class station_citerne_stock_entree(models.Model):
     nom_chauffeur = models.CharField(max_length=255, null=True, blank=True)
     tel_chauffeur = models.CharField(max_length=30, null=True, blank=True)
     num_plombes = models.CharField(max_length=100, null=True, blank=True)
+    etat_plombs = models.CharField(max_length=100, null=True, blank=True)
     date_insertion = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')
 
