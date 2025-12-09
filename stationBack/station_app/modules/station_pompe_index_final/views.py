@@ -51,20 +51,22 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
             stock=station_citerne_stock.objects.get(citerne_id=request.data.get("citerne_id"))
         except station_citerne_stock.DoesNotExist:
             return Response({"detail":"Stock not found for the specified citerne_id."},status=status.HTTP_400_BAD_REQUEST)
+        
+        volume_vendu=float(request.data.get("volume_vendu",0))
+        
         data={
-            "citerne_id":request.data.get("citerne_id"),
+            "citerne_id":int(request.data.get("citerne_id")) if request.data.get("citerne_id") else None,
             "qte_initiale":stock.qte_theorique,
-            "volume_vendu":request.data.get("volume_vendu"),
-            "qte_finale":stock.qte_theorique - float(request.data.get("volume_vendu",0)),
-            "user_id":request.data.get("user_id"),
+            "volume_vendu":volume_vendu,
+            "qte_finale":stock.qte_theorique - volume_vendu,
+            "user_id":int(request.data.get("user_id")) if request.data.get("user_id") else None,
         }
         _serializer=I_station_citerne_stock_sortieSerializers(data=data)
         _serializer.is_valid(raise_exception=True)
         _serializer.save()
         
-        stock.qte_theorique=stock.qte_theorique - request.data.get("volume_vendu",0)
+        stock.qte_theorique=stock.qte_theorique - volume_vendu
         stock.save()
-        
         return Response(self.serializer_class_read(index_final).data,status=status.HTTP_201_CREATED)
    
    
