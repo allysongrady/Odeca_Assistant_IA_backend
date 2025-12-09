@@ -17,6 +17,7 @@ from station_app.modules.station_citerne_stock_sortie.views import station_citer
 from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
 from station_app.modules.station_fournisseur.views import station_fournisseurAPIView
 from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView
+from station_app.modules.station_prix_produit_historique.views import station_prix_produit_historiqueAPIView
 
 from django.urls import path
 from adrf import routers
@@ -42,6 +43,7 @@ router.register("station_citerne_stock",station_citerne_stockAPIView,basename="s
 router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
 router.register("station_citerne_stock_entree",station_citerne_stock_entreeAPIView,basename="station_citerne_stock_entreeAPIView")
 router.register("station_citerne_stock_sortie",station_citerne_stock_sortieAPIView,basename="station_citerne_stock_sortieAPIView")
+router.register("station_prix_produit_historique",station_prix_produit_historiqueAPIView,basename="station_prix_produit_historiqueAPIView")
 
 
 urlpatterns = [
