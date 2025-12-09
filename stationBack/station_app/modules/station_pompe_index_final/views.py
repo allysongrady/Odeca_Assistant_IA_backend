@@ -53,7 +53,7 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
             "citerne_id":request.data.get("citerne_id"),
             "qte_initiale":stock.qte_theorique,
             "volume_vendu":request.data.get("volume_vendu"),
-            "qte_finale":stock.qte_theorique - request.data.get("volume_vendu",0),
+            "qte_finale":stock.qte_theorique - float(request.data.get("volume_vendu",0)),
             "user_id":request.data.get("user_id"),
         }
         _serializer=I_station_citerne_stock_sortieSerializers(data=data)
