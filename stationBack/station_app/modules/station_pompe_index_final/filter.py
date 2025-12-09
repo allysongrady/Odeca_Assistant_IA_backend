@@ -10,6 +10,7 @@ class station_pompe_index_finalFilter(django_filters.FilterSet):
     class Meta:
         model = station_pompe_index_final
         fields = [
+            "code_societe",
             'index_initial_id',
             'index_initial_id__user_id',
             'index_initial_id__user_id__profil_id',

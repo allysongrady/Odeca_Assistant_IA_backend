@@ -11,6 +11,7 @@ class station_fournisseurFilter(django_filters.FilterSet):
         model = station_fournisseur
         fields = [
             'produit_id',
+            'code_societe',
             'type_fournisseur_id',
            
             ]

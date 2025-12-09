@@ -13,10 +13,11 @@ class station_citerne_capteurFilter(django_filters.FilterSet):
     class Meta:
         model = station_citerne_capteur
         fields = [
-    'citerne_id',
-    'capteur_id',
-    'is_actif',
-    'citerne_id__station_id',
-    'citerne_id__produit_id',
+            'code_societe',
+            'citerne_id',
+            'capteur_id',
+            'is_actif',
+            'citerne_id__station_id',
+            'citerne_id__produit_id',
 
-]
+        ]
