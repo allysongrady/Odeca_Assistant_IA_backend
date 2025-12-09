@@ -1,9 +1,8 @@
-from station_app.modules.station_citerne_stock_entree.models import station_citerne_stock_entree
+from station_app.modules.station_citerne_stock_entree.serialisers import I_station_citerne_stock_entreeSerializers
 from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
 from django_filters.rest_framework import DjangoFilterBackend as FB
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import SearchFilter as SF
-from django.views.decorators.csrf import csrf_exempt
 from .filter import station_citerne_stockFilter
 from rest_framework.response import Response
 from .models import station_citerne_stock
@@ -55,12 +54,18 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         # ----------------------------
         # 3) Historique
         # ----------------------------
-        station_citerne_stock_entree.objects.create(
-            citerne_id=citerne,
-            qte_initiale=qte_initiale,
-            qte_apro=qte_apro,
-            qte_finale=qte_finale,
-            user_id=request.data.get("user_id")
-        )
+        
+        ser = I_station_citerne_stock_entreeSerializers(
+        data={
+            "qte_initiale": qte_initiale,
+            "qte_apro": qte_apro,
+            "qte_finale": qte_finale,
+            **request.data
+        }
+    )
+
+        ser.is_valid(raise_exception=True)
+        ser.save()
+
 
         return Response(self.serializer_class_read(stock).data,status=status.HTTP_201_CREATED)

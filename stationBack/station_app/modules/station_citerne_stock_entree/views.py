@@ -16,12 +16,15 @@ class station_citerne_stock_entreeAPIView(DynamicExpandMixin,FlexFieldsModelView
     search_fields = [
     'citerne_id__station_id__code_societe',]
     
-    permit_list_expands = [      
+    permit_list_expands = [
     'citerne_id',
-    'citerne_id.station_id', 
-    'citerne_id.produit_id', 
+    'citerne_id.station_id',
+    'citerne_id.produit_id',
+    'fournisseur_id',
+    'fournisseur_id.produit_id',
+    'fournisseur_id.type_fournisseur_id', 
     'user_id',
-    'user_id.profil_id',     
+    'user_id.profil_id',
     'user_id.fonction_id',
 ]
    

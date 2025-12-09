@@ -13,6 +13,7 @@ from station_app.modules.station_pompe_index_initial.views import station_pompe_
 from station_app.modules.station_pompe_index_final.views import station_pompe_index_finalAPIView
 from station_app.modules.station_prix_produit.views import station_prix_produitAPIView
 from station_app.modules.station_citerne_stock_entree.views import station_citerne_stock_entreeAPIView
+from station_app.modules.station_citerne_stock_sortie.views import station_citerne_stock_sortieAPIView
 from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
 from station_app.modules.station_fournisseur.views import station_fournisseurAPIView
 from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView
@@ -40,6 +41,7 @@ router.register("station_prix_produit",station_prix_produitAPIView,basename="sta
 router.register("station_citerne_stock",station_citerne_stockAPIView,basename="station_citerne_stockAPIView")
 router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
 router.register("station_citerne_stock_entree",station_citerne_stock_entreeAPIView,basename="station_citerne_stock_entreeAPIView")
+router.register("station_citerne_stock_sortie",station_citerne_stock_sortieAPIView,basename="station_citerne_stock_sortieAPIView")
 
 
 urlpatterns = [
