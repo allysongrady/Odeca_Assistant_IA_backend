@@ -8,6 +8,7 @@ from station_app.modules.station_citerne_stock.models  import station_citerne_st
 from station_app.modules.station_citerne_stock_sortie.serialisers import I_station_citerne_stock_sortieSerializers
 from .serialisers import *
 from rest_framework.response import Response
+from django.db import transaction
 from rest_framework import status
 
 class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
@@ -40,6 +41,7 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
     'user_id.fonction_id',
     ]
     
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.serializer_class_write(data=request.data)
         serializer.is_valid(raise_exception=True)

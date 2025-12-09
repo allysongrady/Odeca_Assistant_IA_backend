@@ -3,7 +3,6 @@ from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
 from django_filters.rest_framework import DjangoFilterBackend as FB
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import SearchFilter as SF
-from django.views.decorators.csrf import csrf_exempt
 from .filter import station_citerne_stockFilter
 from rest_framework.response import Response
 from .models import station_citerne_stock
