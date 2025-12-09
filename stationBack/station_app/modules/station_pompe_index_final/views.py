@@ -4,7 +4,11 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import SearchFilter as SF
 from .filter import station_pompe_index_finalFilter
 from .models import station_pompe_index_final
+from station_app.modules.station_citerne_stock.models  import station_citerne_stock
+from station_app.modules.station_citerne_stock_sortie.serialisers import I_station_citerne_stock_sortieSerializers
 from .serialisers import *
+from rest_framework.response import Response
+from rest_framework import status
 
 class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_pompe_index_final.objects.all().order_by('-id')
@@ -34,6 +38,31 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
     'user_id',
     'user_id.profil_id',
     'user_id.fonction_id',
-]
-
+    ]
+    
+    def create(self, request, *args, **kwargs):
+        serializer = self.serializer_class_write(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        index_final = serializer.save()
+        
+        try:
+            stock=station_citerne_stock.objects.get(citerne_id=request.data.get("citerne_id"))
+        except station_citerne_stock.DoesNotExist:
+            return Response({"detail":"Stock not found for the specified citerne_id."},status=status.HTTP_400_BAD_REQUEST)
+        data={
+            "citerne_id":request.data.get("citerne_id"),
+            "qte_initiale":stock.qte_theorique,
+            "volume_vendu":request.data.get("volume_vendu"),
+            "qte_finale":stock.qte_theorique - request.data.get("volume_vendu",0),
+            "user_id":request.data.get("user_id"),
+        }
+        _serializer=I_station_citerne_stock_sortieSerializers(data=data)
+        _serializer.is_valid(raise_exception=True)
+        _serializer.save()
+        
+        stock.qte_theorique=stock.qte_theorique - request.data.get("volume_vendu",0)
+        stock.save()
+        
+        return Response(self.serializer_class_read(index_final).data,status=status.HTTP_201_CREATED)
+   
    
