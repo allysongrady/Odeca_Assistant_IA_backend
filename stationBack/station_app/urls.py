@@ -15,12 +15,14 @@ from station_app.modules.station_prix_produit.views import station_prix_produitA
 from station_app.modules.station_citerne_stock_entree.views import station_citerne_stock_entreeAPIView
 from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
 from station_app.modules.station_fournisseur.views import station_fournisseurAPIView
+from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView
 
 from django.urls import path
 from adrf import routers
 
 router=routers.DefaultRouter()
 router.register("station_fournisseur",station_fournisseurAPIView,basename="station_fournisseur")
+router.register("tdb_global_qte_stock",tdb_global_qte_stockAPIView,basename="tdb_global_qte_stock")
 router.register("station_station",station_stationAPIView,basename="station_station")
 router.register("syst_capteur",syst_capteurAPIView,basename="syst_capteur")
 router.register("syst_produit",syst_produitAPIView,basename="syst_produit")

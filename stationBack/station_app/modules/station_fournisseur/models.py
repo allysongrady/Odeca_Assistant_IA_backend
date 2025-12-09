@@ -5,7 +5,7 @@ from station_app.modules.station_type_fournisseur.models import station_type_fou
 
 
 class station_fournisseur(models.Model):
-    id = models.BigAutoField(primary_key=True)
+    id = models.BigAutoField(primary_key=True,null=False, db_column='id')
 
     produit_id = models.ForeignKey(
         syst_produit,
