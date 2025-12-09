@@ -14,11 +14,13 @@ from station_app.modules.station_pompe_index_final.views import station_pompe_in
 from station_app.modules.station_prix_produit.views import station_prix_produitAPIView
 from station_app.modules.station_citerne_stock_entree.views import station_citerne_stock_entreeAPIView
 from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
+from station_app.modules.station_fournisseur.views import station_fournisseurAPIView
 
 from django.urls import path
 from adrf import routers
 
 router=routers.DefaultRouter()
+router.register("station_fournisseur",station_fournisseurAPIView,basename="station_fournisseur")
 router.register("station_station",station_stationAPIView,basename="station_station")
 router.register("syst_capteur",syst_capteurAPIView,basename="syst_capteur")
 router.register("syst_produit",syst_produitAPIView,basename="syst_produit")
