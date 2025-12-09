@@ -10,6 +10,7 @@ class station_affectationFilter(django_filters.FilterSet):
     class Meta:
         model = station_affectation
         fields = [
+            'code_societe',
             'shift_id',
             'pompe_id',
             'pompe_id__citerne_id',

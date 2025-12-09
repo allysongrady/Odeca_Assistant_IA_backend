@@ -10,7 +10,8 @@ class station_prix_produitFilter(django_filters.FilterSet):
     class Meta:
         model = station_prix_produit
         fields = [
+            'code_societe',
             'produit_id',
             'station_id',
-            # 'devise_id',
+            'devise_id',
             ]
