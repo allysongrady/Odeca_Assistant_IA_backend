@@ -2,8 +2,6 @@ from django.db import models
 from station_app.modules.syst_produit.models import syst_produit
 from station_app.modules.station_station.models import station_station
 from station_app.modules.station_devise.models  import station_devise
-
-
 class station_prix_produit(models.Model):
     id = models.BigAutoField(primary_key=True)
 
