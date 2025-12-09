@@ -56,11 +56,11 @@ class station_citerne_stockAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         # 3) Historique
         # ----------------------------
         station_citerne_stock_entree.objects.create(
-            citerne_id=citerne,
+            # citerne_id=citerne,
             qte_initiale=qte_initiale,
             qte_apro=qte_apro,
             qte_finale=qte_finale,
-            user_id=request.data.get("user_id"),
+            # user_id=request.data.get("user_id"),
             **request.data
         )
 
