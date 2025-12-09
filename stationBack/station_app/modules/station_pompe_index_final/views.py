@@ -43,19 +43,21 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
     
     @transaction.atomic
     def create(self, request, *args, **kwargs):
-        serializer = self.serializer_class_write(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        index_final = serializer.save()
-        
         try:
             stock=station_citerne_stock.objects.get(citerne_id=request.data.get("citerne_id"))
         except station_citerne_stock.DoesNotExist:
-            return Response({"detail":"Stock not found for the specified citerne_id."},status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail":"Stock no trouve pour le citerne_id"},status=status.HTTP_400_BAD_REQUEST)
         
         volume_vendu=float(request.data.get("volume_vendu",0))
         
+        if not request.data.get("citerne_id"):
+            return Response({"detail":"citerne_id est requis."},status=status.HTTP_400_BAD_REQUEST)
+        
+        if stock.qte_theorique < volume_vendu:
+            return Response({"detail":"la quantite en stock est inferieure au volume vendu."},status=status.HTTP_400_BAD_REQUEST)
+        
         data={
-            "citerne_id":int(request.data.get("citerne_id")) if request.data.get("citerne_id") else None,
+            "citerne_id":int(request.data.get("citerne_id")),
             "qte_initiale":stock.qte_theorique,
             "volume_vendu":volume_vendu,
             "qte_finale":stock.qte_theorique - volume_vendu,
@@ -64,6 +66,10 @@ class station_pompe_index_finalAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
         _serializer=I_station_citerne_stock_sortieSerializers(data=data)
         _serializer.is_valid(raise_exception=True)
         _serializer.save()
+        
+        serializer = self.serializer_class_write(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        index_final = serializer.save()
         
         stock.qte_theorique=stock.qte_theorique - volume_vendu
         stock.save()
