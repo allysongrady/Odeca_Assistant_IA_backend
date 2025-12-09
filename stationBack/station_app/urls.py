@@ -13,6 +13,7 @@ from station_app.modules.station_pompe_index_initial.views import station_pompe_
 from station_app.modules.station_pompe_index_final.views import station_pompe_index_finalAPIView
 from station_app.modules.station_prix_produit.views import station_prix_produitAPIView
 from station_app.modules.station_citerne_stock_entree.views import station_citerne_stock_entreeAPIView
+from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
 
 from django.urls import path
 from adrf import routers
@@ -27,6 +28,7 @@ router.register("station_citerne_capteur",station_citerne_capteurAPIView,basenam
 router.register("station_pompe",station_pompeAPIView,basename="station_pompe")
 router.register("station_shift",station_shiftAPIView,basename="station_shift")
 router.register("station_devise",station_deviseAPIView,basename="station_deviseAPIView")
+router.register("station_type_fournisseur",station_type_fournisseurAPIView,basename="station_type_fournisseur")
 
 router.register("station_pompe_index_initial",station_pompe_index_initialAPIView,basename="station_pompe_index_initialAPIView")
 router.register("station_pompe_index_final",station_pompe_index_finalAPIView,basename="station_pompe_index_finalAPIView")
