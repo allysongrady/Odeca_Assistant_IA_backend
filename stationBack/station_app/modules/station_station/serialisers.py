@@ -9,14 +9,14 @@ class I_station_stationSerializers(FlexFieldsModelSerializer):
         
     
 class Station_societeSerializer(FlexFieldsModelSerializer):
-    societe = serializers.SerializerMethodField()
+    code_societe = serializers.SerializerMethodField()
 
     class Meta:
         model = station_station
         fields = "__all__"
 
-    def get_societe(self, obj):
-        soc = societe_societe.objects.filter(code_societe=obj.code_societe).first()
-        if soc:
-            return I_station_stationSerializers(soc).data
+    def get_code_societe(self, obj):
+        code_societe = societe_societe.objects.filter(code_societe=obj.code_societe).first()
+        if code_societe:
+            return I_station_stationSerializers(code_societe).data
         return None
