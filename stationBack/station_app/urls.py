@@ -54,6 +54,7 @@ urlpatterns = [
     path("volume_vendu_du_jour/", VolumeVenduJourAPIView.as_view()),
     path("top-citerne-risque/", TopCiterneEnRisqueAPIView.as_view()),
     path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
+    path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
     
 
     

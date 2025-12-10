@@ -8,7 +8,7 @@ class I_station_stationSerializers(FlexFieldsModelSerializer):
         fields="__all__"
         
     
-class Station_societeSerializer(serializers.ModelSerializer):
+class Station_societeSerializer(FlexFieldsModelSerializer):
     societe = serializers.SerializerMethodField()
 
     class Meta:

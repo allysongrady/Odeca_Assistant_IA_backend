@@ -46,3 +46,17 @@ class StationWithSocieteAPIView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AllStationsWithSocieteAPIView(APIView):
+    
+    def get(self, request):
+        try:
+            stations = station_station.objects.all()
+
+            serialized = Station_societeSerializer(stations, many=True).data
+
+            return Response(serialized, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
