@@ -29,15 +29,23 @@ class tdb_global_qte_stockAPIView(viewsets.ReadOnlyModelViewSet):
 class GetCaJournalierAPIView(APIView):
     
     def get(self, request):
+        code_societe = request.query_params.get("code_societe")
+
         try:
             with connection.cursor() as cursor:
-                cursor.execute("SELECT * FROM get_ca_journalier()")
+
+                # On lit la VIEW
+                cursor.execute("SELECT * FROM get_ca_journalier")
                 columns = [col[0] for col in cursor.description]
                 rows = cursor.fetchall()
 
-            results = [dict(zip(columns, row)) for row in rows]
+            data = [dict(zip(columns, row)) for row in rows]
 
-            return Response(results, status=status.HTTP_200_OK)
+            # Si tu veux filtrer côté Django par code_societe
+            if code_societe:
+                data = [d for d in data if d.get("code_societe") == code_societe]
+
+            return Response(data, status=status.HTTP_200_OK)
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
