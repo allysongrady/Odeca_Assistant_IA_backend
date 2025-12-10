@@ -40,12 +40,46 @@ class GetCaJournalierAPIView(APIView):
                 rows = cursor.fetchall()
 
             data = [dict(zip(columns, row)) for row in rows]
-
-            # Si tu veux filtrer côté Django par code_societe
             if code_societe:
                 data = [d for d in data if d.get("code_societe") == code_societe]
 
             return Response(data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        
+        
+class VolumeVenduJourAPIView(APIView):
+    
+    def get(self, request):
+        code_societe = request.query_params.get("code_societe")
+
+        if not code_societe:
+            return Response(
+                {"error": "Le paramètre 'code_societe' est obligatoire."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT SUM(volume_vendu)
+                    FROM public.station_pompe_index_final
+                    WHERE code_societe = %s
+                      AND DATE(date_insertion) = CURRENT_DATE;
+                    """,
+                    [code_societe]
+                )
+                volume = cursor.fetchone()[0] or 0
+
+            return Response(
+                {
+                    "code_societe": code_societe,
+                    "volume_vendu_du_jour": float(volume)
+                },
+                status=status.HTTP_200_OK
+            )
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
