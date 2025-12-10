@@ -1,10 +1,15 @@
 from datetime import date
 from django.db.models import Max
 from .models import station_station
-from .serialisers import I_station_stationSerializers
+from .serialisers import I_station_stationSerializers,Station_societeSerializer
 from rest_framework.exceptions import ValidationError
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from mixin import DynamicExpandMixin,CustomPagination
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import station_station
 
 class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_station.objects.all().order_by('-id')
@@ -20,3 +25,24 @@ class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         today = date.today()
         code = f"UID{today.strftime('%d')}{today.strftime('%m')}{code_numero}"
         serializer.save(code=code)
+        
+        
+
+class StationWithSocieteAPIView(APIView):
+
+    def get(self, request, station_id):
+        try:
+            station = station_station.objects.filter(id=station_id).first()
+
+            if not station:
+                return Response(
+                    {"error": "Station introuvable"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            serialized = Station_societeSerializer(station).data
+
+            return Response(serialized, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
