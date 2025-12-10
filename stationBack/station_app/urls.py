@@ -46,6 +46,7 @@ router.register("station_affectation",station_affectationAPIView,basename="stati
 router.register("station_citerne_stock_entree",station_citerne_stock_entreeAPIView,basename="station_citerne_stock_entreeAPIView")
 router.register("station_citerne_stock_sortie",station_citerne_stock_sortieAPIView,basename="station_citerne_stock_sortieAPIView")
 router.register("station_prix_produit_historique",station_prix_produit_historiqueAPIView,basename="station_prix_produit_historiqueAPIView")
+router.register("station_societe",station_societeAPIView,basename="station_societeAPIView")
 
 
 urlpatterns = [
@@ -53,9 +54,7 @@ urlpatterns = [
     path("ca_journalier/", GetCaJournalierAPIView.as_view()),
     path("volume_vendu_du_jour/", VolumeVenduJourAPIView.as_view()),
     path("top-citerne-risque/", TopCiterneEnRisqueAPIView.as_view()),
-    path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
-    path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
-    
-
+    # path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
+    # path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
     
 ]
