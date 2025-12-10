@@ -27,22 +27,11 @@ class tdb_global_qte_stockAPIView(viewsets.ReadOnlyModelViewSet):
         serializer.save()
     
 class GetCaJournalierAPIView(APIView):
-
+    
     def get(self, request):
-        code_societe = request.query_params.get("code_societe")
-
-        if not code_societe:
-            return Response(
-                {"error": "Le paramètre 'code_societe' est obligatoire."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
         try:
             with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT * FROM get_ca_journalier(%s)",
-                    [code_societe]
-                )
+                cursor.execute("SELECT * FROM get_ca_journalier()")
                 columns = [col[0] for col in cursor.description]
                 rows = cursor.fetchall()
 
