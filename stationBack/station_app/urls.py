@@ -16,7 +16,7 @@ from station_app.modules.station_citerne_stock_entree.views import station_citer
 from station_app.modules.station_citerne_stock_sortie.views import station_citerne_stock_sortieAPIView
 from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
 from station_app.modules.station_fournisseur.views import station_fournisseurAPIView
-from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView
+from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView,GetCaJournalierAPIView
 from station_app.modules.station_prix_produit_historique.views import station_prix_produit_historiqueAPIView
 from station_app.modules.tdb_global_nb_c_s_p.views import tdb_global_nb_c_s_pAPIView
 
@@ -50,7 +50,7 @@ router.register("station_prix_produit_historique",station_prix_produit_historiqu
 
 urlpatterns = [
     
-    # path('station/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path("ca_journalier/", GetCaJournalierAPIView.as_view()),
     
 
     
