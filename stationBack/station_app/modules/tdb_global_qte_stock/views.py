@@ -83,3 +83,41 @@ class VolumeVenduJourAPIView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        
+class TopCiterneEnRisqueAPIView(APIView):
+    
+    def get(self, request):
+        code_societe = request.query_params.get("code_societe")
+
+        if not code_societe:
+            return Response(
+                {"error": "Le paramètre 'code_societe' est obligatoire."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT *
+                    FROM top_citerne_en_risque
+                    WHERE code_societe = %s;
+                    """,
+                    [code_societe]
+                )
+
+                columns = [col[0] for col in cursor.description]
+                rows = cursor.fetchall()
+
+            data = [dict(zip(columns, row)) for row in rows]
+
+            return Response(
+                {
+                    "code_societe": code_societe,
+                    "top_citerne_en_risque": data
+                },
+                status=status.HTTP_200_OK
+            )
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
