@@ -27,11 +27,19 @@ from station_app.modules.commercial_produit_sous_categorie.views import *
 from station_app.modules.commercial_produit_unite_vente.views import *
 from station_app.modules.commercial_commande_acha_type_depense.views import *
 from station_app.modules.commercial_stock_in.views import *
+from station_app.modules.commercial_commande_achat.views import *
+from station_app.modules.commercial_commande_achat_produit.views import *
+from station_app.modules.commercial_commande_achat_depense.views import *
+from station_app.modules.commercial_catalogue_produit.views import *
 
 from django.urls import path
 from adrf import routers
 
 router=routers.DefaultRouter()
+router.register("commercial_commande_achat_depense",commercial_commande_achat_depenseAPIView,basename="commercial_commande_achat_depense")
+router.register("commercial_catalogue_produit",commercial_catalogue_produitAPIView,basename="commercial_catalogue_produit")
+router.register("commercial_commande_achat",commercial_commande_achatAPIView,basename="commercial_commande_achat")
+router.register("commercial_commande_achat_produit",commercial_commande_achat_produitAPIView,basename="commercial_commande_achat_produit")
 router.register("commercial_commande_acha_type_depense",commercial_commande_acha_type_depenseAPIView,basename="commercial_commande_acha_type_depense")
 router.register("commercial_produit_unite_vente",commercial_produit_unite_venteAPIView,basename="commercial_produit_unite_vente")
 router.register("commercial_produit_sous_categorie",commercial_produit_sous_categorieAPIView,basename="commercial_produit_sous_categorie")
@@ -70,6 +78,7 @@ urlpatterns = [
     path("ca_journalier/", GetCaJournalierAPIView.as_view()),
     path("volume_vendu_du_jour/", VolumeVenduJourAPIView.as_view()),
     path("top-citerne-risque/", TopCiterneEnRisqueAPIView.as_view()),
+    path("first_case_commande_achat/",first_case_commande_achat),
     # path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
     # path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
     
