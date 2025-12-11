@@ -34,7 +34,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
         try:
             user_=admin_user.objects.filter(log_in=request.data.get('log_in')).first()
             if user_:
-                return Response({"detail":"utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
+                Response({"detail":"utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
             
             data=request.data.copy()
             data['password']=make_password(request.data.get('password'))
