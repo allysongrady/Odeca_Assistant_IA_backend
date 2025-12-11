@@ -40,62 +40,122 @@ from django.db import transaction
 def first_case_commande_achat(request):
     try:
         payload = request.data
+        case_condition = payload.get("case_condition")
+
+        # Validate case_condition
+        if not case_condition:
+            return Response({"status": False, "error": "case_condition is required"}, status=400)
+
+        if case_condition not in [1, 2, 3]:
+            return Response({"status": False, "error": "Invalid case_condition"}, status=400)
+
+        case_condition = int(case_condition)
 
         with transaction.atomic():
 
-            # 1. Create COMMANDE ACHAT
-            commande_data = {
-                "fournisseur_id": payload.get("fournisseur_id"),
-                "num_ref": payload.get("ref_document"),   # mapping ref_document → num_ref
-                "type_commande": payload.get("type_commande"),
-                "taux_change": payload.get("taux_change"),
-                "code_societe": payload.get("code_societe"),
-                "date_commande": payload.get("date_commande"),
-            }
+            # -------------------------
+            # CASE 1 → CREATE COMMANDE + PRODUITS + DEPENSES
+            # -------------------------
+            if case_condition == 1:
 
-            commande_ser = I_commercial_commande_achatSerializers(data=commande_data)
-            commande_ser.is_valid(raise_exception=True)
-            commande = commande_ser.save()  # <-- RETURNED INSTANCE
-
-
-            # 2. Insert PRODUITS
-            produits = payload.get("produits", [])
-            for prod in produits:
-                produit_data = {
-                    "commande_achat_id": commande.id,
-                    "produit_id": prod["produit_id"],
-                    "qte_achat": prod["qte_achat"],
-                    "pu_achat": prod["pu_achat"],
+                commande_data = {
+                    "fournisseur_id": payload.get("fournisseur_id"),
+                    "num_ref": payload.get("ref_document"),
+                    "type_commande": payload.get("type_commande"),
+                    "taux_change": payload.get("taux_change"),
+                    "code_societe": payload.get("code_societe"),
+                    "date_commande": payload.get("date_commande"),
                 }
 
-                prod_ser = I_commercial_commande_achat_produitSerializers(data=produit_data)
-                prod_ser.is_valid(raise_exception=True)
-                prod_ser.save()
+                commande_ser = I_commercial_commande_achatSerializers(data=commande_data)
+                commande_ser.is_valid(raise_exception=True)
+                commande = commande_ser.save()
 
+                # PRODUITS
+                for prod in payload.get("produits", []):
+                    produit_data = {
+                        "commande_achat_id": commande.id,
+                        "produit_id": prod["produit_id"],
+                        "qte_achat": prod["qte_achat"],
+                        "pu_achat": prod["pu_achat"],
+                    }
+                    I_commercial_commande_achat_produitSerializers.create(
+                        I_commercial_commande_achat_produitSerializers(),
+                        validated_data=produit_data
+                    )
 
-            # 3. Insert DEPENSES
-            depenses = payload.get("depenses", [])
-            for dep in depenses:
-                depense_data = {
-                    "commande_achat_id": commande.id,
-                    "type_depense_id": dep["type_depense_id"],
-                    "devise_id": dep["devise_id"],
-                    "montant": dep["montant"],
-                }
+                # DEPENSES
+                for dep in payload.get("depenses", []):
+                    depense_data = {
+                        "commande_achat_id": commande.id,
+                        "type_depense_id": dep["type_depense_id"],
+                        "devise_id": dep["devise_id"],
+                        "montant": dep["montant"],
+                    }
+                    I_commercial_commande_achat_depenseSerializers.create(
+                        I_commercial_commande_achat_depenseSerializers(),
+                        validated_data=depense_data
+                    )
 
-                dep_ser = I_commercial_commande_achat_depenseSerializers(data=depense_data)
-                dep_ser.is_valid(raise_exception=True)
-                dep_ser.save()
+                return Response({
+                    "status": True,
+                    "message": "Commande créée avec succès",
+                    "commande_id": commande.id
+                }, status=201)
 
+            # -------------------------
+            # CASE 2 → ADD ONLY PRODUITS
+            # -------------------------
+            elif case_condition == 2:
 
-        return Response(
-            {
-                "status": True,
-                "message": "Commande enregistrée avec succès",
-                "commande_id": commande.id
-            },
-            status=201
-        )
+                commande_achat_id = payload.get("commande_achat_id")
+                if not commande_achat_id:
+                    return Response({"status": False, "error": "commande_achat_id is required"}, status=400)
+
+                for prod in payload.get("produits", []):
+                    produit_data = {
+                        "commande_achat_id": commande_achat_id,
+                        "produit_id": prod["produit_id"],
+                        "qte_achat": prod["qte_achat"],
+                        "pu_achat": prod["pu_achat"],
+                    }
+                    I_commercial_commande_achat_produitSerializers.create(
+                        I_commercial_commande_achat_produitSerializers(),
+                        validated_data=produit_data
+                    )
+
+                return Response({
+                    "status": True,
+                    "message": "Produits ajoutés avec succès",
+                    "commande_achat_id": commande_achat_id
+                }, status=201)
+
+            # -------------------------
+            # CASE 3 → ADD ONLY DEPENSES
+            # -------------------------
+            elif case_condition == 3:
+
+                commande_achat_id = payload.get("commande_achat_id")
+                if not commande_achat_id:
+                    return Response({"status": False, "error": "commande_achat_id is required"}, status=400)
+
+                for dep in payload.get("depenses", []):
+                    depense_data = {
+                        "commande_achat_id": commande_achat_id,
+                        "type_depense_id": dep["type_depense_id"],
+                        "devise_id": dep["devise_id"],
+                        "montant": dep["montant"],
+                    }
+                    I_commercial_commande_achat_depenseSerializers.create(
+                        I_commercial_commande_achat_depenseSerializers(),
+                        validated_data=depense_data
+                    )
+
+                return Response({
+                    "status": True,
+                    "message": "Dépenses ajoutées avec succès",
+                    "commande_achat_id": commande_achat_id
+                }, status=201)
 
     except Exception as e:
         return Response({"status": False, "error": str(e)}, status=400)
