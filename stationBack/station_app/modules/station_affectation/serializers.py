@@ -1,4 +1,4 @@
-from gestionUtilisateur.modules.admin_user.serialisers import CustomTokenObtainPairSerializer
+from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
 from .models import station_affectation
 from rest_flex_fields import FlexFieldsModelSerializer
 from rest_framework import serializers
@@ -15,7 +15,7 @@ class J_station_affectationSerializers(FlexFieldsModelSerializer):
         expandable_fields = {
             'shift_id': I_station_shiftSerializers,
             'pompe_id': J_station_pompeSerializers,
-            'pompiste_id': CustomTokenObtainPairSerializer,
+            'pompiste_id': J_AdminUserSerializer2,
         }
 
 class I_station_affectationSerializers(FlexFieldsModelSerializer):
