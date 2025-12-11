@@ -28,7 +28,7 @@ from adrf import routers
 
 router=routers.DefaultRouter()
 router.register("commercial_boutique",commercial_boutiqueAPIView,basename="commercial_boutique")
-router.register("commercial_boutique_agent",commercial_boutique_agentAPIView,basename="commercial_boutique_agent")
+router.register("commercial_boutique_agent",commercial_boutique_agentAPIView,basename="commercial_boutique_agent") 
 router.register("commercial_type_boutique",commercial_type_boutiqueAPIView,basename="commercial_type_boutique")
 router.register("station_fournisseur",station_fournisseurAPIView,basename="station_fournisseur")
 router.register("tdb_global_qte_stock",tdb_global_qte_stockAPIView,basename="tdb_global_qte_stock")
