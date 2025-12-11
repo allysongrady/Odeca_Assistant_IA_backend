@@ -4,7 +4,7 @@ from .models import commercial_commande_acha_type_depense
 from rest_framework.exceptions import ValidationError
 from rest_framework import viewsets
 
-class commercial_commande_acha_type_depenseAPIView(viewsets.ModelViewSet):
+class commercial_commande_acha_type_depenseAPIView(viewsets.ReadOnlyModelViewSet):
     queryset = commercial_commande_acha_type_depense.objects.all().order_by('description')
     serializer_class = I_commercial_commande_acha_type_depenseSerializers
     
