@@ -22,70 +22,68 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
 class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = admin_user.objects.all().order_by('nom')
-    serializer_class_write= J_AdminUserSerializer2
-    serializer_class_read= I_AdminUserSerializer2
+    serializer_class_write= I_AdminUserSerializer2
+    serializer_class_read= J_AdminUserSerializer2
     pagination_class=CustomPagination
     filter_backends = [FB,FS]
     filterset_fields = ['profil_id','log_in',"code_societe","fonction_id"]
     search_fields = ['telephone','nom','prenom']
-
-    def perform_create(self, serializer):
+    permit_list_expands = ['profil_id','fonction_id']
+    
+    def create(self, request,*args,**kwargs):
         try:
-            user = admin_user.objects.create_user(
-                log_in=serializer.validated_data['log_in'],
-                password=make_password(serializer.validated_data['password']),
-                nom=serializer.validated_data['nom'],
-                photo=serializer.validated_data.get('photo'),
-                prenom=serializer.validated_data['prenom'],
-                telephone=serializer.validated_data['telephone'],
-                email_pro=serializer.validated_data['email_pro'],
-                profil_id=serializer.validated_data['profil_id'],
-                matricule=serializer.validated_data['matricule'],
-                is_active=True)
+            user_=admin_user.objects.filter(log_in=request.data.get('log_in')).first()
+            if user_:
+                return Response({"detail":"utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
             
+            data=request.data.copy()
+            data['password']=make_password(request.data.get('password'))
+            data["is_active"]=True
+            
+            serialiser=I_AdminUserSerializer2(data=data)
+            serialiser.is_valid(raise_exception=True)
+            serialiser.save()
             
             context = {
-                    'nom': user.nom,
-                    'prenom': user.prenom,
-                    'nom_utilisateur': user.log_in,
-                    'mot_de_passe': serializer.validated_data['password'],
+                    'nom': data.get("nom"),
+                    'prenom': data.get("prenom"),
+                    'nom_utilisateur': data.get("log_in"),
+                    'mot_de_passe': request.data.get("password","12345"),
                     'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
                 }
             subject = 'creation du compte'
             from_email = settings.EMAIL_HOST_USER
-            to_email = user.log_in
+            to_email = data.get("log_in")
 
             html_message = render_to_string('send_mail.html', context)
             message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
             message.attach_alternative(html_message, "text/html")
             message.send(fail_silently=True)
             
-            Response({"detail":"utilisateur cree avec succees","data":serializer.data})
-            
+            Response({"detail":"utilisateur cree avec succees","data":data})
         except Exception as e:
             Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
-    async def partial_update(self, request, *args, **kwargs):
+    def partial_update(self, request, *args, **kwargs):
         admin_id = request.data.get("admin_id")
         a_password = request.data.get("a_password")
         n_password = request.data.get("n_password")
 
+        # --- CHANGEMENT DE MOT DE PASSE ---
         if admin_id and n_password:
             try:
-                user = await admin_user.objects.aget(admin_id=admin_id)
-                password_ok = await sync_to_async(check_password)(
-                    a_password,
-                    user.password
-                )
-                if not password_ok:
+                user = admin_user.objects.get(admin_id=admin_id)
+
+                # Vérifier l'ancien mot de passe
+                if not check_password(a_password, user.password):
                     return Response(
                         {"detail": "Ancien mot de passe incorrect"},
                         status=status.HTTP_400_BAD_REQUEST
                     )
 
-                # Mise à jour du mot de passe
+                # Mettre à jour le mot de passe
                 user.password = make_password(n_password)
-                await sync_to_async(user.save)()
+                user.save()
 
                 return Response(
                     {"detail": "Mot de passe modifié avec succès"},
@@ -104,19 +102,15 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
 
-        user = await self.aget_object()
+        # --- MISE À JOUR NORMALE ---
+        user = self.get_object()
 
         serializer = I_AdminUserSerializer2(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-
-        await sync_to_async(serializer.save)()
+        serializer.save()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
     
-    def paginate_queryset(self, queryset):
-        if self.request.query_params.get('no_pagination', 'false').lower() == 'true':
-            return None
-        return super().paginate_queryset(queryset)
     
             
 @api_view(['POST'])
