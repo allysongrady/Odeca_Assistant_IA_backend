@@ -6,7 +6,6 @@ from gestionUtilisateur.modules.droit_access.views import droit_accessAPIView,ge
 from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView ,SpectacularRedocView
 from gestionUtilisateur.modules.PasswordResetOTP import views as views_pass
-from gestionUtilisateur.modules.UserAPIKey.views import *
 from django.urls import path
 from adrf import routers
 
@@ -16,7 +15,6 @@ router.register("admin_profil_user",admin_profil_userAPIView)
 router.register("module",moduleAPIView)
 router.register("module_route",module_routeAPIView)
 router.register("droit_access",droit_accessAPIView)
-router.register("api_key",user_api_keyAPIView)
 
 urlpatterns = [
     
