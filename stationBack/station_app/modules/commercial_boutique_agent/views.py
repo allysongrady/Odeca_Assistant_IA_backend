@@ -16,16 +16,16 @@ class commercial_boutique_agentAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
     search_fields = [
     'id_boutique__nom',
     'id_boutique__code_societe',
-    'user_id__nom',
-    'user_id__prenom',
+    'id_user__nom',
+    'id_user__prenom',
 
     ]
     
     permit_list_expands = [
     'id_boutique',
     'id_boutique.type_boutique_id',
-    'user_id',
-    'user_id.profil_id',
-    'user_id.fonction_id',
+    'id_user',
+    'id_user.profil_id',
+    'id_user.fonction_id',
 ]
    
