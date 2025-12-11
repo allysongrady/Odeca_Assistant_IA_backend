@@ -1,7 +1,5 @@
 from django.db import models
 from station_app.modules.commercial_type_boutique.models import commercial_type_boutique
-
-
 class commercial_boutique(models.Model):
     id = models.BigAutoField(primary_key=True)
 
