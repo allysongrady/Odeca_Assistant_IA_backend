@@ -26,6 +26,7 @@ from station_app.modules.commercial_produit_categorie.views import *
 from station_app.modules.commercial_produit_sous_categorie.views import *
 from station_app.modules.commercial_produit_unite_vente.views import *
 from station_app.modules.commercial_commande_acha_type_depense.views import *
+from station_app.modules.commercial_stock_in.views import *
 
 from django.urls import path
 from adrf import routers
@@ -61,6 +62,7 @@ router.register("station_citerne_stock_entree",station_citerne_stock_entreeAPIVi
 router.register("station_citerne_stock_sortie",station_citerne_stock_sortieAPIView,basename="station_citerne_stock_sortieAPIView")
 router.register("station_prix_produit_historique",station_prix_produit_historiqueAPIView,basename="station_prix_produit_historiqueAPIView")
 router.register("station_societe",station_societeAPIView,basename="station_societeAPIView")
+router.register("commercial_stock_in",commercial_stock_inAPIView,basename="commercial_stock_inAPIView")
 
 
 urlpatterns = [
