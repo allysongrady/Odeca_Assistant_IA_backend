@@ -7,7 +7,7 @@ from station_app.modules.commercial_boutique.serialisers import J_commercial_bou
 
 class J_commercial_boutique_agentSerializers(FlexFieldsModelSerializer):
     id_boutique = serializers.PrimaryKeyRelatedField(read_only=True)
-    user_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    id_user = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model=commercial_boutique_agent
@@ -15,7 +15,7 @@ class J_commercial_boutique_agentSerializers(FlexFieldsModelSerializer):
         
         expandable_fields = {
           'id_boutique': J_commercial_boutiqueSerializers,
-          'user_id': J_AdminUserSerializer2,
+          'id_user': J_AdminUserSerializer2,
  
           }
 

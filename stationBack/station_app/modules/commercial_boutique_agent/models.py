@@ -5,7 +5,7 @@ from station_app.modules.commercial_boutique.models import commercial_boutique
 class commercial_boutique_agent(models.Model):
     id = models.BigAutoField(primary_key=True)
     id_boutique = models.ForeignKey(commercial_boutique, on_delete=models.CASCADE, null=True, db_column='id_boutique')
-    user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')
+    id_user = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='id_user')
 
     class Meta:
         db_table = "commercial_boutique_agent"

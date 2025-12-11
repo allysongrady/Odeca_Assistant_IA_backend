@@ -11,7 +11,7 @@ class commercial_boutique_agentFilter(django_filters.FilterSet):
         fields = [ 'id_boutique',
                     'id_boutique__type_boutique_id',
                   
-                    'user_id',
-                    'user_id__profil_id',
-                    'user_id__fonction_id',
+                    'id_user',
+                    'id_user__profil_id',
+                    'id_user__fonction_id',
         ]
