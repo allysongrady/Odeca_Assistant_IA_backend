@@ -22,11 +22,15 @@ from station_app.modules.tdb_global_nb_c_s_p.views import tdb_global_nb_c_s_pAPI
 from station_app.modules.commercial_type_boutique.views import *
 from station_app.modules.commercial_boutique.views import *
 from station_app.modules.commercial_boutique_agent.views import *
+from station_app.modules.commercial_produit_categorie.views import *
+from station_app.modules.commercial_produit_sous_categorie.views import *
 
 from django.urls import path
 from adrf import routers
 
 router=routers.DefaultRouter()
+router.register("commercial_produit_sous_categorie",commercial_produit_sous_categorieAPIView,basename="commercial_produit_sous_categorie")
+router.register("commercial_produit_categorie",commercial_produit_categorieAPIView,basename="commercial_produit_categorie")
 router.register("commercial_boutique",commercial_boutiqueAPIView,basename="commercial_boutique")
 router.register("commercial_boutique_agent",commercial_boutique_agentAPIView,basename="commercial_boutique_agent")  
 router.register("commercial_type_boutique",commercial_type_boutiqueAPIView,basename="commercial_type_boutique")
