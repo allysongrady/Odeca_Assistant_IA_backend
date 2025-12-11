@@ -8,6 +8,7 @@ class station_citerne_stock_sortie(models.Model):
     qte_initiale = models.FloatField(default=0)
     qte_apro = models.FloatField(null=True, blank=True)
     qte_finale = models.FloatField(null=True, blank=True)
+    code_societe=models.CharField(max_length=100,null=True,db_column='code_societe')
     qte_reelle = models.FloatField(null=True, blank=True,default=0)
     date_insertion = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')

@@ -9,6 +9,7 @@ class station_citerne_stock_entreeFilter(django_filters.FilterSet):
     class Meta:
         model = station_citerne_stock_entree
         fields = [ 'citerne_id',
+                    'code_societe',
                     'citerne_id__station_id',
                     'citerne_id__produit_id',
                     'fournisseur_id',
