@@ -16,7 +16,7 @@ from gestionUtilisateur.modules.admin_profil_user.models import admin_profil_use
 from rest_framework.views import APIView 
 from mixin import CustomPagination,DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
-
+from django.db import transaction
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
@@ -30,39 +30,47 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     search_fields = ['telephone','nom','prenom']
     permit_list_expands = ['profil_id','fonction_id']
     
-    def create(self, request,*args,**kwargs):
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
         try:
-            user_=admin_user.objects.filter(log_in=request.data.get('log_in')).first()
+            user_ = admin_user.objects.filter(log_in=request.data.get('log_in')).first()
             if user_:
-                Response({"detail":"utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
-            
-            data=request.data.copy()
-            data['password']=make_password(request.data.get('password'))
-            data["is_active"]=True
-            
-            serialiser=I_AdminUserSerializer2(data=data)
-            serialiser.is_valid(raise_exception=True)
-            serialiser.save()
+                return Response({"detail": "utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
+
+            data = request.data.copy()
+            data['password'] = make_password(request.data.get('password'))
+            data["is_active"] = True
+
+            serializer = I_AdminUserSerializer2(data=data)
+            serializer.is_valid(raise_exception=True)
+            user_created = serializer.save()
             
             context = {
-                    'nom': data.get("nom"),
-                    'prenom': data.get("prenom"),
-                    'nom_utilisateur': data.get("log_in"),
-                    'mot_de_passe': request.data.get("password","12345"),
-                    'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
-                }
-            subject = 'creation du compte'
+                'nom': data.get("nom",""),
+                'prenom': data.get("prenom",""),
+                'nom_utilisateur': data.get("log_in"),
+                'mot_de_passe': request.data.get("password", "12345"),
+                'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
+            }
+
+  
+            subject = 'Creation du compte'
             from_email = settings.EMAIL_HOST_USER
             to_email = data.get("log_in")
 
             html_message = render_to_string('send_mail.html', context)
             message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
             message.attach_alternative(html_message, "text/html")
-            message.send(fail_silently=True)
-            
-            Response({"detail":"utilisateur cree avec succees","data":data})
+            message.send(fail_silently=False)
+
+            return Response({"detail": "utilisateur créé avec succès","data": serializer.data},status=status.HTTP_201_CREATED)
+
         except Exception as e:
-            Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            transaction.set_rollback(True)
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
     
     def partial_update(self, request, *args, **kwargs):
         admin_id = request.data.get("admin_id")
