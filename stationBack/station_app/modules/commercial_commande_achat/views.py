@@ -53,9 +53,9 @@ def first_case_commande_achat(request):
 
         with transaction.atomic():
 
-            # -------------------------
+            # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             # CASE 1 → CREATE COMMANDE + PRODUITS + DEPENSES
-            # -------------------------
+            # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             if case_condition == 1:
 
                 commande_data = {
@@ -69,33 +69,37 @@ def first_case_commande_achat(request):
 
                 commande_ser = I_commercial_commande_achatSerializers(data=commande_data)
                 commande_ser.is_valid(raise_exception=True)
-                commande = commande_ser.save()
+                commande = commande_ser.save()  # Instance created
 
+
+                # -------------------------
                 # PRODUITS
+                # -------------------------
                 for prod in payload.get("produits", []):
                     produit_data = {
-                        "commande_achat_id": commande.id,
+                        "commande_achat": commande.id,      # FIXED
                         "produit_id": prod["produit_id"],
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
                     }
-                    I_commercial_commande_achat_produitSerializers.create(
-                        I_commercial_commande_achat_produitSerializers(),
-                        validated_data=produit_data
-                    )
+                    prod_ser = I_commercial_commande_achat_produitSerializers(data=produit_data)
+                    prod_ser.is_valid(raise_exception=True)
+                    prod_ser.save()
 
+
+                # -------------------------
                 # DEPENSES
+                # -------------------------
                 for dep in payload.get("depenses", []):
                     depense_data = {
-                        "commande_achat_id": commande.id,
+                        "commande_achat": commande.id,      # FIXED
                         "type_depense_id": dep["type_depense_id"],
                         "devise_id": dep["devise_id"],
                         "montant": dep["montant"],
                     }
-                    I_commercial_commande_achat_depenseSerializers.create(
-                        I_commercial_commande_achat_depenseSerializers(),
-                        validated_data=depense_data
-                    )
+                    dep_ser = I_commercial_commande_achat_depenseSerializers(data=depense_data)
+                    dep_ser.is_valid(raise_exception=True)
+                    dep_ser.save()
 
                 return Response({
                     "status": True,
@@ -103,9 +107,9 @@ def first_case_commande_achat(request):
                     "commande_id": commande.id
                 }, status=201)
 
-            # -------------------------
+            # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             # CASE 2 → ADD ONLY PRODUITS
-            # -------------------------
+            # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             elif case_condition == 2:
 
                 commande_achat_id = payload.get("commande_achat_id")
@@ -114,15 +118,14 @@ def first_case_commande_achat(request):
 
                 for prod in payload.get("produits", []):
                     produit_data = {
-                        "commande_achat_id": commande_achat_id,
+                        "commande_achat": commande_achat_id,   # FIXED
                         "produit_id": prod["produit_id"],
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
                     }
-                    I_commercial_commande_achat_produitSerializers.create(
-                        I_commercial_commande_achat_produitSerializers(),
-                        validated_data=produit_data
-                    )
+                    prod_ser = I_commercial_commande_achat_produitSerializers(data=produit_data)
+                    prod_ser.is_valid(raise_exception=True)
+                    prod_ser.save()
 
                 return Response({
                     "status": True,
@@ -130,9 +133,9 @@ def first_case_commande_achat(request):
                     "commande_achat_id": commande_achat_id
                 }, status=201)
 
-            # -------------------------
+            # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             # CASE 3 → ADD ONLY DEPENSES
-            # -------------------------
+            # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             elif case_condition == 3:
 
                 commande_achat_id = payload.get("commande_achat_id")
@@ -141,15 +144,14 @@ def first_case_commande_achat(request):
 
                 for dep in payload.get("depenses", []):
                     depense_data = {
-                        "commande_achat_id": commande_achat_id,
+                        "commande_achat": commande_achat_id,   # FIXED
                         "type_depense_id": dep["type_depense_id"],
                         "devise_id": dep["devise_id"],
                         "montant": dep["montant"],
                     }
-                    I_commercial_commande_achat_depenseSerializers.create(
-                        I_commercial_commande_achat_depenseSerializers(),
-                        validated_data=depense_data
-                    )
+                    dep_ser = I_commercial_commande_achat_depenseSerializers(data=depense_data)
+                    dep_ser.is_valid(raise_exception=True)
+                    dep_ser.save()
 
                 return Response({
                     "status": True,
@@ -159,5 +161,3 @@ def first_case_commande_achat(request):
 
     except Exception as e:
         return Response({"status": False, "error": str(e)}, status=400)
-
-   
