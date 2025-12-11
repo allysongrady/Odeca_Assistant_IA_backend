@@ -17,6 +17,7 @@ class station_stationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_station.objects.all().order_by('-id')
     serializer_class = I_station_stationSerializers
     pagination_class=CustomPagination
+    filter_backends = [FB]
     filterset_fields = ["code_societe"]
 
     def perform_create(self, serializer):
