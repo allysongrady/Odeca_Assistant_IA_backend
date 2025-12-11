@@ -23,7 +23,7 @@ class commercial_catalogue_produitAPIView(DynamicExpandMixin,FlexFieldsModelView
     
     permit_list_expands = [
     'unite_vente_id',
-            'categorie_id',
-            'sous_categorie_id'
+    'categorie_id',
+    'sous_categorie_id'
 ]
    
