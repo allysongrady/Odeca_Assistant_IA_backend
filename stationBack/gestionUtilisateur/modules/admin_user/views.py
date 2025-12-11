@@ -24,8 +24,8 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = admin_user.objects.all().order_by('nom')
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
-    pagination_class=CustomPagination
     filter_backends = [FB,FS]
+    pagination_class=CustomPagination
     filterset_fields = ['profil_id','log_in',"code_societe","fonction_id"]
     search_fields = ['telephone','nom','prenom']
     permit_list_expands = ['profil_id','fonction_id']
