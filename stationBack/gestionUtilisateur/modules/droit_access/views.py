@@ -17,6 +17,7 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     pagination_class=CustomPagination
     
     filterset_fields = [
+    'code_societe',
     'module_id',
     'module_route_id',
     'module_route_id__module_id',

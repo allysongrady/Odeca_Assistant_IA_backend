@@ -16,7 +16,8 @@ from station_app.modules.station_citerne_stock_entree.views import station_citer
 from station_app.modules.station_citerne_stock_sortie.views import station_citerne_stock_sortieAPIView
 from station_app.modules.station_type_fournisseur.views import station_type_fournisseurAPIView
 from station_app.modules.station_fournisseur.views import station_fournisseurAPIView
-from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView
+from station_app.modules.tdb_global_qte_stock.views import tdb_global_qte_stockAPIView,GetCaJournalierAPIView,VolumeVenduJourAPIView,TopCiterneEnRisqueAPIView
+from station_app.modules.station_prix_produit_historique.views import station_prix_produit_historiqueAPIView
 from station_app.modules.tdb_global_nb_c_s_p.views import tdb_global_nb_c_s_pAPIView
 from station_app.modules.commercial_type_boutique.views import *
 
@@ -46,12 +47,16 @@ router.register("station_citerne_stock",station_citerne_stockAPIView,basename="s
 router.register("station_affectation",station_affectationAPIView,basename="station_affectationAPIView")
 router.register("station_citerne_stock_entree",station_citerne_stock_entreeAPIView,basename="station_citerne_stock_entreeAPIView")
 router.register("station_citerne_stock_sortie",station_citerne_stock_sortieAPIView,basename="station_citerne_stock_sortieAPIView")
+router.register("station_prix_produit_historique",station_prix_produit_historiqueAPIView,basename="station_prix_produit_historiqueAPIView")
+router.register("station_societe",station_societeAPIView,basename="station_societeAPIView")
 
 
 urlpatterns = [
     
-    # path('station/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
-    
-
+    path("ca_journalier/", GetCaJournalierAPIView.as_view()),
+    path("volume_vendu_du_jour/", VolumeVenduJourAPIView.as_view()),
+    path("top-citerne-risque/", TopCiterneEnRisqueAPIView.as_view()),
+    # path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
+    # path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
     
 ]
