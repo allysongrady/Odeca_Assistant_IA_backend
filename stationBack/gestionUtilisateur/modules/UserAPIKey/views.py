@@ -1,6 +1,4 @@
-from gestionUtilisateur.middleware.permissions import HasValidAPIKey
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from gestionUtilisateur.middleware.permissions import HasValidAPIKey
 from .serialisers import I_user_api_keySerializers
 from rest_framework import viewsets
 from .models import user_api_key
