@@ -15,11 +15,15 @@ class commercial_stock_in_histoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
     filterset_class=commercial_stock_in_histoFilter
     
     search_fields = []
-    
     permit_list_expands = [
-    'produit_id',
     'boutique_id',
     'boutique_id.type_boutique_id',
-
+    'produit_id',
+    'user_id',
+    'user_id.profil_id',
+    'user_id.fonction_id',
+    'commande_achat_id',
+    'commande_achat_id.fournisseur_id',
+    'commande_achat_id.fournisseur_id.produit_id',
+    'commande_achat_id.fournisseur_id.type_fournisseur_id',  
 ]
-   

@@ -1,8 +1,8 @@
 from django.db import models
-from stationBack.gestionUtilisateur.models import admin_user
+from gestionUtilisateur.models import admin_user
 from station_app.modules.syst_produit.models import syst_produit
 from station_app.modules.commercial_boutique.models import commercial_boutique
-from django.db import models
+from station_app.modules.commercial_commande_achat.models import commercial_commande_achat
 
 class commercial_stock_in_histo(models.Model):
     id = models.BigAutoField(primary_key=True)
@@ -16,7 +16,7 @@ class commercial_stock_in_histo(models.Model):
     code_societe = models.CharField(max_length=255, null=True, blank=True)
     date_insertion = models.DateTimeField(null=True, blank=True)
     user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')
-    commande_achat_id = models.IntegerField(null=True, blank=True)
+    commande_achat_id = models.ForeignKey(commercial_commande_achat, on_delete=models.SET_NULL, null=True, db_column='commande_achat_id')
 
     class Meta:
         db_table = 'commercial_stock_in_histo'

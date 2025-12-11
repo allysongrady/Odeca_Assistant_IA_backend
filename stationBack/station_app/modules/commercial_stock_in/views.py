@@ -18,7 +18,11 @@ class commercial_stock_inAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     pagination_class=CustomPagination 
     filterset_class=commercial_stock_inFilter
     search_fields = []
-    permit_list_expands = ['produit_id','boutique_id','boutique_id.type_boutique_id',]
+    permit_list_expands = [
+    'boutique_id',
+    'boutique_id__type_boutique_id',
+    'produit_id',
+]
     
     def create(self, request, *args, **kwargs):
         serializer = self.serializer_class_write(data=request.data)
