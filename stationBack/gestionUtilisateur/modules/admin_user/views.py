@@ -3,8 +3,6 @@ from gestionUtilisateur.models import *
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from adrf import viewsets
-from asgiref.sync import sync_to_async
 from django.contrib.auth.hashers import check_password,make_password
 from rest_framework_simplejwt.views import TokenObtainPairView
 from django_filters.rest_framework import DjangoFilterBackend as FB
@@ -12,8 +10,6 @@ from rest_framework.filters import SearchFilter as FS
 from django.core.mail import send_mail,EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.conf import settings
-from gestionUtilisateur.modules.admin_profil_user.models import admin_profil_user
-from rest_framework.views import APIView 
 from mixin import CustomPagination,DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django.db import transaction
