@@ -18,7 +18,7 @@ class commercial_boutique(models.Model):
     lon = models.CharField(default=-1,null=True,blank=True,db_column="lon")
     statut = models.CharField(max_length=50,null=True,blank=True,db_column="statut")
     code_societe = models.CharField(max_length=255,null=True,blank=True,db_column="code_societe")
-    date_insertion = models.DateTimeField(auto_now_add=True,null=True, blank=True)
+    # date_insertion = models.DateTimeField(auto_now_add=True,null=True, blank=True)
   
     
 
