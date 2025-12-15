@@ -29,6 +29,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'boutique_id',
         'boutique_id__type_boutique_id',
         'produit_id',
+        'produit_id__code_bares',
     ]
 
 
