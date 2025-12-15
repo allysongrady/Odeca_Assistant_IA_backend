@@ -16,12 +16,12 @@ class commercial_stock_in(models.Model):
         verbose_name_plural = "Commercial Stock In"
 
         
-        constraints = [
-            models.UniqueConstraint(
-                fields=["produit_id", "boutique_id", "code_societe"],
-                name="unique_stock_produit_boutique_societe"
-            )
-        ]
+        # constraints = [
+        #     models.UniqueConstraint(
+        #         fields=["produit_id", "boutique_id", "code_societe"],
+        #         name="unique_stock_produit_boutique_societe"
+        #     )
+        # ]
 
 
     def __str__(self):
