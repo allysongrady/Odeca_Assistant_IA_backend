@@ -15,5 +15,14 @@ class commercial_stock_in(models.Model):
         verbose_name = "Commercial Stock In"
         verbose_name_plural = "Commercial Stock In"
 
+        
+        constraints = [
+            models.UniqueConstraint(
+                fields=["produit_id", "boutique_id", "code_societe"],
+                name="unique_stock_produit_boutique_societe"
+            )
+        ]
+
+
     def __str__(self):
         return f"StockIn #{self.id}"
