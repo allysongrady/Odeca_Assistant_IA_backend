@@ -13,13 +13,39 @@ class commercial_commande_achat_produitAPIView(DynamicExpandMixin,FlexFieldsMode
     filter_backends = [FB,SF]
     pagination_class=CustomPagination 
     filterset_class=commercial_commande_achat_produitFilter
-    search_fields = [
-    'qte_achat',
 
-    ]
-    
     permit_list_expands = [
     'commande_achat_id',
+    'commande_achat_id.fournisseur_id',
+    'commande_achat_id.fournisseur_id.produit_id',
+    'commande_achat_id.fournisseur_id.type_fournisseur_id',
     'produit_id',
+    'produit_id.unite_vente_id',
+    'produit_id.categorie_id',
+    'produit_id.sous_categorie_id',
+    'produit_id.sous_categorie_id.categorie_id',
+    ]
 
-]
+    search_fields = [
+    'commande_achat_id__fournisseur_id__produit_id__description',
+    'commande_achat_id__fournisseur_id__type_fournisseur_id__description',
+    'commande_achat_id__fournisseur_id__code_societe',
+    'commande_achat_id__fournisseur_id__nom_fournisseur',
+    'commande_achat_id__fournisseur_id__telephone',
+    'commande_achat_id__fournisseur_id__email',
+    'commande_achat_id__fournisseur_id__pays',
+    'commande_achat_id__num_ref',
+    'commande_achat_id__type_commande',
+    'commande_achat_id__code_societe',
+    'produit_id__unite_vente_id__description',
+    'produit_id__categorie_id__code_societe',
+    'produit_id__categorie_id__description',
+    'produit_id__sous_categorie_id__categorie_id__code_societe',
+    'produit_id__sous_categorie_id__categorie_id__description',
+    'produit_id__sous_categorie_id__description',
+    'produit_id__produit',
+    'produit_id__code_barres',
+    'produit_id__description',
+    'produit_id__is_perissable',
+    'produit_id__code_societe',
+    ]

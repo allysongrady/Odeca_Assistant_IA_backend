@@ -9,6 +9,15 @@ class commercial_commande_achat_produitFilter(django_filters.FilterSet):
     class Meta:
         model = commercial_commande_achat_produit
         fields = [ 'commande_achat_id',
+                    'commande_achat_id__fournisseur_id',
+                    'commande_achat_id__fournisseur_id__produit_id',
+                    'commande_achat_id__fournisseur_id__type_fournisseur_id',
                     'produit_id',
-                  
-        ]
+                    'produit_id__unite_vente_id',
+                    'produit_id__categorie_id',
+                    'produit_id__sous_categorie_id',
+                    'produit_id__sous_categorie_id__categorie_id',
+                     ]
+
+
+
