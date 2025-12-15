@@ -118,11 +118,13 @@ def first_case_commande_achat(request):
 
                 for prod in payload.get("produits", []):
                     produit_data = {
-                        "commande_achat_id": commande_achat_id,   # FIXED
-                        "produit_id": prod["produit_id"],
+                        "commande_achat_id": int(commande_achat_id),   # FIXED
+                        "produit_id": int(prod["produit_id"]),
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
                     }
+
+              
                     prod_ser = I_commercial_commande_achat_produitSerializers(data=produit_data)
                     prod_ser.is_valid(raise_exception=True)
                     prod_ser.save()
@@ -135,6 +137,7 @@ def first_case_commande_achat(request):
 
             # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             # CASE 3 → ADD ONLY DEPENSES
+
             # ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
             elif case_condition == 3:
 
@@ -144,10 +147,10 @@ def first_case_commande_achat(request):
 
                 for dep in payload.get("depenses", []):
                     depense_data = {
-                        "commande_achat_id": commande_achat_id,   # FIXED
-                        "type_depense_id": dep["type_depense_id"],
-                        "devise_id": dep["devise_id"],
-                        "montant": dep["montant"],
+                        "commande_achat_id": int(commande_achat_id),   # FIXED
+                        "type_depense_id": int(dep["type_depense_id"]),
+                        "devise_id": int(dep["devise_id"]),
+                        "montant": float(dep["montant"]),
                     }
                     dep_ser = I_commercial_commande_achat_depenseSerializers(data=depense_data)
                     dep_ser.is_valid(raise_exception=True)
