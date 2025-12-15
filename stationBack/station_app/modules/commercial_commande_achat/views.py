@@ -77,7 +77,7 @@ def first_case_commande_achat(request):
                 # -------------------------
                 for prod in payload.get("produits", []):
                     produit_data = {
-                        "commande_achat": commande.id,      # FIXED
+                        "commande_achat_id": commande.id,      # FIXED
                         "produit_id": prod["produit_id"],
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
