@@ -92,7 +92,7 @@ def first_case_commande_achat(request):
                 # -------------------------
                 for dep in payload.get("depenses", []):
                     depense_data = {
-                        "commande_achat": commande.id,      # FIXED
+                        "commande_achat_id": commande.id,      # FIXED
                         "type_depense_id": dep["type_depense_id"],
                         "devise_id": dep["devise_id"],
                         "montant": dep["montant"],
@@ -118,7 +118,7 @@ def first_case_commande_achat(request):
 
                 for prod in payload.get("produits", []):
                     produit_data = {
-                        "commande_achat": commande_achat_id,   # FIXED
+                        "commande_achat_id": commande_achat_id,   # FIXED
                         "produit_id": prod["produit_id"],
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
