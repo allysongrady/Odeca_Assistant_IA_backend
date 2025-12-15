@@ -3,11 +3,12 @@ from gestionUtilisateur.models import admin_user
 from station_app.modules.syst_produit.models import syst_produit
 from station_app.modules.commercial_boutique.models import commercial_boutique
 from station_app.modules.commercial_commande_achat.models import commercial_commande_achat
+from station_app.modules.commercial_catalogue_produit.models import commercial_catalogue_produit
 
 class commercial_stock_in_histo(models.Model):
     id = models.BigAutoField(primary_key=True)
     boutique_id = models.ForeignKey(commercial_boutique, on_delete=models.SET_NULL, null=True, db_column='boutique_id')
-    produit_id = models.ForeignKey(syst_produit, on_delete=models.SET_NULL, null=True, db_column='produit_id')
+    produit_id = models.ForeignKey(commercial_catalogue_produit, on_delete=models.SET_NULL, null=True, db_column='produit_id')
     qte_initial = models.FloatField(null=True, blank=True)
     qte_add = models.FloatField(null=True, blank=True)
     qte_final = models.FloatField(null=True, blank=True)
