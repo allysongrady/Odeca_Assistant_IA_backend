@@ -1,8 +1,9 @@
 from rest_framework import serializers
 from .models import commercial_commande_achat_produit
 from rest_flex_fields import FlexFieldsModelSerializer
-from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
+
 from station_app.modules.commercial_commande_achat.serialisers import J_commercial_commande_achatSerializers
+from station_app.modules.commercial_catalogue_produit.serialisers import J_commercial_catalogue_produitSerializers
 
 
 class J_commercial_commande_achat_produitSerializers(FlexFieldsModelSerializer):
@@ -15,7 +16,7 @@ class J_commercial_commande_achat_produitSerializers(FlexFieldsModelSerializer):
         
         expandable_fields = {
           'commande_achat_id': J_commercial_commande_achatSerializers,
-        #   'produit_id': J_AdminUserSerializer2,
+          'produit_id': J_commercial_catalogue_produitSerializers,
  
           }
 
