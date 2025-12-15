@@ -144,7 +144,7 @@ def first_case_commande_achat(request):
 
                 for dep in payload.get("depenses", []):
                     depense_data = {
-                        "commande_achat": commande_achat_id,   # FIXED
+                        "commande_achat_id": commande_achat_id,   # FIXED
                         "type_depense_id": dep["type_depense_id"],
                         "devise_id": dep["devise_id"],
                         "montant": dep["montant"],
