@@ -14,14 +14,27 @@ class commercial_commande_achat_depenseAPIView(DynamicExpandMixin,FlexFieldsMode
     pagination_class=CustomPagination 
     filterset_class=commercial_commande_achat_depenseFilter
     search_fields = [
-    'qte_achat',
+    'commande_achat_id__fournisseur_id__produit_id__description',
+    'commande_achat_id__fournisseur_id__type_fournisseur_id__description',
+    'commande_achat_id__fournisseur_id__code_societe',
+    'commande_achat_id__fournisseur_id__nom_fournisseur',
+    'commande_achat_id__fournisseur_id__telephone',
+    'commande_achat_id__fournisseur_id__email',
+    'commande_achat_id__fournisseur_id__pays',
+    'commande_achat_id__num_ref',
+    'commande_achat_id__type_commande',
+    'commande_achat_id__code_societe',
+    'type_depense_id__description',
+    'devise_id__description',
 
     ]
     
     permit_list_expands = [
     'commande_achat_id',
+    'commande_achat_id.fournisseur_id',
+    'commande_achat_id.fournisseur_id.produit_id',
+    'commande_achat_id.fournisseur_id.type_fournisseur_id',
+    'type_depense_id',
     'devise_id',
-    'type_depense_id'
 
 ]
-
