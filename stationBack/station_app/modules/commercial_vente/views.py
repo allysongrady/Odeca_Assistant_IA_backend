@@ -7,6 +7,7 @@ from .models import commercial_vente
 from .serialisers import *
 from station_app.modules.commercial_vente_detail.models import commercial_vente_detail
 from station_app.modules.commercial_vente_dette.models import commercial_vente_dette
+from station_app.modules.commercial_stock_in.models import commercial_stock_in
 
 # class commercial_venteAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
 #     queryset = commercial_vente.objects.all().order_by('-id')
@@ -70,10 +71,12 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
             # 2️⃣ Insertion des produits vendus (OBLIGATOIRE DANS LES DEUX CAS)
             for item in produits:
+                g_=commercial_stock_in.objects.filter(produit_id=item.get("produit_id")).first()
+                quntity=g_.quantite-item.get("quantity")
                 commercial_vente_detail.objects.create(
                     vente_id=vente,
                     produit_id_id=item.get("produit_id"),
-                    quantite=item.get("quantity"),
+                    quantite=quntity,
                     prix_vente=item.get("prix_unitaire")
                 )
 
