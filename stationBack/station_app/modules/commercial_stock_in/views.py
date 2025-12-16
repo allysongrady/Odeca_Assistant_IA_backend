@@ -165,7 +165,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     prix_vente_old=old_price,
                     code_societe=code_societe,
                     user_id=user,
-                    commande_achat_id=commande
+                    commande_achat_id=1
                 )
 
                 # 🔄 Mise à jour du stock
