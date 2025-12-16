@@ -17,7 +17,7 @@ class commercial_stock_in_histo(models.Model):
     code_societe = models.CharField(max_length=255, null=True, blank=True)
     date_insertion = models.DateTimeField(null=True, blank=True)
     user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')
-    commande_achat_id = models.ForeignKey(commercial_commande_achat, on_delete=models.SET_NULL, null=True, db_column='commande_achat_id')
+    commande_achat_id = models.ForeignKey(commercial_commande_achat, on_delete=models.SET_NULL, null=False, db_column='commande_achat_id')
 
     class Meta:
         db_table = 'commercial_stock_in_histo'
