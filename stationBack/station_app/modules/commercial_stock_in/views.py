@@ -137,7 +137,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             prix_vente_new = serializer.validated_data.get("prix_vente")
 
             user = serializer.validated_data.get("user_id")
-            commande = serializer.validated_data.get("commande_achat_id")
+            commande = serializer.validated_data["commande_achat_id"]
 
             # 🔍 Vérifier si le stock existe déjà
             stock = commercial_stock_in.objects.filter(
@@ -165,7 +165,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     prix_vente_old=old_price,
                     code_societe=code_societe,
                     user_id=user,
-                    commande_achat_id=int(commande),
+                    commande_achat_id=commande,
                 )
 
                 # 🔄 Mise à jour du stock
@@ -198,7 +198,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     prix_vente_old=old_price,
                     code_societe=code_societe,
                     user_id=user,
-                    commande_achat_id=int(commande),
+                    commande_achat_id=commande,
                 )
 
 
