@@ -127,6 +127,89 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'produit_id__code_barres',
     ]
 
+    # def perform_create(self, serializer):
+    #     with transaction.atomic():
+
+    #         produit = serializer.validated_data["produit_id"]
+    #         boutique = serializer.validated_data["boutique_id"]
+    #         code_societe = serializer.validated_data["code_societe"]
+    #         prix_vente_new = serializer.validated_data.get("prix_vente")
+    #         qte_add = serializer.validated_data.get("quantite", 0)
+
+    #         user = self.request.data.get("user_id")
+    #         commande = self.request.data.get("commande_achat_id")
+
+    #         # 🔍 Vérifier si le stock existe déjà
+    #         stock = commercial_stock_in.objects.filter(
+    #             produit_id=produit.id,
+    #             boutique_id=boutique.id,
+    #             code_societe=code_societe
+    #         ).first()
+
+    #         # =========================
+    #         # CAS 1 : STOCK EXISTE
+    #         # =========================
+    #         if stock:
+    #             qte_initial = stock.quantite or 0
+    #             qte_final = qte_initial + qte_add
+    #             old_price = stock.prix_vente
+
+    #             # ➕ Historique
+    #             commercial_stock_in_histo.objects.create(
+    #                 boutique_id=boutique,
+    #                 produit_id=produit,
+    #                 qte_initial=qte_initial,
+    #                 qte_add=qte_add,
+    #                 qte_final=qte_final,
+    #                 prix_vente_new=prix_vente_new,
+    #                 prix_vente_old=old_price,
+    #                 code_societe=code_societe,
+    #                 user_id=user,
+    #                 commande_achat_id=commande
+    #             )
+
+    #             # 🔄 Mise à jour du stock
+    #             stock.quantite = qte_final
+    #             stock.prix_vente = prix_vente_new
+    #             stock.save()
+
+    #             # ⚠️ IMPORTANT : informer DRF de l'objet final
+    #             serializer.instance = stock
+
+    #         # =========================
+    #         # CAS 2 : NOUVEAU STOCK
+    #         # =========================
+    #         else:
+    #             qte_initial = 0
+    #             qte_final = qte_add
+    #             old_price = None
+
+    #             # 🆕 Création du stock
+    #             # stock = serializer.save(quantite=qte_final)
+    #             commercial_stock_in.objects.create(
+    #                 boutique_id=boutique,
+    #                 produit_id=produit,
+    #                 quantite=qte_final,
+    #                 prix_vente=prix_vente_new,
+    #                 code_societe=code_societe
+    #             )
+
+     
+
+    #             # ➕ Historique
+    #             commercial_stock_in_histo.objects.create(
+    #                 boutique_id=boutique,
+    #                 produit_id=produit,
+    #                 qte_initial=qte_initial,
+    #                 qte_add=qte_add,
+    #                 qte_final=qte_final,
+    #                 prix_vente_new=prix_vente_new,
+    #                 prix_vente_old=old_price,
+    #                 code_societe=code_societe,
+    #                 user_id=user,
+    #                 commande_achat_id=commande
+    #             )
+
     def perform_create(self, serializer):
         with transaction.atomic():
 
@@ -139,7 +222,6 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             user = self.request.data.get("user_id")
             commande = self.request.data.get("commande_achat_id")
 
-            # 🔍 Vérifier si le stock existe déjà
             stock = commercial_stock_in.objects.filter(
                 produit_id=produit.id,
                 boutique_id=boutique.id,
@@ -154,7 +236,6 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 qte_final = qte_initial + qte_add
                 old_price = stock.prix_vente
 
-                # ➕ Historique
                 commercial_stock_in_histo.objects.create(
                     boutique_id=boutique,
                     produit_id=produit,
@@ -168,12 +249,10 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     commande_achat_id=commande
                 )
 
-                # 🔄 Mise à jour du stock
                 stock.quantite = qte_final
                 stock.prix_vente = prix_vente_new
                 stock.save()
 
-                # ⚠️ IMPORTANT : informer DRF de l'objet final
                 serializer.instance = stock
 
             # =========================
@@ -184,9 +263,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 qte_final = qte_add
                 old_price = None
 
-                # 🆕 Création du stock
-                # stock = serializer.save(quantite=qte_final)
-                commercial_stock_in.objects.create(
+                stock = commercial_stock_in.objects.create(
                     boutique_id=boutique,
                     produit_id=produit,
                     quantite=qte_final,
@@ -194,9 +271,6 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     code_societe=code_societe
                 )
 
-     
-
-                # ➕ Historique
                 commercial_stock_in_histo.objects.create(
                     boutique_id=boutique,
                     produit_id=produit,
@@ -209,5 +283,7 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     user_id=user,
                     commande_achat_id=commande
                 )
+
+                serializer.instance = stock
 
 
