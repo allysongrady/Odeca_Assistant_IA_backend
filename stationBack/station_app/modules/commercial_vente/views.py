@@ -9,6 +9,9 @@ from station_app.modules.commercial_vente_detail.models import commercial_vente_
 from station_app.modules.commercial_vente_dette.models import commercial_vente_dette
 from station_app.modules.commercial_stock_in.models import commercial_stock_in
 
+from datetime import date
+from django.db.models import Max
+
 # class commercial_venteAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
 #     queryset = commercial_vente.objects.all().order_by('-id')
 #     serializer_class_read = J_commercial_venteSerializers 
@@ -60,14 +63,19 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     def perform_create(self, serializer):
         with transaction.atomic():
-
+            last_id = commercial_vente.objects.aggregate(max_id=Max('id'))["max_id"]
+            next_id = (last_id + 1) if last_id else 1
+            vente_code = str(next_id).zfill(5)
+            
             data = self.request.data
             mode_paiement = data.get("mode_paiement")
             produits = data.get("produits", [])
             dette_data = data.get("dette")
 
             # 1️⃣ Création de la vente (OBLIGATOIRE DANS LES DEUX CAS)
-            vente = serializer.save()
+            # serializer['vente_code']=vente_code
+            vente = serializer.save(vente_code=vente_code)
+            
 
             # 2️⃣ Insertion des produits vendus (OBLIGATOIRE DANS LES DEUX CAS)
             for item in produits:
