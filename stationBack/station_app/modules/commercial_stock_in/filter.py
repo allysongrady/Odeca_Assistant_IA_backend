@@ -7,4 +7,6 @@ class commercial_stock_inFilter(django_filters.FilterSet):
         fields = [ 'produit_id',
                     'boutique_id',
                     'boutique_id__type_boutique_id',
+                    'produit_id__code_barres',
+                    
                         ]

@@ -33,6 +33,8 @@ from station_app.modules.commercial_commande_achat_depense.views import *
 from station_app.modules.commercial_catalogue_produit.views import *
 from station_app.modules.commercial_stock_in_histo.views import commercial_stock_in_histoAPIView
 from station_app.modules.commercial_vente.views import commercial_venteAPIView
+from station_app.modules.commercial_vente_detail.views import *
+from station_app.modules.commercial_vente_dette.views import *
 
 from django.urls import path
 from adrf import routers
@@ -75,6 +77,8 @@ router.register("station_societe",station_societeAPIView,basename="station_socie
 router.register("commercial_stock_in",commercial_stock_inAPIView,basename="commercial_stock_inAPIView")
 router.register("commercial_stock_in_histo",commercial_stock_in_histoAPIView,basename="commercial_stock_in_histoAPIView")
 router.register("commercial_vente",commercial_venteAPIView,basename="commercial_vente")
+router.register("commercial_vente_detail",commercial_vente_detailAPIView,basename="commercial_vente_detail")
+router.register("commercial_vente_dette",commercial_vente_detteAPIView,basename="commercial_vente_dette")
 
 
 urlpatterns = [

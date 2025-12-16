@@ -122,9 +122,9 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     permit_list_expands = [
         'boutique_id',
-        'boutique_id__type_boutique_id',
+        'boutique_id.type_boutique_id',
         'produit_id',
-        'produit_id__code_barres',
+        'produit_id.code_barres',
     ]
 
     # def perform_create(self, serializer):
