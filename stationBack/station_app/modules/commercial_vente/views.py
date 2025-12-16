@@ -65,7 +65,7 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         with transaction.atomic():
             last_id = commercial_vente.objects.aggregate(max_id=Max('id'))["max_id"]
             next_id = (last_id + 1) if last_id else 1
-            vente_code = str(next_id).zfill(5)
+            vente_code = f"VT-INT-{str(next_id).zfill(5)}"
             
             data = self.request.data
             mode_paiement = data.get("mode_paiement")
