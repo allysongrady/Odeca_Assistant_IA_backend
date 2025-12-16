@@ -219,8 +219,11 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             prix_vente_new = serializer.validated_data.get("prix_vente")
             qte_add = serializer.validated_data.get("quantite", 0)
 
-            user = self.request.data.get("user_id")
-            commande = self.request.data.get("commande_achat_id")
+            # user = self.request.data.get("user_id")
+            # commande = self.request.data.get("commande_achat_id")
+            user = serializer.validated_data.get("user_id")
+            commande = serializer.validated_data.get("commande_achat_id")
+
 
             stock = commercial_stock_in.objects.filter(
                 produit_id=produit.id,
