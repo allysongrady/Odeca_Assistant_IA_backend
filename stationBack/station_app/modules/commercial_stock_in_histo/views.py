@@ -6,6 +6,8 @@ from .filter import commercial_stock_in_histoFilter
 from .models import commercial_stock_in_histo
 from .serialisers import *
 
+
+
 class commercial_stock_in_histoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = commercial_stock_in_histo.objects.all().order_by('-id')
     serializer_class_read = J_commercial_stock_in_histoSerializers 
