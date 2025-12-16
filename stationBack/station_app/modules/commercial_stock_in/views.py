@@ -245,8 +245,8 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     prix_vente_new=prix_vente_new,
                     prix_vente_old=old_price,
                     code_societe=code_societe,
-                    user_id=user,
-                    commande_achat_id=commande
+                    user_id_id=user,
+                    commande_achat_id_id=commande
                 )
 
                 stock.quantite = qte_final
@@ -280,8 +280,8 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     prix_vente_new=prix_vente_new,
                     prix_vente_old=old_price,
                     code_societe=code_societe,
-                    user_id=user,
-                    commande_achat_id=commande
+                    user_id_id=user,
+                    commande_achat_id_id=commande
                 )
 
                 serializer.instance = stock
