@@ -185,7 +185,16 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 old_price = None
 
                 # 🆕 Création du stock
-                stock = serializer.save(quantite=qte_final)
+                # stock = serializer.save(quantite=qte_final)
+                commercial_stock_in.objects.create(
+                    boutique_id=boutique,
+                    produit_id=produit,
+                    quantite=qte_final,
+                    prix_vente=prix_vente_new,
+                    code_societe=code_societe
+                )
+
+     
 
                 # ➕ Historique
                 commercial_stock_in_histo.objects.create(
