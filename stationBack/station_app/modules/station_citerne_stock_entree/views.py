@@ -1,10 +1,7 @@
-from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
-from django_filters.rest_framework import DjangoFilterBackend as FB
+from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
-from rest_framework.filters import SearchFilter as SF
 from .filter import station_citerne_stock_entreeFilter
 from .models import station_citerne_stock_entree
-from rest_framework.filters import OrderingFilter as OF
 from .serialisers import *
 
 class station_citerne_stock_entreeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
