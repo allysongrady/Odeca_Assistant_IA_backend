@@ -6,7 +6,6 @@ from .serialisers import *
 from station_app.modules.commercial_vente_detail.models import commercial_vente_detail
 from station_app.modules.commercial_vente_dette.models import commercial_vente_dette
 from station_app.modules.commercial_stock_in.models import commercial_stock_in
-from datetime import date
 from django.db.models import Max
 from django.db import transaction
 

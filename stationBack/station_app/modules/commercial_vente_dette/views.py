@@ -9,12 +9,5 @@ class commercial_vente_detteAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read = J_commercial_vente_detteSerializers 
     serializer_class_write = I_commercial_vente_detteSerializers 
     filterset_class=commercial_vente_detteFilter
-    search_fields = [
-    'nom_complet',
-    'telephone',
-
-    ]
-    
-    permit_list_expands = [
-    'vente_id',
-]
+    search_fields = ['nom_complet','telephone']
+    permit_list_expands = ['vente_id']

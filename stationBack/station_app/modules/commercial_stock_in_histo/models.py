@@ -1,6 +1,5 @@
 from django.db import models
 from gestionUtilisateur.models import admin_user
-from station_app.modules.syst_produit.models import syst_produit
 from station_app.modules.commercial_boutique.models import commercial_boutique
 from station_app.modules.commercial_commande_achat.models import commercial_commande_achat
 from station_app.modules.commercial_catalogue_produit.models import commercial_catalogue_produit
