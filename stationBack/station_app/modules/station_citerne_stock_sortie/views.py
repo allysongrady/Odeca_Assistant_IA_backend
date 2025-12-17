@@ -10,8 +10,6 @@ class station_citerne_stock_sortieAPIView(DynamicExpandMixin,FlexFieldsModelView
     queryset = station_citerne_stock_sortie.objects.all().order_by('-id')
     serializer_class_read = J_station_citerne_stock_sortieSerializers 
     serializer_class_write = I_station_citerne_stock_sortieSerializers 
-    # filter_backends = [FB,SF]
-    # pagination_class=CustomPagination 
     filterset_class=station_citerne_stock_sortieFilter
     search_fields = [
     'citerne_id__station_id__code_societe',]

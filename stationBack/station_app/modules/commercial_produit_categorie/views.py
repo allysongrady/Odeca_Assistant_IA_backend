@@ -16,7 +16,6 @@ from .models import commercial_produit_categorie
 class commercial_produit_categorieAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = commercial_produit_categorie.objects.all().order_by('-id')
     serializer_class = I_commercial_produit_categorieSerializers
-    pagination_class=CustomPagination
     filterset_fields = ["code_societe"]
 
     

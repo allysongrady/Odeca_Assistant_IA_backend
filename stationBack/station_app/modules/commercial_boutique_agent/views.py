@@ -10,8 +10,6 @@ class commercial_boutique_agentAPIView(DynamicExpandMixin,FlexFieldsModelViewSet
     queryset = commercial_boutique_agent.objects.all().order_by('-id')
     serializer_class_read = J_commercial_boutique_agentSerializers 
     serializer_class_write = I_commercial_boutique_agentSerializers 
-    filter_backends = [FB,SF]
-    pagination_class=CustomPagination 
     filterset_class=commercial_boutique_agentFilter
     search_fields = [
     'id_boutique__nom',

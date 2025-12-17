@@ -10,8 +10,6 @@ class commercial_catalogue_produitAPIView(DynamicExpandMixin,FlexFieldsModelView
     queryset = commercial_catalogue_produit.objects.all().order_by('-id')
     serializer_class_read = J_commercial_catalogue_produitSerializers
     serializer_class_write = I_commercial_catalogue_produitSerializers 
-    filter_backends = [FB,SF]
-    pagination_class=CustomPagination 
     filterset_class=commercial_catalogue_produitFilter
     search_fields = [
     'unite_vente_id__description',

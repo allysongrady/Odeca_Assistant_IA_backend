@@ -1,7 +1,5 @@
-from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
-from django_filters.rest_framework import DjangoFilterBackend as FB
+from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
-from rest_framework.filters import SearchFilter as SF
 from .filter import station_pompe_index_initialFilter
 from .models import station_pompe_index_initial
 from .serialisers import *
@@ -10,8 +8,6 @@ class station_pompe_index_initialAPIView(DynamicExpandMixin,FlexFieldsModelViewS
     queryset = station_pompe_index_initial.objects.all().order_by('-id')
     serializer_class_read = J_station_pompe_index_initialSerializers 
     serializer_class_write = I_station_pompe_index_initialSerializers 
-    filter_backends = [FB,SF]
-    pagination_class=CustomPagination 
     filterset_class=station_pompe_index_initialFilter
 
     permit_list_expands = [

@@ -1,21 +1,13 @@
-from gestionUtilisateur.utils import DynamicExpandMixin,CustomPagination
-from django_filters.rest_framework import DjangoFilterBackend as FB
+from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
-from rest_framework.filters import SearchFilter as SF
-from rest_framework.response import Response
 from .filter import station_pompeFilter
 from .models import station_pompe
-from rest_framework import status
-from django.db import transaction
-from datetime import datetime
 from .serialisers import *
 
 class station_pompeAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = station_pompe.objects.all().order_by('-id')
     serializer_class_read = J_station_pompeSerializers 
-    serializer_class_write = I_station_pompeSerializers 
-    filter_backends = [FB,SF]
-    pagination_class=CustomPagination 
+    serializer_class_write = I_station_pompeSerializers  
     filterset_class=station_pompeFilter
     search_fields = [
         'user_id__nom',
