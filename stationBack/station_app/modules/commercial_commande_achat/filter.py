@@ -11,7 +11,6 @@ class commercial_commande_achatFilter(django_filters.FilterSet):
     date_commande__gte = django_filters.DateFilter(field_name="date_commande", lookup_expr='date__gte')
     date_commande__lte = django_filters.DateFilter(field_name="date_commande", lookup_expr='date__lte')
     
-    
     class Meta:
         model = commercial_commande_achat
         fields = [ 
