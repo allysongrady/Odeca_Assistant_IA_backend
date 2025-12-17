@@ -49,14 +49,17 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
             # 2️⃣ Insertion des produits vendus (OBLIGATOIRE DANS LES DEUX CAS)
             for item in produits:
-                g_=commercial_stock_in.objects.filter(produit_id=item.get("produit_id")).first()
+                g_=commercial_stock_in.objects.filter(produit_id=item.get("produit_id"),boutique_id=item.get("boutique_id")).first()
                 quntity=g_.quantite-item.get("quantity")
                 commercial_vente_detail.objects.create(
                     vente_id=vente,
                     produit_id_id=item.get("produit_id"),
-                    quantite=quntity,
+                    quantite=item.get("quantity"),
                     prix_vente=item.get("prix_unitaire")
                 )
+            
+                g_.quantite=quntity
+                g_.save()
 
             # 3️⃣ CAS DETTE UNIQUEMENT
             if mode_paiement == "Dette":
