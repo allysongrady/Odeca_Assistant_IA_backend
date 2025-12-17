@@ -9,10 +9,11 @@ class station_citerne_stock_entreeAPIView(DynamicExpandMixin,FlexFieldsModelView
     serializer_class_read = J_station_citerne_stock_entreeSerializers 
     serializer_class_write = I_station_citerne_stock_entreeSerializers 
     filterset_class=station_citerne_stock_entreeFilter
+    
     search_fields = ['citerne_id__station_id__code_societe',]
     ordering_fields = ['id','date_insertion']
     ordering = ['-id']
-    
+        
     permit_list_expands = [
     'citerne_id',
     'citerne_id.station_id',
@@ -25,3 +26,4 @@ class station_citerne_stock_entreeAPIView(DynamicExpandMixin,FlexFieldsModelView
     'user_id.fonction_id',
 ]
    
+
