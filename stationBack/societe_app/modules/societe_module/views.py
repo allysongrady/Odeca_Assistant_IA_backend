@@ -18,7 +18,7 @@ class societe_moduleAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_write=I_societe_moduleSerializers
     filter_backends = [FB]
     pagination_class=CustomPagination
-    filterset_fields = ["module_id"]
+    filterset_fields = ["module_id","code_societe"]
     permit_list_expands = ['module_id']
     
     
