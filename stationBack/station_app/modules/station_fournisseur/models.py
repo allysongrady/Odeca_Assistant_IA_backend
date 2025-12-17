@@ -1,7 +1,7 @@
 from django.db import models
 from station_app.modules.syst_produit.models import syst_produit
 from station_app.modules.station_type_fournisseur.models import station_type_fournisseur
-
+from localisation_app.modules.syst_pays.models import syst_pays
 
 
 class station_fournisseur(models.Model):
@@ -10,7 +10,8 @@ class station_fournisseur(models.Model):
     produit_id = models.ForeignKey(
         syst_produit,
         on_delete=models.CASCADE,
-        db_column='produit_id'
+        db_column='produit_id',
+        null=True, blank=True
     )
 
     type_fournisseur_id = models.ForeignKey(
@@ -45,13 +46,11 @@ class station_fournisseur(models.Model):
         blank=True,
         db_column='email'
     )
-    pays = models.CharField(
-        max_length=100,
-        null=True,
-        blank=True,
-        db_column='pays'
+    pays_id = models.ForeignKey(
+        syst_pays,
+        on_delete=models.SET_DEFAULT,null=True, blank=True,
+        db_column='pays_id'
     )
-
     
     date_insertion = models.DateTimeField(auto_now_add=True,null=True, blank=True)
 

@@ -11,6 +11,7 @@ class commercial_catalogue_produitFilter(django_filters.FilterSet):
         fields = [ 
             'unite_vente_id',
             'categorie_id',
+            'code_societe',
             'sous_categorie_id',
             'sous_categorie_id__categorie_id',
         ]

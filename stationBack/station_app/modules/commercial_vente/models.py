@@ -6,8 +6,6 @@ class commercial_vente(models.Model):
     id = models.BigAutoField(primary_key=True)
     boutique_id = models.ForeignKey(commercial_boutique, on_delete=models.CASCADE, null=True, db_column='boutique_id')
     user_id = models.ForeignKey(admin_user, on_delete=models.CASCADE, null=True, db_column='user_id')
-
-
     mode_paiement=models.CharField(max_length=200,null=True,db_column="mode_paiement")
     vente_code=models.CharField(max_length=200,null=True,db_column="vente_code")
     code_societe=models.CharField(max_length=200,null=True,db_column="code_societe")

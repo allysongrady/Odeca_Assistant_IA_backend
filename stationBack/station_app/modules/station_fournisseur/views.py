@@ -17,6 +17,7 @@ class station_fournisseurAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     permit_list_expands = [        
         'type_fournisseur_id',
         'produit_id',
+        "pays_id",
  
     ]
 

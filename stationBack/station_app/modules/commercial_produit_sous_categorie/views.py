@@ -13,14 +13,5 @@ class commercial_produit_sous_categorieAPIView(DynamicExpandMixin,FlexFieldsMode
     filter_backends = [FB,SF]
     pagination_class=CustomPagination 
     filterset_class=commercial_produit_sous_categorieFilter
-    search_fields = [
-    'categorie_id__code_societe',
-    'categorie_id__description',
-
-
-    ]
-    
-    permit_list_expands = [
-    'categorie_id'
-]
-   
+    search_fields = ['categorie_id__code_societe','categorie_id__description']
+    permit_list_expands = ['categorie_id']

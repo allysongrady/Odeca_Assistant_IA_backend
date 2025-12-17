@@ -10,7 +10,7 @@ class commercial_venteFilter(django_filters.FilterSet):
         model = commercial_vente
         fields = [ 'boutique_id',
                     'boutique_id__type_boutique_id',
-                  
+                    'code_societe',
                     'user_id',
                     'user_id__profil_id',
                     'user_id__fonction_id',
