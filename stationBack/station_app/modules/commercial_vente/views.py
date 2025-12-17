@@ -49,7 +49,7 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
             # 2️⃣ Insertion des produits vendus (OBLIGATOIRE DANS LES DEUX CAS)
             for item in produits:
-                g_=commercial_stock_in.objects.filter(produit_id=item.get("produit_id"),boutique_id=item.get("boutique_id")).first()
+                g_=commercial_stock_in.objects.filter(produit_id=item.get("produit_id"),boutique_id=data["boutique_id"]).first()
                 quntity=g_.quantite-item.get("quantity")
                 commercial_vente_detail.objects.create(
                     vente_id=vente,
