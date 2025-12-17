@@ -1,10 +1,8 @@
 
 from .models import societe_module
-from mixin import DynamicExpandMixin,CustomPagination
+from mixin import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
-from django_filters.rest_framework import DjangoFilterBackend as FB
 from .serialisers import J_societe_moduleSerializers,I_societe_moduleSerializers
-
 from adrf.views import APIView
 from rest_framework import status
 from asgiref.sync import sync_to_async
@@ -16,8 +14,6 @@ class societe_moduleAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = societe_module.objects.all().order_by('-id')
     serializer_class_read =J_societe_moduleSerializers
     serializer_class_write=I_societe_moduleSerializers
-    filter_backends = [FB]
-    pagination_class=CustomPagination
     filterset_fields = ["module_id","code_societe"]
     permit_list_expands = ['module_id']
     

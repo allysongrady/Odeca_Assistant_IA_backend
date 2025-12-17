@@ -5,12 +5,10 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth.hashers import check_password,make_password
 from rest_framework_simplejwt.views import TokenObtainPairView
-from django_filters.rest_framework import DjangoFilterBackend as FB
-from rest_framework.filters import SearchFilter as FS
 from django.core.mail import send_mail,EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.conf import settings
-from mixin import CustomPagination,DynamicExpandMixin
+from mixin import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django.db import transaction
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -20,8 +18,6 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = admin_user.objects.all().order_by('nom')
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
-    filter_backends = [FB,FS]
-    pagination_class=CustomPagination
     filterset_fields = ['profil_id','log_in',"code_societe","fonction_id"]
     search_fields = ['telephone','nom','prenom']
     permit_list_expands = ['profil_id','fonction_id']
@@ -207,25 +203,6 @@ def admin_user_delete_update(request, pk):
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
 
-
-# from commande_app.autres_modules.email import send_email_auto 
-
-# @api_view(['POST'])   
-# def test_email_test(request):
-#     try:
-      
-#         context={
-#             'SUBJECT': 'Test Email',
-#             'TEMPLATE': 'model_template.html',
-#             'EMAIL': 'bimotiva1@gmail.com',
-#             'ATTACHMENT': None
-#         }
-
-#         send_email_auto(context)
-#     except Exception as e:
-#         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-#     return Response({"message": "Email sent successfully"}, status=status.HTTP_200_OK)
-        
     
 @api_view(['PATCH'])
 def change_password_admin(request): 

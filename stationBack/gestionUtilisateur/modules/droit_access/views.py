@@ -13,8 +13,6 @@ class droit_accessAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = droit_access.objects.all().order_by()
     serializer_class_read=J_droit_accessSerializers
     serializer_class_write=I_droit_accessSerializers
-    filter_backends =[FB]
-    pagination_class=CustomPagination
     
     filterset_fields = [
     'code_societe',
