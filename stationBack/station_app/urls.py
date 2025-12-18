@@ -80,14 +80,13 @@ router.register("commercial_vente",commercial_venteAPIView,basename="commercial_
 router.register("commercial_vente_detail",commercial_vente_detailAPIView,basename="commercial_vente_detail")
 router.register("commercial_vente_dette",commercial_vente_detteAPIView,basename="commercial_vente_dette")
 
-
 urlpatterns = [
     
     path("ca_journalier/", GetCaJournalierAPIView.as_view()),
     path("volume_vendu_du_jour/", VolumeVenduJourAPIView.as_view()),
     path("top-citerne-risque/", TopCiterneEnRisqueAPIView.as_view()),
     path("point_de_vente_stats/", point_de_vente_statsAPIView.as_view()),
-    path("point_de_vente_stats/", chiffre_affaire_statsAPIView.as_view()),
+    path("chiffre_affaire_stats/", chiffre_affaire_statsAPIView.as_view()),
     path("first_case_commande_achat/",first_case_commande_achat),
     # path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
     # path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
