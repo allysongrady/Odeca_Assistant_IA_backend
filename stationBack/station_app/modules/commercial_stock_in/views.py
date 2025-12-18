@@ -7,6 +7,12 @@ from station_app.modules.commercial_stock_in_histo.models import commercial_stoc
 from station_app.modules.commercial_stock_in_histo.serialisers import I_commercial_stock_in_histoSerializers
 from django.db import transaction
 
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.db.models import Sum, F, FloatField
+from station_app.modules.commercial_boutique.models import commercial_boutique
+
+
 class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = commercial_stock_in.objects.all().order_by('-id')
     serializer_class_read = J_commercial_stock_inSerializers
@@ -101,3 +107,44 @@ class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 serializer.instance = stock
 
 
+class point_de_vente_statsAPIView(APIView):
+    def get(self, request):
+        code_societe = request.query_params.get("code_societe")
+
+        stock_qs = commercial_stock_in.objects.all()
+
+        if code_societe:
+            stock_qs = stock_qs.filter(code_societe=code_societe)
+
+        # =========================
+        # 1️⃣ POINTS DE VENTE ACTIFS
+        # =========================
+        boutiques_actives = (
+            stock_qs
+            .values("boutique_id")
+            .annotate(total_qte=Sum("quantite"))
+            .filter(total_qte__gt=0)
+            .count()
+        )
+
+        # =========================
+        # 2️⃣ POINTS DE VENTE NON ACTIFS
+        # =========================
+        total_boutiques = commercial_boutique.objects.count()
+        boutiques_non_actives = total_boutiques - boutiques_actives
+
+        # =========================
+        # 3️⃣ VALEUR GLOBALE DU STOCK
+        # =========================
+        valeur_stock = stock_qs.aggregate(
+            total=Sum(
+                F("quantite") * F("prix_vente"),
+                output_field=FloatField()
+            )
+        )["total"] or 0
+
+        return Response({
+            "points_vente_actifs": boutiques_actives,
+            "points_vente_non_actifs": boutiques_non_actives,
+            "valeur_stock_global": round(valeur_stock, 2)
+        })
