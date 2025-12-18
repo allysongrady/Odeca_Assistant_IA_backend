@@ -15,6 +15,7 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_commercial_venteSerializers
     filterset_class = commercial_venteFilter
     search_fields = [
+    'mode_paiement',
     'boutique_id__nom',
     'boutique_id__code_societe',
     'user_id__nom',
@@ -54,6 +55,8 @@ class commercial_venteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     vente_id=vente,
                     produit_id_id=item.get("produit_id"),
                     quantite=item.get("quantity"),
+                    quantite_initiale=g_.quantite,
+                    quantite_finale=quntity,
                     prix_vente=item.get("prix_unitaire")
                 )
             

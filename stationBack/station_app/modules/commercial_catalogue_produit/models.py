@@ -12,6 +12,7 @@ class commercial_catalogue_produit(models.Model):
     description=models.CharField(max_length=255, null=True,db_column="description")
     is_perissable=models.CharField(max_length=10, null=True,db_column="is_perissable")
     code_societe=models.CharField(max_length=100, null=True,db_column="code_societe")
+    quantite_seuil=models.FloatField(null=True,db_column="quantite_seuil")
 
     class Meta:
         db_table = "commercial_catalogue_produit"

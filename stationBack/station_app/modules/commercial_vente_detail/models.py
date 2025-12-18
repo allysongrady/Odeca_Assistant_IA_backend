@@ -8,6 +8,8 @@ class commercial_vente_detail(models.Model):
     produit_id = models.ForeignKey(commercial_catalogue_produit, on_delete=models.CASCADE, null=True, db_column='produit_id')
 
     quantite=models.FloatField(null=True,db_column="quantite")
+    quantite_initiale=models.FloatField(null=True,db_column="quantite_initiale")
+    quantite_finale=models.FloatField(null=True,db_column="quantite_finale")
     prix_vente=models.FloatField(null=True,db_column="prix_vente")
     class Meta:
         db_table = "commercial_vente_detail"
