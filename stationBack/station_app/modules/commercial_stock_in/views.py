@@ -11,8 +11,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Sum, F, FloatField
 from station_app.modules.commercial_boutique.models import commercial_boutique
-from django.db.models.functions import TruncDate
+from django.db.models.functions import TruncDate, TruncWeek, TruncMonth
 from station_app.modules.commercial_vente.models import commercial_vente
+from station_app.modules.commercial_vente_detail.models import commercial_vente_detail
 
 class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = commercial_stock_in.objects.all().order_by('-id')
@@ -321,3 +322,178 @@ class chiffre_affaire_statsAPIView(APIView):
                 "chiffre_affaire_journalier": ca_boutiques
             }
         })
+        
+         
+class MouvementStockAPIView(APIView):
+    
+    def get(self, request):
+        date_debut = request.query_params.get("date_debut")
+        date_fin = request.query_params.get("date_fin")
+        code_societe = request.query_params.get("code_societe")
+
+        # ============================
+        # ENTREES
+        # ============================
+        entree_qs = commercial_stock_in_histo.objects.all()
+
+        if date_debut and date_fin:
+            entree_qs = entree_qs.filter(
+                date_insertion__date__range=[date_debut, date_fin]
+            )
+
+        if code_societe:
+            entree_qs = entree_qs.filter(code_societe=code_societe)
+
+        nb_entrees = entree_qs.count()
+        total_qte_entree = entree_qs.aggregate(total=Sum("qte_add"))["total"] or 0
+        moyenne_entree = total_qte_entree / nb_entrees if nb_entrees > 0 else 0
+
+        # ============================
+        # SORTIES
+        # ============================
+        sortie_qs = commercial_vente_detail.objects.all()
+
+        if date_debut and date_fin:
+            sortie_qs = sortie_qs.filter(
+                vente_id__date_vente__date__range=[date_debut, date_fin]
+            )
+
+        if code_societe:
+            sortie_qs = sortie_qs.filter(
+                vente_id__code_societe=code_societe
+            )
+
+        nb_sorties = sortie_qs.count()
+        total_qte_sortie = sortie_qs.aggregate(total=Sum("quantite"))["total"] or 0
+        moyenne_sortie = total_qte_sortie / nb_sorties if nb_sorties > 0 else 0
+
+        # ============================
+        # MOYENNE GLOBALE
+        # ============================
+        total_operations = nb_entrees + nb_sorties
+        quantite_moyenne_globale = (
+            (total_qte_entree + total_qte_sortie) / total_operations
+            if total_operations > 0 else 0
+        )
+
+        # ============================
+        # TOP PRODUITS
+        # ============================
+        top_entrees = (
+            entree_qs
+            .values("produit_id", "produit_id__nom")
+            .annotate(total_qte=Sum("qte_add"))
+            .order_by("-total_qte")[:10]
+        )
+
+        top_sorties = (
+            sortie_qs
+            .values("produit_id", "produit_id__nom")
+            .annotate(total_qte=Sum("quantite"))
+            .order_by("-total_qte")[:10]
+        )
+
+        # ============================
+        # REPONSE
+        # ============================
+        return Response({
+            "periode": {
+                "date_debut": date_debut,
+                "date_fin": date_fin
+            },
+            "operations": {
+                "entrees": nb_entrees,
+                "sorties": nb_sorties
+            },
+            "quantite_moyenne_par_operation": round(quantite_moyenne_globale, 2),
+            "quantite_moyenne_par_operation_entree": round(moyenne_entree, 2),
+            "quantite_moyenne_par_operation_sortie": round(moyenne_sortie, 2),
+            "produits": {
+                "top10_plus_entres": list(top_entrees),
+                "top10_plus_sortis": list(top_sorties)
+            }
+        })
+        
+        
+
+class HistogrammeStockAPIView(APIView):
+    
+    def get(self, request):
+        # Paramètres
+        date_debut = request.query_params.get("date_debut")
+        date_fin = request.query_params.get("date_fin")
+        code_societe = request.query_params.get("code_societe")
+        periode = request.query_params.get("periode", "jour")  # jour, semaine, mois
+
+        # Fonction pour tronquer selon période
+        if periode == "jour":
+            truncate_func = TruncDate
+        elif periode == "semaine":
+            truncate_func = TruncWeek
+        elif periode == "mois":
+            truncate_func = TruncMonth
+        else:
+            return Response({"error": "Paramètre 'periode' invalide"}, status=400)
+
+        # ============================
+        # ENTREES
+        # ============================
+        entree_qs = commercial_stock_in_histo.objects.all()
+        if date_debut and date_fin:
+            entree_qs = entree_qs.filter(date_insertion__date__range=[date_debut, date_fin])
+        if code_societe:
+            entree_qs = entree_qs.filter(code_societe=code_societe)
+
+        entrees_hist = (
+            entree_qs
+            .annotate(periode=truncate_func("date_insertion"))
+            .values("periode")
+            .annotate(total_entree=Sum("qte_add"))
+            .order_by("periode")
+        )
+
+        # ============================
+        # SORTIES
+        # ============================
+        sortie_qs = commercial_vente_detail.objects.all()
+        if date_debut and date_fin:
+            sortie_qs = sortie_qs.filter(vente_id__date_vente__date__range=[date_debut, date_fin])
+        if code_societe:
+            sortie_qs = sortie_qs.filter(vente_id__code_societe=code_societe)
+
+        sorties_hist = (
+            sortie_qs
+            .annotate(periode=truncate_func("vente_id__date_vente"))
+            .values("periode")
+            .annotate(total_sortie=Sum("quantite"))
+            .order_by("periode")
+        )
+
+        # ============================
+        # FUSION ENTREES & SORTIES PAR PERIODE
+        # ============================
+        data = {}
+        for e in entrees_hist:
+            key = e["periode"].strftime("%Y-%m-%d") if periode == "jour" else e["periode"].strftime("%Y-%W" if periode=="semaine" else "%Y-%m")
+            data.setdefault(key, {"total_entree": 0, "total_sortie": 0})
+            data[key]["total_entree"] = e["total_entree"]
+
+        for s in sorties_hist:
+            key = s["periode"].strftime("%Y-%m-%d") if periode == "jour" else s["periode"].strftime("%Y-%W" if periode=="semaine" else "%Y-%m")
+            data.setdefault(key, {"total_entree": 0, "total_sortie": 0})
+            data[key]["total_sortie"] = s["total_sortie"]
+
+        # ============================
+        # FORMAT FINAL POUR JSON
+        # ============================
+        result = [
+            {"periode": key, "total_entree": val["total_entree"], "total_sortie": val["total_sortie"]}
+            for key, val in sorted(data.items())
+        ]
+
+        return Response({
+            "periode_filtre": {"date_debut": date_debut, "date_fin": date_fin},
+            "type_aggregation": periode,
+            "mouvements": result
+        })
+

@@ -87,6 +87,8 @@ urlpatterns = [
     path("top-citerne-risque/", TopCiterneEnRisqueAPIView.as_view()),
     path("point_de_vente_stats/", point_de_vente_statsAPIView.as_view()),
     path("chiffre_affaire_stats/", chiffre_affaire_statsAPIView.as_view()),
+    path("mouvement_stock_stats/", MouvementStockAPIView.as_view()),
+    path("histogramme_stats/", HistogrammeStockAPIView.as_view()),
     path("first_case_commande_achat/",first_case_commande_achat),
     # path("station_societe/<int:station_id>/", StationWithSocieteAPIView.as_view()),
     # path("station_societe/", AllStationsWithSocieteAPIView.as_view()),
