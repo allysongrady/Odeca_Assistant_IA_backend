@@ -9,6 +9,7 @@ class commercial_stock_in(models.Model):
     quantite = models.FloatField(null=True, blank=True)
     prix_vente = models.FloatField(null=True, blank=True)
     code_societe = models.CharField(max_length=255, null=True, blank=True)
+    prix_achat = models.FloatField(null=True, blank=True,db_column="prix_achat")
 
     class Meta:
         db_table = 'commercial_stock_in'
