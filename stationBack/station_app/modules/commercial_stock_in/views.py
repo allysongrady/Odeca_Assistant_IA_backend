@@ -151,7 +151,7 @@ class point_de_vente_statsAPIView(APIView):
         })
         
         
-class chiffre_affaire_statsAPIView(APIView):
+class chiffre_affaire_statsAPIView2(APIView):
     def get(self, request):
         date_debut = request.query_params.get("date_debut")
         date_fin = request.query_params.get("date_fin")
@@ -227,3 +227,97 @@ class chiffre_affaire_statsAPIView(APIView):
             }
         })
 
+class chiffre_affaire_statsAPIView(APIView):
+    
+    def get(self, request):
+        date_debut = request.query_params.get("date_debut")
+        date_fin = request.query_params.get("date_fin")
+        code_societe = request.query_params.get("code_societe")
+
+        if not date_debut or not date_fin:
+            return Response(
+                {"error": "date_debut et date_fin sont obligatoires"},
+                status=400
+            )
+
+        # ============================
+        # CHIFFRE D’AFFAIRE GLOBAL JOURNALIER
+        # ============================
+        vente_qs = commercial_vente.objects.filter(
+            date_vente__date__range=[date_debut, date_fin]
+        )
+
+        if code_societe:
+            vente_qs = vente_qs.filter(code_societe=code_societe)
+
+        ca_journalier = list(
+            vente_qs
+            .annotate(jour=TruncDate("date_vente"))
+            .values("jour")
+            .annotate(chiffre_affaire=Sum("montant_produit"))
+            .order_by("jour")
+        )
+
+        # ============================
+        # VALEUR DU STOCK PAR BOUTIQUE
+        # ============================
+        stock_qs = commercial_stock_in.objects.all()
+
+        if code_societe:
+            stock_qs = stock_qs.filter(code_societe=code_societe)
+
+        stock_par_boutique = (
+            stock_qs
+            .values("boutique_id")
+            .annotate(
+                valeur_stock=Sum(
+                    F("quantite") * F("prix_vente"),
+                    output_field=FloatField()
+                )
+            )
+        )
+
+        stock_map = {
+            item["boutique_id"]: item["valeur_stock"] or 0
+            for item in stock_par_boutique
+        }
+
+        # ============================
+        #  CA JOURNALIER PAR BOUTIQUE
+        # ============================
+        ca_boutique_qs = (
+            vente_qs
+            .annotate(jour=TruncDate("date_vente"))
+            .values(
+                "boutique_id",
+                "boutique_id__nom",
+                "jour"
+            )
+            .annotate(chiffre_affaire=Sum("montant_produit"))
+            .order_by("boutique_id", "jour")
+        )
+
+        # ============================
+        # FUSION CA + STOCK
+        # ============================
+        ca_boutiques = []
+
+        for item in ca_boutique_qs:
+            item["valeur_stock"] = round(
+                stock_map.get(item["boutique_id"], 0), 2
+            )
+            ca_boutiques.append(item)
+
+        # ============================
+        # RÉPONSE FINALE
+        # ============================
+        return Response({
+            "periode": {
+                "date_debut": date_debut,
+                "date_fin": date_fin
+            },
+            "chiffre_affaire_journalier": ca_journalier,
+            "boutiques": {
+                "chiffre_affaire_journalier": ca_boutiques
+            }
+        })
