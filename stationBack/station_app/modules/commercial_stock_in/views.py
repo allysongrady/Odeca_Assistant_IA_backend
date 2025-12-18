@@ -11,7 +11,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Sum, F, FloatField
 from station_app.modules.commercial_boutique.models import commercial_boutique
-
+from django.db.models.functions import TruncDate
+from station_app.modules.commercial_vente.models import commercial_vente
 
 class commercial_stock_inAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = commercial_stock_in.objects.all().order_by('-id')
@@ -148,3 +149,81 @@ class point_de_vente_statsAPIView(APIView):
             "points_vente_non_actifs": boutiques_non_actives,
             "valeur_stock_global": round(valeur_stock, 2)
         })
+        
+        
+class chiffre_affaire_statsAPIView(APIView):
+    def get(self, request):
+        date_debut = request.query_params.get("date_debut")
+        date_fin = request.query_params.get("date_fin")
+        code_societe = request.query_params.get("code_societe")
+
+        if not date_debut or not date_fin:
+            return Response({"error": "date_debut et date_fin sont obligatoires"},status=400)
+
+        # ============================
+        # FILTRAGE DES VENTES
+        # ============================
+        vente_qs = commercial_vente.objects.filter(
+            date_vente__date__range=[date_debut, date_fin]
+        )
+
+        if code_societe:
+            vente_qs = vente_qs.filter(code_societe=code_societe)
+
+        # ============================
+        # 1️⃣ CHIFFRE D’AFFAIRE JOURNALIER
+        # ============================
+        ca_journalier = (
+            vente_qs
+            .annotate(jour=TruncDate("date_vente"))
+            .values("jour")
+            .annotate(
+                chiffre_affaire=Sum("montant_produit")
+            )
+            .order_by("jour")
+        )
+
+        # ============================
+        # 2️⃣ STOCK PAR BOUTIQUE
+        # ============================
+        stock_qs = commercial_stock_in.objects.all()
+
+        if code_societe:
+            stock_qs = stock_qs.filter(code_societe=code_societe)
+
+        stock_par_boutique = (
+            stock_qs
+            .values("boutique_id", "boutique_id__nom")
+            .annotate(
+                valeur_stock=Sum(
+                    F("quantite") * F("prix_vente"),
+                    output_field=FloatField()
+                )
+            )
+        )
+
+        # ============================
+        # 3️⃣ CA JOURNALIER PAR BOUTIQUE
+        # ============================
+        ca_par_boutique = (
+            vente_qs
+            .annotate(jour=TruncDate("date_vente"))
+            .values("boutique_id", "boutique_id__nom", "jour")
+            .annotate(
+                chiffre_affaire=Sum("montant_produit")
+            )
+            .order_by("boutique_id", "jour")
+        )
+
+        return Response({
+            "periode": {
+                "date_debut": date_debut,
+                "date_fin": date_fin
+            },
+            "chiffre_affaire_journalier": list(ca_journalier),
+            "boutiques": {
+                "valeur_stock": list(stock_par_boutique),
+                "chiffre_affaire_journalier": list(ca_par_boutique)
+            }
+        })
+
