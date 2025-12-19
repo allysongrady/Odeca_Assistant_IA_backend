@@ -381,14 +381,14 @@ class MouvementStockAPIView(APIView):
         # ============================
         top_entrees = (
             entree_qs
-            .values("produit_id", "produit_id__nom")
+            .values("produit_id", "produit_id__produit")
             .annotate(total_qte=Sum("qte_add"))
             .order_by("-total_qte")[:10]
         )
 
         top_sorties = (
             sortie_qs
-            .values("produit_id", "produit_id__nom")
+            .values("produit_id", "produit_id__produit")
             .annotate(total_qte=Sum("quantite"))
             .order_by("-total_qte")[:10]
         )
