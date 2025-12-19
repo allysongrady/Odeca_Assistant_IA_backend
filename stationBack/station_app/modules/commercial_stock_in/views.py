@@ -229,21 +229,17 @@ class chiffre_affaire_statsAPIView2(APIView):
         })
 
 class chiffre_affaire_statsAPIView(APIView):
-    
     def get(self, request):
         date_debut = request.query_params.get("date_debut")
         date_fin = request.query_params.get("date_fin")
         code_societe = request.query_params.get("code_societe")
 
         if not date_debut or not date_fin:
-            return Response(
-                {"error": "date_debut et date_fin sont obligatoires"},
-                status=400
-            )
-
-        # ============================
+            return Response({"error": "date_debut et date_fin sont obligatoires"}, status=400)
+            
         # CHIFFRE D’AFFAIRE GLOBAL JOURNALIER
-        # ============================
+        # **************************************
+        
         vente_qs = commercial_vente.objects.filter(
             date_vente__date__range=[date_debut, date_fin]
         )
@@ -259,9 +255,9 @@ class chiffre_affaire_statsAPIView(APIView):
             .order_by("jour")
         )
 
-        # ============================
         # VALEUR DU STOCK PAR BOUTIQUE
-        # ============================
+        # **************************************
+        
         stock_qs = commercial_stock_in.objects.all()
 
         if code_societe:
@@ -283,9 +279,8 @@ class chiffre_affaire_statsAPIView(APIView):
             for item in stock_par_boutique
         }
 
-        # ============================
-        #  CA JOURNALIER PAR BOUTIQUE
-        # ============================
+        #  CHIFFRE D’AFFAIRE JOURNALIER PAR BOUTIQUE
+        # **********************************************
         ca_boutique_qs = (
             vente_qs
             .annotate(jour=TruncDate("date_vente"))
@@ -298,9 +293,10 @@ class chiffre_affaire_statsAPIView(APIView):
             .order_by("boutique_id", "jour")
         )
 
-        # ============================
+        
         # FUSION CA + STOCK
-        # ============================
+        # **************************************
+        
         ca_boutiques = []
 
         for item in ca_boutique_qs:
@@ -309,9 +305,6 @@ class chiffre_affaire_statsAPIView(APIView):
             )
             ca_boutiques.append(item)
 
-        # ============================
-        # RÉPONSE FINALE
-        # ============================
         return Response({
             "periode": {
                 "date_debut": date_debut,
@@ -330,15 +323,13 @@ class MouvementStockAPIView(APIView):
         date_fin = request.query_params.get("date_fin")
         code_societe = request.query_params.get("code_societe")
 
-        # ============================
         # ENTREES
-        # ============================
+        # ***************************
+        
         entree_qs = commercial_stock_in_histo.objects.all()
 
         if date_debut and date_fin:
-            entree_qs = entree_qs.filter(
-                date_insertion__date__range=[date_debut, date_fin]
-            )
+            entree_qs = entree_qs.filter(date_insertion__date__range=[date_debut, date_fin])
 
         if code_societe:
             entree_qs = entree_qs.filter(code_societe=code_societe)
@@ -347,9 +338,9 @@ class MouvementStockAPIView(APIView):
         total_qte_entree = entree_qs.aggregate(total=Sum("qte_add"))["total"] or 0
         moyenne_entree = total_qte_entree / nb_entrees if nb_entrees > 0 else 0
 
-        # ============================
         # SORTIES
-        # ============================
+        # ***************************************
+        
         sortie_qs = commercial_vente_detail.objects.all()
 
         if date_debut and date_fin:
@@ -366,18 +357,19 @@ class MouvementStockAPIView(APIView):
         total_qte_sortie = sortie_qs.aggregate(total=Sum("quantite"))["total"] or 0
         moyenne_sortie = total_qte_sortie / nb_sorties if nb_sorties > 0 else 0
 
-        # ============================
+
         # MOYENNE GLOBALE
-        # ============================
+        # *********************************
+        
         total_operations = nb_entrees + nb_sorties
         quantite_moyenne_globale = (
             (total_qte_entree + total_qte_sortie) / total_operations
             if total_operations > 0 else 0
         )
 
-        # ============================
         # TOP PRODUITS
-        # ============================
+        # ****************************************
+        
         top_entrees = (
             entree_qs
             .values("produit_id", "produit_id__produit")
@@ -392,9 +384,6 @@ class MouvementStockAPIView(APIView):
             .order_by("-total_qte")[:10]
         )
 
-        # ============================
-        # REPONSE
-        # ============================
         return Response({
             "periode": {
                 "date_debut": date_debut,
@@ -421,8 +410,11 @@ class HistogrammeStockAPIView(APIView):
         code_societe = request.query_params.get("code_societe")
         periode = request.query_params.get("periode", "jour")  
         # jour, semaine, mois
+        # ****************************************
 
         # Fonction pour tronquer selon période
+        # ****************************************
+        
         if periode == "jour":
             truncate_func = TruncDate
         elif periode == "semaine":
@@ -432,9 +424,9 @@ class HistogrammeStockAPIView(APIView):
         else:
             return Response({"error": "Paramètre 'periode' invalide"}, status=400)
 
-        # ============================
+
         # ENTREES
-        # ============================
+        # *******************************************
         entree_qs = commercial_stock_in_histo.objects.all()
         if date_debut and date_fin:
             entree_qs = entree_qs.filter(date_insertion__date__range=[date_debut, date_fin])
@@ -449,9 +441,9 @@ class HistogrammeStockAPIView(APIView):
             .order_by("periode")
         )
 
-        # ============================
         # SORTIES
-        # ============================
+        #***********************************
+        
         sortie_qs = commercial_vente_detail.objects.all()
         if date_debut and date_fin:
             sortie_qs = sortie_qs.filter(vente_id__date_vente__date__range=[date_debut, date_fin])
@@ -466,9 +458,10 @@ class HistogrammeStockAPIView(APIView):
             .order_by("periode")
         )
 
-        # ============================
+   
         # FUSION ENTREES & SORTIES PAR PERIODE
-        # ============================
+        # **************************************
+        
         data = {}
         for e in entrees_hist:
             key = e["periode"].strftime("%Y-%m-%d") if periode == "jour" else e["periode"].strftime("%Y-%W" if periode=="semaine" else "%Y-%m")
@@ -480,9 +473,8 @@ class HistogrammeStockAPIView(APIView):
             data.setdefault(key, {"total_entree": 0, "total_sortie": 0})
             data[key]["total_sortie"] = s["total_sortie"]
 
-        # ============================
         # FORMAT FINAL POUR JSON
-        # ============================
+        # **************************************
         result = [
             {"periode": key, "total_entree": val["total_entree"], "total_sortie": val["total_sortie"]}
             for key, val in sorted(data.items())
