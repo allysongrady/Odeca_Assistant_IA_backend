@@ -119,7 +119,7 @@ class point_de_vente_statsAPIView(APIView):
             stock_qs = stock_qs.filter(code_societe=code_societe)
 
         # =========================
-        # 1️⃣ POINTS DE VENTE ACTIFS
+        # POINTS DE VENTE ACTIFS
         # =========================
         boutiques_actives = (
             stock_qs
@@ -130,13 +130,13 @@ class point_de_vente_statsAPIView(APIView):
         )
 
         # =========================
-        # 2️⃣ POINTS DE VENTE NON ACTIFS
+        # POINTS DE VENTE NON ACTIFS
         # =========================
         total_boutiques = commercial_boutique.objects.count()
         boutiques_non_actives = total_boutiques - boutiques_actives
 
         # =========================
-        # 3️⃣ VALEUR GLOBALE DU STOCK
+        # VALEUR GLOBALE DU STOCK
         # =========================
         valeur_stock = stock_qs.aggregate(
             total=Sum(
@@ -172,7 +172,7 @@ class chiffre_affaire_statsAPIView2(APIView):
             vente_qs = vente_qs.filter(code_societe=code_societe)
 
         # ============================
-        # 1️⃣ CHIFFRE D’AFFAIRE JOURNALIER
+        # CHIFFRE D’AFFAIRE JOURNALIER
         # ============================
         ca_journalier = (
             vente_qs
@@ -185,7 +185,7 @@ class chiffre_affaire_statsAPIView2(APIView):
         )
 
         # ============================
-        # 2️⃣ STOCK PAR BOUTIQUE
+        # STOCK PAR BOUTIQUE
         # ============================
         stock_qs = commercial_stock_in.objects.all()
 
@@ -204,7 +204,7 @@ class chiffre_affaire_statsAPIView2(APIView):
         )
 
         # ============================
-        # 3️⃣ CA JOURNALIER PAR BOUTIQUE
+        # CA JOURNALIER PAR BOUTIQUE
         # ============================
         ca_par_boutique = (
             vente_qs
@@ -325,7 +325,6 @@ class chiffre_affaire_statsAPIView(APIView):
         
          
 class MouvementStockAPIView(APIView):
-    
     def get(self, request):
         date_debut = request.query_params.get("date_debut")
         date_fin = request.query_params.get("date_fin")
@@ -414,16 +413,14 @@ class MouvementStockAPIView(APIView):
             }
         })
         
-        
-
-class HistogrammeStockAPIView(APIView):
     
+class HistogrammeStockAPIView(APIView): 
     def get(self, request):
-        # Paramètres
         date_debut = request.query_params.get("date_debut")
         date_fin = request.query_params.get("date_fin")
         code_societe = request.query_params.get("code_societe")
-        periode = request.query_params.get("periode", "jour")  # jour, semaine, mois
+        periode = request.query_params.get("periode", "jour")  
+        # jour, semaine, mois
 
         # Fonction pour tronquer selon période
         if periode == "jour":

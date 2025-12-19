@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 
-DEBUG = True
+DEBUG = False
 CORS_ORIGIN_ALLOW_ALL = True
 
 CORS_ALLOW_HEADERS = [
@@ -171,7 +171,6 @@ REST_FRAMEWORK = {
     # Schéma OpenAPI
     'DEFAULT_SCHEMA_CLASS': "drf_spectacular.openapi.AutoSchema",
 }
-
 
 
 SIMPLE_JWT = {
