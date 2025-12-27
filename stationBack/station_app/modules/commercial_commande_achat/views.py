@@ -112,6 +112,8 @@ def first_case_commande_achat(request):
                         "produit_id": int(prod["produit_id"]),
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
+                        "pu_achat_depense":prod["pu_achat_depense"],
+                        "pu_achat_depense_description":prod["pu_achat_depense_description"],
                     }
 
               
