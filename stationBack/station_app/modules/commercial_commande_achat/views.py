@@ -69,6 +69,8 @@ def first_case_commande_achat(request):
                         "produit_id": prod["produit_id"],
                         "qte_achat": prod["qte_achat"],
                         "pu_achat": prod["pu_achat"],
+                        "pu_achat_depense":prod["pu_achat_depense"],
+                        "pu_achat_depense_description":prod["pu_achat_depense_description"],
                     }
                     prod_ser = I_commercial_commande_achat_produitSerializers(data=produit_data)
                     prod_ser.is_valid(raise_exception=True)

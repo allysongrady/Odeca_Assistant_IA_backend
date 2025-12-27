@@ -7,6 +7,8 @@ class commercial_commande_achat_produit(models.Model):
     produit_id = models.ForeignKey(commercial_catalogue_produit, on_delete=models.CASCADE, null=True, db_column='produit_id')
     qte_achat=models.FloatField(null=True,db_column="qte_achat")
     pu_achat=models.FloatField(null=True,db_column="pu_achat")
+    pu_achat_depense=models.FloatField(null=True,db_column="pu_achat_depense")
+    pu_achat_depense_description=models.TextField(null=True,db_column="pu_achat_depense_description")
 
 
     class Meta:
