@@ -1,0 +1,18 @@
+from django.conf import settings
+from django.urls import path,include
+from django.conf.urls.static import static
+from gestionUtilisateur.urls import router as user_router
+
+from adrf import routers
+
+router=routers.DefaultRouter()
+router.registry.extend(user_router.registry)
+
+
+
+urlpatterns = [
+    path('', include(router.urls)),
+    path('', include('gestionUtilisateur.urls')),
+
+  
+]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

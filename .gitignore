@@ -8,9 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
-stationBack/societe_app/__init__.py
-stationBack/societe_app/migrations/__init__.py
-stationBack/station_app/__init__.py
-stationBack/station_app/migrations/__init__.py
-stationBack/syst_app/__init__.py
-stationBack/syst_app/migrations/__init__.py
+# .env
+audit_odecaBack/societe_app/__init__.py
+audit_odecaBack/societe_app/migrations/__init__.py
+audit_odecaBack/station_app/__init__.py
+audit_odecaBack/station_app/migrations/__init__.py
+audit_odecaBack/syst_app/__init__.py
+audit_odecaBack/syst_app/migrations/__init__.py
