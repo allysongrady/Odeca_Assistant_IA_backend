@@ -1,0 +1,38 @@
+name: audit_odeca_backend
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  deploy_dev:
+    runs-on: self-hosted
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    steps:
+      - name: Executing remote SSH commands using password
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST_DEV }}
+          username: ${{ secrets.USERNAME_DEV }}
+          key: ${{ secrets.KEY_DEV }}
+          port: ${{ secrets.PORT_DEV }}
+          script: |
+            cd ${{ secrets.REMOTE_PATH_DEV }} &&
+            git pull origin develop
+
+  deploy:
+    runs-on: self-hosted
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Executing remote SSH commands using password
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.KEY }}
+          port: ${{ secrets.PORT }}
+          script: |
+            cd ${{ secrets.REMOTE_PATH }} &&
+            git pull origin main
