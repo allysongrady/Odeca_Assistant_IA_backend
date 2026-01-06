@@ -1,4 +1,4 @@
-name: Django CI
+name: audit_odeca_backend
 
 on:
   push:
