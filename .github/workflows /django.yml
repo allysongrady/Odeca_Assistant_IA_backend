@@ -4,72 +4,36 @@ on:
   push:
     branches:
       - main
-
 jobs:
   build_test_deploy:
     runs-on: ubuntu-22.04
     strategy:
+      max-parallel: 4
       matrix:
-        python-version: ["3.12.2"]
+        python-version: [3.12.2]
 
     steps:
     - uses: actions/checkout@v4
-    
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v3
       with:
         python-version: ${{ matrix.python-version }}
-    
     - name: Install Dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install pika 
-    
     - name: Execute remote SSH commands for production
       uses: appleboy/ssh-action@v1.0.3
       with:
         host: ${{ secrets.HOST }}
         username: ${{ secrets.USERNAME }}
-        key: ${{ secrets.KEY }}  # ⬅️ C'EST ÇA LE SECRET !
+        key: ${{ secrets.KEY }}
+        passphrase: ${{ secrets.PASSPHRASE }}
         port: ${{ secrets.PORT }}
+
         script: |
-          cd ${{ secrets.REMOTE_PATH_PROD }}
-          
-          echo "🚀 Démarrage du déploiement..."
-          echo "Branche: main"
-          echo "Date: $(date)"
-          
-          # 1. Pull du code
-          echo "⬇️ Téléchargement du code..."
+          cd ${{ secrets.REMOTE_PATH_PROD }} &&
+
+          echo "Pulling depuis la branche main..." &&
           git pull origin main
-          
-          # 2. Activation de l'environnement virtuel
-          source myenv/bin/activate
-          
-          # 3. Mise à jour des dépendances
-          echo "📦 Installation des dépendances..."
-          pip install -r requirements.txt --upgrade
-          
-          # 4. Migrations de base de données
-          echo "🗄️ Application des migrations..."
-          python manage.py migrate --noinput
-          
-          # 5. Fichiers statiques
-          echo "🎨 Collecte des fichiers statiques..."
-          python manage.py collectstatic --noinput --clear
-          
-          # 6. Redémarrage du service
-          echo "🔄 Redémarrage du service Gunicorn..."
-          sudo systemctl restart odeca-audit
-          
-          # 7. Vérification
-          echo "✅ Vérification..."
-          sleep 3
-          sudo systemctl status odeca-audit --no-pager
-          
-          # 8. Test de l'application
-          echo "🌐 Test de l'application..."
-          curl -f -k https://localhost:8030 || echo "Application en cours de démarrage..."
-          
-          echo "🎉 Déploiement réussi !"
