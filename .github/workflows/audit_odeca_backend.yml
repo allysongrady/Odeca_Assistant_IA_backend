@@ -15,7 +15,7 @@ jobs:
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST_DEV }}
-          username: ${{ secrets.USERNAME_DEV }}
+          username: ${{ secrets.USERNAME_PROD }}
           key: ${{ secrets.KEY_DEV }}
           port: ${{ secrets.PORT_DEV }}
           script: |
