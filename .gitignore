@@ -9,7 +9,7 @@ wheels/
 # Virtual environments
 audit_odecaBack/.venv
 .venv
-.env
+# .env
 audit_odecaBack/societe_app/__init__.py
 audit_odecaBack/societe_app/migrations/__init__.py
 audit_odecaBack/station_app/__init__.py
