@@ -1,7 +1,7 @@
 from django.db import models
-# from localisation_app.modules.provinces.models import syst_provinces
-# from localisation_app.modules.communes.models import syst_communes
-# from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.provinces.models import syst_provinces
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.zones.models import syst_zones
 
 class cafe_cafeiculteur(models.Model):
     CAFEICULTEUR_ID =models.AutoField(primary_key=True,db_column='CAFEICULTEUR_ID')
@@ -12,9 +12,9 @@ class cafe_cafeiculteur(models.Model):
     DATE_NAISSANCE=models.DateField(null=True,db_column="DATE_NAISSANCE")
     SEXE = models.CharField(max_length=100, null=True,db_column='SEXE')
     SUPERFICIE = models.CharField(max_length=100, null=True,db_column='SUPERFICIE')
-    # PROVINCE_ID = models.ForeignKey(syst_provinces, null=True,on_delete=models.CASCADE,db_column='PROVINCE_ID')
-    # COMMUNE_ID = models.ForeignKey(syst_communes, null=True,on_delete=models.CASCADE,db_column='COMMUNE_ID')
-    # ZONE_ID = models.ForeignKey(syst_zones, null=True,on_delete=models.CASCADE,db_column='ZONE_ID')
+    PROVINCE_ID = models.ForeignKey(syst_provinces, null=True,on_delete=models.CASCADE,db_column='PROVINCE_ID')
+    COMMUNE_ID = models.ForeignKey(syst_communes, null=True,on_delete=models.CASCADE,db_column='COMMUNE_ID')
+    ZONE_ID = models.ForeignKey(syst_zones, null=True,on_delete=models.CASCADE,db_column='ZONE_ID')
     COLLINE_ID = models.IntegerField(null=True,db_column="COLLINE_ID")
     SOUS_COLLINE_ID = models.IntegerField(null=True,db_column="SOUS_COLLINE_ID")
     AUTRE_SOUS_COLLINE = models.CharField(max_length=100, null=True,db_column='AUTRE_SOUS_COLLINE')

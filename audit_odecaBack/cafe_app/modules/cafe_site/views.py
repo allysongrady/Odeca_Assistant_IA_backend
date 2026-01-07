@@ -1,5 +1,5 @@
 from .models import cafe_site
-from .serialisers import jointurecafe_siteSerializers
+from .serialisers import jointurecafe_siteSerializers, insertcafe_siteSerializers
 from cafe_app.modules.cafe_site_achat.models import cafe_site_achat
 from cafe_app.modules.cafe_site_achat.serialisers import insertcafe_site_achatSerializers2
 from rest_framework import viewsets
@@ -329,7 +329,7 @@ class CafeSiteFilter(filters.FilterSet):
 class cafe_siteAPIView(viewsets.ModelViewSet):
     queryset = cafe_site.objects.all().order_by('SITE')
     serializer_class_read=jointurecafe_siteSerializers
-    # serializer_class_write = insertcafe_siteSerializers
+    serializer_class_write = insertcafe_siteSerializers
     filter_backends = [DjangoFilterBackend, SearchFilter]
     filterset_class = CafeSiteFilter
     filterset_fields = ["PROVINCE_ID","COMMUNE_ID","TYPE_SITE_ID","PROPRIETAIRE_SITE_ID","ZONE_ID","COLINNE_ID","SOUS_COLLINE_ID","CONFIRM","RT","IS_DOUBLON"]

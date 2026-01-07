@@ -16,10 +16,10 @@ from rest_framework import status
 from rest_framework.decorators import api_view , permission_classes
 from rest_framework.permissions import AllowAny,IsAuthenticated
 from rest_framework.response import Response
-# from localisation_app.modules.communes.models import syst_communes     
-# from localisation_app.modules.zones.models import syst_zones
-# from localisation_app.modules.collines.models import syst_collines
-# from localisation_app.modules.syst_sous_colline.models import syst_sous_colline
+from localisation_app.modules.communes.models import syst_communes     
+from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.collines.models import syst_collines
+from localisation_app.modules.syst_sous_colline.models import syst_sous_colline
 from cafe_app.modules.cafe_site.models import cafe_site
 from cafe_app.modules.cafe_site_proprio.models import cafe_site_proprio
 from django.db import connection
@@ -27,7 +27,7 @@ from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from cafe_app.modules.cafe_site_achat.models import cafe_site_achat
 from cafe_app.modules.cafe_cafeiculteur.serialisers import jointurecafe_cafeiculteurSerializers
-# from localisation_app.modules.provinces.models import syst_provinces
+from localisation_app.modules.provinces.models import syst_provinces
 
 
 class CustomPagination(PageNumberPagination):

@@ -31,7 +31,8 @@ class jointurecafe_siteSerializers(serializers.ModelSerializer):
         model=cafe_site
         fields="__all__"
         extra_fields = ['REGION','COLLINE','SOUS_COLLINE']
-        
+
+   
     def get_REGION(self, obj):
         try:
             region = cafe_region.objects.get(REGION_ID=obj.RT)
@@ -46,3 +47,8 @@ class jointurecafe_siteSerializers(serializers.ModelSerializer):
         except syst_collines.DoesNotExist:
             return None 
         
+class insertcafe_siteSerializers(serializers.ModelSerializer):
+    class Meta:
+        model = cafe_site
+        fields = '__all__'
+

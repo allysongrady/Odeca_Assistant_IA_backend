@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 
-DEBUG = False
+DEBUG = True
 CORS_ORIGIN_ALLOW_ALL = True
 
 CORS_ALLOW_HEADERS = [
@@ -203,8 +203,8 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "STATION",
-    "DESCRIPTION": """ Documentation STATION """,
+    "TITLE": "AUDIT ODECA API",
+    "DESCRIPTION": """ Documentation de l'audit odeca """,
     "VERSION": "1.0.0",
     "COMPONENT_SPLIT_REQUEST": True,
 }
