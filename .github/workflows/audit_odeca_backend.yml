@@ -1,32 +1,14 @@
-name: audit_odeca_backend
+name: Test Deployment
 
 on:
   push:
-    branches:
-      - main
-      - develop
+    branches: [main]
 
 jobs:
-  deploy_dev:
-    runs-on: self-hosted
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+  test:
+    runs-on: ubuntu-latest
     steps:
-      - name: Executing remote SSH commands using password
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST_DEV }}
-          username: ${{ secrets.USERNAME_DEV }}
-          key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_DEV }}
-          script: |
-            cd ${{ secrets.REMOTE_PATH_DEV }} &&
-            git pull origin develop
-
-  deploy:
-    runs-on: self-hosted
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    steps:
-      - name: Executing remote SSH commands using password
+      - name: Test SSH to Production
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST }}
@@ -34,5 +16,6 @@ jobs:
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
           script: |
-            cd ${{ secrets.REMOTE_PATH }} &&
-            git pull origin main
+            echo "✅ Test SSH réussi!"
+            echo "User: $(whoami)"
+            echo "Testing path: ${{ secrets.REMOTE_PATH }}"
