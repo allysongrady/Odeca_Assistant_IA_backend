@@ -1,0 +1,21 @@
+from django.urls import path
+from localisation_app.modules.collines.views import collinesAPIView
+from localisation_app.modules.communes.views import *
+from localisation_app.modules.provinces.views import provincesAPIView
+from localisation_app.modules.zones.views import zonesAPIView
+from localisation_app.modules.syst_sous_colline.views import syst_sous_collineAPIView
+
+
+from rest_framework import routers
+
+router=routers.DefaultRouter()
+router.register("collines",collinesAPIView)
+router.register("communes",communesAPIView)
+router.register("provinces",provincesAPIView)
+router.register("zones",zonesAPIView)
+router.register("syst_sous_colline",syst_sous_collineAPIView)
+
+
+urlpatterns = [
+    path('commune_exclude_polygons', exclude_polygons, name='exclude_polygons'),
+]

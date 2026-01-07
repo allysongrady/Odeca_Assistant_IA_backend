@@ -59,9 +59,10 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "django_filters",
     "corsheaders",
-    # 'localisation_app',
+    'localisation_app',
     'adrf',
     'syst_app',
+    'cafe_app',
     # 'societe_app',
     # 'station_app',
     
