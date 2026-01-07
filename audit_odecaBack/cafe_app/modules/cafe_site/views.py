@@ -17,7 +17,7 @@ from cafe_app.modules.cafe_site_proprio.models import cafe_site_proprio
 from django_filters import rest_framework as filters
 from rest_framework import status
 from django.db.models import Subquery
-from geopy.distance import distance
+# from geopy.distance import distance
 from collections import defaultdict
 import json
 from django.http import StreamingHttpResponse
@@ -298,135 +298,7 @@ class CafeSiteSummary_confirmView(APIView):
                 {"error": f"Erreur d'exécution de la requête: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-    
-class cafeiculteur_au_dela_de_500m_du_sdl_ctStreamView(APIView):
-    def get(self, request):
-        try:
-            # Récupérer tous les sites TYPE_SITE_ID = 1 ou 2
-            sites = list(cafe_site.objects.filter(TYPE_SITE_ID__in=[1, 2]).values(
-                'SITE_ID', 'LATITUDE', 'LONGITUDE', 'SITE', 'TYPE_SITE_ID'
-            ))
-
-            # Récupérer tous les caféiculteurs liés à ces sites
-            cafeiculteurs = cafe_cafeiculteur.objects.filter(
-                REFERENCE_ID__in=[s['SITE_ID'] for s in sites]
-            ).values(
-                'CAFEICULTEUR_ID', 'NOM', 'PRENOM', 'LATITUDE', 'LONGITUDE', 'REFERENCE_ID'
-            )
-
-            # Regrouper les caféiculteurs par site pour éviter les requêtes répétées
-            cafeiculteurs_map = defaultdict(list)
-            for cf in cafeiculteurs:
-                cafeiculteurs_map[cf['REFERENCE_ID']].append(cf)
-
-            def stream_data():
-                yield '{"results": ['
-                first = True
-
-                for site in sites:
-                    try:
-                        site_coord = (float(site['LATITUDE']), float(site['LONGITUDE']))
-                    except (ValueError, TypeError):
-                        continue
-
-                    loin_cafeiculteurs = []
-                    for cf in cafeiculteurs_map.get(site['SITE_ID'], []):
-                        try:
-                            cf_coord = (float(cf['LATITUDE']), float(cf['LONGITUDE']))
-                        except (ValueError, TypeError):
-                            continue
-
-                        dist = distance(site_coord, cf_coord).meters
-                        if dist > 500:
-                            loin_cafeiculteurs.append({
-                                'CAFEICULTEUR_ID': cf['CAFEICULTEUR_ID'],
-                                'NOM': cf['NOM'],
-                                'PRENOM': cf['PRENOM'],
-                                'LATITUDE': cf['LATITUDE'],
-                                'LONGITUDE': cf['LONGITUDE'],
-                                'DISTANCE_METRES': round(dist, 2)
-                            })
-
-                    if loin_cafeiculteurs:
-                        item = {
-                            'SITE_ID': site['SITE_ID'],
-                            'SITE': site['SITE'],
-                            'LATITUDE': site['LATITUDE'],
-                            'LONGITUDE': site['LONGITUDE'],
-                            'TYPE_SITE_ID': site['TYPE_SITE_ID'],
-                            'CAFEICULTEURS_LOIN': loin_cafeiculteurs
-                        }
-
-                        if not first:
-                            yield ','
-                        else:
-                            first = False
-
-                        yield json.dumps(item)
-
-                yield ']}'
-
-            return StreamingHttpResponse(stream_data(), content_type='application/json')
-
-        except Exception as e:
-            error = {'error': str(e)}
-            return StreamingHttpResponse(json.dumps(error), content_type='application/json', status=500)
-
-class cafeiculteur_au_dela_de_500m_du_sdl_ctView(APIView):
-    def get(self, request):
-        try:
-            _SITE = request.query_params.get('SITE_ID')
-            if not _SITE:
-                return Response({'error': 'SITE_ID est requis'}, status=status.HTTP_400_BAD_REQUEST)
-
-            site = cafe_site.objects.filter(SITE_ID=_SITE).values(
-                'SITE_ID', 'LATITUDE', 'LONGITUDE', 'SITE', 'TYPE_SITE_ID'
-            ).first()
-
-            if not site:
-                return Response({'error': 'Site non trouvé'}, status=status.HTTP_404_NOT_FOUND)
-
-            try:
-                site_coord = (float(site['LATITUDE']), float(site['LONGITUDE']))
-            except (ValueError, TypeError):
-                return Response({'error': 'Coordonnées du site invalides'}, status=status.HTTP_400_BAD_REQUEST)
-
-            cafeiculteurs = cafe_cafeiculteur.objects.filter(REFERENCE_ID=site['SITE_ID']).values(
-                'CAFEICULTEUR_ID', 'NOM', 'PRENOM', 'LATITUDE', 'LONGITUDE'
-            )
-
-            loin_cafeiculteurs = []
-            for cf in cafeiculteurs:
-                try:
-                    cf_coord = (float(cf['LATITUDE']), float(cf['LONGITUDE']))
-                except (ValueError, TypeError):
-                    continue
-
-                dist = distance(site_coord, cf_coord).km
-                if dist > 0.5:
-                    loin_cafeiculteurs.append({
-                        'CAFEICULTEUR_ID': cf['CAFEICULTEUR_ID'],
-                        'NOM': cf['NOM'],
-                        'PRENOM': cf['PRENOM'],
-                        'LATITUDE': cf['LATITUDE'],
-                        'LONGITUDE': cf['LONGITUDE'],
-                        'DISTANCE_METRES': round(dist, 2)
-                    })
-
-            data = {
-                'SITE_ID': site['SITE_ID'],
-                'SITE': site['SITE'],
-                'LATITUDE': site['LATITUDE'],
-                'LONGITUDE': site['LONGITUDE'],
-                'TYPE_SITE_ID': site['TYPE_SITE_ID'],
-                'CAFEICULTEURS_LOIN': loin_cafeiculteurs
-            }
-
-            return Response(data, status=status.HTTP_200_OK)
-
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+ 
 class get_site_View(APIView):
     def get(self, request):
         try:
