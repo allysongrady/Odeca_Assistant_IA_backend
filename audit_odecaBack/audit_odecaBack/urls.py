@@ -4,6 +4,7 @@ from django.conf.urls.static import static
 from gestionUtilisateur.urls import router as user_router
 from cafe_app.urls import router as cafe_app_router
 from localisation_app.urls import router as localisation_app_router
+from societe_app.urls import router as societe_app_router
 
 from adrf import routers
 
@@ -11,6 +12,7 @@ router=routers.DefaultRouter()
 router.registry.extend(user_router.registry)
 router.registry.extend(cafe_app_router.registry)
 router.registry.extend(localisation_app_router.registry)
+router.registry.extend(societe_app_router.registry)
 
 
 urlpatterns = [
@@ -18,5 +20,6 @@ urlpatterns = [
     path('', include('gestionUtilisateur.urls')),
     path('', include('cafe_app.urls')),
     path('', include('localisation_app.urls')),
+    path('', include('societe_app.urls')),
   
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

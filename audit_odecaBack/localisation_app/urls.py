@@ -1,4 +1,5 @@
 from django.urls import path
+from localisation_app.modules.syst_pays.views import syst_paysAPIView
 from localisation_app.modules.collines.views import collinesAPIView
 from localisation_app.modules.communes.views import *
 from localisation_app.modules.provinces.views import provincesAPIView
@@ -16,6 +17,7 @@ router.register("provinces",provincesAPIView)
 router.register("zones",zonesAPIView)
 router.register("syst_sous_colline",syst_sous_collineAPIView)
 router.register("syst_fonction", SystFonctionViewSet)
+router.register("syst_pays", syst_paysAPIView)
 
 
 urlpatterns = [
