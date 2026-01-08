@@ -22,9 +22,9 @@ router.register("droit_access", droit_accessAPIView)
 
 
 urlpatterns = [
-    path('station/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('station/api/V2/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('station/api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+    path('audit_odeca/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('audit_odeca/api/V2/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('audit_odeca/api/V2/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     path('api/login/fa2a3293-533b-4788-a2f0-0b04f7fdf260', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
 
     path('api/refresh/token/4788-a2f0-0b04f7fdf260-fa2a3293-533b', TokenRefreshView.as_view(), name='token_refresh'),
