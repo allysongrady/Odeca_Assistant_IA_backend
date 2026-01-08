@@ -1,8 +1,8 @@
 from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView ,SpectacularRedocView
 
-from gestionUtilisateur.modules.droit_access.views import droit_accessAPIView
-from gestionUtilisateur.modules.admin_user.views import AdminUserViewSet
+from gestionUtilisateur.modules.droit_access.views import droit_accessAPIView, get_droit_et_acceer_aux_modules,ModulesWithRoutesView,ModulesWithRoutesView2
+from gestionUtilisateur.modules.admin_user.views import AdminUserViewSet,insert_admin_user,admin_user_delete_update,change_password_admin,CustomTokenObtainPairView
 from gestionUtilisateur.modules.admin_profil_user.views import admin_profil_userAPIView
 from gestionUtilisateur.modules.module.views import moduleAPIView 
 from gestionUtilisateur.modules.module_route.views import module_routeAPIView
@@ -22,5 +22,21 @@ router.register("droit_access", droit_accessAPIView)
 
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('station/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('station/api/V2/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('station/api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+    path('api/login/fa2a3293-533b-4788-a2f0-0b04f7fdf260', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
+
+    path('api/refresh/token/4788-a2f0-0b04f7fdf260-fa2a3293-533b', TokenRefreshView.as_view(), name='token_refresh'),
+    path('change_password_admin',change_password_admin ),
+    path('insert_admin_user/',insert_admin_user ),
+    path('admin_user_delete_update/<int:pk>/',admin_user_delete_update,name='admin_user_delete_update' ),
+    path("get_droit_et_acceer_aux_modules",get_droit_et_acceer_aux_modules.as_view(),name='get_droit_et_acceer_aux_modules'),
+    path("get_access/", ModulesWithRoutesView.as_view(), name='get_modules_with_routes'),
+    path("module_access_admin/", ModulesWithRoutesView2.as_view(), name='ModulesWithRoutesView2'),
+
+    path('api/forgot-password/request/', views_pass.forgot_password_request, name='forgot_password_request'),
+    path('api/forgot-password/verify-otp/', views_pass.verify_otp, name='verify_otp'),
+    path('api/forgot-password/resend-otp/', views_pass.resend_otp, name='resend_otp'),
+    path('api/forgot-password/reset/', views_pass.reset_password, name='reset_password'),
 ]
