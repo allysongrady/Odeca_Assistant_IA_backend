@@ -46,14 +46,14 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
             }
 
   
-            subject = 'Creation du compte'
-            from_email = settings.EMAIL_HOST_USER
-            to_email = data.get("log_in")
+            # subject = 'Creation du compte'
+            # from_email = settings.EMAIL_HOST_USER
+            # to_email = data.get("log_in")
 
-            html_message = render_to_string('send_mail.html', context)
-            message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
-            message.attach_alternative(html_message, "text/html")
-            message.send(fail_silently=False)
+            # html_message = render_to_string('send_mail.html', context)
+            # message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
+            # message.attach_alternative(html_message, "text/html")
+            # message.send(fail_silently=False)
 
             return Response({"detail": "utilisateur créé avec succès","data": serializer.data},status=status.HTTP_201_CREATED)
 

@@ -8,6 +8,7 @@ class admin_user_new(models.Model):
     admin_id = models.BigAutoField(primary_key=True, db_column='admin_id')
     nom = models.TextField(null=False, db_column='nom')
     log_in = models.EmailField(max_length=255, unique=True, null=False, db_column='log_in')
+    password = models.CharField(max_length=128, null=False, db_column='password')
     prenom = models.CharField(max_length=255, null=True, db_column='prenom')
     telephone = models.CharField(max_length=25, null=True, db_column='telephone')
     email_pro = models.CharField(max_length=255, null=True, db_column='email_pro')

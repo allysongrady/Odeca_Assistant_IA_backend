@@ -23,7 +23,7 @@ class J_AdminUserSerializer2(FlexFieldsModelSerializer):
     profil_id = I_admin_profil_userSerializers()
     fonction_id = I_SystFonctionSerializer()
     class Meta:
-        model = admin_user_new
+        model = admin_user
         fields="__all__"
         extra_kwargs = {'admin_id': {'read_only': True}}
         # expandable_fields = {

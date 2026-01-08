@@ -15,6 +15,7 @@ class AdminUserManager(BaseUserManager):
 class admin_user(AbstractBaseUser, PermissionsMixin):
     admin_id = models.BigAutoField(primary_key=True, db_column='admin_id')
     nom = models.TextField(null=False, db_column='nom')
+    password = models.CharField(max_length=128, null=False, db_column='password')
     log_in = models.EmailField(max_length=255, unique=True, null=False, db_column='log_in')
     prenom = models.CharField(max_length=255, null=True, db_column='prenom')
     telephone = models.CharField(max_length=25, null=True, db_column='telephone')
