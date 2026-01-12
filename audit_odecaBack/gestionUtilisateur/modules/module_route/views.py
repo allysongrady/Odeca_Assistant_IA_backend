@@ -5,11 +5,11 @@ from rest_framework import viewsets
 from django_filters.rest_framework import DjangoFilterBackend as FB
 
 class module_routeAPIView(viewsets.ModelViewSet):
-    queryset = module_route.objects.all().order_by('-MODULE_ROUTE_ID')
+    queryset = module_route.objects.all().order_by('-module_route_id')
     serializer_class_read =jointuremodule_routeSerializers
     serializer_class_write=module_routeSerializers
     filter_backends = [FB]
-    filterset_fields = ["MODULE_ID"] 
+    filterset_fields = ["module_id"] 
     
     # ===========================================
     # FONCTION POUR DECALER ENTRE LES SERIALIZERS
