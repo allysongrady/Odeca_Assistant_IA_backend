@@ -7,7 +7,7 @@ class module_routeSerializers(serializers.ModelSerializer):
         model=module_route
         fields="__all__"
 class jointuremodule_routeSerializers(serializers.ModelSerializer):
-    MODULE_ID=moduleSerializers()
+    module_id=moduleSerializers()
     class Meta:
         model=module_route
         fields="__all__"
