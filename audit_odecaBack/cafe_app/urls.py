@@ -8,6 +8,11 @@ from cafe_app.modules.cafe_site.views import cafe_siteAPIView
 from cafe_app.modules.cafe_site_type.views import cafe_site_typeAPIView
 from cafe_app.modules.cafe_champs.views import cafe_champsAPIView
 from cafe_app.modules.cafe_cafeiculteur.views import *
+from cafe_app.api import (
+    TauxNormalCTView,
+    TauxAnormalSDLView,
+    TauxAnormal10PourcentView
+)
 
 from django.urls import path, include
 from adrf import routers
@@ -27,4 +32,10 @@ router.register("cafe_site_proprio",cafe_site_proprioAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
+    # path('cafe_site_achat_distinct_site_id/', cafe_site_achat_distinct_site_id, name="cafe_site_achat_distinct_site_id"),
+    # path('cafe_achats_duplicates_with_birth_date/', CafeiculteurDuplicatesWithBirthDateView.as_view(), name="cafe_achats_duplicates_with_birth_date"),
+    path('anomalie/taux_normal_ct/', TauxNormalCTView.as_view(), name="taux_normal_ct"),
+    path('anomalie/taux_anormal_sdl/', TauxAnormalSDLView.as_view(), name="taux_anormal_sdl"),
+    path('anomalie/taux_anomalie_10pourcent/', TauxAnormal10PourcentView.as_view(), name="taux_anomalie_10pourcent"),
+
 ]
