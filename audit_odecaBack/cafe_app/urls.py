@@ -8,11 +8,7 @@ from cafe_app.modules.cafe_site.views import cafe_siteAPIView
 from cafe_app.modules.cafe_site_type.views import cafe_site_typeAPIView
 from cafe_app.modules.cafe_champs.views import cafe_champsAPIView
 from cafe_app.modules.cafe_cafeiculteur.views import *
-from cafe_app.api import (
-    TauxNormalCTView,
-    TauxAnormalSDLView,
-    TauxAnormal10PourcentView
-)
+from cafe_app.api import *
 
 from django.urls import path, include
 from adrf import routers
@@ -37,5 +33,22 @@ urlpatterns = [
     path('anomalie/taux_normal_ct/', TauxNormalCTView.as_view(), name="taux_normal_ct"),
     path('anomalie/taux_anormal_sdl/', TauxAnormalSDLView.as_view(), name="taux_anormal_sdl"),
     path('anomalie/taux_anomalie_10pourcent/', TauxAnormal10PourcentView.as_view(), name="taux_anomalie_10pourcent"),
+    #------------------------------------------------------------------------
+    path('dashboard/nombre-cafeiculteurs/', NombreCafeiculteursView.as_view()),
+    path('dashboard/cafeiculteurs-vendu/', NombreCafeiculteursVenduView.as_view()),
+    path('dashboard/transactions/', NombreTransactionsView.as_view()),
+    path('dashboard/rh-globale/', RHGlobaleView.as_view()),
+    path('dashboard/rh-ok/', RHOkView.as_view()),
+    path('dashboard/rh-not-in-bdd/', RHNotInBDDView.as_view()),
+    path('dashboard/rh-gap/', RHGapView.as_view()),
+    path('dashboard/taux-traitement/', TauxTraitementView.as_view()),
+    path('dashboard/sdl-inscrits-achats/', SDLInscritsAchatsView.as_view()),
+    path('dashboard/rh-code-avec-espace/', RHCodeAvecEspaceView.as_view()),
+    path('dashboard/rh-code-nettoye/', RHCodeNettoyeView.as_view()),
+    path('dashboard/sdl-ct-recus/', SDLCTRecusView.as_view()),
+    path('dashboard/sdl-ct-inscrits/', SDLCTInscritsView.as_view()),
+    path('dashboard/sdl-ct-inscrits-total/', SDLCTInscritsTotalView.as_view()),
+    path('dashboard/sdl-achats-sans-inscrits/', SDLAchatSansInscritView.as_view()),
+    path('dashboard/sdl-achats-avec-rh/', SDLAchatAvecRHView.as_view()),
 
 ]
