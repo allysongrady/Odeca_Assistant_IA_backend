@@ -135,6 +135,8 @@ class TauxNormalCTView(APIView):
     def get(self, request):
         type_sdl_ct = request.GET.get('type_sdl_ct')  # CT / SDL
         sdl_ct = request.GET.get('sdl_ct')            # SITE
+        societe = request.GET.get('societe')            # SOCIETE
+
 
         where_clauses = [
             "((quantite_ca * 2800) + (quantite_cb * 1400)) > 3000000",
@@ -151,6 +153,10 @@ class TauxNormalCTView(APIView):
         if sdl_ct:
             where_clauses.append("sdl_ct = %s")
             params.append(sdl_ct)
+
+        if societe:
+            where_clauses.append("societe = %s")
+            params.append(societe)    
 
         where_sql = " AND ".join(where_clauses)
 
@@ -306,6 +312,8 @@ class TauxAnormalSDLView(APIView):
     def get(self, request):
         type_sdl_ct = request.GET.get('type_sdl_ct')  # CT / SDL
         sdl_ct = request.GET.get('sdl_ct')            # SITE
+        societe = request.GET.get('societe')            # SOCIETE
+
 
         where_clauses = [
             "((quantite_ca * 2800) + (quantite_cb * 1400)) > 3000000",
@@ -322,6 +330,10 @@ class TauxAnormalSDLView(APIView):
         if sdl_ct:
             where_clauses.append("sdl_ct = %s")
             params.append(sdl_ct)
+
+        if societe:
+            where_clauses.append("societe = %s")
+            params.append(societe)    
 
         where_sql = " AND ".join(where_clauses)
 
@@ -482,6 +494,7 @@ class TauxAnormal10PourcentView(APIView):
     def get(self, request):
         type_sdl_ct = request.GET.get('type_sdl_ct')  # CT / SDL
         sdl_ct = request.GET.get('sdl_ct')            # SITE
+        societe = request.GET.get('societe')            # SOCIETE
 
         where_clauses = [
             "((quantite_ca * 2800) + (quantite_cb * 1400)) > 3000000",
@@ -498,6 +511,10 @@ class TauxAnormal10PourcentView(APIView):
         if sdl_ct:
             where_clauses.append("sdl_ct = %s")
             params.append(sdl_ct)
+
+        if societe:
+            where_clauses.append("societe = %s")
+            params.append(societe)
 
         where_sql = " AND ".join(where_clauses)
 
