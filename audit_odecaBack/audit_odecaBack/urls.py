@@ -5,6 +5,7 @@ from gestionUtilisateur.urls import router as user_router
 from cafe_app.urls import router as cafe_app_router
 from localisation_app.urls import router as localisation_app_router
 from societe_app.urls import router as societe_app_router
+from vison_app.urls import router as vison_app_router
 
 from adrf import routers
 
@@ -13,12 +14,14 @@ router.registry.extend(user_router.registry)
 router.registry.extend(cafe_app_router.registry)
 router.registry.extend(localisation_app_router.registry)
 router.registry.extend(societe_app_router.registry)
+router.registry.extend(vison_app_router.registry)
 
 
 urlpatterns = [
     path('', include(router.urls)),
     path('', include('gestionUtilisateur.urls')),
     path('', include('cafe_app.urls')),
+    path('', include('vison_app.urls')),
     path('', include('localisation_app.urls')),
     path('', include('societe_app.urls')),
   

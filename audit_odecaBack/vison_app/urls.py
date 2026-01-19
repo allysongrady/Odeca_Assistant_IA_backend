@@ -1,0 +1,23 @@
+from vison_app.modules.vision_institution.views import *
+from vison_app.modules.vision_pilier.views import *
+from vison_app.modules.vision_objectif.views import *
+from vison_app.modules.vision_objectif_indicateur_effet.views import *
+from vison_app.modules.vision_valuer_cible.views import *
+from vison_app.modules.vision_indicateur_cible.views import *
+
+from django.urls import path
+from adrf import routers
+
+router=routers.DefaultRouter()
+router.register("vision_institution",vision_institutionAPIView,basename="vision_institution")
+router.register("vision_pilier",vision_pilierAPIView,basename="vision_pilier")
+router.register("vision_objectif",vision_objectifAPIView,basename="vision_objectif")
+router.register("vision_objectif_indicateur_effet",vision_objectif_indicateur_effetAPIView,basename="vision_objectif_indicateur_effet")
+router.register("vision_valuer_cible",vision_valuer_cibleAPIView,basename="vision_valuer_cible")
+router.register("vision_indicateur_cible",vision_indicateur_cibleAPIView,basename="vision_indicateur_cible")
+
+urlpatterns = [
+    
+    # path('module_access_societe', SocieteModulesWithRoutesView.as_view(), name='SocieteModulesWithRoutesView'),
+     
+]

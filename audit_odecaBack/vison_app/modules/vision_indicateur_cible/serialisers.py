@@ -1,0 +1,19 @@
+from rest_framework import serializers
+from .models import vision_indicateur_cible
+from rest_flex_fields import FlexFieldsModelSerializer
+
+from vison_app.modules.vision_objectif_indicateur_effet.serialisers import J_vision_objectif_indicateur_effetSerializers
+
+class J_vision_indicateur_cibleSerializers(FlexFieldsModelSerializer):
+    ID_INDICATEUR_EFFET = serializers.PrimaryKeyRelatedField(read_only=True)
+    class Meta:
+        model=vision_indicateur_cible
+        fields="__all__"
+        expandable_fields = {
+          'ID_INDICATEUR_EFFET': J_vision_objectif_indicateur_effetSerializers,
+          }
+
+class I_vision_indicateur_cibleSerializers(FlexFieldsModelSerializer):
+    class Meta:
+        model=vision_indicateur_cible
+        fields="__all__"

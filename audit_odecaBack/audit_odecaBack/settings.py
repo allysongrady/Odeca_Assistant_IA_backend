@@ -64,7 +64,7 @@ INSTALLED_APPS = [
     'syst_app',
     'cafe_app',
     'societe_app',
-    # 'station_app',
+    'vison_app',
     
 ]
 
