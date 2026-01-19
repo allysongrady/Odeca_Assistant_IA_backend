@@ -117,85 +117,85 @@ def get_vision_2040_2026(request):
 
 
 
-# import pandas as pd
-# from django.db import transaction
+import pandas as pd
+from django.db import transaction
 
-# @api_view(['POST'])
-# def insert_vision_2040_2026(request):
+@api_view(['POST'])
+def insert_vision_2040_2026(request):
 
-#     if 'file' not in request.FILES:
-#         return Response(
-#             {"error": "Aucun fichier envoyé"},
-#             status=400
-#         )
+    if 'file' not in request.FILES:
+        return Response(
+            {"error": "Aucun fichier envoyé"},
+            status=400
+        )
 
-#     file = request.FILES['file']
+    file = request.FILES['file']
 
-#     try:
-#         df = pd.read_excel(file)
-#     except Exception as e:
-#         return Response(
-#             {"error": f"Erreur lecture Excel : {str(e)}"},
-#             status=400
-#         )
+    try:
+        df = pd.read_excel(file)
+    except Exception as e:
+        return Response(
+            {"error": f"Erreur lecture Excel : {str(e)}"},
+            status=400
+        )
 
-#     try:
-#         with transaction.atomic():
+    try:
+        with transaction.atomic():
 
-#             for _, row in df.iterrows():
+            for _, row in df.iterrows():
 
-#                 inst, _ = vision_institution.objects.get_or_create(
-#                     DESCRIPTION=row['INSTITUTIONS']
-#                 )
+                inst, _ = vision_institution.objects.get_or_create(
+                    DESCRIPTION=row['INSTITUTIONS']
+                )
 
-#                 pil, _ = vision_pilier.objects.get_or_create(
-#                     ID_INSTITUTION=inst,
-#                     DESCRIPTION=row['PILIER']
-#                 )
+                pil, _ = vision_pilier.objects.get_or_create(
+                    ID_INSTITUTION=inst,
+                    DESCRIPTION=row['PILIER']
+                )
 
-#                 obj, _ = vision_objectif.objects.get_or_create(
-#                     ID_PILIER=pil,
-#                     DESCRIPTION=row['OBJECTIF']
-#                 )
+                obj, _ = vision_objectif.objects.get_or_create(
+                    ID_PILIER=pil,
+                    DESCRIPTION=row['OBJECTIF']
+                )
 
-#                 ind_eff, _ = vision_objectif_indicateur_effet.objects.get_or_create(
-#                     ID_OBJECTIF=obj,
-#                     DESCRIPTION=row["OBJECTIFS ET INDICATEUR D'EFFET"]
-#                 )
+                ind_eff, _ = vision_objectif_indicateur_effet.objects.get_or_create(
+                    ID_OBJECTIF=obj,
+                    DESCRIPTION=row["OBJECTIFS ET INDICATEUR D'EFFET"]
+                )
 
-#                 ind_cib, _ = vision_indicateur_cible.objects.get_or_create(
-#                     ID_INDICATEUR_EFFET=ind_eff,
-#                     DESCRIPTION=row["INDICATEUR ET CIBLES POUR LA VISION"]
-#                 )
+                ind_cib, _ = vision_indicateur_cible.objects.get_or_create(
+                    ID_INDICATEUR_EFFET=ind_eff,
+                    DESCRIPTION=row["INDICATEUR ET CIBLES POUR LA VISION"]
+                )
 
-#                 vision_valuer_cible.objects.update_or_create(
-#                     ID_INDICATIF_CIBLE=ind_cib,
-#                     defaults={
-#                         "VALEUR_CIBLE_2031": row.get("VALEUR CIBLE 2031"),
-#                         "VALEUR_CIBLE_2032": row.get("VALEUR CIBLE 2032"),
-#                         "VALEUR_CIBLE_2033": row.get("VALEUR CIBLE 2033"),
-#                         "VALEUR_CIBLE_2034": row.get("VALEUR CIBLE 2034"),
-#                         "VALEUR_CIBLE_2035": row.get("VALEUR CIBLE 2035"),
-#                         "VALEUR_CIBLE_2036": row.get("VALEUR CIBLE 2036"),
-#                         "VALEUR_CIBLE_2037": row.get("VALEUR CIBLE 2037"),
-#                         "VALEUR_CIBLE_2038": row.get("VALEUR CIBLE 2038"),
-#                         "VALEUR_CIBLE_2039": row.get("VALEUR CIBLE 2039"),
-#                         "VALEUR_CIBLE_2040": row.get("VALEUR CIBLE 2040"),
-#                         "VALEUR_CIBLE_2050": row.get("VALEUR CIBLE 2050"),
-#                         "VALEUR_CIBLE_2060": row.get("VALEUR CIBLE 2060"),
-#                     }
-#                 )
+                vision_valuer_cible.objects.update_or_create(
+                    ID_INDICATIF_CIBLE=ind_cib,
+                    defaults={
+                        "VALEUR_CIBLE_2031": row.get("VALEUR CIBLE 2031"),
+                        "VALEUR_CIBLE_2032": row.get("VALEUR CIBLE 2032"),
+                        "VALEUR_CIBLE_2033": row.get("VALEUR CIBLE 2033"),
+                        "VALEUR_CIBLE_2034": row.get("VALEUR CIBLE 2034"),
+                        "VALEUR_CIBLE_2035": row.get("VALEUR CIBLE 2035"),
+                        "VALEUR_CIBLE_2036": row.get("VALEUR CIBLE 2036"),
+                        "VALEUR_CIBLE_2037": row.get("VALEUR CIBLE 2037"),
+                        "VALEUR_CIBLE_2038": row.get("VALEUR CIBLE 2038"),
+                        "VALEUR_CIBLE_2039": row.get("VALEUR CIBLE 2039"),
+                        "VALEUR_CIBLE_2040": row.get("VALEUR CIBLE 2040"),
+                        "VALEUR_CIBLE_2050": row.get("VALEUR CIBLE 2050"),
+                        "VALEUR_CIBLE_2060": row.get("VALEUR CIBLE 2060"),
+                    }
+                )
 
-#         return Response({
-#             "status": True,
-#             "message": "Import terminé avec succès"
-#         })
+        return Response({
+            "status": True,
+            "message": "Import terminé avec succès"
+        })
 
-#     except Exception as e:
-#         return Response(
-#             {"error": str(e)},
-#             status=500
-#         )
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=500
+        )
 
 # def insert_vision_2040_2026(request):
     # Vérifiez si le fichier a été fourni dans la requête
