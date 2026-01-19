@@ -5,7 +5,7 @@ class vision_institution(models.Model):
 
     class Meta:
         # managed=False
-        db_table = 'vision_institution'
+        db_table = 'vision.vision_institution'
         
     def __str__(self):
         return self.DESCRIPTION

@@ -19,7 +19,7 @@ class vision_objectif_indicateur_effet(models.Model):
 
 
     class Meta:
-        db_table = "vision_objectif_indicateur_effet"
+        db_table = "vision.vision_objectif_indicateur_effet"
 
     def __str__(self):
         return self.DESCRIPTION

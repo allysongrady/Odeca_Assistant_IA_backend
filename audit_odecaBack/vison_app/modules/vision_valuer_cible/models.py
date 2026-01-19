@@ -26,7 +26,7 @@ class vision_valuer_cible(models.Model):
 
 
     class Meta:
-        db_table = "vision_valuer_cible"
+        db_table = "vision.vision_valuer_cible"
 
     def __str__(self):
         return str(self.ID_INDICATIF_CIBLE)

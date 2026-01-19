@@ -19,7 +19,7 @@ class vision_pilier(models.Model):
 
 
     class Meta:
-        db_table = "vision_pilier"
+        db_table = "vision.vision_pilier"
 
     def __str__(self):
         return self.DESCRIPTION
