@@ -114,3 +114,66 @@ def get_vision_2040_2026(request):
         "status": True,
         "data": data
     })
+
+
+
+import pandas as pd
+from django.db import transaction
+
+@api_view(['POST'])
+def insert_vision_2040_2026(request):
+    # Vérifiez si le fichier a été fourni dans la requête
+    if 'FICHIER_EXCEL' not in request.FILES:
+        return Response({"error": "Aucun fichier Excel fourni."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        # Lecture du fichier Excel
+        df = pd.read_excel(request.FILES['FICHIER_EXCEL'])
+    except Exception as e:
+        return Response({"error": f"Erreur lors de la lecture du fichier Excel: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
+    
+    with transaction.atomic():
+        for index, row in df.iterrows():
+            # Insérer ou obtenir l'institution
+            institution_desc = row['INSTITUTION']
+            institution, created = vision_institution.objects.get_or_create(DESCRIPTION=institution_desc)
+
+            # Insérer ou obtenir le pilier
+            pilier_desc = row['PILIER']
+            pilier, created = vision_pilier.objects.get_or_create(ID_INSTITUTION=institution, DESCRIPTION=pilier_desc)
+
+            # Insérer ou obtenir l'objectif
+            objectif_desc = row['OBJECTIF']
+            objectif, created = vision_objectif.objects.get_or_create(ID_PILIER=pilier, DESCRIPTION=objectif_desc)
+
+            # Insérer ou obtenir l'indicateur d'effet
+            indicateur_effet_desc = row['OBJECTIFS ET INDICATEUR  D\'EFFET']
+            indicateur_effet, created = vision_objectif_indicateur_effet.objects.get_or_create(
+                ID_OBJECTIF=objectif, DESCRIPTION=indicateur_effet_desc
+            )
+
+            # Insérer ou obtenir l'indicateur cible
+            indicateur_cible_desc = row['INDICATEUR ET CIBLES POUR  LA VISION 2040-2060']
+            indicateur_cible, created = vision_indicateur_cible.objects.get_or_create(
+                ID_INDICATEUR_EFFET=indicateur_effet, DESCRIPTION=indicateur_cible_desc
+            )
+
+            # Insérer les valeurs cibles
+            valuer_cible = vision_valuer_cible(
+                ID_INDICATIF_CIBLE=indicateur_cible,
+                VALEUR_CIBLE_2031=row.get('VALEUR_CIBLE_2031'),
+                VALEUR_CIBLE_2032=row.get('VALEUR_CIBLE_2032'),
+                VALEUR_CIBLE_2033=row.get('VALEUR_CIBLE_2033'),
+                VALEUR_CIBLE_2034=row.get('VALEUR_CIBLE_2034'),
+                VALEUR_CIBLE_2035=row.get('VALEUR_CIBLE_2035'),
+                VALEUR_CIBLE_2036=row.get('VALEUR_CIBLE_2036'),
+                VALEUR_CIBLE_2037=row.get('VALEUR_CIBLE_2037'),
+                VALEUR_CIBLE_2038=row.get('VALEUR_CIBLE_2038'),
+                VALEUR_CIBLE_2039=row.get('VALEUR_CIBLE_2039'),
+                VALEUR_CIBLE_2040=row.get('VALEUR_CIBLE_2040'),
+                VALEUR_CIBLE_2050=row.get('VALEUR_CIBLE_2050'),
+                VALEUR_CIBLE_2060=row.get('VALEUR_CIBLE_2060'),
+            )
+            valuer_cible.save()
+
+    return Response({"message": "Données insérées avec succès"}, status=status.HTTP_201_CREATED)
