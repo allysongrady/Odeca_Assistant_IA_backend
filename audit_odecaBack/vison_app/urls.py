@@ -17,7 +17,5 @@ router.register("vision_valuer_cible",vision_valuer_cibleAPIView,basename="visio
 router.register("vision_indicateur_cible",vision_indicateur_cibleAPIView,basename="vision_indicateur_cible")
 
 urlpatterns = [
-    
-    # path('module_access_societe', SocieteModulesWithRoutesView.as_view(), name='SocieteModulesWithRoutesView'),
-     
+    path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
 ]

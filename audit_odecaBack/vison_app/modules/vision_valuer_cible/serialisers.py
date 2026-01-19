@@ -2,7 +2,7 @@ from rest_framework import serializers
 from .models import vision_valuer_cible
 from rest_flex_fields import FlexFieldsModelSerializer
 
-from vison_app.modules.vision_objectif_indicateur_effet.serialisers import J_vision_objectif_indicateur_effetSerializers
+from vison_app.modules.vision_indicateur_cible.serialisers import J_vision_indicateur_cibleSerializers
 
 
 class J_vision_valuer_cibleSerializers(FlexFieldsModelSerializer):
@@ -11,7 +11,7 @@ class J_vision_valuer_cibleSerializers(FlexFieldsModelSerializer):
         model=vision_valuer_cible
         fields="__all__"
         expandable_fields = {
-          'ID_INDICATIF_CIBLE': J_vision_objectif_indicateur_effetSerializers,
+          'ID_INDICATIF_CIBLE': J_vision_indicateur_cibleSerializers,
           }
 
 class I_vision_valuer_cibleSerializers(FlexFieldsModelSerializer):

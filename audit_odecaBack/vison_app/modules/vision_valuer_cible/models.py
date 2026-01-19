@@ -1,9 +1,9 @@
 from django.db import models
-from vison_app.modules.vision_objectif_indicateur_effet.models import vision_objectif_indicateur_effet
+from vison_app.modules.vision_indicateur_cible.models import vision_indicateur_cible
 
 class vision_valuer_cible(models.Model):
     ID_INDICATIF_CIBLE = models.ForeignKey(
-        vision_objectif_indicateur_effet,
+        vision_indicateur_cible,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
