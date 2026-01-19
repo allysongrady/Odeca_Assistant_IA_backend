@@ -18,5 +18,5 @@ router.register("vision_indicateur_cible",vision_indicateur_cibleAPIView,basenam
 
 urlpatterns = [
     path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
-    path('insert_vision_2040_2026/', insert_vision_2040_2026, name='insert_vision_2040_2026'),   
+    # path('insert_vision_2040_2026/', insert_vision_2040_2026, name='insert_vision_2040_2026'),   
 ]
