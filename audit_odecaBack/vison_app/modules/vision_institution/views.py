@@ -13,10 +13,48 @@ from vison_app.modules.vision_pilier.models import *
 from vison_app.modules.vision_objectif.models import *
 from vison_app.modules.vision_objectif_indicateur_effet.models import *
 from vison_app.modules.vision_variable_cible.models import *
-
+from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
+from django.contrib.auth.hashers import make_password
+from datetime import datetime
+from rest_framework import status
 class vision_institutionAPIView(viewsets.ModelViewSet):
     queryset = vision_institution.objects.all().order_by('description')
     serializer_class=vision_institutionSerializers
+    
+    def create(self, request, *args, **kwargs):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        institution = serializer.save()
+
+        now = datetime.now()
+        code = f"UID{now.strftime('%d')}{now.strftime('%m')}{institution.id:04d}"
+
+        institution.code = code
+        institution.save()
+
+        # création admin user
+        password_hash = make_password("12345")
+        data_user = {
+            "log_in": request.data.get('email'),
+            "nom": request.data.get('responsable'),
+            "telephone": request.data.get('telephone'),
+            "code_societe": code,
+            "password": password_hash,
+            "is_active": 1,
+            "profil_id": 2,
+            "color": request.data.get('color',""),
+        }
+
+        admin_serializer = I_AdminUserSerializer2(data=data_user)
+        admin_serializer.is_valid(raise_exception=True)
+        admin_serializer.save()
+
+        return Response(
+            {"detail": "Enregistrement effectué avec succès.", "code": code},
+            status=201
+        )
+        
 
 
 
@@ -121,7 +159,6 @@ def get_vision_2040_2026(request):
         "status": True,
         "data": data
     })
-
 
 
 
