@@ -125,6 +125,7 @@ from django.db import transaction
 
 @api_view(['GET'])
 def insert_vision_2040_2026(request):
+    return Response({"message": "Non config"}, status=201)
     try:
         # Chemin du fichier Excel déjà présent dans media/excel/
         media_path = os.path.join(settings.MEDIA_ROOT, "excel/vision_1.xlsx")
