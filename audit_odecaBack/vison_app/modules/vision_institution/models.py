@@ -6,7 +6,7 @@ class vision_institution(models.Model):
     code = models.CharField(max_length=10, null=True, blank=True)
 
     class Meta:
-        db_table = 'vision"."vision_institution' 
+        db_table = '"vision"."vision_institution"' 
         verbose_name = "Vision Institution"
         verbose_name_plural = "Visions Institution"
 
