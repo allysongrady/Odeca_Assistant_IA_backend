@@ -29,7 +29,7 @@ class admin_user_new(models.Model):
     color = models.CharField(max_length=50, null=True, db_column='color')
 
     class Meta:
-        db_table = 'admin_user_'
+        db_table = 'admin_user'
         
     def __str__(self):
         return str(self.admin_id)
