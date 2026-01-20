@@ -47,12 +47,11 @@ class vision_institutionAPIView(viewsets.ModelViewSet):
                 "nom": request.data.get('nom'),
                 "prenom": request.data.get('prenom'),  
                 "telephone": request.data.get('telephone'),
-                "email_pro": request.data.get('email-pro'), 
                 "code_societe": code,
                 "password": password_hash,
                 "is_active": 1,
                 "profil_id": 2,
-                "color": request.data.get('color',""),
+                "color": request.data.get('color',"#196c92"),
             }
 
             admin_serializer = I_AdminUserSerializer2(data=data_user)
