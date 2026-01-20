@@ -12,6 +12,10 @@ class vision_indicateur_cibleAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     search_fields = ['description']
     permit_list_expands = [
     'id_indicateur_effet',
-
-    ]
+    'id_indicateur_effet.id_objectif',
+    'id_indicateur_effet.id_objectif.id_pilier',
+    'id_indicateur_effet.id_objectif.id_pilier.id_institution',
+    'frequence_id',
+    'responsable_id'
+]
    

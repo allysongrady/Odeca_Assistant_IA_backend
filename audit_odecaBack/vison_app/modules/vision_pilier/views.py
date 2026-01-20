@@ -11,7 +11,6 @@ class vision_pilierAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     filterset_class=vision_pilierFilter
     search_fields = ['DESCRIPTION']
     permit_list_expands = [
-    'ID_INSTITUTION',
-
-    ]
+    'id_institution',
+]
    
