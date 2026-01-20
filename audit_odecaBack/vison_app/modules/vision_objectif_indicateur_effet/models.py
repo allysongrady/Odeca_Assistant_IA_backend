@@ -14,7 +14,8 @@ class vision_objectif_indicateur_effet(models.Model):
     DESCRIPTION = models.CharField(
         max_length=255,
         null=True,
-        blank=True
+        blank=True,
+        db_column="DESCRIPTION"
     )
 
 
