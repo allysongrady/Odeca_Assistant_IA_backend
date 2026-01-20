@@ -1,7 +1,7 @@
 from django.db import models
 class vision_institution(models.Model):
     description = models.CharField(max_length=255, null=False, db_column='description')
-    code = models.FileField(upload_to='excel/', db_column='code', null=True, blank=True)
+    code = models.CharField(max_length=255, null=True, blank=True, db_column='code')
 
 
     class Meta:
