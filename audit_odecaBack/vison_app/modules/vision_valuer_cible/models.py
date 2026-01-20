@@ -2,30 +2,43 @@ from django.db import models
 from vison_app.modules.vision_indicateur_cible.models import vision_indicateur_cible
 
 class vision_valuer_cible(models.Model):
-    ID_INDICATIF_CIBLE = models.ForeignKey(
+    id = models.BigAutoField(
+        primary_key=True,
+        db_column="id"
+    )
+
+    id_indicateur_cible = models.ForeignKey(
         vision_indicateur_cible,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        db_column="ID_INDICATIF_CIBLE"
+        db_column="id_indicateur_cible"
     )
 
+    id_variable_cible = models.IntegerField(
+        null=True,
+        blank=True,
+        db_column="id_variable_cible"
+    )
 
-    VALEUR_CIBLE_2031 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2031")
-    VALEUR_CIBLE_2032 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2032")
-    VALEUR_CIBLE_2033 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2033")
-    VALEUR_CIBLE_2034 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2034")
-    VALEUR_CIBLE_2035 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2035")
-    VALEUR_CIBLE_2036 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2036")
-    VALEUR_CIBLE_2037 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2037")
-    VALEUR_CIBLE_2038 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2038")
-    VALEUR_CIBLE_2039 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2039")
-    VALEUR_CIBLE_2040 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2040")
-    VALEUR_CIBLE_2050 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2050")
-    VALEUR_CIBLE_2060 = models.CharField(max_length=255,null=True,blank=True,db_column="VALEUR_CIBLE_2060")
+    valeur_cible = models.FloatField(
+        null=True,
+        blank=True,
+        db_column="valeur_cible"
+    )
 
+    description = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        db_column="description"
+    )
 
     class Meta:
+        db_table = '"vision"."vision_valuer_cible"'
+
+    def __str__(self):
+        return f"{self.id_indicateur_cible} - {self.valeur_cible}"
         db_table = '"vision"."vision_valuer_cible"'
 
 

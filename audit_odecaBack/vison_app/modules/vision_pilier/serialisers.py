@@ -5,12 +5,12 @@ from vison_app.modules.vision_institution.serialisers import vision_institutionS
 
 
 class J_vision_pilierSerializers(FlexFieldsModelSerializer):
-    ID_INSTITUTION = serializers.PrimaryKeyRelatedField(read_only=True)
+    id_institution = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model=vision_pilier
         fields="__all__"
         expandable_fields = {
-          'ID_INSTITUTION': vision_institutionSerializers,
+          'id_institution': vision_institutionSerializers,
           }
 
 class I_vision_pilierSerializers(FlexFieldsModelSerializer):

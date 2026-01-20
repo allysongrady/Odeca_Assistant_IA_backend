@@ -3,4 +3,4 @@ from .models import vision_objectif
 class vision_objectifFilter(django_filters.FilterSet):
     class Meta:
         model = vision_objectif
-        fields = ["ID_PILIER"]
+        fields = ["id_pilier"]

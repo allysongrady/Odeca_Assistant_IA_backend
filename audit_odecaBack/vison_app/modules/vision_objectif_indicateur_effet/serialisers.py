@@ -5,12 +5,12 @@ from vison_app.modules.vision_objectif.serialisers import J_vision_objectifSeria
 
 
 class J_vision_objectif_indicateur_effetSerializers(FlexFieldsModelSerializer):
-    ID_OBJECTIF = serializers.PrimaryKeyRelatedField(read_only=True)
+    id_objectif = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model=vision_objectif_indicateur_effet
         fields="__all__"
         expandable_fields = {
-          'ID_OBJECTIF': J_vision_objectifSerializers,
+          'id_objectif': J_vision_objectifSerializers,
           }
 
 class I_vision_objectif_indicateur_effetSerializers(FlexFieldsModelSerializer):

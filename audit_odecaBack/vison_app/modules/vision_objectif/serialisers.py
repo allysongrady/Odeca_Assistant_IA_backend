@@ -5,12 +5,12 @@ from vison_app.modules.vision_pilier.serialisers import J_vision_pilierSerialize
 
 
 class J_vision_objectifSerializers(FlexFieldsModelSerializer):
-    ID_PILIER = serializers.PrimaryKeyRelatedField(read_only=True)
+    id_pilier = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model=vision_objectif
         fields="__all__"
         expandable_fields = {
-          'ID_PILIER': J_vision_pilierSerializers,
+          'id_pilier': J_vision_pilierSerializers,
           }
 
 class I_vision_objectifSerializers(FlexFieldsModelSerializer):

@@ -1,14 +1,14 @@
 from django.db import models
-class vision_institution(models.Model):
-    description = models.CharField(max_length=255, null=False, db_column='description')
-    code = models.CharField(max_length=255, null=True, blank=True, db_column='code')
 
+class vision_institution(models.Model):
+    id = models.SmallAutoField(primary_key=True)
+    description = models.CharField(max_length=255, null=True, blank=True)
+    code = models.CharField(max_length=10, null=True, blank=True)
 
     class Meta:
-        # managed=False
-        db_table = '"vision"."vision_institution"'
-        
-    def __str__(self):
-        return self.description
-    
+        db_table = 'vision"."vision_institution' 
+        verbose_name = "Vision Institution"
+        verbose_name_plural = "Visions Institution"
 
+    def __str__(self):
+        return self.code or f"Vision {self.id}"
