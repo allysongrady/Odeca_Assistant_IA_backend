@@ -1,5 +1,6 @@
 from django.db import models
 from vison_app.modules.vision_indicateur_cible.models import vision_indicateur_cible
+from vison_app.modules.vision_variable_cible.models import vision_variable_cible
 
 class vision_valuer_cible(models.Model):
     id = models.BigAutoField(
@@ -15,7 +16,9 @@ class vision_valuer_cible(models.Model):
         db_column="id_indicateur_cible"
     )
 
-    id_variable_cible = models.IntegerField(
+    id_variable_cible = models.ForeignKey(
+        vision_variable_cible,
+        on_delete=models.CASCADE,
         null=True,
         blank=True,
         db_column="id_variable_cible"

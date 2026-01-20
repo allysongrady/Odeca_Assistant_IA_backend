@@ -12,7 +12,7 @@ from vison_app.modules.vision_valuer_cible.models import *
 from vison_app.modules.vision_pilier.models import *
 from vison_app.modules.vision_objectif.models import *
 from vison_app.modules.vision_objectif_indicateur_effet.models import *
-from vison_app.modules.vision_objectif_indicateur_effet.models import *
+from vison_app.modules.vision_variable_cible.models import *
 
 class vision_institutionAPIView(viewsets.ModelViewSet):
     queryset = vision_institution.objects.all().order_by('description')
@@ -78,28 +78,32 @@ def get_vision_2040_2026(request):
                     for ind_cib_index, ind_cib in enumerate(indicateurs_cibles, start=1):
 
                         # Retrieving values with new schema
-                        # Note: The mapping for id_variable_cible <-> Year is not yet defined in the code.
-                        # We return None for now to avoid crashes.
+                        # We map id_variable_cible -> description (Year) to populate the dict
                         valeurs_queryset = vision_valuer_cible.objects.filter(
                             id_indicateur_cible=ind_cib
-                        )
+                        ).select_related('id_variable_cible')
+                        
+                        valeurs_map = {
+                            v.id_variable_cible.description: v.valeur_cible 
+                            for v in valeurs_queryset if v.id_variable_cible
+                        }
                         
                         ind_cib_data = {
                             "numero": f"{obj_index}.{ind_eff_index}.{ind_cib_index}",
                             "indicateur_cible": ind_cib.description,
                             "valeurs_cible": {
-                                "VALEUR_CIBLE_2031": None,
-                                "VALEUR_CIBLE_2032": None,
-                                "VALEUR_CIBLE_2033": None,
-                                "VALEUR_CIBLE_2034": None,
-                                "VALEUR_CIBLE_2035": None,
-                                "VALEUR_CIBLE_2036": None,
-                                "VALEUR_CIBLE_2037": None,
-                                "VALEUR_CIBLE_2038": None,
-                                "VALEUR_CIBLE_2039": None,
-                                "VALEUR_CIBLE_2040": None,
-                                "VALEUR_CIBLE_2050": None,
-                                "VALEUR_CIBLE_2060": None,
+                                "VALEUR_CIBLE_2031": valeurs_map.get("2031"),
+                                "VALEUR_CIBLE_2032": valeurs_map.get("2032"),
+                                "VALEUR_CIBLE_2033": valeurs_map.get("2033"),
+                                "VALEUR_CIBLE_2034": valeurs_map.get("2034"),
+                                "VALEUR_CIBLE_2035": valeurs_map.get("2035"),
+                                "VALEUR_CIBLE_2036": valeurs_map.get("2036"),
+                                "VALEUR_CIBLE_2037": valeurs_map.get("2037"),
+                                "VALEUR_CIBLE_2038": valeurs_map.get("2038"),
+                                "VALEUR_CIBLE_2039": valeurs_map.get("2039"),
+                                "VALEUR_CIBLE_2040": valeurs_map.get("2040"),
+                                "VALEUR_CIBLE_2050": valeurs_map.get("2050"),
+                                "VALEUR_CIBLE_2060": valeurs_map.get("2060"),
                             }
                         }
 
@@ -174,17 +178,24 @@ def insert_vision_2040_2026(request):
                     description=row.iloc[4]
                 )
 
-                # Valeurs cibles
-                # Valeurs cibles - INSERTION DISABLED DUE TO SCHEMA CHANGE
-                # The new schema requires creating multiple vision_valuer_cible records (normalized),
-                # one for each year (mapped to id_variable_cible).
-                # We need the mapping of Year -> id_variable_cible to implement this.
-                
-                # valuer_cible = vision_valuer_cible(
-                #     id_indicateur_cible=indicateur_cible,
-                #     ...
-                # )
-                # valuer_cible.save()
+                # Valeurs cibles - INSERTION RESTORED WITH NORMALIZED SCHEMA
+                # Mapping columns to years
+                years_mapping = [
+                    (5, "2031"), (6, "2032"), (7, "2033"), (8, "2034"),
+                    (9, "2035"), (10, "2036"), (11, "2037"), (12, "2038"),
+                    (13, "2039"), (14, "2040"), (15, "2050"), (16, "2060")
+                ]
+
+                for col_idx, year_str in years_mapping:
+                    # Get or create the variable reference
+                    variable_cible, _ = vision_variable_cible.objects.get_or_create(description=year_str)
+                    
+                    # Create the value record
+                    vision_valuer_cible.objects.create(
+                        id_indicateur_cible=indicateur_cible,
+                        id_variable_cible=variable_cible,
+                        valeur_cible=row.iloc[col_idx]
+                    )
 
         return Response({"message": "Données insérées avec succès"}, status=201)
 

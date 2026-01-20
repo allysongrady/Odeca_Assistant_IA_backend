@@ -4,6 +4,7 @@ from vison_app.modules.vision_objectif.views import *
 from vison_app.modules.vision_objectif_indicateur_effet.views import *
 from vison_app.modules.vision_valuer_cible.views import *
 from vison_app.modules.vision_indicateur_cible.views import *
+from vison_app.modules.vision_variable_cible.views import *
 
 from django.urls import path
 from adrf import routers
@@ -15,6 +16,7 @@ router.register("vision_objectif",vision_objectifAPIView,basename="vision_object
 router.register("vision_objectif_indicateur_effet",vision_objectif_indicateur_effetAPIView,basename="vision_objectif_indicateur_effet")
 router.register("vision_valuer_cible",vision_valuer_cibleAPIView,basename="vision_valuer_cible")
 router.register("vision_indicateur_cible",vision_indicateur_cibleAPIView,basename="vision_indicateur_cible")
+router.register("vision_variable_cible",vision_variable_cibleAPIView,basename="vision_variable_cible")
 
 urlpatterns = [
     path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
