@@ -119,7 +119,7 @@ def get_vision_2040_2026(request):
 
 
 import os
-import pandas as pd
+# import pandas as pd
 from django.conf import settings
 from django.db import transaction
 
