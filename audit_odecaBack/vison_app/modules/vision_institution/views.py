@@ -15,7 +15,7 @@ from vison_app.modules.vision_objectif_indicateur_effet.models import *
 from vison_app.modules.vision_objectif_indicateur_effet.models import *
 
 class vision_institutionAPIView(viewsets.ModelViewSet):
-    queryset = vision_institution.objects.all().order_by('DESCRIPTION')
+    queryset = vision_institution.objects.all().order_by('description')
     serializer_class=vision_institutionSerializers
 
 
@@ -31,7 +31,7 @@ def get_vision_2040_2026(request):
 
         inst_data = {
             "numero": f"{inst_index:02d}",
-            "institution": inst.DESCRIPTION,
+            "institution": inst.description,
             "piliers": []
         }
 
@@ -151,7 +151,7 @@ def insert_vision_2040_2026(request):
         with transaction.atomic():
             for _, row in df.iterrows():
                 # Institution
-                institution, _ = vision_institution.objects.get_or_create(DESCRIPTION=row.iloc[0])
+                institution, _ = vision_institution.objects.get_or_create(description=row.iloc[0])
 
                 # Pilier
                 pilier, _ = vision_pilier.objects.get_or_create(ID_INSTITUTION=institution, DESCRIPTION=row.iloc[1])
