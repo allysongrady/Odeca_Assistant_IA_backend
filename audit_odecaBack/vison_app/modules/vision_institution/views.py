@@ -117,139 +117,81 @@ def get_vision_2040_2026(request):
 
 
 
-# import pandas as pd
-# from django.db import transaction
 
-# @api_view(['POST'])
-# def insert_vision_2040_2026(request):
+import os
+import pandas as pd
+from django.conf import settings
+from django.db import transaction
 
-#     if 'file' not in request.FILES:
-#         return Response(
-#             {"error": "Aucun fichier envoyé"},
-#             status=400
-#         )
-
-#     file = request.FILES['file']
-
-#     try:
-#         df = pd.read_excel(file)
-#     except Exception as e:
-#         return Response(
-#             {"error": f"Erreur lecture Excel : {str(e)}"},
-#             status=400
-#         )
-
-#     try:
-#         with transaction.atomic():
-
-#             for _, row in df.iterrows():
-
-#                 inst, _ = vision_institution.objects.get_or_create(
-#                     DESCRIPTION=row['INSTITUTIONS']
-#                 )
-
-#                 pil, _ = vision_pilier.objects.get_or_create(
-#                     ID_INSTITUTION=inst,
-#                     DESCRIPTION=row['PILIER']
-#                 )
-
-#                 obj, _ = vision_objectif.objects.get_or_create(
-#                     ID_PILIER=pil,
-#                     DESCRIPTION=row['OBJECTIF']
-#                 )
-
-#                 ind_eff, _ = vision_objectif_indicateur_effet.objects.get_or_create(
-#                     ID_OBJECTIF=obj,
-#                     DESCRIPTION=row["OBJECTIFS ET INDICATEUR D'EFFET"]
-#                 )
-
-#                 ind_cib, _ = vision_indicateur_cible.objects.get_or_create(
-#                     ID_INDICATEUR_EFFET=ind_eff,
-#                     DESCRIPTION=row["INDICATEUR ET CIBLES POUR LA VISION"]
-#                 )
-
-#                 vision_valuer_cible.objects.update_or_create(
-#                     ID_INDICATIF_CIBLE=ind_cib,
-#                     defaults={
-#                         "VALEUR_CIBLE_2031": row.get("VALEUR CIBLE 2031"),
-#                         "VALEUR_CIBLE_2032": row.get("VALEUR CIBLE 2032"),
-#                         "VALEUR_CIBLE_2033": row.get("VALEUR CIBLE 2033"),
-#                         "VALEUR_CIBLE_2034": row.get("VALEUR CIBLE 2034"),
-#                         "VALEUR_CIBLE_2035": row.get("VALEUR CIBLE 2035"),
-#                         "VALEUR_CIBLE_2036": row.get("VALEUR CIBLE 2036"),
-#                         "VALEUR_CIBLE_2037": row.get("VALEUR CIBLE 2037"),
-#                         "VALEUR_CIBLE_2038": row.get("VALEUR CIBLE 2038"),
-#                         "VALEUR_CIBLE_2039": row.get("VALEUR CIBLE 2039"),
-#                         "VALEUR_CIBLE_2040": row.get("VALEUR CIBLE 2040"),
-#                         "VALEUR_CIBLE_2050": row.get("VALEUR CIBLE 2050"),
-#                         "VALEUR_CIBLE_2060": row.get("VALEUR CIBLE 2060"),
-#                     }
-#                 )
-
-#         return Response({
-#             "status": True,
-#             "message": "Import terminé avec succès"
-#         })
-
-#     except Exception as e:
-#         return Response(
-#             {"error": str(e)},
-#             status=500
-#         )
-
-# def insert_vision_2040_2026(request):
-    # Vérifiez si le fichier a été fourni dans la requête
-    if 'FICHIER_EXCEL' not in request.FILES:
-        return Response({"error": "Aucun fichier Excel fourni."}, status=status.HTTP_400_BAD_REQUEST)
-
+@api_view(['GET'])
+def insert_vision_2040_2026(request):
     try:
-        # Lecture du fichier Excel
-        df = pd.read_excel(request.FILES['FICHIER_EXCEL'])
+        # Chemin du fichier Excel déjà présent dans media/excel/
+        media_path = os.path.join(settings.MEDIA_ROOT, "excel/vision_1.xlsx")
+
+        if not os.path.exists(media_path):
+            return Response({"error": "Le fichier Excel n'existe pas dans media/excel/vision.xlsx."},
+                            status=400)
+
+        try:
+            # Lecture du fichier Excel
+            df = pd.read_excel(media_path, header=0)
+            print(df.iloc[0])  # première ligne de données
+            print(df.iloc[1])  # deuxième ligne de données
+            print(df.isna().sum())  # compte le nombre de valeurs vides par colonne
+        except Exception as e:
+            return Response({"error": f"Erreur lors de la lecture du fichier Excel: {str(e)}"},
+                            status=400)
+        print("============================================================================")
+        print("*********************************************************",df.columns)
+        print(df.shape)  # renvoie (nombre de lignes, nombre de colonnes)
+        print("============================================================================")
+
+        with transaction.atomic():
+            for _, row in df.iterrows():
+                # Institution
+                institution, _ = vision_institution.objects.get_or_create(DESCRIPTION=row.iloc[0])
+
+                # Pilier
+                pilier, _ = vision_pilier.objects.get_or_create(ID_INSTITUTION=institution, DESCRIPTION=row.iloc[1])
+
+                # Objectif
+                objectif, _ = vision_objectif.objects.get_or_create(ID_PILIER=pilier, DESCRIPTION=row.iloc[2])
+
+                # Indicateur d'effet
+                indicateur_effet, _ = vision_objectif_indicateur_effet.objects.get_or_create(
+                    ID_OBJECTIF=objectif,
+                    DESCRIPTION=row.iloc[3]
+                )
+
+                # Indicateur cible
+                indicateur_cible, _ = vision_indicateur_cible.objects.get_or_create(
+                    ID_INDICATEUR_EFFET=indicateur_effet,
+                    DESCRIPTION=row.iloc[4]
+                )
+
+                # Valeurs cibles
+                valuer_cible = vision_valuer_cible(
+                    ID_INDICATIF_CIBLE=indicateur_cible,
+                    VALEUR_CIBLE_2031=row.iloc[5],
+                    VALEUR_CIBLE_2032=row.iloc[6],
+                    VALEUR_CIBLE_2033=row.iloc[7],
+                    VALEUR_CIBLE_2034=row.iloc[8],
+                    VALEUR_CIBLE_2035=row.iloc[9],
+                    VALEUR_CIBLE_2036=row.iloc[10],
+                    VALEUR_CIBLE_2037=row.iloc[11],
+                    VALEUR_CIBLE_2038=row.iloc[12],
+                    VALEUR_CIBLE_2039=row.iloc[13],
+                    VALEUR_CIBLE_2040=row.iloc[14],
+                    VALEUR_CIBLE_2050=row.iloc[15],
+                    VALEUR_CIBLE_2060=row.iloc[16],  # indice 16 correct
+                )
+                valuer_cible.save()
+
+        return Response({"message": "Données insérées avec succès"}, status=201)
+
     except Exception as e:
-        return Response({"error": f"Erreur lors de la lecture du fichier Excel: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
-    
-    with transaction.atomic():
-        for index, row in df.iterrows():
-            # Insérer ou obtenir l'institution
-            institution_desc = row['INSTITUTION']
-            institution, created = vision_institution.objects.get_or_create(DESCRIPTION=institution_desc)
-
-            # Insérer ou obtenir le pilier
-            pilier_desc = row['PILIER']
-            pilier, created = vision_pilier.objects.get_or_create(ID_INSTITUTION=institution, DESCRIPTION=pilier_desc)
-
-            # Insérer ou obtenir l'objectif
-            objectif_desc = row['OBJECTIF']
-            objectif, created = vision_objectif.objects.get_or_create(ID_PILIER=pilier, DESCRIPTION=objectif_desc)
-
-            # Insérer ou obtenir l'indicateur d'effet
-            indicateur_effet_desc = row['OBJECTIFS ET INDICATEUR  D\'EFFET']
-            indicateur_effet, created = vision_objectif_indicateur_effet.objects.get_or_create(
-                ID_OBJECTIF=objectif, DESCRIPTION=indicateur_effet_desc
-            )
-
-            # Insérer ou obtenir l'indicateur cible
-            indicateur_cible_desc = row['INDICATEUR ET CIBLES POUR  LA VISION 2040-2060']
-            indicateur_cible, created = vision_indicateur_cible.objects.get_or_create(
-                ID_INDICATEUR_EFFET=indicateur_effet, DESCRIPTION=indicateur_cible_desc
-            )
-
-            # Insérer les valeurs cibles
-            valuer_cible = vision_valuer_cible(
-                ID_INDICATIF_CIBLE=indicateur_cible,
-                VALEUR_CIBLE_2031=row.get('VALEUR_CIBLE_2031'),
-                VALEUR_CIBLE_2032=row.get('VALEUR_CIBLE_2032'),
-                VALEUR_CIBLE_2033=row.get('VALEUR_CIBLE_2033'),
-                VALEUR_CIBLE_2034=row.get('VALEUR_CIBLE_2034'),
-                VALEUR_CIBLE_2035=row.get('VALEUR_CIBLE_2035'),
-                VALEUR_CIBLE_2036=row.get('VALEUR_CIBLE_2036'),
-                VALEUR_CIBLE_2037=row.get('VALEUR_CIBLE_2037'),
-                VALEUR_CIBLE_2038=row.get('VALEUR_CIBLE_2038'),
-                VALEUR_CIBLE_2039=row.get('VALEUR_CIBLE_2039'),
-                VALEUR_CIBLE_2040=row.get('VALEUR_CIBLE_2040'),
-                VALEUR_CIBLE_2050=row.get('VALEUR_CIBLE_2050'),
-                VALEUR_CIBLE_2060=row.get('VALEUR_CIBLE_2060'),
-            )
-            valuer_cible.save()
-
-    return Response({"message": "Données insérées avec succès"}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
