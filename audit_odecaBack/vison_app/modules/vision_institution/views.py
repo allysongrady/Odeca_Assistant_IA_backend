@@ -1,7 +1,10 @@
 from .models import vision_institution
 from .serialisers import vision_institutionSerializers
+from .filter import vision_institutionFilter
 from rest_framework import viewsets
 from django_filters.rest_framework import DjangoFilterBackend
+from gestionUtilisateur.utils import DynamicExpandMixin
+from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from rest_framework.decorators import api_view
 from rest_framework.views import APIView
@@ -16,15 +19,47 @@ from vison_app.modules.vision_variable_cible.models import *
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 from django.contrib.auth.hashers import make_password
 from datetime import datetime
-from rest_framework import status
 from django.db import transaction
 import os
 from django.conf import settings
-from django.db import transaction # Moved this import up
 
-class vision_institutionAPIView(viewsets.ModelViewSet):
+class vision_institutionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = vision_institution.objects.all().order_by('description')
-    serializer_class=vision_institutionSerializers
+    serializer_class = vision_institutionSerializers
+    filterset_class = vision_institutionFilter
+    search_fields = ['id', 'description', 'code']
+    permit_list_expands = []
+    
+    def get_queryset(self):
+        """
+        Override get_queryset to add custom search functionality
+        that includes representant fields from admin_user_new
+        """
+        queryset = super().get_queryset()
+        search_param = self.request.query_params.get('search', None)
+        
+        if search_param:
+            from gestionUtilisateur.modules.admin_user.models import admin_user_new
+            from django.db.models import Q
+            
+            # Recherche dans les champs de vision_institution
+            q_objects = Q(description__icontains=search_param) | Q(code__icontains=search_param)
+            
+            # Recherche dans les champs du representant
+            codes_from_representant = admin_user_new.objects.filter(
+                Q(nom__icontains=search_param) |
+                Q(prenom__icontains=search_param) |
+                Q(log_in__icontains=search_param) |
+                Q(telephone__icontains=search_param) |
+                Q(email_pro__icontains=search_param)
+            ).values_list('code_societe', flat=True)
+            
+            if codes_from_representant:
+                q_objects |= Q(code__in=codes_from_representant)
+            
+            queryset = queryset.filter(q_objects)
+        
+        return queryset
     
     def create(self, request, *args, **kwargs):
         # Utilisation d'une transaction atomique pour garantir l'intégrité des données
