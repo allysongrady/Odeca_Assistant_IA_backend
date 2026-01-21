@@ -1,0 +1,27 @@
+from vison_app.modules.vision_institution.views import *
+from vison_app.modules.vision_pilier.views import *
+from vison_app.modules.vision_objectif.views import *
+from vison_app.modules.vision_objectif_indicateur_effet.views import *
+from vison_app.modules.vision_valuer_cible.views import *
+from vison_app.modules.vision_indicateur_cible.views import *
+from vison_app.modules.vision_variable_cible.views import *
+from vison_app.modules.vision_agence_responsable.views import *
+from vison_app.modules.vision_frequence.views import *
+
+from django.urls import path
+from adrf import routers
+
+router=routers.DefaultRouter()
+router.register("vision_institution",vision_institutionAPIView,basename="vision_institution")
+router.register("vision_pilier",vision_pilierAPIView,basename="vision_pilier")
+router.register("vision_objectif",vision_objectifAPIView,basename="vision_objectif")
+router.register("vision_objectif_indicateur_effet",vision_objectif_indicateur_effetAPIView,basename="vision_objectif_indicateur_effet")
+router.register("vision_valuer_cible",vision_valuer_cibleAPIView,basename="vision_valuer_cible")
+router.register("vision_indicateur_cible",vision_indicateur_cibleAPIView,basename="vision_indicateur_cible")
+router.register("vision_variable_cible",vision_variable_cibleAPIView,basename="vision_variable_cible")
+router.register("vision_agence_responsable",vision_agence_responsableViewSet,basename="vision_agence_responsable")
+router.register("vision_frequence",vision_frequenceViewSet,basename="vision_frequence")
+urlpatterns = [
+    path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
+    path('insert_vision_2040_2026/', insert_vision_2040_2026, name='insert_vision_2040_2026'),   
+]

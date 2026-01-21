@@ -13,8 +13,15 @@ class admin_user_new(models.Model):
     telephone = models.CharField(max_length=25, null=True, db_column='telephone')
     email_pro = models.CharField(max_length=255, null=True, db_column='email_pro')
     photo=models.ImageField(upload_to='admin_user/PHOTOS', null=True, db_column='photo', max_length=300)
-    profil_id = models.ForeignKey(admin_profil_user, null=True, on_delete=models.CASCADE, db_column='profil_id',related_name="admin_user")
-    fonction_id = models.ForeignKey(SystFonction, null=True, on_delete=models.CASCADE, db_column='fonction_id',related_name="user_fonction")
+    profil_id = models.ForeignKey(admin_profil_user, null=True, on_delete=models.CASCADE, db_column='profil_id',related_name="admin_user_fonction")
+    fonction_id = models.ForeignKey(
+    SystFonction,
+    null=True,
+    on_delete=models.CASCADE,
+    db_column='fonction_id',
+    related_name='user_fonction_new'
+)
+
     is_active = models.BooleanField(default=True, db_column='is_actif')
     code_societe=models.CharField(max_length=100,null=True)
     is_superuser = models.BooleanField(default=False, db_column='is_superuser')
