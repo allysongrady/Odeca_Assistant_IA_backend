@@ -30,6 +30,7 @@ class admin_user_new(models.Model):
 
     class Meta:
         db_table = 'admin_user'
+        managed = False
         
     def __str__(self):
         return str(self.admin_id)

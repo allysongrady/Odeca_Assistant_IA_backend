@@ -41,9 +41,4 @@ class vision_valuer_cible(models.Model):
         db_table = '"vision"."vision_valuer_cible"'
 
     def __str__(self):
-        return f"{self.id_indicateur_cible} - {self.valeur_cible}"
-        db_table = '"vision"."vision_valuer_cible"'
-
-
-    def __str__(self):
-        return str(self.ID_INDICATIF_CIBLE)
+        return str(self.id)
