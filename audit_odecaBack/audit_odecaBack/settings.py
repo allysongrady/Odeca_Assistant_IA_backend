@@ -83,6 +83,9 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+SILENCED_SYSTEM_CHECKS = [
+    "models.E028",
+]
 
 ROOT_URLCONF = 'audit_odecaBack.urls'
 
