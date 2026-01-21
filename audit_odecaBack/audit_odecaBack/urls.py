@@ -5,6 +5,7 @@ from gestionUtilisateur.urls import router as user_router
 from cafe_app.urls import router as cafe_app_router
 from localisation_app.urls import router as localisation_app_router
 from societe_app.urls import router as societe_app_router
+from osint_app.urls import router as osint_app_router
 
 from adrf import routers
 
@@ -13,6 +14,7 @@ router.registry.extend(user_router.registry)
 router.registry.extend(cafe_app_router.registry)
 router.registry.extend(localisation_app_router.registry)
 router.registry.extend(societe_app_router.registry)
+router.registry.extend(osint_app_router.registry)
 
 
 urlpatterns = [
@@ -21,5 +23,6 @@ urlpatterns = [
     path('', include('cafe_app.urls')),
     path('', include('localisation_app.urls')),
     path('', include('societe_app.urls')),
-  
+    path('', include('osint_app.urls')),
+
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
