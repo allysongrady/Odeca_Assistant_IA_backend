@@ -58,7 +58,7 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return queryset.select_related('type_client').order_by('id')
     
     def get_serializer_class(self):
-        """Utiliser différents serializers selon l'action"""
+        
         if self.action in ['create', 'update', 'partial_update']:
             return StarlinkClientCreateUpdateSerializer
         return StarlinkClientSerializer
