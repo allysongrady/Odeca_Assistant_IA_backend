@@ -8,6 +8,8 @@ from vison_app.modules.vision_agence_responsable.serialisers import vision_agenc
 
 class J_vision_indicateur_cibleSerializers(FlexFieldsModelSerializer):
     id_indicateur_effet = serializers.PrimaryKeyRelatedField(read_only=True)
+    code = serializers.CharField(read_only=True)  # Code généré automatiquement
+    
     class Meta:
         model=vision_indicateur_cible
         fields="__all__"

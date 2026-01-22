@@ -9,7 +9,7 @@ class vision_indicateur_cibleAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read = J_vision_indicateur_cibleSerializers 
     serializer_class_write = I_vision_indicateur_cibleSerializers  
     filterset_class=vision_indicateur_cibleFilter
-    search_fields = ['description']
+    search_fields = ['code', 'source_collecte']
     permit_list_expands = [
     'id_indicateur_effet',
     'id_indicateur_effet.id_objectif',

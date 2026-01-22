@@ -17,13 +17,6 @@ class vision_indicateur_cible(models.Model):
         db_column="id_indicateur_effet"
     )
 
-    description = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        db_column="description"
-    )
-
     code = models.CharField(
         max_length=10,
         null=True,
@@ -69,5 +62,15 @@ class vision_indicateur_cible(models.Model):
     class Meta:
         db_table = '"vision"."vision_indicateur_cible"'
 
+    def save(self, *args, **kwargs):
+        if not self.code:
+            # Générer automatiquement le code
+            if self.id_indicateur_effet:
+                self.code = f"IC{self.id_indicateur_effet.id}_{self.id or 'NEW'}"
+            else:
+                # Code par défaut si la relation n'est pas définie
+                self.code = f"IC{self.id or 'NEW'}"
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return self.description if self.description else ""
+        return self.code if self.code else f"Indicateur {self.id}"
