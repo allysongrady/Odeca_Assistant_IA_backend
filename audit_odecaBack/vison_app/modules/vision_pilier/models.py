@@ -36,11 +36,9 @@ class vision_pilier(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.code:
-            # Générer automatiquement le code
+            # Générer automatiquement le code simple
             if self.id_institution and self.id_pilier:
-                institution_code = self.id_institution.code or f"I{self.id_institution.id}"
-                pilier_code = self.id_pilier.code or f"P{self.id_pilier.id}"
-                self.code = f"{institution_code[:3]}{pilier_code[:3]}"
+                self.code = f"I{self.id_institution.id}P{self.id_pilier.id}"
             else:
                 # Code par défaut si les relations ne sont pas définies
                 self.code = f"VP{self.id or 'NEW'}"
