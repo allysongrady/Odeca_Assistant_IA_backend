@@ -9,7 +9,6 @@ class J_vision_pilierSerializers(FlexFieldsModelSerializer):
     id_institution = serializers.PrimaryKeyRelatedField(read_only=True)
     id_pilier = serializers.PrimaryKeyRelatedField(read_only=True)
     code = serializers.CharField(read_only=True)  # Code généré automatiquement
-    expand_id_pilier = J_vision_glob_pilierSerializers(source='id_pilier', read_only=True)
     
     class Meta:
         model=vision_pilier
