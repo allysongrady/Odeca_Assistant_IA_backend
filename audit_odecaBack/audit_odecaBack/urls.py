@@ -7,6 +7,7 @@ from localisation_app.urls import router as localisation_app_router
 from societe_app.urls import router as societe_app_router
 from osint_app.urls import router as osint_app_router
 from vison_app.urls import router as vison_app_router
+from starlink_app.urls import router as starlink_app_router
 
 from adrf import routers
 
@@ -17,6 +18,7 @@ router.registry.extend(localisation_app_router.registry)
 router.registry.extend(societe_app_router.registry)
 router.registry.extend(osint_app_router.registry)
 router.registry.extend(vison_app_router.registry)
+router.registry.extend(starlink_app_router.registry)
 
 
 urlpatterns = [
