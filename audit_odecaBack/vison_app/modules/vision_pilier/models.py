@@ -1,17 +1,11 @@
 from django.db import models
 from vison_app.modules.vision_institution.models import vision_institution
+from vison_app.modules.vision_glob_pilier.models import vision_glob_pilier
 
 class vision_pilier(models.Model):
     id = models.SmallAutoField(
         primary_key=True,
         db_column="id"
-    )
-    
-    description = models.CharField(
-        max_length=255,
-        null=True,
-        blank=True,
-        db_column="description"
     )
     
     id_institution = models.ForeignKey(
@@ -28,9 +22,17 @@ class vision_pilier(models.Model):
         blank=True,
         db_column="code"
     )
+    
+    id_pilier = models.ForeignKey(
+        vision_glob_pilier,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        db_column="id_pilier"
+    )
 
     class Meta:
         db_table = '"vision"."vision_pilier"'
 
     def __str__(self):
-        return self.description if self.description else ""
+        return self.code if self.code else f"Pilier {self.id}"
