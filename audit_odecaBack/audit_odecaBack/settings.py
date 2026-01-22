@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'osint_app',
 
     'vison_app',
+    'starlink_app',
     
 ]
 

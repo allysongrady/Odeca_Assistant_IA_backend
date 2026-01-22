@@ -27,5 +27,6 @@ urlpatterns = [
     path('', include('localisation_app.urls')),
     path('', include('societe_app.urls')),
     path('', include('osint_app.urls')),
+    path('starlink/', include('starlink_app.urls')),
 
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
