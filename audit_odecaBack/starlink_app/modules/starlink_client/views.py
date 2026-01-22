@@ -4,7 +4,7 @@ from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
 from django.db.models import Q
 from .models import StarlinkClient
-from .serialisers import StarlinkClientSerializer, StarlinkClientCreateUpdateSerializer
+from .serialisers import J_StarlinkClientSerializer, I_StarlinkClientSerializer
 
 class StarlinkClientFilter(filters.FilterSet):
     # Filtres de recherche
@@ -44,21 +44,16 @@ class StarlinkClientFilter(filters.FilterSet):
 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkClient.objects.all()
-    serializer_class = StarlinkClientSerializer
+    serializer_class_read = J_StarlinkClientSerializer
+    serializer_class_write = I_StarlinkClientSerializer
     filterset_class = StarlinkClientFilter
     search_fields = ['nom', 'email', 'telephone', 'type_client__description']
     ordering_fields = ['id', 'nom', 'email', 'telephone', 'type_client']
     ordering = ['id']
-    
-    # Liste des champs expandables
-    expand_fields = ['type_client', 'type_client_details']
+    permit_list_expands = [
+        'type_client',
+    ]
     
     def get_queryset(self):
         queryset = super().get_queryset()
         return queryset.select_related('type_client').order_by('id')
-    
-    def get_serializer_class(self):
-        
-        if self.action in ['create', 'update', 'partial_update']:
-            return StarlinkClientCreateUpdateSerializer
-        return StarlinkClientSerializer

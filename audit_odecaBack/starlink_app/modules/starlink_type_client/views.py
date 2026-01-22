@@ -4,7 +4,7 @@ from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
 from django.db.models import Count
 from .models import StarlinkTypeClient
-from .serialisers import StarlinkTypeClientSerializer
+from .serialisers import J_StarlinkTypeClientSerializer, I_StarlinkTypeClientSerializer
 
 class StarlinkTypeClientFilter(filters.FilterSet):
     description = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par description (insensible à la casse)")
@@ -27,14 +27,15 @@ class StarlinkTypeClientFilter(filters.FilterSet):
 
 class StarlinkTypeClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkTypeClient.objects.all()
-    serializer_class = StarlinkTypeClientSerializer
+    serializer_class_read = J_StarlinkTypeClientSerializer
+    serializer_class_write = I_StarlinkTypeClientSerializer
     filterset_class = StarlinkTypeClientFilter
     search_fields = ['description']
     ordering_fields = ['id', 'description']
     ordering = ['id']
-    
-    # Liste des champs expandables
-    expand_fields = ['clients']
+    permit_list_expands = [
+        'clients',
+    ]
     
     def get_queryset(self):
         queryset = super().get_queryset()

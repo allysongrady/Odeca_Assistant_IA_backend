@@ -1,24 +1,17 @@
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
 from .models import StarlinkClient
-from ..starlink_type_client.serialisers import StarlinkTypeClientSerializer
+from ..starlink_type_client.serialisers import J_StarlinkTypeClientSerializer
 
-class StarlinkClientSerializer(FlexFieldsModelSerializer):
-    type_client_details = StarlinkTypeClientSerializer(source='type_client', read_only=True)
-    
+class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     class Meta:
         model = StarlinkClient
-        fields = ['id', 'nom', 'type_client', 'type_client_details', 'telephone', 'email']
-        read_only_fields = ['id']
+        fields = '__all__'
         expandable_fields = {
-            'type_client': (StarlinkTypeClientSerializer, {'source': 'type_client'}),
-            'type_client_details': (StarlinkTypeClientSerializer, {'source': 'type_client'})
+            'type_client': J_StarlinkTypeClientSerializer
         }
 
-class StarlinkClientCreateUpdateSerializer(FlexFieldsModelSerializer):
-    """Serializer pour la création et mise à jour (sans les détails en lecture seule)"""
-    
+class I_StarlinkClientSerializer(FlexFieldsModelSerializer):
     class Meta:
         model = StarlinkClient
-        fields = ['id', 'nom', 'type_client', 'telephone', 'email']
-        read_only_fields = ['id']
+        fields = '__all__'
