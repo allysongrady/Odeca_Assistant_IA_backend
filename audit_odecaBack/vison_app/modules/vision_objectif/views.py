@@ -13,5 +13,7 @@ class vision_objectifAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     permit_list_expands = [
         'id_pilier',
         'id_objectif',
+        'id_pilier.id_pilier',
+        'id_pilier.id_institution',
     ]
    

@@ -3,6 +3,8 @@ from .models import vision_objectif
 from rest_flex_fields import FlexFieldsModelSerializer
 from vison_app.modules.vision_pilier.serialisers import J_vision_pilierSerializers
 from vison_app.modules.vision_glob_objectif.serialisers import J_vision_glob_objectifSerializers
+from vison_app.modules.vision_glob_pilier.serialisers import J_vision_glob_pilierSerializers
+from vison_app.modules.vision_institution.serialisers import vision_institutionSerializers
 
 
 class J_vision_objectifSerializers(FlexFieldsModelSerializer):
