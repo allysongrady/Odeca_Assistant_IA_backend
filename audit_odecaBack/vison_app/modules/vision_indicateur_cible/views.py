@@ -16,6 +16,7 @@ class vision_indicateur_cibleAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'id_indicateur_effet.id_objectif.id_pilier',
     'id_indicateur_effet.id_objectif.id_pilier.id_institution',
     'frequence_id',
-    'responsable_id'
+    'responsable_id',
+    'id_indicateur_cible'
 ]
    
