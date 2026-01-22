@@ -2,6 +2,7 @@ from django.db import models
 from vison_app.modules.vision_objectif_indicateur_effet.models import vision_objectif_indicateur_effet
 from vison_app.modules.vision_frequence.models import vision_frequence
 from vison_app.modules.vision_agence_responsable.models import vision_agence_responsable
+from vison_app.modules.vision_glob_indicateur_cible.models import vision_glob_indicateur_cible
 
 class vision_indicateur_cible(models.Model):
     id = models.AutoField(
@@ -57,6 +58,14 @@ class vision_indicateur_cible(models.Model):
         null=True,
         blank=True,
         db_column="responsable_id"
+    )
+
+    id_indicateur_cible = models.ForeignKey(
+        vision_glob_indicateur_cible,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_indicateur_cible"
     )
 
     class Meta:
