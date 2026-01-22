@@ -13,6 +13,7 @@ from vison_app.modules.vision_realisation_activite.views import vision_realisati
 from vison_app.modules.vision_glob_indicateur_cible.views import vision_glob_indicateur_cibleAPIView
 from vison_app.modules.vision_glob_indicateur_effet.views import vision_glob_indicateur_effetAPIView
 from vison_app.modules.vision_glob_pilier.views import vision_glob_pilierAPIView
+from vison_app.modules.vision_glob_objectif.views import vision_glob_objectifAPIView
 
 from django.urls import path, include
 from adrf import routers
@@ -33,6 +34,7 @@ router.register("vision_realisation_activite",vision_realisation_activiteAPIView
 router.register("vision_glob_indicateur_cible",vision_glob_indicateur_cibleAPIView,basename="vision_glob_indicateur_cible")
 router.register("vision_glob_indicateur_effet",vision_glob_indicateur_effetAPIView,basename="vision_glob_indicateur_effet")
 router.register("vision_glob_pilier",vision_glob_pilierAPIView,basename="vision_glob_pilier")
+router.register("vision_glob_objectif",vision_glob_objectifAPIView,basename="vision_glob_objectif")
 urlpatterns = [
     path('', include(router.urls)),
     path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
