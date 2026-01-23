@@ -14,6 +14,7 @@ class vision_indicateur_cibleAPIView(FlexFieldsModelViewSet):
         'id_indicateur_effet.id_objectif',
         'id_indicateur_effet.id_objectif.id_objectif',
         'id_indicateur_effet.id_objectif.id_pilier',
+        'id_indicateur_effet.id_objectif.id_pilier.id_pilier',
         'id_indicateur_effet.id_objectif.id_pilier.id_institution',
         'id_indicateur_effet.id_indicateur_effet',
         'frequence_id',
