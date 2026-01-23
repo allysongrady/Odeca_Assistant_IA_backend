@@ -19,8 +19,7 @@ class J_vision_indicateur_cibleSerializers(FlexFieldsModelSerializer):
           'frequence_id': vision_frequenceSerializers,
           'responsable_id': vision_agence_responsableSerializers,
           'id_indicateur_cible': J_vision_glob_indicateur_cibleSerializers,
-          'id_variable_cible': J_vision_variable_cibleSerializers,
-          'id_objectif': J_vision_objectifSerializers,
+          
           }
 
 class I_vision_indicateur_cibleSerializers(FlexFieldsModelSerializer):

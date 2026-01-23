@@ -17,6 +17,17 @@ class DynamicExpandMixin:
             return queryset
 
         expands = [e.strip() for e in expand_param.split(',') if e.strip()]
+        
+        # Validate expands against permit_list_expands if it exists
+        if hasattr(self, 'permit_list_expands'):
+            invalid_expands = [e for e in expands if e not in self.permit_list_expands]
+            if invalid_expands:
+                valid_expands = ', '.join(self.permit_list_expands)
+                raise ValidationError({
+                    'expand': f'Paramètres expand invalides : {invalid_expands}. '
+                             f'Paramètres autorisés : {valid_expands}'
+                })
+        
         orm_paths = [e.replace('.', '__') for e in expands]
 
         if orm_paths:
