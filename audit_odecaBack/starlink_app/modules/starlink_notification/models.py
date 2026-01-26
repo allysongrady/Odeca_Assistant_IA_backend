@@ -40,7 +40,6 @@ class starlink_notification(models.Model):
 
     class Meta:
         db_table = 'starlink_notification'
-        managed = False
 
     def __str__(self):
         return self.message or ""

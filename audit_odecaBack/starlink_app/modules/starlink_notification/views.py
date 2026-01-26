@@ -23,107 +23,105 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 
 
-import io
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
-from django.core.files.base import ContentFile
-from datetime import datetime
-from rest_framework.decorators import api_view
+# import io
+# from reportlab.lib.pagesizes import A4
+# from reportlab.pdfgen import canvas
+# from django.core.files.base import ContentFile
+# from datetime import datetime
+# from rest_framework.decorators import api_view
 
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
-
-
-def generate_notification_pdf(message, email):
-    buffer = io.BytesIO()
-    p = canvas.Canvas(buffer, pagesize=A4)
-
-    width, height = A4
-    y = height - 50
-
-    p.setFont("Helvetica-Bold", 14)
-    p.drawString(50, y, "STARLINK - NOTIFICATION CLIENT")
-
-    y -= 40
-    p.setFont("Helvetica", 11)
-    p.drawString(50, y, f"Date : {datetime.now().strftime('%d/%m/%Y')}")
-
-    y -= 30
-    p.drawString(50, y, f"Email destinataire : {email}")
-
-    y -= 40
-    p.drawString(50, y, "Message :")
-
-    y -= 20
-    text = p.beginText(50, y)
-    text.setFont("Helvetica", 11)
-
-    for line in message.split("\n"):
-        text.textLine(line)
-
-    p.drawText(text)
-
-    p.showPage()
-    p.save()
-
-    buffer.seek(0)
-
-    filename = f"notification_{datetime.now().strftime('%d_%m_%Y_%H%M%S')}.pdf"
-    return ContentFile(buffer.read(), name=filename)
+# from rest_framework.decorators import api_view
+# from rest_framework.response import Response
+# from rest_framework import status
 
 
+# def generate_notification_pdf(message, email):
+#     buffer = io.BytesIO()
+#     p = canvas.Canvas(buffer, pagesize=A4)
 
-@api_view(['GET'])
-def cron_job_notification_client(request):
-    try:
-        getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
-        # getAllEmail = starlink_notification.objects.all().values('email')
+#     width, height = A4
+#     y = height - 50
 
-        message =f""
-        id_user = request.data.get("id_user",None)
+#     p.setFont("Helvetica-Bold", 14)
+#     p.drawString(50, y, "STARLINK - NOTIFICATION CLIENT")
 
-        for item_email in getAllEmail:
+#     y -= 40
+#     p.setFont("Helvetica", 11)
+#     p.drawString(50, y, f"Date : {datetime.now().strftime('%d/%m/%Y')}")
 
-            # 1️⃣ Génération du PDF
-            pdf_file = generate_notification_pdf(
-                message=message,
-                email=item_email
-            )
+#     y -= 30
+#     p.drawString(50, y, f"Email destinataire : {email}")
 
-            # 2️⃣ Envoi email
-            context = {
-                "MESSAGE": message,
-                "EMAIL": item_email,
-                "TEMPLATE":"starlink_notification.html",
-                "SUBJECT": "Notification Starlink",
-                "ATTACHMENT": pdf_file,
-            }
+#     y -= 40
+#     p.drawString(50, y, "Message :")
 
-            send = send_email_auto(context)
+#     y -= 20
+#     text = p.beginText(50, y)
+#     text.setFont("Helvetica", 11)
 
-            # 3️⃣ Sauvegarde en base
-            if send:
-                data = {
-                    "message": message,
-                    "email": item_email,
-                    "id_user": id_user,
-                    "document": pdf_file,
-                }
+#     for line in message.split("\n"):
+#         text.textLine(line)
 
-                serializer = I_starlink_notificationSerializer(data=data)
-                serializer.is_valid(raise_exception=True)
-                serializer.save()
+#     p.drawText(text)
 
-        return Response(
-            {"status": "Notifications envoyées avec succès"},
-            status=status.HTTP_200_OK
-        )
+#     p.showPage()
+#     p.save()
 
-    except Exception as e:
-        return Response(
-            {"error": str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
+#     buffer.seek(0)
+
+#     filename = f"notification_{datetime.now().strftime('%d_%m_%Y_%H%M%S')}.pdf"
+#     return ContentFile(buffer.read(), name=filename)
+
+
+# # getAllEmail = starlink_notification.objects.all().values('email')
+
+# @api_view(['GET'])
+# def cron_job_notification_client(request):
+#     try:
+#         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
+
+#         message = f"Notification Starlink"
+#         id_user = None
+
+#         for item_email in getAllEmail:
+
+#             pdf_file = generate_notification_pdf(
+#                 message=message,
+#                 email=item_email
+#             )
+
+#             context = {
+#                 "MESSAGE": message,
+#                 "EMAIL": item_email,
+#                 "TEMPLATE": "starlink_notification.html",
+#                 "SUBJECT": "Notification Starlink",
+#                 "ATTACHMENT": pdf_file,
+#             }
+
+#             send = True  # 🔧 TEMPORAIRE pour test
+#             # send = send_email_auto(context)
+
+#             if send:
+#                 data = {
+#                     "message": message,
+#                     "email": item_email,
+#                     "id_user": id_user,
+#                     "document": pdf_file,
+#                 }
+
+#                 serializer = I_starlink_notificationSerializer(data=data)
+#                 serializer.is_valid(raise_exception=True)
+#                 serializer.save()
+
+#         return Response(
+#             {"status": "Notifications envoyées avec succès"},
+#             status=status.HTTP_200_OK
+#         )
+
+#     except Exception as e:
+#         return Response(
+#             {"error": str(e)},
+#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#         )
     
    
