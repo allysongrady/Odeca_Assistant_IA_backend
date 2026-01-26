@@ -73,36 +73,34 @@ def generate_notification_pdf(message, email):
     return ContentFile(buffer.read(), name=filename)
 
 
+# getAllEmail = starlink_notification.objects.all().values('email')
 
 @api_view(['GET'])
 def cron_job_notification_client(request):
     try:
         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
-        # getAllEmail = starlink_notification.objects.all().values('email')
 
-        message =f""
-        id_user = request.data.get("id_user",None)
+        message = f"Notification Starlink"
+        id_user = None
 
         for item_email in getAllEmail:
 
-            # 1️⃣ Génération du PDF
             pdf_file = generate_notification_pdf(
                 message=message,
                 email=item_email
             )
 
-            # 2️⃣ Envoi email
             context = {
                 "MESSAGE": message,
                 "EMAIL": item_email,
-                "TEMPLATE":"starlink_notification.html",
+                "TEMPLATE": "starlink_notification.html",
                 "SUBJECT": "Notification Starlink",
                 "ATTACHMENT": pdf_file,
             }
 
-            send = send_email_auto(context)
+            send = True  # 🔧 TEMPORAIRE pour test
+            # send = send_email_auto(context)
 
-            # 3️⃣ Sauvegarde en base
             if send:
                 data = {
                     "message": message,
