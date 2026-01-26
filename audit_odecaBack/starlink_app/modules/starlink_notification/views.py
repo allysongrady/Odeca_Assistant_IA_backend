@@ -23,16 +23,16 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 
 
-import io
+# import io
 # from reportlab.lib.pagesizes import A4
 # from reportlab.pdfgen import canvas
-from django.core.files.base import ContentFile
-from datetime import datetime
-from rest_framework.decorators import api_view
+# from django.core.files.base import ContentFile
+# from datetime import datetime
+# from rest_framework.decorators import api_view
 
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
+# from rest_framework.decorators import api_view
+# from rest_framework.response import Response
+# from rest_framework import status
 
 
 # def generate_notification_pdf(message, email):
@@ -73,36 +73,34 @@ from rest_framework import status
 #     return ContentFile(buffer.read(), name=filename)
 
 
+# # getAllEmail = starlink_notification.objects.all().values('email')
 
 # @api_view(['GET'])
 # def cron_job_notification_client(request):
 #     try:
 #         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
-#         # getAllEmail = starlink_notification.objects.all().values('email')
 
-#         message = request.data.get("message")
-#         id_user = request.data.get("id_user")
+#         message = f"Notification Starlink"
+#         id_user = None
 
 #         for item_email in getAllEmail:
 
-#             # 1️⃣ Génération du PDF
 #             pdf_file = generate_notification_pdf(
 #                 message=message,
 #                 email=item_email
 #             )
 
-#             # 2️⃣ Envoi email
 #             context = {
 #                 "MESSAGE": message,
 #                 "EMAIL": item_email,
-#                 "TEMPLATE":"starlink_notification.html",
+#                 "TEMPLATE": "starlink_notification.html",
 #                 "SUBJECT": "Notification Starlink",
 #                 "ATTACHMENT": pdf_file,
 #             }
 
-#             send = send_email_auto(context)
+#             send = True  # 🔧 TEMPORAIRE pour test
+#             # send = send_email_auto(context)
 
-#             # 3️⃣ Sauvegarde en base
 #             if send:
 #                 data = {
 #                     "message": message,
