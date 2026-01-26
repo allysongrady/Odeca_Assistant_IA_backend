@@ -20,6 +20,6 @@ router.register("historique_contact_client",HistoriqueContactClientAPIView)
 urlpatterns = [
     path('', include(router.urls)),
     
-    # path('cron_job_notification_client', cron_job_notification_client, name='cron_job_notification_client'),
+    path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
 
 ]

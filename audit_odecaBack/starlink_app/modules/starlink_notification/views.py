@@ -27,12 +27,12 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 # from reportlab.lib.pagesizes import A4
 # from reportlab.pdfgen import canvas
 # from django.core.files.base import ContentFile
-# from datetime import datetime
-# from rest_framework.decorators import api_view
+from datetime import datetime
+from rest_framework.decorators import api_view
 
-# from rest_framework.decorators import api_view
-# from rest_framework.response import Response
-# from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 
 # def generate_notification_pdf(message, email):
@@ -75,53 +75,53 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 # # getAllEmail = starlink_notification.objects.all().values('email')
 
-# @api_view(['GET'])
-# def cron_job_notification_client(request):
-#     try:
-#         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
+@api_view(['GET'])
+def cron_job_notification_client(request):
+    try:
+        getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
 
-#         message = f"Notification Starlink"
-#         id_user = None
+        message = f"Notification Starlink"
+        id_user = None
 
-#         for item_email in getAllEmail:
+        for item_email in getAllEmail:
 
-#             pdf_file = generate_notification_pdf(
-#                 message=message,
-#                 email=item_email
-#             )
+            # pdf_file = generate_notification_pdf(
+            #     message=message,
+            #     email=item_email
+            # )
 
-#             context = {
-#                 "MESSAGE": message,
-#                 "EMAIL": item_email,
-#                 "TEMPLATE": "starlink_notification.html",
-#                 "SUBJECT": "Notification Starlink",
-#                 "ATTACHMENT": pdf_file,
-#             }
+            context = {
+                "MESSAGE": message,
+                "EMAIL": item_email,
+                "TEMPLATE": "starlink_notification.html",
+                "SUBJECT": "Notification Starlink",
+                # "ATTACHMENT": pdf_file,
+            }
 
-#             send = True  # 🔧 TEMPORAIRE pour test
-#             # send = send_email_auto(context)
+            # send = True  # 🔧 TEMPORAIRE pour test
+            send = send_email_auto(context)
 
-#             if send:
-#                 data = {
-#                     "message": message,
-#                     "email": item_email,
-#                     "id_user": id_user,
-#                     "document": pdf_file,
-#                 }
+            if send:
+                data = {
+                    "message": message,
+                    "email": item_email,
+                    # "id_user": id_user,
+                    # "document": pdf_file,
+                }
 
-#                 serializer = I_starlink_notificationSerializer(data=data)
-#                 serializer.is_valid(raise_exception=True)
-#                 serializer.save()
+                serializer = I_starlink_notificationSerializer(data=data)
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
 
-#         return Response(
-#             {"status": "Notifications envoyées avec succès"},
-#             status=status.HTTP_200_OK
-#         )
+        return Response(
+            {"status": "Notifications envoyées avec succès"},
+            status=status.HTTP_200_OK
+        )
 
-#     except Exception as e:
-#         return Response(
-#             {"error": str(e)},
-#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
-#         )
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
     
    
