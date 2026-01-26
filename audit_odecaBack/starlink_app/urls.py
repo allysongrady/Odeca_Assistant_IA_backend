@@ -6,6 +6,7 @@ from .modules.starlink_notification.views import *
 from .modules.type_client.views import TypeClientAPIView
 from .modules.statut_contact_client.views import StatutContactClientAPIView
 from .modules.contact_client.views import ContactClientAPIView
+from .modules.historique_contact_client.views import HistoriqueContactClientAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
@@ -14,6 +15,7 @@ router.register("starlink_notification", starlink_notificationAPIView)
 router.register("type_client", TypeClientAPIView)
 router.register("statut_contact_client",StatutContactClientAPIView)
 router.register("contact_client", ContactClientAPIView)
+router.register("historique_contact_client",HistoriqueContactClientAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
