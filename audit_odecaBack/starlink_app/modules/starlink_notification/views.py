@@ -105,7 +105,7 @@ def cron_job_notification_client(request):
                 data = {
                     "message": message,
                     "email": item_email,
-                    "id_user": id_user,
+                    # "id_user": id_user,
                     # "document": pdf_file,
                 }
 
