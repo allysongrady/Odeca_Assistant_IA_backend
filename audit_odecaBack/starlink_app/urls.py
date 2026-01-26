@@ -12,6 +12,6 @@ router.register("starlink_notification", starlink_notificationAPIView)
 urlpatterns = [
     path('', include(router.urls)),
     
-    path('cron_job_notification_client', cron_job_notification_client, name='cron_job_notification_client'),
+    # path('cron_job_notification_client', cron_job_notification_client, name='cron_job_notification_client'),
 
 ]

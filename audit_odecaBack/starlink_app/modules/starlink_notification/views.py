@@ -74,56 +74,56 @@ def generate_notification_pdf(message, email):
 
 
 
-@api_view(['GET'])
-def cron_job_notification_client(request):
-    try:
-        getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
-        # getAllEmail = starlink_notification.objects.all().values('email')
+# @api_view(['GET'])
+# def cron_job_notification_client(request):
+#     try:
+#         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
+#         # getAllEmail = starlink_notification.objects.all().values('email')
 
-        message = request.data.get("message")
-        id_user = request.data.get("id_user")
+#         message = request.data.get("message")
+#         id_user = request.data.get("id_user")
 
-        for item_email in getAllEmail:
+#         for item_email in getAllEmail:
 
-            # 1️⃣ Génération du PDF
-            pdf_file = generate_notification_pdf(
-                message=message,
-                email=item_email
-            )
+#             # 1️⃣ Génération du PDF
+#             pdf_file = generate_notification_pdf(
+#                 message=message,
+#                 email=item_email
+#             )
 
-            # 2️⃣ Envoi email
-            context = {
-                "MESSAGE": message,
-                "EMAIL": item_email,
-                "TEMPLATE":"starlink_notification.html",
-                "SUBJECT": "Notification Starlink",
-                "ATTACHMENT": pdf_file,
-            }
+#             # 2️⃣ Envoi email
+#             context = {
+#                 "MESSAGE": message,
+#                 "EMAIL": item_email,
+#                 "TEMPLATE":"starlink_notification.html",
+#                 "SUBJECT": "Notification Starlink",
+#                 "ATTACHMENT": pdf_file,
+#             }
 
-            send = send_email_auto(context)
+#             send = send_email_auto(context)
 
-            # 3️⃣ Sauvegarde en base
-            if send:
-                data = {
-                    "message": message,
-                    "email": item_email,
-                    "id_user": id_user,
-                    "document": pdf_file,
-                }
+#             # 3️⃣ Sauvegarde en base
+#             if send:
+#                 data = {
+#                     "message": message,
+#                     "email": item_email,
+#                     "id_user": id_user,
+#                     "document": pdf_file,
+#                 }
 
-                serializer = I_starlink_notificationSerializer(data=data)
-                serializer.is_valid(raise_exception=True)
-                serializer.save()
+#                 serializer = I_starlink_notificationSerializer(data=data)
+#                 serializer.is_valid(raise_exception=True)
+#                 serializer.save()
 
-        return Response(
-            {"status": "Notifications envoyées avec succès"},
-            status=status.HTTP_200_OK
-        )
+#         return Response(
+#             {"status": "Notifications envoyées avec succès"},
+#             status=status.HTTP_200_OK
+#         )
 
-    except Exception as e:
-        return Response(
-            {"error": str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
+#     except Exception as e:
+#         return Response(
+#             {"error": str(e)},
+#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#         )
     
    
