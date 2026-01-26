@@ -98,8 +98,8 @@ def cron_job_notification_client(request):
                 # "ATTACHMENT": pdf_file,
             }
 
-            send = True  # 🔧 TEMPORAIRE pour test
-            # send = send_email_auto(context)
+            # send = True  # 🔧 TEMPORAIRE pour test
+            send = send_email_auto(context)
 
             if send:
                 data = {
