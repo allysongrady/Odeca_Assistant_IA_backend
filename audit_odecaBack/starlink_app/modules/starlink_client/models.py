@@ -6,7 +6,7 @@ class StarlinkClient(models.Model):
     nom = models.CharField(max_length=255, null=True, blank=True)
     type_client = models.ForeignKey(
         StarlinkTypeClient, 
-        on_delete=models.SET_NULL, 
+        on_delete=models.CASCADE, 
         null=True, 
         blank=True,
         db_column='type_client'
