@@ -25,13 +25,18 @@ class starlink_notification(models.Model):
         null=True,
         blank=True
     )
-    id_user = models.ForeignKey(
-        admin_user_new,
-        on_delete=models.CASCADE,
+    id_user = models.IntegerField(
         null=True,
-        blank=True,
-        db_column='id_user'
+        blank=True
     )
+    
+    # id_user = models.ForeignKey(
+    #     admin_user_new,
+    #     on_delete=models.CASCADE,
+    #     null=True,
+    #     blank=True,
+    #     db_column='id_user'
+    # )
     date_insertion = models.DateTimeField(
         auto_now_add=True,
         null=True,
