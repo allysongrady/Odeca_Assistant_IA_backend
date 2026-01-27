@@ -697,7 +697,7 @@ def cron_job_notification_client(request):
     try:
         getAllEmail = [
             'marcellinlukindula@gmail.com'
-            'martin@mediabox.bi'
+            # 'martin@mediabox.bi'
         ]
         message = f"contenu du message ici"
         email_test='Ndaloleremo@gmail.com '
