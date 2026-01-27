@@ -11,7 +11,7 @@ class StarlinkTypeKit(models.Model):
     prix = models.FloatField(blank=True, null=True)
 
     class Meta:
-        db_table ="starlink.starlink_type_kit"
+        db_table ="starlink_type_kit"
 
     def __str__(self):
         return self.nom or f"Kit {self.id}"
