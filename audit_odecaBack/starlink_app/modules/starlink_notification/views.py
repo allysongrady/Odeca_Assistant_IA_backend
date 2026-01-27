@@ -691,6 +691,7 @@ def get_client_articles(code_client):
 
 # # getAllEmail = starlink_notification.objects.all().values('email')
 from  starlink_app.modules.starlink_client.models import StarlinkClient
+from django.utils import timezone
 
 @api_view(['GET'])
 def cron_job_notification_client(request):
@@ -732,6 +733,10 @@ def cron_job_notification_client(request):
                 "client_phone": get_client.telephone or 'N/A',
                 "client_code": get_client.code or 'N/A',
                 "client_email": get_client.email or 'N/A',
+
+                "invoice_date": timezone.now().strftime("%d/%m/%Y"),
+                'invoice_number': 'MBX 23/01-03/2026',
+
 
                 # Articles (depuis la requête SQL)
                 "items": items,
