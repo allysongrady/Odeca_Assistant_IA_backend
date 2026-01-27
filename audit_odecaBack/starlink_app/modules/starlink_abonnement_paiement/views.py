@@ -24,7 +24,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     
     # Champs de recherche
     search_fields = [
-        'code_client', 'montant', 'path',
+        'code_client', 'montant', 'path', 'commentaire',
         'client__nom', 'client__prenom', 'client__email',
         'user__username', 'user__first_name', 'user__last_name'
     ]
@@ -48,18 +48,35 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
             return UpdateStarlinkAbonnementPaiementSerializer
         return StarlinkAbonnementPaiementSerializer
     
+    def create(self, request, *args, **kwargs):
+        """
+        Override create pour gérer l'upload de document lors de la création
+        """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Auto-assign user if not provided
+        if 'user' not in serializer.validated_data and request.user.is_authenticated:
+            serializer.validated_data['user'] = request.user
+            
+        instance = serializer.save()
+        
+        # Retourner la réponse avec le serializer de lecture
+        read_serializer = StarlinkAbonnementPaiementSerializer(instance)
+        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
+    
     @action(detail=False, methods=['post'])
     def upload_document(self, request):
         """
         Endpoint pour uploader un document de paiement
         """
-        if 'file' not in request.FILES:
+        if 'document' not in request.FILES:
             return Response(
-                {'error': 'Aucun fichier fourni'}, 
+                {'error': 'Aucun document fourni'}, 
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        file = request.FILES['file']
+        document = request.FILES['document']
         paiement_id = request.data.get('paiement_id')
         
         if not paiement_id:
@@ -76,12 +93,17 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        # Sauvegarder le fichier
-        file_path = f'paiements/{paiement_id}_{file.name}'
-        path = default_storage.save(file_path, ContentFile(file.read()))
+        # Supprimer l'ancien fichier s'il existe
+        if paiement.path and default_storage.exists(paiement.path):
+            default_storage.delete(paiement.path)
         
-        # Mettre à jour le paiement
-        paiement.path = path
+        # Sauvegarder le nouveau fichier
+        file_name = f"paiement_{paiement.id}_{document.name}"
+        file_path = f"paiements/{file_name}"
+        saved_path = default_storage.save(file_path, ContentFile(document.read()))
+        
+        # Mettre à jour le path
+        paiement.path = saved_path
         paiement.save()
         
         serializer = self.get_serializer(paiement)
@@ -105,6 +127,38 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
         
         serializer = self.get_serializer(paiement)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    @action(detail=True, methods=['get'])
+    def download_document(self, request, pk=None):
+        """
+        Endpoint pour télécharger le document d'un paiement
+        """
+        paiement = self.get_object()
+        
+        if not paiement.path:
+            return Response(
+                {'error': 'Aucun document associé à ce paiement'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        if not default_storage.exists(paiement.path):
+            return Response(
+                {'error': 'Le fichier n\'existe plus sur le serveur'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        from django.http import HttpResponse
+        import os
+        
+        # Ouvrir le fichier
+        file = default_storage.open(paiement.path)
+        file_name = os.path.basename(paiement.path)
+        
+        # Créer la réponse HTTP avec le fichier
+        response = HttpResponse(file.read(), content_type='application/octet-stream')
+        response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+        
+        return response
     
     @action(detail=False, methods=['get'])
     def statistics(self, request):
