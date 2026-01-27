@@ -11,6 +11,7 @@ from .modules.contact_client_json.views import ContactClientJsonAPIView
 from .modules.starlink_type_kit.views import StarlinkTypeKitAPIView
 from .modules.starlink_type_abonnement.views import StarlinkTypeAbonnementAPIView
 from .modules.starlink_client_kit_abonnement.views import StarlinkClientKitAbonnementAPIView
+from .modules.starlink_abonnement_paiement.views import StarlinkAbonnementPaiementAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
@@ -24,6 +25,7 @@ router.register("contact_client_json",ContactClientJsonAPIView)
 router.register("starlink_type_kit", StarlinkTypeKitAPIView)
 router.register("starlink_type_abonnement", StarlinkTypeAbonnementAPIView)
 router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPIView)
+router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
