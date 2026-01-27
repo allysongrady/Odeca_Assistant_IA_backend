@@ -10,6 +10,7 @@ from .modules.historique_contact_client.views import HistoriqueContactClientAPIV
 from .modules.contact_client_json.views import ContactClientJsonAPIView
 from .modules.starlink_type_kit.views import StarlinkTypeKitAPIView
 from .modules.starlink_type_abonnement.views import StarlinkTypeAbonnementAPIView
+from .modules.starlink_client_kit_abonnement.views import StarlinkClientKitAbonnementAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
@@ -22,6 +23,7 @@ router.register("historique_contact_client", HistoriqueContactClientAPIView, bas
 router.register("contact_client_json",ContactClientJsonAPIView)
 router.register("starlink_type_kit", StarlinkTypeKitAPIView)
 router.register("starlink_type_abonnement", StarlinkTypeAbonnementAPIView)
+router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),

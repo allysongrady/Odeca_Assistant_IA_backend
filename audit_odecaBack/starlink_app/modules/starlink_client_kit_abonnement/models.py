@@ -1,0 +1,17 @@
+from django.db import models
+from ..starlink_type_kit.models import StarlinkTypeKit
+from ..starlink_type_abonnement.models import StarlinkTypeAbonnement
+
+class StarlinkClientKitAbonnement(models.Model):
+    id = models.AutoField(primary_key=True)
+    code_client = models.CharField(max_length=255, blank=True, null=True)
+    service_line = models.CharField(max_length=255, blank=True, null=True)
+    site = models.CharField(max_length=255, blank=True, null=True)
+    type_kit = models.ForeignKey(StarlinkTypeKit, on_delete=models.CASCADE, blank=True, null=True)
+    type_abonnement = models.ForeignKey(StarlinkTypeAbonnement, on_delete=models.CASCADE, blank=True, null=True)
+
+    class Meta:
+        db_table = 'starlink_client_kit_abonnement'
+
+    def __str__(self):
+        return f"{self.code_client} - {self.site}" if self.code_client and self.site else f"Client Kit {self.id}"
