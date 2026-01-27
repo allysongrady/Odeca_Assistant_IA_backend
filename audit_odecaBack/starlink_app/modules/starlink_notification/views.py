@@ -726,9 +726,9 @@ def cron_job_notification_client(request):
             data = {
                 # Infos client (ACCÈS CORRECT)
                 "client_name": get_client.nom or 'N/A',
-                "client_contact_person": get_client.client_contact_person or 'N/A',
-                "client_nif": get_client.client_nif or 'N/A',
-                "client_address": get_client.client_address or 'N/A',
+                "client_contact_person":  'N/A',
+                "client_nif": 'N/A',
+                "client_address":  'N/A',
                 "client_phone": get_client.telephone or 'N/A',
                 "client_code": get_client.code or 'N/A',
                 "client_email": get_client.email or 'N/A',
