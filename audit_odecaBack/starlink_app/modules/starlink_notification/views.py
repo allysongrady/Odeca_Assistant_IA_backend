@@ -80,15 +80,15 @@ Version Django-compatible pour la génération de factures proforma
 Peut être utilisée dans vos views Django
 """
 
-import io
-from datetime import datetime
-from django.core.files.base import ContentFile
-from reportlab.lib.pagesizes import A4
-from reportlab.lib import colors
-from reportlab.lib.units import mm
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
+# import io
+# from datetime import datetime
+# from django.core.files.base import ContentFile
+# from reportlab.lib.pagesizes import A4
+# from reportlab.lib import colors
+# from reportlab.lib.units import mm
+# from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
+# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+# from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
 
 
 
