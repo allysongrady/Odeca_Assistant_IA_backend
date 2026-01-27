@@ -715,12 +715,12 @@ def cron_job_notification_client(request):
             items = []
             for art in articles:
                 items.append({
-                    "type_abonnement": art.type_abonnement,
-                    "nb": art.nb,
-                    "prix_bif": art.prix_bif,
-                    "prix_htva": art.prix_htva,
-                    "prix_tva": art.prix_tva,
-                    "prix_ttc": art.prix_ttc
+                    "type_abonnement": art["type_abonnement"],
+                    "nb": art["nb"],
+                    "prix_bif": art["prix_bif"],
+                    "prix_htva": art["prix_htva"],
+                    "prix_tva": art["prix_tva"],
+                    "prix_ttc": art["prix_ttc"],
                 })
 
             data = {
@@ -788,6 +788,10 @@ def cron_job_notification_client(request):
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+
+
 
 # def cron_job_notification_client(request):
 #     try:
