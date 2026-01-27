@@ -35,21 +35,21 @@ from rest_framework.response import Response
 from rest_framework import status
 
 
-from reportlab.lib import colors
-from reportlab.lib.units import mm
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+# from reportlab.lib import colors
+# from reportlab.lib.units import mm
+# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-from reportlab.lib.pagesizes import A4
-from reportlab.lib import colors
-from reportlab.lib.units import mm
-from reportlab.platypus import (
-    SimpleDocTemplate, Table, TableStyle, Paragraph, 
-    Spacer, PageBreak, Image as RLImage, KeepTogether
-)
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
-from reportlab.platypus.frames import Frame
-from reportlab.platypus.doctemplate import PageTemplate
+# from reportlab.lib.pagesizes import A4
+# from reportlab.lib import colors
+# from reportlab.lib.units import mm
+# from reportlab.platypus import (
+#     SimpleDocTemplate, Table, TableStyle, Paragraph, 
+#     Spacer, PageBreak, Image as RLImage, KeepTogether
+# )
+# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+# from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
+# from reportlab.platypus.frames import Frame
+# from reportlab.platypus.doctemplate import PageTemplate
 
 
 
