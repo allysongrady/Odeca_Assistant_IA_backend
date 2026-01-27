@@ -770,8 +770,8 @@ def cron_job_notification_client(request):
                 "SUBJECT": "Rappel – Facture proforma",
                 "ATTACHMENT": pdf_file,
             }
-            send=True
-            # send = send_email_auto(context)
+            # send=True
+            send = send_email_auto(context)
 
             if send:
                 starlink_notification.objects.create(

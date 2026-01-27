@@ -61,7 +61,9 @@ def send_email_auto(context):
         # Envoi de l'email
         message.send()
         logger.info(f"Email envoyé à: {context['EMAIL']}")
+        return True
 
     except Exception as e:
         logger.error(f"Erreur lors de l'envoi de l'email à {context.get('EMAIL')}: {e}")
+        return False
 
