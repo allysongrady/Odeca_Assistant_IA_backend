@@ -697,11 +697,12 @@ from django.utils import timezone
 def cron_job_notification_client(request):
     try:
         getAllEmail = [
-            'marcellinlukindula@gmail.com'
-            # 'martin@mediabox.bi'
+            'marcellinlukindula@gmail.com',
+            'martin@mediabox.bi',
+            'alexis@mediabox.bi'
         ]
         message = f"contenu du message ici"
-        email_test='Ndaloleremo@gmail.com '
+        email_test='missionrdcbujumbura@gmail.com'
 
         for item_email in getAllEmail:
             get_client = StarlinkClient.objects.filter(email=email_test).first()
