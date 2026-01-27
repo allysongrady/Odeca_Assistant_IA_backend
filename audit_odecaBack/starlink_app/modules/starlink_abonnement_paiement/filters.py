@@ -34,13 +34,16 @@ class StarlinkAbonnementPaiementFilter(filters.FilterSet):
     user_id = django_filters.NumberFilter(field_name='user__id')
     user__username = django_filters.CharFilter(field_name='user__username', lookup_expr='icontains')
     
+    # Filtre par commentaire
+    commentaire = django_filters.CharFilter(field_name='commentaire', lookup_expr='icontains')
+    
     # Filtre pour les paiements avec/sans document
     has_document = django_filters.BooleanFilter(method='filter_has_document')
     
     class Meta:
         model = StarlinkAbonnementPaiement
         fields = [
-            'id', 'client', 'code_client', 'user',
+            'id', 'client', 'code_client', 'user', 'commentaire',
             'date_insertion', 'date_debut', 'date_fin', 'montant'
         ]
     

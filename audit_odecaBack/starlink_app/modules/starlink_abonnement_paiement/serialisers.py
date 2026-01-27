@@ -16,27 +16,78 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
         }
 
 class InsertStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
-    path = serializers.CharField(required=False, allow_blank=True, help_text="Chemin du document uploadé")
+    document = serializers.FileField(required=False, write_only=True, help_text="Document de paiement à uploader")
     
     class Meta:
         model = StarlinkAbonnementPaiement
         fields = [
             'client', 'code_client', 'date_debut', 'date_fin', 
-            'montant', 'path', 'user'
+            'montant', 'path', 'commentaire', 'user', 'document'
         ]
         
     def create(self, validated_data):
+        # Gérer l'upload du document
+        document = validated_data.pop('document', None)
+        
         # Auto-assign user from request if not provided
         if 'user' not in validated_data and self.context.get('request'):
             validated_data['user'] = self.context['request'].user
-        return super().create(validated_data)
+            
+        instance = super().create(validated_data)
+        
+        # Si un document est fourni, le sauvegarder et mettre à jour le path
+        if document:
+            from django.core.files.storage import default_storage
+            import os
+            
+            # Créer un nom de fichier unique
+            file_name = f"paiement_{instance.id}_{document.name}"
+            file_path = f"paiements/{file_name}"
+            
+            # Sauvegarder le fichier
+            saved_path = default_storage.save(file_path, document)
+            
+            # Mettre à jour le path dans l'instance
+            instance.path = saved_path
+            instance.save()
+            
+        return instance
 
 class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
-    path = serializers.CharField(required=False, allow_blank=True, help_text="Chemin du document uploadé")
+    document = serializers.FileField(required=False, write_only=True, help_text="Document de paiement à uploader")
     
     class Meta:
         model = StarlinkAbonnementPaiement
         fields = [
             'client', 'code_client', 'date_debut', 'date_fin', 
-            'montant', 'path'
+            'montant', 'path', 'commentaire', 'document'
         ]
+        
+    def update(self, instance, validated_data):
+        # Gérer l'upload du document
+        document = validated_data.pop('document', None)
+        
+        # Mettre à jour les autres champs
+        instance = super().update(instance, validated_data)
+        
+        # Si un nouveau document est fourni
+        if document:
+            from django.core.files.storage import default_storage
+            import os
+            
+            # Supprimer l'ancien fichier s'il existe
+            if instance.path and default_storage.exists(instance.path):
+                default_storage.delete(instance.path)
+            
+            # Créer un nom de fichier unique
+            file_name = f"paiement_{instance.id}_{document.name}"
+            file_path = f"paiements/{file_name}"
+            
+            # Sauvegarder le nouveau fichier
+            saved_path = default_storage.save(file_path, document)
+            
+            # Mettre à jour le path
+            instance.path = saved_path
+            instance.save()
+            
+        return instance
