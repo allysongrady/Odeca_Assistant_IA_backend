@@ -709,18 +709,18 @@ def cron_job_notification_client(request):
                 
 
             # 🔹 Récupération articles via SQL
-            get_client_code=get_client.get('code',None)
+            get_client_code=get_client.code
             articles = get_client_articles(get_client_code)
 
             items = []
             for art in articles:
                 items.append({
-                    "designation": art.get("type_abonnement",""),
-                    "quantity": art.get("nb",""),
-                    "unit_price": art.get("prix_bif",""),
-                    "htva": art.get("prix_htva",""),
-                    "tva": art.get("prix_tva",""),
-                    "ttc": art.get("prix_ttc","")
+                    "type_abonnement": art.type_abonnement,
+                    "nb": art.nb,
+                    "prix_bif": art.prix_bif,
+                    "prix_htva": art.prix_htva,
+                    "prix_tva": art.prix_tva,
+                    "prix_ttc": art.prix_ttc
                 })
 
             data = {
