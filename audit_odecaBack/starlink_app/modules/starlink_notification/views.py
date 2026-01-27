@@ -381,17 +381,17 @@ def generate_proforma_invoice_django(data):
     items_rows.append([
         Paragraph('<b>SOUS TOTAL</b>', ParagraphStyle('total', fontSize=9)),
         '', '', '', '', 
-        Paragraph(f'<b>{data["subtotal"]}</b>', ParagraphStyle('total', fontSize=9, alignment=TA_CENTER))
+        Paragraph(f'<b>{0}</b>', ParagraphStyle('total', fontSize=9, alignment=TA_CENTER))
     ])
     items_rows.append([
         Paragraph('<b>TAXE OTT</b>', ParagraphStyle('total', fontSize=9)),
         '', '', '', '', 
-        Paragraph(f'<b>{data["taxe_ott"]}</b>', ParagraphStyle('total', fontSize=9, alignment=TA_CENTER))
+        Paragraph(f'<b>{0}</b>', ParagraphStyle('total', fontSize=9, alignment=TA_CENTER))
     ])
     items_rows.append([
         Paragraph('<b>TOTAL TTC (BIF)</b>', ParagraphStyle('total', fontSize=10, textColor=colors.white, fontName='Helvetica-Bold')),
         '', '', '', '', 
-        Paragraph(f'<b>{data["total_ttc"]}</b>', ParagraphStyle('total', fontSize=10, textColor=colors.white, fontName='Helvetica-Bold', alignment=TA_CENTER))
+        Paragraph(f'<b>{0}</b>', ParagraphStyle('total', fontSize=10, textColor=colors.white, fontName='Helvetica-Bold', alignment=TA_CENTER))
     ])
     
     items_data = items_header + items_rows
