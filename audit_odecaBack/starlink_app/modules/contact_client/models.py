@@ -17,7 +17,7 @@ class ContactClient(models.Model):
     COMMENTAIRE = models.TextField(null=True, blank=True, db_column='COMMENTAIRE')
     CODE_DECLARANT = models.CharField(max_length=50, null=True, blank=True, db_column='CODE_DECLARANT')
     DATE_INSERTION = models.DateTimeField(auto_now_add=True, db_column='DATE_INSERTION')
-    ID_ASTATUT_CONTACT = models.SmallIntegerField(null=True, blank=True, db_column='ID_ASTATUT_CONTACT')
+    ID_STATUT_CONTACT = models.SmallIntegerField(null=True, blank=True, db_column='ID_STATUT_CONTACT')
     ID_JSON = models.IntegerField(null=True, blank=True, db_column='ID_JSON')
     PATH_PROFORMA = models.ImageField(upload_to="proforma/", max_length=255, null=True, blank=True, db_column='PATH_PROFORMA')
 
