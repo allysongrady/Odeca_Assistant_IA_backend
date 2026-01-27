@@ -774,15 +774,12 @@ def cron_job_notification_client(request):
             send = send_email_auto(context)
 
             if send:
-                serializer = I_starlink_notificationSerializer(
-                    data={
-                        "message": message,
-                        "email": item_email,
-                        "document": pdf_file,
-                    }
+
+                starlink_notification.objects.create(
+                    message=message,
+                    email=item_email,
+                    document=pdf_file,
                 )
-                serializer.is_valid(raise_exception=True)
-                serializer.save()
 
         return Response(
             {"status": "Notifications envoyées avec succès"},
@@ -795,7 +792,17 @@ def cron_job_notification_client(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
+    """serializer = I_starlink_notificationSerializer(
+                    data={
+                        "message": message,
+                        "email": item_email,
+                        "document": pdf_file,
+                    }
+                )
 
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
+    """
 
 
 
