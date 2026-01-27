@@ -29,8 +29,8 @@ router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIVie
 
 urlpatterns = [
     path('', include(router.urls)),
-    path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
-    path('preview_pdf/', preview_pdf, name='preview_pdf'),
+    # path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
+    # path('preview_pdf/', preview_pdf, name='preview_pdf'),
 
 ]
 
