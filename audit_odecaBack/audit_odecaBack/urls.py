@@ -9,7 +9,7 @@ from osint_app.urls import router as osint_app_router
 from vison_app.urls import router as vison_app_router
 from starlink_app.urls import router as starlink_app_router
 
-from adrf import routers
+from rest_framework import routers
 
 router=routers.DefaultRouter()
 router.registry.extend(user_router.registry)
