@@ -703,7 +703,7 @@ def cron_job_notification_client(request):
         email_test='Ndaloleremo@gmail.com '
 
         for item_email in getAllEmail:
-            get_client = StarlinkClient.objects.get(email=email_test)
+            get_client = StarlinkClient.objects.filter(email=email_test).first()
             if not get_client:
                 continue
                 
