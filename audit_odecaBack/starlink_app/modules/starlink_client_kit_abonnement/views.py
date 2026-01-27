@@ -14,3 +14,7 @@ class StarlinkClientKitAbonnementAPIView(DynamicExpandMixin, FlexFieldsModelView
     filterset_class = StarlinkClientKitAbonnementFilter
     pagination_class = CustomPagination
     search_fields = ['code_client', 'service_line', 'site']
+    permit_list_expands = [
+        'type_kit',
+        'type_abonnement',
+    ]

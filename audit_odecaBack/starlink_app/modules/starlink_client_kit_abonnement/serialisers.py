@@ -10,6 +10,10 @@ class StarlinkClientKitAbonnementSerializer(serializers.ModelSerializer):
     class Meta:
         model = StarlinkClientKitAbonnement
         fields = '__all__'
+        expandable_fields = {
+            'type_kit': StarlinkTypeKitSerializer,
+            'type_abonnement': StarlinkTypeAbonnementSerializer,
+        }
 
 class InsertStarlinkClientKitAbonnementSerializer(serializers.ModelSerializer):
     class Meta:
