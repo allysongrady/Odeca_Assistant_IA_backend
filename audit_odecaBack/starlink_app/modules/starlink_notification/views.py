@@ -23,16 +23,16 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 
 
-import io
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
-from django.core.files.base import ContentFile
-from datetime import datetime
-from rest_framework.decorators import api_view
+# import io
+# from reportlab.lib.pagesizes import A4
+# from reportlab.pdfgen import canvas
+# from django.core.files.base import ContentFile
+# from datetime import datetime
+# from rest_framework.decorators import api_view
 
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
+# from rest_framework.decorators import api_view
+# from rest_framework.response import Response
+# from rest_framework import status
 
 
 # def generate_notification_pdf(data):
