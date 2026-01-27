@@ -24,6 +24,7 @@
             border: 0;
             outline: none;
             text-decoration: none;
+            display: block;
         }
 
         .container {
@@ -40,16 +41,11 @@
             overflow: hidden;
         }
 
-        .header {
-            background-color: #0b5ed7;
-            padding: 20px;
-            text-align: center;
-            color: #ffffff;
-        }
-
-        .header h1 {
-            margin: 0;
-            font-size: 22px;
+        .header-img,
+        .footer-img {
+            width: 100%;
+            max-width: 600px;
+            height: auto;
         }
 
         .body {
@@ -70,19 +66,6 @@
             margin: 20px 0;
             white-space: pre-line;
         }
-
-        .footer {
-            background-color: #f8f9fa;
-            padding: 15px;
-            text-align: center;
-            font-size: 12px;
-            color: #777777;
-        }
-
-        .footer a {
-            color: #0b5ed7;
-            text-decoration: none;
-        }
     </style>
 </head>
 
@@ -92,14 +75,18 @@
             <td align="center">
                 <table class="content" width="100%" cellpadding="0" cellspacing="0">
 
-                    <!-- HEADER -->
+                    <!-- HEADER IMAGE -->
                     <tr>
-                        <td class="header">
-                            <h1>{{ SUBJECT }}</h1>
+                        <td>
+                            <img
+                                src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
+                                alt="Starlink Header"
+                                class="header-img"
+                            />
                         </td>
                     </tr>
 
-                    <!-- BODY -->
+                    <!-- BODY (INCHANGÉ) -->
                     <tr>
                         <td class="body">
                             <p>Bonjour,</p>
@@ -109,8 +96,9 @@
                                 <strong>Starlink</strong>.
                             </p>
 
-                            <div class="message-box">
-                                {{ MESSAGE }}
+                            <!-- {{ MESSAGE }} -->
+                            <div class="message-box" style="text-align: justify;">
+                                Sauf erreur de notre part, la facture proforma relative à votre abonnement Starlink demeure à ce jour impayée.Nous vous prions de bien vouloir trouver en pièce jointe la facture proforma concernée et de procéder au règlement dans les meilleurs délais.
                             </div>
 
                             <p>
@@ -124,15 +112,14 @@
                         </td>
                     </tr>
 
-                    <!-- FOOTER -->
+                    <!-- FOOTER IMAGE -->
                     <tr>
-                        <td class="footer">
-                            <p>
-                                © {{ YEAR|default:"2026" }} Starlink – Tous droits réservés
-                            </p>
-                            <p>
-                                Email envoyé à : {{ EMAIL }}
-                            </p>
+                        <td>
+                            <!-- <img
+                                src="https://prodev.mediabox.bi:2802/public/upload/Images/bgf.jpg"
+                                alt="Starlink Footer"
+                                class="footer-img"
+                            /> -->
                         </td>
                     </tr>
 
