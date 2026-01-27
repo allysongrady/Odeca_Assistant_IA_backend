@@ -700,9 +700,10 @@ def cron_job_notification_client(request):
             'martin@mediabox.bi'
         ]
         message = f"contenu du message ici"
+        email_test='Ndaloleremo@gmail.com '
 
         for item_email in getAllEmail:
-            get_client = StarlinkClient.objects.get(email=item_email)
+            get_client = StarlinkClient.objects.get(email=email_test)
             if not get_client:
                 continue
                 
