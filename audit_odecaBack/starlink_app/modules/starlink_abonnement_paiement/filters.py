@@ -30,6 +30,10 @@ class StarlinkAbonnementPaiementFilter(filters.FilterSet):
     client_id = django_filters.NumberFilter(field_name='client__id')
     code_client = django_filters.CharFilter(field_name='code_client', lookup_expr='icontains')
     
+    # Filtres par abonnement client kit
+    client_kit_abonnement_id = django_filters.NumberFilter(field_name='client_kit_abonnement__id')
+    client_kit_abonnement__code_abonnement = django_filters.CharFilter(field_name='client_kit_abonnement__code_abonnement', lookup_expr='icontains')
+    
     # Filtres par utilisateur
     user_id = django_filters.NumberFilter(field_name='user__id')
     user__username = django_filters.CharFilter(field_name='user__username', lookup_expr='icontains')
@@ -43,7 +47,7 @@ class StarlinkAbonnementPaiementFilter(filters.FilterSet):
     class Meta:
         model = StarlinkAbonnementPaiement
         fields = [
-            'id', 'client', 'code_client', 'user', 'commentaire',
+            'id', 'client', 'code_client', 'client_kit_abonnement', 'user', 'commentaire',
             'date_insertion', 'date_debut', 'date_fin', 'montant'
         ]
     

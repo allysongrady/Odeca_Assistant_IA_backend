@@ -26,6 +26,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     search_fields = [
         'code_client', 'montant', 'path', 'commentaire',
         'client__nom', 'client__prenom', 'client__email',
+        'client_kit_abonnement__id', 'client_kit_abonnement__code_abonnement',
         'user__username', 'user__first_name', 'user__last_name'
     ]
     
@@ -38,7 +39,9 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     # Expansions autorisées
     permit_list_expands = [
         'client',
+        'client_kit_abonnement',
         'user',
+        'user.profil_id'
     ]
     
     def get_serializer_class(self):
@@ -101,6 +104,10 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
         file_name = f"paiement_{paiement.id}_{document.name}"
         file_path = f"paiements/{file_name}"
         saved_path = default_storage.save(file_path, ContentFile(document.read()))
+        
+        # S'assurer que le path commence par "media/paiements/"
+        if not saved_path.startswith('media/'):
+            saved_path = f"media/{saved_path}"
         
         # Mettre à jour le path
         paiement.path = saved_path
