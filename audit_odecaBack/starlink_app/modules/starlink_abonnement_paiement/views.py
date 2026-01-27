@@ -26,6 +26,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     search_fields = [
         'code_client', 'montant', 'path', 'commentaire',
         'client__nom', 'client__prenom', 'client__email',
+        'client_kit_abonnement__id', 'client_kit_abonnement__code_abonnement',
         'user__username', 'user__first_name', 'user__last_name'
     ]
     
@@ -38,7 +39,9 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     # Expansions autorisées
     permit_list_expands = [
         'client',
+        'client_kit_abonnement',
         'user',
+        'user.profil_id'
     ]
     
     def get_serializer_class(self):

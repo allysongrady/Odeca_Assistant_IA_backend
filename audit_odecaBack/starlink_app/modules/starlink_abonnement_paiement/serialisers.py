@@ -3,6 +3,7 @@ from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from django.conf import settings
 from .models import StarlinkAbonnementPaiement
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
+from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 
 class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
@@ -12,6 +13,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
         fields = '__all__'
         expandable_fields = {
             'client': J_StarlinkClientSerializer,
+            'client_kit_abonnement': StarlinkClientKitAbonnementSerializer,
             'user': I_AdminUserSerializer2,
         }
 
@@ -22,7 +24,7 @@ class InsertStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
         model = StarlinkAbonnementPaiement
         fields = [
             'client', 'code_client', 'date_debut', 'date_fin', 
-            'montant', 'path', 'commentaire', 'user', 'document'
+            'montant', 'path', 'commentaire', 'user', 'client_kit_abonnement', 'document'
         ]
         
     def create(self, validated_data):
@@ -64,7 +66,7 @@ class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
         model = StarlinkAbonnementPaiement
         fields = [
             'client', 'code_client', 'date_debut', 'date_fin', 
-            'montant', 'path', 'commentaire', 'document'
+            'montant', 'path', 'commentaire', 'client_kit_abonnement', 'document'
         ]
         
     def update(self, instance, validated_data):
