@@ -724,14 +724,14 @@ def cron_job_notification_client(request):
                 })
 
             data = {
-                # Infos client
-                "client_name": get_client.get('nom','N/A'),
-                "client_contact_person": get_client.get('client_contact_person','N/A'),
-                "client_nif": get_client.get('client_nif','N/A'),
-                "client_address":get_client.get('client_address','N/A'),
-                "client_phone": get_client.get('telephone','N/A'),
-                "client_code": get_client.get('code','N/A'),
-                "client_email": get_client.get('email','N/A'),
+                # Infos client (ACCÈS CORRECT)
+                "client_name": get_client.nom or 'N/A',
+                "client_contact_person": get_client.client_contact_person or 'N/A',
+                "client_nif": get_client.client_nif or 'N/A',
+                "client_address": get_client.client_address or 'N/A',
+                "client_phone": get_client.telephone or 'N/A',
+                "client_code": get_client.code or 'N/A',
+                "client_email": get_client.email or 'N/A',
 
                 # Articles (depuis la requête SQL)
                 "items": items,
