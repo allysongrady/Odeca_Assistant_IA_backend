@@ -9,8 +9,7 @@ class StarlinkTypeAbonnement(models.Model):
     prix_bif = models.FloatField(blank=True, null=True)
 
     class Meta:
-        db_table = 'starlink_type_abonnement'
-        managed = False
+        db_table = 'starlink.starlink_type_abonnement'
 
     def __str__(self):
         return self.description or f"Abonnement {self.id}"
