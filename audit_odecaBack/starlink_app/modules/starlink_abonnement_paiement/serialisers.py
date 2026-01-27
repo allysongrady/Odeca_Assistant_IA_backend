@@ -47,6 +47,10 @@ class InsertStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             # Sauvegarder le fichier
             saved_path = default_storage.save(file_path, document)
             
+            # S'assurer que le path commence par "media/paiements/"
+            if not saved_path.startswith('media/'):
+                saved_path = f"media/{saved_path}"
+            
             # Mettre à jour le path dans l'instance
             instance.path = saved_path
             instance.save()
@@ -85,6 +89,10 @@ class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             
             # Sauvegarder le nouveau fichier
             saved_path = default_storage.save(file_path, document)
+            
+            # S'assurer que le path commence par "media/paiements/"
+            if not saved_path.startswith('media/'):
+                saved_path = f"media/{saved_path}"
             
             # Mettre à jour le path
             instance.path = saved_path

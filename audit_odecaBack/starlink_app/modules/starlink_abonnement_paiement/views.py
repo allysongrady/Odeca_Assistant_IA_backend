@@ -102,6 +102,10 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
         file_path = f"paiements/{file_name}"
         saved_path = default_storage.save(file_path, ContentFile(document.read()))
         
+        # S'assurer que le path commence par "media/paiements/"
+        if not saved_path.startswith('media/'):
+            saved_path = f"media/{saved_path}"
+        
         # Mettre à jour le path
         paiement.path = saved_path
         paiement.save()
