@@ -26,13 +26,31 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 # import io
 # from reportlab.lib.pagesizes import A4
 # from reportlab.pdfgen import canvas
-# from django.core.files.base import ContentFile
-# from datetime import datetime
-# from rest_framework.decorators import api_view
+from django.core.files.base import ContentFile
+from datetime import datetime
+from rest_framework.decorators import api_view
 
-# from rest_framework.decorators import api_view
-# from rest_framework.response import Response
-# from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+
+
+# from reportlab.lib import colors
+# from reportlab.lib.units import mm
+# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+
+# from reportlab.lib.pagesizes import A4
+# from reportlab.lib import colors
+# from reportlab.lib.units import mm
+# from reportlab.platypus import (
+#     SimpleDocTemplate, Table, TableStyle, Paragraph, 
+#     Spacer, PageBreak, Image as RLImage, KeepTogether
+# )
+# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+# from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
+# from reportlab.platypus.frames import Frame
+# from reportlab.platypus.doctemplate import PageTemplate
+
 
 
 # def generate_notification_pdf(data):
@@ -75,32 +93,8 @@ class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 #=================================================================================================
 #=================================================================================================
-"""
-Version Django-compatible pour la génération de factures proforma
-Peut être utilisée dans vos views Django
-"""
-
-# import io
-# from datetime import datetime
-# from django.core.files.base import ContentFile
-# from reportlab.lib.pagesizes import A4
-# from reportlab.lib import colors
-# from reportlab.lib.units import mm
-# from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
-# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-# from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
 
 
-
-
-
-"""
-Version améliorée de la génération de factures proforma avec design exact Mediabox
-Respecte les couleurs, backgrounds et le logo comme dans les images fournies
-"""
-
-import io
-from datetime import datetime
 try:
     from django.core.files.base import ContentFile
     DJANGO_AVAILABLE = True
@@ -108,18 +102,6 @@ except ImportError:
     DJANGO_AVAILABLE = False
     ContentFile = None
 
-# from reportlab.lib.pagesizes import A4
-# from reportlab.lib import colors
-# from reportlab.lib.units import mm
-# from reportlab.platypus import (
-#     SimpleDocTemplate, Table, TableStyle, Paragraph, 
-#     Spacer, PageBreak, Image as RLImage, KeepTogether
-# )
-# from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-# from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
-# from reportlab.pdfgen import canvas
-# from reportlab.platypus.frames import Frame
-# from reportlab.platypus.doctemplate import PageTemplate
 
 
 # class MediaboxInvoiceTemplate(SimpleDocTemplate):
