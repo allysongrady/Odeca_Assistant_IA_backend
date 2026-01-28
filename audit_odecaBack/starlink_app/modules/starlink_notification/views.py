@@ -486,6 +486,7 @@ def generate_proforma_invoice_django(data):
     #     story.append(stamp_table)
     # signature_text = Paragraph('<para align=right><b>Cachet et Signature</b><br/><br/><br/></para>', normal_style)
     # story.append(signature_text)
+    stamp_table = None
     if os.path.exists(stamp_image_path):
         stamp = RLImage(stamp_image_path, width=100, height=100)
 
