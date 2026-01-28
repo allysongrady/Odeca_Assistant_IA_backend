@@ -12,7 +12,13 @@ from .modules.starlink_type_kit.views import StarlinkTypeKitAPIView
 from .modules.starlink_type_abonnement.views import StarlinkTypeAbonnementAPIView
 from .modules.starlink_client_kit_abonnement.views import StarlinkClientKitAbonnementAPIView
 from .modules.starlink_abonnement_paiement.views import StarlinkAbonnementPaiementAPIView
+from .views.starlink_usage_view import StarlinkUsageAPIView
 from .views.api_index_view import APIIndexView
+from .views.starlink_usage_viewset import StarlinkUsageViewSet
+from .views.health_check_view import StarlinkHealthCheckView
+from .views.simple_debug_view import SimpleDebugView
+from .views.minimal_debug import minimal_debug_view, ultra_minimal_view
+from .views.safe_usage_view import SafeStarlinkUsageView
 
 router = routers.DefaultRouter()
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
@@ -28,11 +34,17 @@ router.register("starlink_type_abonnement", StarlinkTypeAbonnementAPIView)
 router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
-# router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
+router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
 
 urlpatterns = [
     path('', include(router.urls)),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
+    path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
+    path('usage-safe/', SafeStarlinkUsageView.as_view(), name='starlink-usage-safe'),
+    path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
+    path('debug/', SimpleDebugView.as_view(), name='starlink-debug'),
+    path('minimal/', minimal_debug_view, name='starlink-minimal'),
+    path('test/', ultra_minimal_view, name='starlink-test'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
     # path('preview_pdf/', preview_pdf, name='preview_pdf'),
 ]

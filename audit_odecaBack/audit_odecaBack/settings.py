@@ -274,6 +274,14 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# ************************* CONFIGURATION DU CACHE *********************************
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
+    }
+}
+
 # ************************* CONFIGURATION STARLINK API *********************************
 STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
 STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v1/account"
