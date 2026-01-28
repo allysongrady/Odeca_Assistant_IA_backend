@@ -746,11 +746,25 @@ def cron_job_notification_client(request):
                     send = send_email_auto(context)
 
             if send:
-                starlink_notification_10_jr_avant.objects.create(
-                    message=message_get(get_client.nom, date_ech,type_notification),
-                    email=item_email,
-                    document=pdf_file,
-                )
+                if type_notification==1 :
+    
+                    starlink_notification_10_jr_avant.objects.create(
+                        message=message_get(get_client.nom, date_ech,type_notification),
+                        email=item_email,
+                        document=pdf_file,
+                    )
+                elif type_notification==2:
+                    starlink_notification_5_jr_avant.objects.create(
+                        message=message_get(get_client.nom, date_ech,type_notification),
+                        email=item_email,
+                        document=pdf_file,
+                    )    
+                else:
+                    starlink_notification_13_jr_apres.objects.create(
+                        message=message_get(get_client.nom, date_ech,type_notification),
+                        email=item_email,
+                        document=pdf_file,
+                    )    
 
         return Response(
             {"status": "Notifications envoyées avec succès"},
