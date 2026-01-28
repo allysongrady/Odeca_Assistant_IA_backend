@@ -30,3 +30,8 @@ INFO 2026-01-28 13:55:57,481 starlink_auth_service 26892 27152 Nouveau token d'a
 INFO 2026-01-28 13:55:57,482 starlink_billing_service 26892 27152 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
 INFO 2026-01-28 13:56:00,669 starlink_billing_service 26892 27152 Données d'utilisation récupérées avec succès
 INFO 2026-01-28 13:56:00,672 starlink_usage_view 26892 27152 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:58:32,164 starlink_usage_view 26892 17312 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:58:32,164 starlink_auth_service 26892 17312 Token d'accès récupéré depuis le cache
+INFO 2026-01-28 13:58:32,167 starlink_billing_service 26892 17312 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 13:58:38,573 starlink_billing_service 26892 17312 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 13:58:38,576 starlink_usage_view 26892 17312 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
