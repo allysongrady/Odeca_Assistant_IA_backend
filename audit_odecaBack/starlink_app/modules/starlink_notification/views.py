@@ -742,7 +742,7 @@ def cron_job_notification_client(request):
                         "SUBJECT": subject,
                         "ATTACHMENT": pdf_file,
                         "DATE_ECHEANCE":date_ech,
-                        "NOM_CLIENT":get_client.nom,
+                        "NOM_CLIENT":item_email['nom'],
                         "CONTACT":"info@mediabox.bi / www.mediabox.bi",
                         "YEAR":timezone.now().year,
                     }
