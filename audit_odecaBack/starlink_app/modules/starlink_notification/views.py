@@ -758,20 +758,23 @@ def cron_job_notification_client(request):
     
                     starlink_notification_10_jr_avant.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
-                        email=item_email,
+                        email=item_email['email'],
                         document=pdf_file,
+                        id_client=item_email['id']
                     )
                 elif type_notification==2:
                     starlink_notification_5_jr_avant.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
-                        email=item_email,
+                        email=item_email['email'],
                         document=pdf_file,
+                        id_client=item_email['id']
                     )    
                 else:
                     starlink_notification_13_jr_apres.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
-                        email=item_email,
+                        email=item_email['email'],
                         document=pdf_file,
+                        id_client=item_email['id']
                     )    
 
         return Response(
