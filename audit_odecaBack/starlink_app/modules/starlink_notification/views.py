@@ -665,8 +665,8 @@ def cron_job_notification_client(request):
         i=0
         inser=starlink_notification_request.objects.create(
             echeance_id=echeance_id,
-            type_notification_id=type_notification,
-            user_id=id_user
+            type_notification_id=type_notification
+            # user_id=id_user
         )
         date_ech = inser.description
         for item_email in get_client:
