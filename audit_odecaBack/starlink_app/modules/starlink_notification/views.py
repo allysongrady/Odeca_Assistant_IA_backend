@@ -6,7 +6,7 @@ from django.db.models import Q
 from .models import *
 from .serialisers import *
 from .filter import *
-
+from starlink_app.modules.starlink_notification_request.models import starlink_notification_request
 from other_modules.email_config import *
 
 #=========================================================================
@@ -520,13 +520,33 @@ def generate_proforma_invoice_django(data):
 from django.db import connection
 
 
-def get_client_articles(code_client):
+def get_client_articles(echeance_id,client_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT *
-            FROM starlink.starlink_get_facture
-            WHERE code_client = %s
-        """, [code_client])
+            SELECT 
+                scka.client_id,
+                scka.code_client,
+                ssta.description AS type_abonnement,
+                COUNT(*) AS nb,
+                SUM(ssta.prix_bif)  AS prix_bif,
+                SUM(ssta.prix_htva) AS prix_htva,
+                SUM(ssta.tva)       AS prix_tva,
+                SUM(ssta.prix_ttc)  AS prix_ttc
+            FROM starlink.starlink_client_kit_abonnement scka
+            JOIN starlink.starlink_type_abonnement ssta 
+            ON ssta.id = scka.type_abonnement_id
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM starlink.starlink_abonnement_paiement p
+                WHERE p.client_kit_abonnement_id = scka.id
+                AND p.echeance_id = %s
+                AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
+            )
+            AND scka.client_id = %s
+            GROUP BY 
+                ssta.description, scka.code_client, scka.client_id
+            ORDER BY scka.client_id ASC;
+        """, [echeance_id,client_id])
 
         columns = [col[0] for col in cursor.description]
         rows = cursor.fetchall()
@@ -539,7 +559,7 @@ def get_client_articles(code_client):
 def get_client_a_notifier(echeance_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT DISTINCT c.id, trim(c.email) AS email
+            SELECT DISTINCT c.id, trim(c.email) AS email,c.telephone,c.nom,c.code
                 FROM starlink.starlink_client c
                 JOIN starlink.starlink_client_kit_abonnement a
                 ON a.client_id = c.id
@@ -565,19 +585,7 @@ def get_client_a_notifier(echeance_id):
 # # getAllEmail = starlink_notification_10_jr_avant.objects.all().values('email')
 from  starlink_app.modules.starlink_client.models import StarlinkClient
 from django.utils import timezone
-"""
-echeance id
-type_notification
-id_user
 
-inserer dans la tb de rapha, puis entre
-dans la requete pour verifier le client ki nont pas encore payer 
-------------
-
-dans la boucle de client
-id client,email ( echeance id et type notif)
-
-"""
 
 def message_get(client, date_echeance,type_notif):
     if type_notif==1:
@@ -611,13 +619,23 @@ def cron_job_notification_client(request):
         echeance_id=request.data.get("echeance_id")
         id_user=request.data.get("user_id")
 
-        if not type_notification:
-            return Response()
+        if not all([type_notification, echeance_id, id_user]):
+            return Response(
+                {
+                    "error": "Paramètres requis manquants",
+                    "required_fields": [
+                        "type_notification_id",
+                        "echeance_id",
+                        "user_id"
+                    ]
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
         
         getAllEmail = [
             'marcellinlukindula@gmail.com',
-            'martin@mediabox.bi',
-            'alexis@mediabox.bi'
+            # 'martin@mediabox.bi',
+            # 'alexis@mediabox.bi'
         ]
 
         #1 Notification — 10 jours avant l’échéance
@@ -625,12 +643,13 @@ def cron_job_notification_client(request):
             template="starlink_notification_10_jr_avant.html"
             subject="Notification de renouvellement – Abonnement Starlink"
 
+        #2️ Rappel — 5 jours avant l’échéance
         elif type_notification==2:
             template="starlink_notification_5_jr_avant.html"
             subject="Rappel – Paiement imminent de votre abonnement Starlink"
 
 
-        
+        #3️ Relance — après échéance (retard de paiement)
         elif type_notification==3:
             template="starlink_notification_13_jr_apres.html"
             subject="Relance – Paiement en attente de votre abonnement Starlink"
@@ -638,20 +657,18 @@ def cron_job_notification_client(request):
 
         
         else:
-            return Response()
-        
-
-
+            return Response("type_notification not valide")
 
         email_test='missionrdcbujumbura@gmail.com'
 
         get_client = get_client_a_notifier(echeance_id)
         i=0
-        starlink_notification_request.objects.create(
-            echeance_id: echeance_id,
-            type_notification_id: type_notification_id,
-            user_id: user_id
+        inser=starlink_notification_request.objects.create(
+            echeance_id=echeance_id,
+            type_notification_id=type_notification,
+            user_id=id_user
         )
+        date_ech = inser.description
         for item_email in get_client:
             i=i+1
             if not get_client:
@@ -660,7 +677,7 @@ def cron_job_notification_client(request):
 
             # 🔹 Récupération articles via SQL
             get_client_id=item_email.id
-            articles = get_client_articles(get_client_id)
+            articles = get_client_articles(echeance_id,get_client_id)
 
             items = []
             for art in articles:
@@ -720,9 +737,9 @@ def cron_job_notification_client(request):
                         "TEMPLATE": template,
                         "SUBJECT": subject,
                         "ATTACHMENT": pdf_file,
-                        "DATE_ECHEANCE":"",
-                        "NOM_CLIENT":"",
-                        "CONTACT":"",
+                        "DATE_ECHEANCE":date_ech,
+                        "NOM_CLIENT":get_client.nom,
+                        "CONTACT":"info@mediabox.bi / www.mediabox.bi",
                         "YEAR":timezone.now().year,
                     }
                     # send=True
@@ -730,7 +747,7 @@ def cron_job_notification_client(request):
 
             if send:
                 starlink_notification_10_jr_avant.objects.create(
-                    message=message_get(client, date_echeance,type_notification),
+                    message=message_get(get_client.nom, date_ech,type_notification),
                     email=item_email,
                     document=pdf_file,
                 )
