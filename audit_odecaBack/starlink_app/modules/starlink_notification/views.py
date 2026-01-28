@@ -668,7 +668,7 @@ def cron_job_notification_client(request):
             type_notification_id_id=type_notification,
             user_id=id_user
         )
-        date_ech = inser.description
+        date_ech = inser.date_insertion
         for item_email in get_client:
             i=i+1
             if not get_client:
