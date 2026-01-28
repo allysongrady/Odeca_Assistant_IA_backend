@@ -6,16 +6,22 @@ from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 
+
 class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
     
     class Meta:
         model = StarlinkAbonnementPaiement
-        fields = '__all__'
+        fields = [
+            'id', 'date_insertion', 'client', 'code_client', 
+            'montant', 'path', 'commentaire', 'user', 
+            'client_kit_abonnement', 'echeance_id'
+        ]
         expandable_fields = {
             'client': J_StarlinkClientSerializer,
             'client_kit_abonnement': StarlinkClientKitAbonnementSerializer,
             'user': I_AdminUserSerializer2,
         }
+
 
 class InsertStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
     document = serializers.FileField(required=False, write_only=True, help_text="Document de paiement à uploader")
@@ -23,8 +29,8 @@ class InsertStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
     class Meta:
         model = StarlinkAbonnementPaiement
         fields = [
-            'client', 'code_client', 'date_debut', 'date_fin', 
-            'montant', 'path', 'commentaire', 'user', 'client_kit_abonnement', 'document'
+            'client', 'code_client', 'montant', 'path', 'commentaire', 
+            'user', 'client_kit_abonnement', 'echeance_id', 'document'
         ]
         
     def create(self, validated_data):
@@ -59,14 +65,15 @@ class InsertStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             
         return instance
 
+
 class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
     document = serializers.FileField(required=False, write_only=True, help_text="Document de paiement à uploader")
     
     class Meta:
         model = StarlinkAbonnementPaiement
         fields = [
-            'client', 'code_client', 'date_debut', 'date_fin', 
-            'montant', 'path', 'commentaire', 'client_kit_abonnement', 'document'
+            'client', 'code_client', 'montant', 'path', 'commentaire', 
+            'client_kit_abonnement', 'echeance_id', 'document'
         ]
         
     def update(self, instance, validated_data):

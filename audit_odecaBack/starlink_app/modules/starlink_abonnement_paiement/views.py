@@ -15,7 +15,10 @@ from .filters import StarlinkAbonnementPaiementFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
+
 class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
+   
+    
     queryset = StarlinkAbonnementPaiement.objects.all().order_by('-date_insertion')
     serializer_class = StarlinkAbonnementPaiementSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
@@ -32,8 +35,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     
     # Champs de tri
     ordering_fields = [
-        'id', 'date_insertion', 'date_debut', 'date_fin', 
-        'montant', 'code_client'
+        'id', 'date_insertion', 'montant', 'code_client', 'echeance_id'
     ]
     
     # Expansions autorisées
@@ -41,10 +43,14 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
         'client',
         'client_kit_abonnement',
         'user',
-        'user.profil_id'
+        'user.profil_id',
+        'echeance_id'
     ]
     
     def get_serializer_class(self):
+        """
+        Retourne le serializer approprié selon l'action
+        """
         if self.action == 'create':
             return InsertStarlinkAbonnementPaiementSerializer
         elif self.action in ['update', 'partial_update']:
@@ -53,7 +59,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     
     def create(self, request, *args, **kwargs):
         """
-        Override create pour gérer l'upload de document lors de la création
+        Crée un nouveau paiement avec gestion d'upload de document
         """
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -68,10 +74,52 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
         read_serializer = StarlinkAbonnementPaiementSerializer(instance)
         return Response(read_serializer.data, status=status.HTTP_201_CREATED)
     
+    def update(self, request, *args, **kwargs):
+        """
+        Met à jour un paiement (PUT)
+        """
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        
+        updated_instance = serializer.save()
+        
+        # Retourner la réponse avec le serializer de lecture
+        read_serializer = StarlinkAbonnementPaiementSerializer(updated_instance)
+        return Response(read_serializer.data)
+    
+    def partial_update(self, request, *args, **kwargs):
+        """
+        Met à jour partiellement un paiement (PATCH)
+        """
+        kwargs['partial'] = True
+        return self.update(request, *args, **kwargs)
+    
+    def destroy(self, request, *args, **kwargs):
+        """
+        Supprime un paiement et son document associé
+        """
+        instance = self.get_object()
+        
+        # Supprimer le fichier physique s'il existe
+        if instance.path and default_storage.exists(instance.path):
+            default_storage.delete(instance.path)
+        
+        # Supprimer l'instance
+        instance.delete()
+        
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
     @action(detail=False, methods=['post'])
     def upload_document(self, request):
         """
-        Endpoint pour uploader un document de paiement
+        Upload un document pour un paiement existant
+        
+        Body: {
+            "paiement_id": 123,
+            "document": file
+        }
         """
         if 'document' not in request.FILES:
             return Response(
@@ -119,7 +167,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     @action(detail=True, methods=['delete'])
     def remove_document(self, request, pk=None):
         """
-        Endpoint pour supprimer le document d'un paiement
+        Supprime le document d'un paiement
         """
         paiement = self.get_object()
         
@@ -138,7 +186,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     @action(detail=True, methods=['get'])
     def download_document(self, request, pk=None):
         """
-        Endpoint pour télécharger le document d'un paiement
+        Télécharge le document d'un paiement
         """
         paiement = self.get_object()
         
@@ -170,7 +218,7 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
     @action(detail=False, methods=['get'])
     def statistics(self, request):
         """
-        Endpoint pour obtenir des statistiques sur les paiements
+        Retourne des statistiques sur les paiements
         """
         queryset = self.filter_queryset(self.get_queryset())
         
@@ -179,6 +227,14 @@ class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
             'montant_total': sum(p.montant for p in queryset if p.montant),
             'avec_document': queryset.exclude(path__isnull=True).exclude(path__exact='').count(),
             'sans_document': queryset.filter(path__isnull=True).count() + queryset.filter(path__exact='').count(),
+            'par_echeance': {}
         }
+        
+        # Statistiques par échéance
+        echeances = queryset.values_list('echeance_id', flat=True).distinct()
+        for echeance_id in echeances:
+            if echeance_id is not None:
+                count = queryset.filter(echeance_id=echeance_id).count()
+                stats['par_echeance'][echeance_id] = count
         
         return Response(stats, status=status.HTTP_200_OK)
