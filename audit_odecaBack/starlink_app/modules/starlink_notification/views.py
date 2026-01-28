@@ -469,6 +469,8 @@ def generate_proforma_invoice_django(data):
     """
     story.append(Paragraph(bouquets_text, normal_style))
     # story.append(Spacer(1, 50))
+
+    #================SIGNATURE-----------------------
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
     stamp_image_path = os.path.join(
@@ -477,25 +479,27 @@ def generate_proforma_invoice_django(data):
         "signature.png"
     )
 
-    # ============ SIGNATURE/CACHET ============
-    # Note: Pour ajouter une vraie image de cachet, décommentez et ajoutez le chemin de l'image
-    # if 'stamp_image_path' in data:
-    #     stamp = RLImage(data['stamp_image_path'], width=100, height=100)
-    #     stamp_table = Table([[stamp]], colWidths=[500])
-    #     stamp_table.setStyle(TableStyle([('ALIGN', (0, 0), (-1, -1), 'RIGHT')]))
-    #     story.append(stamp_table)
-    # signature_text = Paragraph('<para align=right><b>Cachet et Signature</b><br/><br/><br/></para>', normal_style)
-    # story.append(signature_text)
+   
     stamp_table = None
     if os.path.exists(stamp_image_path):
-        stamp = RLImage(stamp_image_path, width=100, height=100)
+        stamp = RLImage(
+            stamp_image_path,
+            width=80,
+            height=40,
+            kind='proportional'
+        )
 
         stamp_table = Table([[stamp]], colWidths=[500])
         stamp_table.setStyle(TableStyle([
             ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
-            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM')
+            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
+            ('TOPPADDING', (0, 0), (-1, -1), 20),
         ]))
-    story.append(stamp_table)
+
+        story.append(stamp_table)
+    else:
+        print("❌ Signature introuvable :", stamp_image_path)
+
     
     
     # Construire le PDF
