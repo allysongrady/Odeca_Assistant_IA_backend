@@ -11,17 +11,7 @@ from .serialisers import (
 
 
 class StarlinkEcheanceAPIView(viewsets.ModelViewSet):
-    """
-    ViewSet pour gérer les échéances Starlink
-    
-    Endpoints disponibles:
-    - GET /starlink_echeance/ : Liste toutes les échéances
-    - POST /starlink_echeance/ : Crée une nouvelle échéance
-    - GET /starlink_echeance/{id}/ : Récupère une échéance spécifique
-    - PUT /starlink_echeance/{id}/ : Met à jour une échéance
-    - PATCH /starlink_echeance/{id}/ : Met à jour partiellement une échéance
-    - DELETE /starlink_echeance/{id}/ : Supprime une échéance
-    """
+   
     
     queryset = StarlinkEcheance.objects.all()
     serializer_class = StarlinkEcheanceSerializer
