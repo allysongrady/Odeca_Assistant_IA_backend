@@ -42,3 +42,12 @@ INFO 2026-01-28 14:08:12,748 starlink_auth_service 17712 27316 Nouveau token d'a
 INFO 2026-01-28 14:08:12,749 starlink_billing_service 17712 27316 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
 ERROR 2026-01-28 14:08:24,469 starlink_billing_service 17712 27316 Erreur de connexion à l'API Starlink: HTTPSConnectionPool(host='web-api.starlink.com', port=443): Max retries exceeded with url: /enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false (Caused by NameResolutionError("HTTPSConnection(host='web-api.starlink.com', port=443): Failed to resolve 'web-api.starlink.com' ([Errno 11001] getaddrinfo failed)"))
 ERROR 2026-01-28 14:08:24,469 starlink_usage_view 17712 27316 Échec de récupération des données pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 15:01:51,229 starlink_usage_view 28264 26252 Nouvelle requête Starlink Usage: /starlink/usage/?acc=ACC-5232391-32644-9&sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 15:01:51,232 starlink_usage_view 28264 26252 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 15:01:51,233 starlink_auth_service 28264 26252 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 15:01:53,010 starlink_auth_service 28264 26252 Réponse de l'API d'authentification: 200
+INFO 2026-01-28 15:01:53,010 starlink_auth_service 28264 26252 Token d'accès obtenu avec succès
+INFO 2026-01-28 15:01:53,015 starlink_auth_service 28264 26252 Nouveau token d'accès obtenu et mis en cache
+INFO 2026-01-28 15:01:53,015 starlink_billing_service 28264 26252 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 15:01:56,172 starlink_billing_service 28264 26252 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 15:01:56,179 starlink_usage_view 28264 26252 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
