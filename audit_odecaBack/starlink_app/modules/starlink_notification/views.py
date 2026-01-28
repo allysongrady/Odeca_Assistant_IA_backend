@@ -669,15 +669,15 @@ def cron_job_notification_client(request):
         #     type_notification_id_id=type_notification,
         #     user_id=id_user
         # )
-        data={
-            "echeance_id":echeance_id,
-            "type_notification_id":type_notification,
-            "user_id":id_user
-        }
-        inser=I_starlink_notification_requestSerializer(data=data)
-        inser.is_valid(raise_exception=True)
-        inser.save()
-        date_ech = inser.instance.date_insertion
+        # data={
+        #     "echeance_id":echeance_id,
+        #     "type_notification_id":type_notification,
+        #     "user_id":id_user
+        # }
+        # inser=I_starlink_notification_requestSerializer(data=data)
+        # inser.is_valid(raise_exception=True)
+        # inser.save()
+        date_ech = "inser.instance.date_insertion"
         for item_email in get_client:
             i=i+1
             if not get_client:
