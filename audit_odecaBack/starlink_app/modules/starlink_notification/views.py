@@ -664,11 +664,11 @@ def cron_job_notification_client(request):
 
         get_client = get_client_a_notifier(echeance_id)
         i=0
-        # inser=starlink_notification_request.objects.create(
-        #     echeance_id_id=echeance_id,
-        #     type_notification_id_id=type_notification,
-        #     user_id=id_user
-        # )
+        inser=starlink_notification_request.objects.create(
+            echeance_id_id=echeance_id,
+            type_notification_id_id=type_notification,
+            user_id=id_user
+        )
         # data={
         #     "echeance_id":echeance_id,
         #     "type_notification_id":type_notification,
@@ -677,7 +677,7 @@ def cron_job_notification_client(request):
         # inser=I_starlink_notification_requestSerializer(data=data)
         # inser.is_valid(raise_exception=True)
         # inser.save()
-        date_ech = "inser.instance.date_insertion"
+        date_ech = inser.date_insertion
         for item_email in get_client:
             i=i+1
             if not get_client:
@@ -685,7 +685,7 @@ def cron_job_notification_client(request):
                 
 
             # 🔹 Récupération articles via SQL
-            get_client_id=item_email.id
+            get_client_id=item_email['id']
             articles = get_client_articles(echeance_id,get_client_id)
 
             items = []
@@ -701,13 +701,13 @@ def cron_job_notification_client(request):
 
             data = {
                 # Infos client (ACCÈS CORRECT)
-                "client_name": get_client.nom or 'N/A',
+                "client_name": get_client['nom'] or 'N/A',
                 "client_contact_person":  'N/A',
                 "client_nif": 'N/A',
                 "client_address":  'N/A',
-                "client_phone": get_client.telephone or 'N/A',
-                "client_code": get_client.code or 'N/A',
-                "client_email": get_client.email or 'N/A',
+                "client_phone": get_client['telephone'] or 'N/A',
+                "client_code": get_client['code'] or 'N/A',
+                "client_email": get_client['email'] or 'N/A',
 
                 "invoice_date": timezone.now().strftime("%d/%m/%Y"),
                 'invoice_number': 'MBX 23/01-03/2026',
