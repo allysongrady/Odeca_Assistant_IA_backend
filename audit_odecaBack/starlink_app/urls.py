@@ -29,7 +29,11 @@ router.register("starlink_echeance", StarlinkEcheanceAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
 router.register("starlink_client", StarlinkClientAPIView)
-router.register("starlink_notification", starlink_notificationAPIView)
+router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr_avantAPIView)
+
+router.register("starlink_notification_13_jr_apres", starlink_notification_13_jr_apresAPIView)
+router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_avantAPIView)
+ 
 router.register("type_client", TypeClientAPIView)
 router.register("statut_contact_client",StatutContactClientAPIView)
 router.register("contact_client", ContactClientAPIView, basename="contact_client")

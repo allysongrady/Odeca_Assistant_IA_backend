@@ -3,24 +3,45 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
 from django.db.models import Q
-from .models import starlink_notification
-from .serialisers import J_starlink_notificationSerializer, I_starlink_notificationSerializer
-from .filter import starlink_notificationFilter
-
+from .models import *
+from .serialisers import *
+from .filter import *
+from starlink_app.modules.starlink_notification_request.models import starlink_notification_request
+from starlink_app.modules.starlink_notification_request.serialisers import I_starlink_notification_requestSerializer
 from other_modules.email_config import *
 
-class starlink_notificationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-    queryset = starlink_notification.objects.all()
-    serializer_class_read = J_starlink_notificationSerializer
-    serializer_class_write = I_starlink_notificationSerializer
-    filterset_class = starlink_notificationFilter
+#=========================================================================
+class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    queryset = starlink_notification_10_jr_avant.objects.all()
+    serializer_class= J_starlink_notification_10_jr_avantSerializer
+    # serializer_class_write = I_starlink_notification_10_jr_avantSerializer
+    filterset_class = starlink_notification_10_jr_avantFilter
     search_fields = []
-   
-    permit_list_expands = [
-        'id_user'
-    ]
+    permit_list_expands = ['id_client']
 
+#==================================================================
 
+#=========================================================================
+class starlink_notification_5_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    queryset = starlink_notification_5_jr_avant.objects.all()
+    serializer_class= J_starlink_notification_5_jr_avantSerializer
+    # serializer_class_write = I_starlink_notification_5_jr_avantSerializer
+    filterset_class = starlink_notification_5_jr_avantFilter
+    search_fields = []
+    permit_list_expands = ['id_client']
+
+#==================================================================
+
+#=========================================================================
+class starlink_notification_13_jr_apresAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    queryset = starlink_notification_13_jr_apres.objects.all()
+    serializer_class= J_starlink_notification_13_jr_apresSerializer
+    # serializer_class_write = I_starlink_notification_13_jr_apresSerializer
+    filterset_class = starlink_notification_13_jr_apresFilter
+    search_fields = []
+    permit_list_expands = ['id_client']
+
+#==================================================================
 
 
 import io
@@ -52,43 +73,6 @@ from reportlab.platypus.frames import Frame
 from reportlab.platypus.doctemplate import PageTemplate
 
 
-
-# def generate_notification_pdf(data):
-#     buffer = io.BytesIO()
-#     p = canvas.Canvas(buffer, pagesize=A4)
-
-#     width, height = A4
-#     y = height - 50
-
-#     p.setFont("Helvetica-Bold", 14)
-#     p.drawString(50, y, "STARLINK - NOTIFICATION CLIENT")
-
-#     y -= 40
-#     p.setFont("Helvetica", 11)
-#     p.drawString(50, y, f"Date : {datetime.now().strftime('%d/%m/%Y')}")
-
-#     y -= 30
-#     p.drawString(50, y, f"Email destinataire : {data['email']}")
-
-#     y -= 40
-#     p.drawString(50, y, "Message :")
-
-#     y -= 20
-#     text = p.beginText(50, y)
-#     text.setFont("Helvetica", 11)
-
-#     for line in data['message'].split("\n"):
-#         text.textLine(line)
-
-#     p.drawText(text)
-
-#     p.showPage()
-#     p.save()
-
-#     buffer.seek(0)
-
-#     filename = f"notification_{datetime.now().strftime('%d_%m_%Y_%H%M%S')}.pdf"
-#     return ContentFile(buffer.read(), name=filename)
 
 
 #=================================================================================================
@@ -485,17 +469,38 @@ def generate_proforma_invoice_django(data):
     """
     story.append(Paragraph(bouquets_text, normal_style))
     # story.append(Spacer(1, 50))
+
+    #================SIGNATURE-----------------------
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+    stamp_image_path = os.path.join(
+        BASE_DIR,
+        "img_syst",
+        "signature.png"
+    )
+
+   
+    stamp_table = None
+    if os.path.exists(stamp_image_path):
+        stamp = RLImage(
+            stamp_image_path,
+            width=80,
+            height=40,
+            kind='proportional'
+        )
+
+        stamp_table = Table([[stamp]], colWidths=[500])
+        stamp_table.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
+            ('TOPPADDING', (0, 0), (-1, -1), 20),
+        ]))
+
+        story.append(stamp_table)
+    else:
+        print("❌ Signature introuvable :", stamp_image_path)
+
     
-    # ============ SIGNATURE/CACHET ============
-    # Note: Pour ajouter une vraie image de cachet, décommentez et ajoutez le chemin de l'image
-    # if 'stamp_image_path' in data:
-    #     stamp = RLImage(data['stamp_image_path'], width=100, height=100)
-    #     stamp_table = Table([[stamp]], colWidths=[500])
-    #     stamp_table.setStyle(TableStyle([('ALIGN', (0, 0), (-1, -1), 'RIGHT')]))
-    #     story.append(stamp_table)
-    
-    signature_text = Paragraph('<para align=right><b>Cachet et Signature</b><br/><br/><br/></para>', normal_style)
-    story.append(signature_text)
     
     # Construire le PDF
     doc.build(story)
@@ -516,168 +521,62 @@ def generate_proforma_invoice_django(data):
 
 # # ============ EXEMPLE D'UTILISATION DANS UNE VUE DJANGO ============
 
-# @api_view(['GET'])
-# def preview_pdf(request):
-   
-    
-#     try:
-#         # Récupérer les paramètres de la requête
-#         invoice_id = request.query_params.get('invoice_id', None)
-#         test_mode = request.query_params.get('test', 'false').lower() == 'true'
-        
-#         # Si un ID de facture est fourni, récupérer les données de la base de données
-#         if invoice_id and not test_mode:
-#             try:
-#                 # Importez votre modèle Invoice
-#                 # from .models import Invoice
-#                 # invoice = Invoice.objects.get(id=invoice_id)
-                
-#                 # Construire les données à partir de l'objet invoice
-#                 data = {
-#                     'invoice_number': f'MBX {datetime.now().strftime("%d/%m-%m/%Y")}',
-#                     'invoice_date': datetime.now().strftime('%A %d %B %Y'),
-                    
-#                     # Informations vendeur (à adapter selon votre configuration)
-#                     'vendor_name': 'MEDIABOX BURUNDI S.A',
-#                     'vendor_nif': '4000631509',
-#                     'vendor_rc': 'N° 05887',
-#                     'vendor_commune': 'Mukaza',
-#                     'vendor_activity': 'Informatique',
-#                     'vendor_fiscal_center': 'DGC',
-#                     'vendor_phone': '(+257) 76 126 000',
-#                     'vendor_address': '64, Boulevard MWEZiGISABO',
-#                     'vendor_email': 'info@mediabox.bi',
-#                     'vendor_website': 'starlink@mediabox.bi',
-                    
-#                     # Informations client (depuis la base de données)
-#                     # 'client_name': invoice.client.name,
-#                     # 'client_contact_person': invoice.client.contact_person,
-#                     # 'client_nif': invoice.client.nif or 'N/A',
-#                     # 'client_address': invoice.client.address,
-#                     # 'client_phone': invoice.client.phone,
-#                     # 'client_code': invoice.client.code,
-#                     # 'client_email': invoice.client.email,
-                    
-#                     # Articles (depuis la base de données)
-#                     # 'items': [
-#                     #     {
-#                     #         'designation': item.description,
-#                     #         'quantity': item.quantity,
-#                     #         'unit_price': f'{item.unit_price:,.0f}'.replace(',', ' '),
-#                     #         'total_htva': f'{item.total_ht:,.0f}'.replace(',', ' '),
-#                     #         'tva': f'{item.tva_amount:,.0f}'.replace(',', ' '),
-#                     #         'ttc': f'{item.total_ttc:,.0f}'.replace(',', ' ')
-#                     #     }
-#                     #     for item in invoice.items.all()
-#                     # ],
-                    
-#                     # Totaux (calculés depuis la base de données)
-#                     # 'subtotal': f'{invoice.subtotal:,.0f}'.replace(',', ' '),
-#                     # 'taxe_ott': f'{invoice.taxe_ott:,.0f}'.replace(',', ' '),
-#                     # 'total_ttc': f'{invoice.total_ttc:,.0f}'.replace(',', ' '),
-#                 }
-                
-#             except Exception as e:
-#                 return Response(
-#                     {'error': f'Facture non trouvée: {str(e)}'},
-#                     status=status.HTTP_404_NOT_FOUND
-#                 )
-        
-#         else:
-#             # Mode test : générer une facture exemple
-#             data = {
-#                 'invoice_number': 'MBX 23/01-03/2026',
-#                 'invoice_date': 'Vendredi 23 Janvier 2026',
-                
-#                 # Informations vendeur
-#                 'vendor_name': 'MEDIABOX BURUNDI S.A',
-#                 'vendor_nif': '4000631509',
-#                 'vendor_rc': 'N° 05887',
-#                 'vendor_commune': 'Mukaza',
-#                 'vendor_activity': 'Informatique',
-#                 'vendor_fiscal_center': 'DGC',
-#                 'vendor_phone': '(+257) 76 126 000',
-#                 'vendor_address': '64, Boulevard MWEZiGISABO',
-#                 'vendor_email': 'info@mediabox.bi',
-#                 'vendor_website': 'starlink@mediabox.bi',
-                
-#                 # Informations client
-#                 'client_name': 'CLIENT TEST',
-#                 'client_contact_person': 'CONTACT TEST',
-#                 'client_nif': 'N/A',
-#                 'client_address': 'Quartier Test',
-#                 'client_phone': '+257 XX XX XX XX',
-#                 'client_code': 'CLI9999',
-#                 'client_email': 'test@example.com',
-                
-#                 # Articles
-#                 'items': [
-#                     {
-#                         'type_abonnement': '1 TB Données prioritaires Locales',
-#                         'nb': 'Du 23/12 au 12/1\n(21 jrs)',
-#                         'prix_bif': '960 000',
-#                         'prix_htva': '672 000',
-#                         'prix_tva': '120 960',
-#                         'prix_ttc': '792 960'
-#                     }
-#                 ],
-                
-#                 # Totaux
-#                 'subtotal': '792 960',
-#                 'taxe_ott': '100 000',
-#                 'total_ttc': '892 960',
-                
-#                 # Conditions de paiement
-#                 'payment_terms': {
-#                     'validity_days': '7 JOURS',
-#                     'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
-#                     'bank': 'CRDB Bank Burundi',
-#                     'beneficiary': 'Mediabox Burundi',
-#                     'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
-#                 },
-                
-#                 # Informations abonnement
-#                 'subscription_info': {
-#                     'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
-#                     'activation_note': 'autre date que le 14',
-#                     'data_volume': '250 – 300 Mbps',
-#                     'speed_down': '1 Mbps',
-#                     'speed_up': '0.5 Mbps'
-#                 }
-#             }
-        
-#         # Générer le PDF
-        
-#         pdf_buffer = generate_proforma_invoice_django(data)
-        
-#         # Retourner le PDF pour affichage dans le navigateur
-#         response = HttpResponse(pdf_buffer.read(), content_type='application/pdf')
-        
-#         # Pour afficher dans le navigateur (inline) au lieu de télécharger
-#         response['Content-Disposition'] = f'inline; filename="facture_preview_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pdf"'
-        
-#         # Pour forcer le téléchargement, utilisez 'attachment' au lieu de 'inline'
-#         # response['Content-Disposition'] = f'attachment; filename="facture_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pdf"'
-        
-#         return response
-        
-#     except Exception as e:
-#         return Response(
-#             {'error': f'Erreur lors de la génération du PDF: {str(e)}'},
-#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
-#         ) 
 # #=================================================================================================
 #=================================================================================================
 from django.db import connection
 
 
-def get_client_articles(code_client):
+def get_client_articles(echeance_id,client_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT *
-            FROM starlink.starlink_get_facture
-            WHERE code_client = %s
-        """, [code_client])
+            SELECT 
+                scka.client_id,
+                scka.code_client,
+                ssta.description AS type_abonnement,
+                COUNT(*) AS nb,
+                SUM(ssta.prix_bif)  AS prix_bif,
+                SUM(ssta.prix_htva) AS prix_htva,
+                SUM(ssta.tva)       AS prix_tva,
+                SUM(ssta.prix_ttc)  AS prix_ttc
+            FROM starlink.starlink_client_kit_abonnement scka
+            JOIN starlink.starlink_type_abonnement ssta 
+            ON ssta.id = scka.type_abonnement_id
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM starlink.starlink_abonnement_paiement p
+                WHERE p.client_kit_abonnement_id = scka.id
+                AND p.echeance_id = %s
+                AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
+            )
+            AND scka.client_id = %s
+            GROUP BY 
+                ssta.description, scka.code_client, scka.client_id
+            ORDER BY scka.client_id ASC;
+        """, [echeance_id,client_id])
+
+        columns = [col[0] for col in cursor.description]
+        rows = cursor.fetchall()
+
+    return [
+        dict(zip(columns, row))
+        for row in rows
+    ]
+#------------------------------------------------------
+def get_client_a_notifier(echeance_id):
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT DISTINCT c.id, trim(c.email) AS email,c.telephone,c.nom,c.code
+                FROM starlink.starlink_client c
+                JOIN starlink.starlink_client_kit_abonnement a
+                ON a.client_id = c.id
+                WHERE NOT EXISTS (
+                SELECT 1
+                FROM starlink.starlink_abonnement_paiement p
+                WHERE p.client_kit_abonnement_id = a.id
+                    AND p.echeance_id = %s
+                    AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
+                );
+        """, [echeance_id])
 
         columns = [col[0] for col in cursor.description]
         rows = cursor.fetchall()
@@ -687,32 +586,105 @@ def get_client_articles(code_client):
         for row in rows
     ]
 
+#===========================================================
 
-
-# # getAllEmail = starlink_notification.objects.all().values('email')
+# # getAllEmail = starlink_notification_10_jr_avant.objects.all().values('email')
 from  starlink_app.modules.starlink_client.models import StarlinkClient
 from django.utils import timezone
 
-@api_view(['GET'])
+
+def message_get(client, date_echeance,type_notif):
+    if type_notif==1:
+        message=f"""Objet : Notification de renouvellement – Abonnement Starlink\n
+        Bonjour {client},
+        Votre abonnement Starlink arrive à échéance le {date_echeance}.
+        Afin d’assurer la continuité de votre service, nous vous invitons à procéder à son renouvellement avant cette date.
+        Notre équipe reste à votre disposition pour toute information complémentaire.
+        Si le paiement a déjà été effectué, merci de ne pas tenir compte de ce message.
+        """
+    elif type_notif==2:
+        message=f"""Rappel – Paiement imminent de votre abonnement Starlink\n
+        Bonjour {client},
+        Sauf erreur de notre part, le paiement de votre abonnement Starlink, n’a pas encore été enregistré.
+        La date limite de règlement est fixée au {date_echeance}.
+        Nous vous remercions de bien vouloir effectuer le paiement dans les meilleurs délais afin d’éviter toute interruption de service.
+        Si le paiement a déjà été effectué, merci de ne pas tenir compte de ce message.
+        """
+    else:
+        message=f"""Relance – Paiement en attente de votre abonnement Starlink\n
+        Bonjour {client},
+        À ce jour, le paiement de votre abonnement Starlink, arrivé à échéance le {date_echeance}, n’a pas encore été régularisé.
+        Nous vous invitons à procéder au règlement dans les plus brefs délais afin d’éviter toute suspension de service.
+        """
+    return message   
+
+@api_view(['POST'])
 def cron_job_notification_client(request):
     try:
+        type_notification=request.data.get("type_notification_id")
+        echeance_id=request.data.get("echeance_id")
+        id_user=request.data.get("user_id")
+
+        if not all([type_notification, echeance_id, id_user]):
+            return Response(
+                {
+                    "error": "Paramètres requis manquants",
+                    "required_fields": [
+                        "type_notification_id",
+                        "echeance_id",
+                        "user_id"
+                    ]
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
         getAllEmail = [
             'marcellinlukindula@gmail.com',
             'martin@mediabox.bi',
             'alexis@mediabox.bi'
         ]
-        message = f"contenu du message ici"
+
+        #1 Notification — 10 jours avant l’échéance
+        if type_notification==1:
+            template="starlink_notification_10_jr_avant.html"
+            subject="Notification de renouvellement – Abonnement Starlink"
+
+        #2️ Rappel — 5 jours avant l’échéance
+        elif type_notification==2:
+            template="starlink_notification_5_jr_avant.html"
+            subject="Rappel – Paiement imminent de votre abonnement Starlink"
+
+
+        #3️ Relance — après échéance (retard de paiement)
+        elif type_notification==3:
+            template="starlink_notification_13_jr_apres.html"
+            subject="Relance – Paiement en attente de votre abonnement Starlink"
+
+
+        
+        else:
+            return Response("type_notification not valide")
+
         email_test='missionrdcbujumbura@gmail.com'
 
-        for item_email in getAllEmail:
-            get_client = StarlinkClient.objects.filter(email=email_test).first()
+        get_client = get_client_a_notifier(echeance_id)
+        i=0
+        inser=starlink_notification_request.objects.create(
+            echeance_id_id=echeance_id,
+            type_notification_id_id=type_notification,
+            user_id=id_user
+        )
+        
+        date_ech = inser.date_insertion
+        for item_email in get_client:
+            i=i+1
             if not get_client:
                 continue
                 
 
             # 🔹 Récupération articles via SQL
-            get_client_code=get_client.code
-            articles = get_client_articles(get_client_code)
+            get_client_id=item_email['id']
+            articles = get_client_articles(echeance_id,get_client_id)
 
             items = []
             for art in articles:
@@ -727,13 +699,14 @@ def cron_job_notification_client(request):
 
             data = {
                 # Infos client (ACCÈS CORRECT)
-                "client_name": get_client.nom or 'N/A',
+                "client_name": item_email['nom'] or 'N/A',
                 "client_contact_person":  'N/A',
                 "client_nif": 'N/A',
                 "client_address":  'N/A',
-                "client_phone": get_client.telephone or 'N/A',
-                "client_code": get_client.code or 'N/A',
-                "client_email": get_client.email or 'N/A',
+                "client_phone": item_email['telephone'] or 'N/A',
+                "client_code": item_email['code'] or 'N/A',
+                "client_email": item_email['email'] or 'N/A',
+                
 
                 "invoice_date": timezone.now().strftime("%d/%m/%Y"),
                 'invoice_number': 'MBX 23/01-03/2026',
@@ -761,24 +734,48 @@ def cron_job_notification_client(request):
                 }
             }
 
-            pdf_file = generate_proforma_invoice_django(data)
+            if i==1:
+                for item in getAllEmail:
 
-            context = {
-                "MESSAGE": message,
-                "EMAIL": item_email,
-                "TEMPLATE": "starlink_notification.html",
-                "SUBJECT": "Rappel – Facture proforma",
-                "ATTACHMENT": pdf_file,
-            }
-            # send=True
-            send = send_email_auto(context)
+                    pdf_file = generate_proforma_invoice_django(data)
+
+                    context = {
+                        # "MESSAGE":message,
+                        "EMAIL": item,
+                        "TEMPLATE": template,
+                        "SUBJECT": subject,
+                        "ATTACHMENT": pdf_file,
+                        "DATE_ECHEANCE":date_ech,
+                        "NOM_CLIENT":item_email['nom'],
+                        "CONTACT":"info@mediabox.bi / www.mediabox.bi",
+                        "YEAR":timezone.now().year,
+                    }
+                    # send=True
+                    send = send_email_auto(context)
 
             if send:
-                starlink_notification.objects.create(
-                    message=message,
-                    email=item_email,
-                    document=pdf_file,
-                )
+                if type_notification==1 :
+    
+                    starlink_notification_10_jr_avant.objects.create(
+                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        email=item_email['email'],
+                        document=pdf_file,
+                        id_client=item_email['id']
+                    )
+                elif type_notification==2:
+                    starlink_notification_5_jr_avant.objects.create(
+                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        email=item_email['email'],
+                        document=pdf_file,
+                        id_client=item_email['id']
+                    )    
+                else:
+                    starlink_notification_13_jr_apres.objects.create(
+                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        email=item_email['email'],
+                        document=pdf_file,
+                        id_client=item_email['id']
+                    )    
 
         return Response(
             {"status": "Notifications envoyées avec succès"},
@@ -791,7 +788,7 @@ def cron_job_notification_client(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
-    """serializer = I_starlink_notificationSerializer(
+    """serializer = I_starlink_notification_10_jr_avantSerializer(
                     data={
                         "message": message,
                         "email": item_email,
@@ -808,7 +805,7 @@ def cron_job_notification_client(request):
 # def cron_job_notification_client(request):
 #     try:
 #         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
-#         # getAllEmail = starlink_notification.objects.all().values('email')
+#         # getAllEmail = starlink_notification_10_jr_avant.objects.all().values('email')
 
 #         message = f"contenu du message ici"
 #         id_user = None
@@ -840,7 +837,7 @@ def cron_job_notification_client(request):
 #             context = {
 #                 "MESSAGE": message,
 #                 "EMAIL": item_email,
-#                 "TEMPLATE": "starlink_notification.html",
+#                 "TEMPLATE": "starlink_notification_10_jr_avant.html",
 #                 "SUBJECT": "Notification Starlink",
 #                 "ATTACHMENT": pdf_file,
 #             }
@@ -856,7 +853,7 @@ def cron_job_notification_client(request):
 #                     "document": pdf_file,
 #                 }
 
-#                 serializer = I_starlink_notificationSerializer(data=data)
+#                 serializer = I_starlink_notification_10_jr_avantSerializer(data=data)
 #                 serializer.is_valid(raise_exception=True)
 #                 serializer.save()
 

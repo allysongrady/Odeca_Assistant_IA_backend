@@ -6,9 +6,9 @@ class starlink_notification_request(models.Model):
     echeance_id = models.IntegerField(blank=True, null=True)  # Remplacé par un simple entier
     type_notification_id = models.ForeignKey(starlink_type_notification, on_delete=models.SET_NULL, blank=True, null=True, db_column='type_notification_id')
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
-
+    user_id=models.IntegerField(null=True,db_column="user_id")
     class Meta:
-        db_table = 'starlink.starlink_notification_request'
+        db_table = 'starlink_notification_request'
         ordering = ['-date_insertion']
 
     def __str__(self):

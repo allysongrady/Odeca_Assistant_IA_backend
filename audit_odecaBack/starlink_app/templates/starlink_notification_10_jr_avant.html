@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>{{ SUBJECT }}</title>
+    <title>{{SUBJECT}}</title>
 
     <style type="text/css">
         body {
@@ -18,6 +18,7 @@
 
         table {
             border-spacing: 0;
+            border-collapse: collapse;
         }
 
         img {
@@ -30,15 +31,16 @@
         .container {
             width: 100%;
             background-color: #f4f6f8;
-            padding: 20px 0;
+            padding: 30px 0;
         }
 
         .content {
             max-width: 600px;
             margin: 0 auto;
             background-color: #ffffff;
-            border-radius: 6px;
+            border-radius: 8px;
             overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
 
         .header-img,
@@ -49,22 +51,37 @@
         }
 
         .body {
-            padding: 30px;
+            padding: 35px 30px;
             color: #333333;
             font-size: 14px;
-            line-height: 1.6;
+            line-height: 1.7;
         }
 
         .body p {
-            margin: 0 0 15px 0;
+            margin: 0 0 18px 0;
         }
 
-        .message-box {
+        .amount-box {
             background-color: #f1f5ff;
+            border: 1px solid #dbe4ff;
             padding: 15px;
-            border-left: 4px solid #0b5ed7;
             margin: 20px 0;
-            white-space: pre-line;
+            font-weight: bold;
+            text-align: center;
+            font-size: 15px;
+            color: #0b5ed7;
+        }
+
+        .signature {
+            margin-top: 25px;
+        }
+
+        .footer {
+            background-color: #f8f9fa;
+            text-align: center;
+            font-size: 11px;
+            color: #777777;
+            padding: 15px;
         }
     </style>
 </head>
@@ -86,40 +103,37 @@
                         </td>
                     </tr>
 
-                    <!-- BODY (INCHANGÉ) -->
+                    <!-- BODY (TEXTE STRICTEMENT INCHANGÉ) -->
                     <tr>
                         <td class="body">
-                            <p>Bonjour,</p>
+                            <p>Bonjour {{NOM_CLIENT}},</p>
 
                             <p>
-                                Vous recevez cette notification de la part du service
-                                <strong>Starlink</strong>.
+                                Votre abonnement Starlink arrive à échéance le {{DATE_ECHEANCE}}.
+                                Afin d’assurer la continuité de votre service, nous vous invitons à procéder à son renouvellement avant cette date.
                             </p>
 
-                            <!-- {{ MESSAGE }} -->
-                            <div class="message-box" style="text-align: justify;">
-                                Sauf erreur de notre part, la facture proforma relative à votre abonnement Starlink demeure à ce jour impayée.Nous vous prions de bien vouloir trouver en pièce jointe la facture proforma concernée et de procéder au règlement dans les meilleurs délais.
-                            </div>
 
                             <p>
-                                Si vous avez des questions, n’hésitez pas à nous contacter.
+                                Notre équipe reste à votre disposition pour toute information complémentaire.
+                                Si le paiement a déjà été effectué, merci de ne pas tenir compte de ce message.
                             </p>
 
-                            <p>
+                            <p class="signature">
                                 Cordialement,<br />
-                                <strong>L’équipe Starlink</strong>
+                                <strong>
+                                    Mediabox <br />
+                                    Service Administratif et Financier
+                                </strong><br />
+                                <i>{{CONTACT}}</i>
                             </p>
                         </td>
                     </tr>
 
-                    <!-- FOOTER IMAGE -->
+                    <!-- FOOTER -->
                     <tr>
-                        <td>
-                            <!-- <img
-                                src="https://prodev.mediabox.bi:2802/public/upload/Images/bgf.jpg"
-                                alt="Starlink Footer"
-                                class="footer-img"
-                            /> -->
+                        <td class="footer">
+                            ©{{YEAR}} MediaBox – Tous droits réservés
                         </td>
                     </tr>
 
