@@ -7,6 +7,7 @@ from .models import *
 from .serialisers import *
 from .filter import *
 from starlink_app.modules.starlink_notification_request.models import starlink_notification_request
+from starlink_app.modules.starlink_notification_request.serialisers import I_starlink_notification_requestSerializer
 from other_modules.email_config import *
 
 #=========================================================================
@@ -663,12 +664,20 @@ def cron_job_notification_client(request):
 
         get_client = get_client_a_notifier(echeance_id)
         i=0
-        inser=starlink_notification_request.objects.create(
-            echeance_id_id=echeance_id,
-            type_notification_id_id=type_notification,
-            user_id=id_user
-        )
-        date_ech = inser.date_insertion
+        # inser=starlink_notification_request.objects.create(
+        #     echeance_id_id=echeance_id,
+        #     type_notification_id_id=type_notification,
+        #     user_id=id_user
+        # )
+        data={
+            "echeance_id":echeance_id,
+            "type_notification_id":type_notification,
+            "user_id":id_user
+        }
+        inser=I_starlink_notification_requestSerializer(data=data)
+        inser.is_valid(raise_exception=True)
+        inser.save()
+        date_ech = inser.instance.date_insertion
         for item_email in get_client:
             i=i+1
             if not get_client:
