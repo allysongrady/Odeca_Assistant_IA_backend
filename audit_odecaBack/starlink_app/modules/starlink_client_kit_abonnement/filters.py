@@ -14,4 +14,4 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
     
     class Meta:
         model = StarlinkClientKitAbonnement
-        fields = ['code_client', 'service_line', 'site', 'type_kit', 'type_abonnement', 'client_id']
+        fields = ['code_client', 'service_line', 'site', 'type_kit', 'type_abonnement', 'client_id',"statut"]

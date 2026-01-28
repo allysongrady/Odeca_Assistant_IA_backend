@@ -1,5 +1,9 @@
 from django.urls import path, include
 from rest_framework import routers
+
+from starlink_app.modules.starlink_echeance.views import starlink_echeanceAPIView
+from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
+from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
 from .modules.starlink_client.views import StarlinkClientAPIView
 from .modules.starlink_notification.views import *
@@ -33,6 +37,9 @@ router.register("starlink_type_kit", StarlinkTypeKitAPIView)
 router.register("starlink_type_abonnement", StarlinkTypeAbonnementAPIView)
 router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
+router.register("starlink_notification_request", starlink_notification_requestAPIView)
+router.register("starlink_type_notification", starlink_type_notificationAPIView)
+router.register("starlink_echeance", starlink_echeanceAPIView)
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
 router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
 

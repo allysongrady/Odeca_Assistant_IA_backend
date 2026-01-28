@@ -10,7 +10,6 @@ from vison_app.urls import router as vison_app_router
 from starlink_app.urls import router as starlink_app_router
 
 from rest_framework import routers
-from .schema_views import CustomSpectacularAPIView, CustomSpectacularSwaggerView, CustomSpectacularRedocView
 
 router=routers.DefaultRouter()
 router.registry.extend(user_router.registry)
@@ -31,10 +30,5 @@ urlpatterns = [
     path('', include('societe_app.urls')),
     path('', include('osint_app.urls')),
     path('starlink/', include('starlink_app.urls')),
-    
-    # Documentation API
-    path('api/schema/', CustomSpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', CustomSpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('api/redoc/', CustomSpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
