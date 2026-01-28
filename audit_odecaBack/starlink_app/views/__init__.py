@@ -1,3 +1,4 @@
 from .starlink_usage_view import StarlinkUsageAPIView
 from .api_index_view import APIIndexView
 from .starlink_usage_viewset import StarlinkUsageViewSet
+from .health_check_view import StarlinkHealthCheckView

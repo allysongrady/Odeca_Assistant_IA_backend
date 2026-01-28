@@ -9,6 +9,8 @@ from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 from ..services.starlink_billing_service import StarlinkBillingService
+from django.conf import settings
+import traceback
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +86,20 @@ class StarlinkUsageAPIView(APIView):
             sl (str): Numéro de ligne de service
         """
         try:
+            # Log de la requête entrante
+            logger.info(f"Nouvelle requête Starlink Usage: {request.get_full_path()}")
+            
+            # Vérification de la configuration avant traitement
+            config_check = self._check_configuration()
+            if not config_check['valid']:
+                logger.error(f"Configuration invalide: {config_check['errors']}")
+                return Response({
+                    'success': False,
+                    'error': 'Configuration du serveur invalide',
+                    'details': 'La configuration Starlink est incomplète',
+                    'debug_info': config_check['errors'] if getattr(settings, 'DEBUG', False) else None
+                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            
             # Validation des paramètres
             account_number = request.query_params.get('acc')
             asset_number = request.query_params.get('sl')
@@ -139,42 +155,88 @@ class StarlinkUsageAPIView(APIView):
             logger.info(f"Données d'utilisation récupérées avec succès pour acc={account_number}, sl={asset_number}")
             return Response(response_data, status=status.HTTP_200_OK)
             
+        except ImportError as e:
+            logger.error(f"Erreur d'import dans StarlinkUsageAPIView: {str(e)}")
+            return Response({
+                'success': False,
+                'error': 'Erreur de configuration du serveur',
+                'details': 'Module manquant ou mal configuré',
+                'debug_info': str(e) if getattr(settings, 'DEBUG', False) else None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            
         except Exception as e:
             logger.error(f"Erreur inattendue dans StarlinkUsageAPIView: {str(e)}")
+            logger.error(f"Traceback: {traceback.format_exc()}")
             return Response({
                 'success': False,
                 'error': 'Erreur interne du serveur',
-                'details': 'Une erreur inattendue s\'est produite'
+                'details': 'Une erreur inattendue s\'est produite',
+                'debug_info': str(e) if getattr(settings, 'DEBUG', False) else None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def _check_configuration(self):
+        """Vérification de la configuration Starlink"""
+        try:
+            required_settings = [
+                'STARLINK_AUTH_URL',
+                'STARLINK_API_BASE',
+                'STARLINK_CLIENT_ID',
+                'STARLINK_CLIENT_SECRET'
+            ]
+            
+            errors = []
+            
+            for setting in required_settings:
+                if not hasattr(settings, setting):
+                    errors.append(f"{setting} non défini")
+                elif not getattr(settings, setting):
+                    errors.append(f"{setting} vide")
+            
+            return {
+                'valid': len(errors) == 0,
+                'errors': errors
+            }
+            
+        except Exception as e:
+            return {
+                'valid': False,
+                'errors': [f"Erreur lors de la vérification: {str(e)}"]
+            }
     
     def _validate_account_format(self, account_number: str) -> bool:
         """
         Valide le format du numéro de compte Starlink
         Format attendu: ACC-XXXXXXX-XXXXX-X
         """
-        if not account_number:
+        try:
+            if not account_number:
+                return False
+            
+            # Validation basique du format
+            parts = account_number.split('-')
+            return (
+                len(parts) == 4 and
+                parts[0] == 'ACC' and
+                all(part.isdigit() for part in parts[1:])
+            )
+        except Exception:
             return False
-        
-        # Validation basique du format
-        parts = account_number.split('-')
-        return (
-            len(parts) == 4 and
-            parts[0] == 'ACC' and
-            all(part.isdigit() for part in parts[1:])
-        )
     
     def _validate_asset_format(self, asset_number: str) -> bool:
         """
         Valide le format du numéro de ligne de service Starlink
         Format attendu: SL-XX-XXXXXXX-XXXXX-XX
         """
-        if not asset_number:
+        try:
+            if not asset_number:
+                return False
+            
+            # Validation basique du format
+            parts = asset_number.split('-')
+            return (
+                len(parts) >= 4 and
+                parts[0] == 'SL' and
+                len(parts[1]) >= 1  # Au moins un caractère pour la partie après SL
+            )
+        except Exception:
             return False
-        
-        # Validation basique du format
-        parts = asset_number.split('-')
-        return (
-            len(parts) >= 4 and
-            parts[0] == 'SL' and
-            len(parts[1]) >= 1  # Au moins un caractère pour la partie après SL
-        )

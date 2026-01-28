@@ -15,6 +15,7 @@ from .modules.starlink_abonnement_paiement.views import StarlinkAbonnementPaieme
 from .views.starlink_usage_view import StarlinkUsageAPIView
 from .views.api_index_view import APIIndexView
 from .views.starlink_usage_viewset import StarlinkUsageViewSet
+from .views.health_check_view import StarlinkHealthCheckView
 
 router = routers.DefaultRouter()
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
@@ -36,6 +37,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
+    path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
     # path('preview_pdf/', preview_pdf, name='preview_pdf'),
 
