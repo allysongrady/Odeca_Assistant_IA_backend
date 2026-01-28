@@ -17,7 +17,7 @@ class starlink_abonnement_paiement(models.Model):
     )
     code_client = models.CharField(max_length=255, blank=True, null=True)
     montant = models.FloatField(blank=True, null=True)
-    path = models.CharField(max_length=500, blank=True, null=True)
+    path = models.CharField(max_length=500, blank=True, null=True, help_text="Chemin vers le document de paiement")
     commentaire = models.CharField(max_length=500, blank=True, null=True)
     user_id = models.ForeignKey(
         settings.AUTH_USER_MODEL, 

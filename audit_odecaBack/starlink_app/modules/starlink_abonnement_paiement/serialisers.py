@@ -28,7 +28,13 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
 
 
 class CreateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
-    """Serializer pour la création des paiements"""
+    """Serializer pour la création des paiements avec upload de document"""
+    
+    document = serializers.FileField(
+        required=False, 
+        write_only=True,
+        help_text="Document justificatif du paiement (PDF, image, etc.). Le fichier sera sauvegardé dans /media/paiements/ et le chemin stocké dans 'path'"
+    )
     
     class Meta:
         model = starlink_abonnement_paiement
@@ -36,36 +42,45 @@ class CreateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'client_id',
             'code_client',
             'montant',
-            'path',
+            'document',  # Champ pour recevoir le fichier (affiché dans la doc)
             'commentaire',
             'user_id',
             'client_kit_abonnement_id',
             'echeance_id'
         ]
+    
+    def create(self, validated_data):
+        # Supprimer le champ document des données validées car il est géré dans la vue
+        validated_data.pop('document', None)
+        return super().create(validated_data)
 
 
 class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
-    """Serializer pour la mise à jour des paiements"""
+    """Serializer pour la mise à jour des paiements avec upload de document"""
+    
+    document = serializers.FileField(
+        required=False, 
+        write_only=True,
+        help_text="Document justificatif du paiement (PDF, image, etc.). Le fichier sera sauvegardé dans /media/paiements/ et le chemin stocké dans 'path'"
+    )
     
     class Meta:
         model = starlink_abonnement_paiement
         fields = [
             'client_id',
-            'client_id.type_client',
             'code_client',
             'montant',
-            'path',
+            'document',  # Champ pour recevoir le fichier (affiché dans la doc)
             'commentaire',
             'user_id',
-            'user_id.profil_id',
             'client_kit_abonnement_id',
-            'client_kit_abonnement_id.type_kit',
-            'client_kit_abonnement_id.type_kit.type_client',
-            'client_kit_abonnement_id.type_abonnement',
-            'client_kit_abonnement_id.client_id',
-            'client_kit_abonnement_id.client_id.type_client',
             'echeance_id'
         ]
+    
+    def update(self, instance, validated_data):
+        # Supprimer le champ document des données validées car il est géré dans la vue
+        validated_data.pop('document', None)
+        return super().update(instance, validated_data)
 
 
 class SimpleStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):

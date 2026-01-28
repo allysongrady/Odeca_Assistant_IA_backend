@@ -4,6 +4,10 @@ from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from django.core.files.storage import default_storage
+from django.conf import settings
+import os
+import uuid
 from .models import starlink_abonnement_paiement
 from .filters import StarlinkAbonnementPaiementFilter
 from .serialisers import (
@@ -64,12 +68,44 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
+    def _handle_document_upload(self, request, paiement):
+        """Gère l'upload du document et met à jour le champ path"""
+        document = request.FILES.get('document')
+        if document:
+            # Créer le dossier paiements s'il n'existe pas
+            paiements_dir = os.path.join(settings.MEDIA_ROOT, 'paiements')
+            os.makedirs(paiements_dir, exist_ok=True)
+            
+            # Générer un nom de fichier unique
+            file_extension = os.path.splitext(document.name)[1]
+            unique_filename = f"paiement_{paiement.id}_{uuid.uuid4().hex[:8]}{file_extension}"
+            
+            # Chemin relatif pour la base de données
+            relative_path = os.path.join('paiements', unique_filename)
+            
+            # Sauvegarder le fichier
+            file_path = default_storage.save(relative_path, document)
+            
+            # Mettre à jour le champ path avec l'URL complète
+            paiement.path = f"/media/{file_path}"
+            paiement.save(update_fields=['path'])
+            
+            return file_path
+        return None
+    
     def create(self, request):
-        """Crée un nouveau paiement"""
+        """Crée un nouveau paiement avec gestion de l'upload de document"""
         try:
             serializer = self.get_serializer(data=request.data)
             if serializer.is_valid():
                 paiement = serializer.save()
+                
+                # Gérer l'upload du document après la création
+                self._handle_document_upload(request, paiement)
+                
+                # Recharger l'objet pour avoir le path mis à jour
+                paiement.refresh_from_db()
+                
                 response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
                 return Response({
                     'success': True,
@@ -102,12 +138,20 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     def update(self, request, pk=None):
-        """Met à jour complètement un paiement"""
+        """Met à jour complètement un paiement avec gestion de l'upload de document"""
         try:
             paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
+            
             serializer = self.get_serializer(paiement, data=request.data)
             if serializer.is_valid():
                 paiement = serializer.save()
+                
+                # Gérer l'upload du document après la mise à jour
+                self._handle_document_upload(request, paiement)
+                
+                # Recharger l'objet pour avoir le path mis à jour
+                paiement.refresh_from_db()
+                
                 response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
                 return Response({
                     'success': True,
@@ -125,12 +169,20 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     def partial_update(self, request, pk=None):
-        """Met à jour partiellement un paiement"""
+        """Met à jour partiellement un paiement avec gestion de l'upload de document"""
         try:
             paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
+            
             serializer = self.get_serializer(paiement, data=request.data, partial=True)
             if serializer.is_valid():
                 paiement = serializer.save()
+                
+                # Gérer l'upload du document après la mise à jour
+                self._handle_document_upload(request, paiement)
+                
+                # Recharger l'objet pour avoir le path mis à jour
+                paiement.refresh_from_db()
+                
                 response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
                 return Response({
                     'success': True,
