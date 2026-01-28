@@ -635,8 +635,8 @@ def cron_job_notification_client(request):
         
         getAllEmail = [
             'marcellinlukindula@gmail.com',
-            # 'martin@mediabox.bi',
-            # 'alexis@mediabox.bi'
+            'martin@mediabox.bi',
+            'alexis@mediabox.bi'
         ]
 
         #1 Notification — 10 jours avant l’échéance
@@ -669,14 +669,7 @@ def cron_job_notification_client(request):
             type_notification_id_id=type_notification,
             user_id=id_user
         )
-        # data={
-        #     "echeance_id":echeance_id,
-        #     "type_notification_id":type_notification,
-        #     "user_id":id_user
-        # }
-        # inser=I_starlink_notification_requestSerializer(data=data)
-        # inser.is_valid(raise_exception=True)
-        # inser.save()
+        
         date_ech = inser.date_insertion
         for item_email in get_client:
             i=i+1
@@ -701,13 +694,14 @@ def cron_job_notification_client(request):
 
             data = {
                 # Infos client (ACCÈS CORRECT)
-                "client_name": get_client['nom'] or 'N/A',
+                "client_name": item_email['nom'] or 'N/A',
                 "client_contact_person":  'N/A',
                 "client_nif": 'N/A',
                 "client_address":  'N/A',
-                "client_phone": get_client['telephone'] or 'N/A',
-                "client_code": get_client['code'] or 'N/A',
-                "client_email": get_client['email'] or 'N/A',
+                "client_phone": item_email['telephone'] or 'N/A',
+                "client_code": item_email['code'] or 'N/A',
+                "client_email": item_email['email'] or 'N/A',
+                
 
                 "invoice_date": timezone.now().strftime("%d/%m/%Y"),
                 'invoice_number': 'MBX 23/01-03/2026',
