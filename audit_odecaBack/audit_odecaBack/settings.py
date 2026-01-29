@@ -129,33 +129,20 @@ WSGI_APPLICATION = 'audit_odecaBack.wsgi.application'
 #     }
 # }
 
+# Database configuration - Using remote server
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'audit_odeca',
-        'USER': 'postgres',
-        'PASSWORD': '12345',
-        'HOST': 'localhost',
-        'PORT': '5432',
-        'CONN_MAX_AGE': None,
+        'NAME': DB_NAME,
+        'USER': DB_USER,
+        'PASSWORD': DB_PASSWORD,
+        'HOST': DB_HOST,
+        'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=vision,public'
+            'options': '-c search_path=starlink,vision,public'
         }
     }
 }
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': DB_NAME,
-#         'USER': DB_USER,
-#         'PASSWORD': DB_PASSWORD,
-#         'HOST': DB_HOST,
-#         'PORT': DB_PORT,
-#         'OPTIONS': {
-#             'options': '-c search_path=starlink,vision,public'
-#         }
-#     }
-# }
 
 
 # DATABASES = {
