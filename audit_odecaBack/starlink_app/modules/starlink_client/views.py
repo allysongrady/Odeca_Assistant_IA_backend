@@ -11,8 +11,7 @@ class StarlinkClientFilter(filters.FilterSet):
     nom = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par nom (insensible à la casse)")
     email = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par email (insensible à la casse)")
     telephone = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par téléphone (insensible à la casse)")
-    code = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par code (insensible à la casse)")
-    code_new = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par nouveau code (insensible à la casse)")
+    code = filters.CharFilter(field_name='code_new', lookup_expr='icontains', help_text="Recherche par code (utilise code_new)")
     personne_contact = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par personne de contact")
     nif = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par NIF")
     
@@ -45,8 +44,7 @@ class StarlinkClientFilter(filters.FilterSet):
                 Q(nom__icontains=value) |
                 Q(email__icontains=value) |
                 Q(telephone__icontains=value) |
-                Q(code__icontains=value) |
-                Q(code_new__icontains=value) |
+                Q(code_new__icontains=value) |  # Recherche dans code_new au lieu de code
                 Q(personne_contact__icontains=value) |
                 Q(nif__icontains=value) |
                 Q(type_client__description__icontains=value) |
@@ -57,7 +55,7 @@ class StarlinkClientFilter(filters.FilterSet):
     class Meta:
         model = StarlinkClient
         fields = [
-            'nom', 'email', 'telephone', 'code', 'code_new', 'personne_contact', 'nif',
+            'nom', 'email', 'telephone', 'code', 'personne_contact', 'nif',
             'type_client', 'type_client_description', 'nature_client_id', 'nature_client_description',
             'id_min', 'id_max', 'search'
         ]
@@ -68,10 +66,10 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_StarlinkClientSerializer   # Utilise le serializer sans code_new pour création
     filterset_class = StarlinkClientFilter
     search_fields = [
-        'nom', 'email', 'telephone', 'code', 'code_new', 'personne_contact', 'nif',
+        'nom', 'email', 'telephone', 'code_new', 'personne_contact', 'nif',
         'type_client__description', 'nature_client_id__description'
     ]
-    ordering_fields = ['id', 'nom', 'email', 'telephone', 'code', 'code_new', 'type_client', 'nature_client_id']
+    ordering_fields = ['id', 'nom', 'email', 'telephone', 'code_new', 'type_client', 'nature_client_id']
     ordering = ['id']
     permit_list_expands = [
         'type_client',

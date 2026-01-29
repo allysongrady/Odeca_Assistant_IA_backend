@@ -26,10 +26,13 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = StarlinkClient
-        fields = '__all__'
+        fields = [
+            'id', 'nom', 'type_client', 'telephone', 'email', 
+            'personne_contact', 'nature_client_id', 'nif'
+            # 'code' et 'code_new' sont exclus car générés automatiquement
+        ]
         extra_kwargs = {
             'id': {'read_only': True},
-            'code_new': {'read_only': True},  # Généré automatiquement par PostgreSQL
         }
     
     def validate_email(self, value):
@@ -58,16 +61,23 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
 
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
-    Serializer optimisé pour la lecture seule (inclut code_new)
+    Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
     """
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
+    code = serializers.SerializerMethodField()  # Utilise code_new comme valeur
     
     class Meta:
         model = StarlinkClient
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'code', 'personne_contact', 'nature_client_id', 
-            'nif', 'code_new'  # Inclus dans les réponses GET
+            'nif'  # code_new n'est plus dans les champs visibles
         ]
-        read_only_fields = ['id', 'code_new']
+        read_only_fields = ['id', 'code']
+    
+    def get_code(self, obj):
+        """
+        Retourne la valeur de code_new dans le champ code
+        """
+        return obj.code_new if obj.code_new else obj.code
