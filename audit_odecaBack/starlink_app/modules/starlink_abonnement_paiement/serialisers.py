@@ -3,7 +3,7 @@ from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from .models import starlink_abonnement_paiement
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
-from ..starlink_echeance.serialisers import StarlinkEcheanceSerializer
+from ..starlink_echeance.serialisers import I_StarlinkEcheanceSerializer
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 
 
@@ -23,7 +23,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
             'client_id': J_StarlinkClientSerializer,
             'user_id': I_AdminUserSerializer2,
             'client_kit_abonnement_id': StarlinkClientKitAbonnementSerializer,
-            'echeance_id': StarlinkEcheanceSerializer,
+            'echeance_id': I_StarlinkEcheanceSerializer,
         }
 
 

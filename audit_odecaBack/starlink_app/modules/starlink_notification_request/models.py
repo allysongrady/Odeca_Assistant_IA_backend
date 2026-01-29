@@ -1,9 +1,10 @@
 from django.db import models
 from starlink_app.modules.starlink_type_notification.models import starlink_type_notification
+from starlink_app.modules.starlink_echeance.models import StarlinkEcheance
 
 class starlink_notification_request(models.Model):
     id = models.AutoField(primary_key=True)
-    echeance_id = models.IntegerField(blank=True, null=True)  # Remplacé par un simple entier
+    echeance_id = models.ForeignKey(StarlinkEcheance, on_delete=models.SET_NULL, blank=True, null=True, db_column='echeance_id')
     type_notification_id = models.ForeignKey(starlink_type_notification, on_delete=models.SET_NULL, blank=True, null=True, db_column='type_notification_id')
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
     user_id=models.IntegerField(null=True,db_column="user_id")
