@@ -12,11 +12,12 @@ class StarlinkClientKitAbonnementAPIView(FlexFieldsModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter]
     filterset_class = StarlinkClientKitAbonnementFilter
     pagination_class = CustomPagination
-    search_fields = ['code_client', 'service_line', 'site', 'client_id__nom', 'client_id__prenom', 'client_id__email']
+    search_fields = ['code_client','service_line','site','type_kit__nom','type_kit__image','type_abonnement__description','client_id__nom','client_id__type_client__description','client_id__telephone','client_id__email','client_id__code']
     permit_list_expands = [
         'type_kit',
-        'type_abonnement',
-        'client_id',
+    'type_abonnement',
+    'client_id',
+    'client_id.type_client',
     ]
     
     def get_serializer_class(self):
