@@ -3,20 +3,18 @@ from cafe_app.utils import CustomPagination
 from .models import starlink_support_client_request
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from .filters import starlink_support_client_requestFilter
-from rest_flex_fields.filter_backends import FlexFieldsFilterBackend
 from django.db import transaction
 from rest_framework.response import Response
 from rest_framework import status
-from starlink_app.modules.starlink_support_sujet_demande.models import starlink_support_sujet_demande
+from gestionUtilisateur.utils import DynamicExpandMixin
 
-class starlink_support_client_requestAPIView(FlexFieldsModelViewSet):
+class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = starlink_support_client_request.objects.all().order_by('-date_insertion')
     serializer_class_read = J_starlink_support_client_requestSerializer
     serializer_class_write = I_starlink_support_client_requestSerializer
     filterset_class = starlink_support_client_requestFilter
-    filter_backends = [FlexFieldsFilterBackend]
-    pagination_class=CustomPagination
     permit_list_expands = ["appel_canal_id", "client_id","client_id.type_client","user_id","user_id.profil_id","user_id.fonction_id"]
+    pagination_class=CustomPagination
     
     @transaction.atomic
     def create(self, request, *args, **kwargs):
@@ -24,9 +22,9 @@ class starlink_support_client_requestAPIView(FlexFieldsModelViewSet):
         data = request.data.copy()
         support_details = data.pop("support_details", [])
         
-        serializer = self.get_serializer(data=data)
+        serializer = self.serializer_class_write(data=data)
         serializer.is_valid(raise_exception=True)
-        support_request = serializer.save(user_id=request.user)
+        support_request = serializer.save()
 
         from starlink_app.modules.starlink_support_sujet_demande.models import starlink_support_sujet_demande
         from starlink_app.modules.starlink_support_client_request_detail.models import starlink_support_client_request_detail
