@@ -16,6 +16,7 @@ from .modules.contact_client_json.views import ContactClientJsonAPIView
 from .modules.starlink_type_kit.views import StarlinkTypeKitAPIView
 from .modules.starlink_type_abonnement.views import StarlinkTypeAbonnementAPIView
 from .modules.starlink_client_kit_abonnement.views import StarlinkClientKitAbonnementAPIView
+from .modules.starlink_client_nature.views import StarlinkClientNatureAPIView
 from .views.starlink_usage_view import StarlinkUsageAPIView
 from .views.api_index_view import APIIndexView
 from .views.starlink_usage_viewset import StarlinkUsageViewSet
@@ -42,6 +43,7 @@ router.register("contact_client_json",ContactClientJsonAPIView)
 router.register("starlink_type_kit", StarlinkTypeKitAPIView)
 router.register("starlink_type_abonnement", StarlinkTypeAbonnementAPIView)
 router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPIView)
+router.register("starlink_client_nature", StarlinkClientNatureAPIView)
 router.register("starlink_notification_request", starlink_notification_requestAPIView)
 router.register("starlink_type_notification", starlink_type_notificationAPIView)
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
