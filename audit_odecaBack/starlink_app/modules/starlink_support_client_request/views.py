@@ -15,13 +15,14 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
     filterset_class = starlink_support_client_requestFilter
     permit_list_expands = ["appel_canal_id", "client_id","client_id.type_client","user_id","user_id.profil_id","user_id.fonction_id"]
     pagination_class=CustomPagination
+    
     @transaction.atomic
     def create(self, request, *args, **kwargs):
 
         data = request.data.copy()
         support_details = data.pop("support_details", [])
         
-        serializer = self.get_serializer(data=data)
+        serializer = self.serializer_class_write(data=data)
         serializer.is_valid(raise_exception=True)
         support_request = serializer.save(user_id=request.user)
 
