@@ -25,18 +25,18 @@ class starlink_notification_10_jr_avant(models.Model):
         null=True,
         blank=True
     )
-    id_client = models.IntegerField(
-        null=True,
-        blank=True
-    )
-    
-    # id_client = models.ForeignKey(
-    #     StarlinkClient,
-    #     on_delete=models.CASCADE,
+    # id_client = models.IntegerField(
     #     null=True,
-    #     blank=True,
-    #     db_column='id_client'
+    #     blank=True
     # )
+    
+    id_client = models.ForeignKey(
+        StarlinkClient,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        db_column='id_client'
+    )
     date_insertion = models.DateTimeField(
         auto_now_add=True,
         null=True,
@@ -69,18 +69,18 @@ class starlink_notification_5_jr_avant(models.Model):
         null=True,
         blank=True
     )
-    id_client = models.IntegerField(
-        null=True,
-        blank=True
-    )
-    
-    # id_client = models.ForeignKey(
-    #     StarlinkClient,
-    #     on_delete=models.CASCADE,
+    # id_client = models.IntegerField(
     #     null=True,
-    #     blank=True,
-    #     db_column='id_client'
+    #     blank=True
     # )
+    
+    id_client = models.ForeignKey(
+        StarlinkClient,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        db_column='id_client'
+    )
     date_insertion = models.DateTimeField(
         auto_now_add=True,
         null=True,
@@ -112,18 +112,18 @@ class starlink_notification_13_jr_apres(models.Model):
         null=True,
         blank=True
     )
-    id_client = models.IntegerField(
-        null=True,
-        blank=True
-    )
-    
-    # id_client = models.ForeignKey(
-    #     StarlinkClient,
-    #     on_delete=models.CASCADE,
+    # id_client = models.IntegerField(
     #     null=True,
-    #     blank=True,
-    #     db_column='id_client'
+    #     blank=True
     # )
+    
+    id_client = models.ForeignKey(
+        StarlinkClient,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        db_column='id_client'
+    )
     date_insertion = models.DateTimeField(
         auto_now_add=True,
         null=True,
