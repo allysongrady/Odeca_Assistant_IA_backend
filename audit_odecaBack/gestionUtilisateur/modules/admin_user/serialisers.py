@@ -46,5 +46,6 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['fonction_id'] = getattr(user.fonction_id, 'id', 'N/A') if user.fonction_id else 'N/A'
         token['profil_descr'] = (getattr(user.profil_id, 'profil_descr', 'N/A') if user.profil_id else 'N/A')
         token['fonction_nom'] = (getattr(user.fonction_id, 'description', 'N/A') if user.fonction_id else 'N/A')
+        token['client_id'] = user.client_id if user.client_id else 'N/A'
  
         return token
