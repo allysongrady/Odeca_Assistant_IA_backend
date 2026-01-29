@@ -7,6 +7,7 @@ class starlink_support_client_request_detail(models.Model):
     support_request_id = models.ForeignKey(starlink_support_client_request, on_delete=models.SET_NULL, blank=True, null=True, db_column='support_request_id')
     sujet_demande_id = models.ForeignKey(starlink_support_sujet_demande, on_delete=models.SET_NULL, blank=True, null=True, db_column='sujet_demande_id')
     description = models.CharField(max_length=255, null=True, blank=True)
+    action = models.TextField(null=True)
 
     class Meta:
         db_table = 'starlink_support_client_request_detail'
