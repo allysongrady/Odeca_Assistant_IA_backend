@@ -7,7 +7,7 @@ from starlink_app.modules.starlink_support_client_request.views import starlink_
 from starlink_app.modules.starlink_support_sujet_demande.views import starlink_support_sujet_demandeAPIView
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
 from starlink_app.modules.starlink_support_appel_canal.views import starlink_support_appel_canalAPIView
-from starlink_app.modules.starlink_client_nature.views import starlink_client_natureAPIView
+from starlink_app.modules.starlink_client_nature.views import StarlinkClientNatureAPIView
 from starlink_app.modules.starlink_abonnement_paiement.views import StarlinkAbonnementPaiementAPIView
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
@@ -22,6 +22,7 @@ from .modules.contact_client_json.views import ContactClientJsonAPIView
 from .modules.starlink_type_kit.views import StarlinkTypeKitAPIView
 from .modules.starlink_type_abonnement.views import StarlinkTypeAbonnementAPIView
 from .modules.starlink_client_kit_abonnement.views import StarlinkClientKitAbonnementAPIView
+from .modules.starlink_client_nature.views import StarlinkClientNatureAPIView
 from .views.starlink_usage_view import StarlinkUsageAPIView
 from .views.api_index_view import APIIndexView
 from .views.starlink_usage_viewset import StarlinkUsageViewSet
@@ -48,15 +49,14 @@ router.register("contact_client_json",ContactClientJsonAPIView)
 router.register("starlink_type_kit", StarlinkTypeKitAPIView)
 router.register("starlink_type_abonnement", StarlinkTypeAbonnementAPIView)
 router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPIView)
+router.register("starlink_client_nature", StarlinkClientNatureAPIView)
 router.register("starlink_notification_request", starlink_notification_requestAPIView)
 router.register("starlink_type_notification", starlink_type_notificationAPIView)
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
 router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
-router.register("starlink_client_nature", starlink_client_natureAPIView, basename="starlink_client_nature")
 router.register("starlink_support_appel_canal", starlink_support_appel_canalAPIView, basename="starlink_support_appel_canal")
 router.register("starlink_support_client_request", starlink_support_client_requestAPIView, basename="starlink_support_client_request")
 router.register("starlink_support_sujet_demande", starlink_support_sujet_demandeAPIView, basename="starlink_support_sujet_demandeAPIView")
-router.register("starlink_support_client_request", starlink_support_client_requestAPIView, basename="starlink_support_client_requestAPIView")
 router.register("starlink_support_client_request_detail", starlink_support_client_request_detailAPIView, basename="starlink_support_client_request_detailAPIView")
 
 urlpatterns = [
