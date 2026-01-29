@@ -152,7 +152,7 @@ DATABASES = {
         'HOST': DB_HOST,
         'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=vision,starlink,public'
+            'options': '-c search_path=starlink,vision,public'
         }
     }
 }
@@ -262,8 +262,6 @@ TIME_ZONE = 'Africa/Bujumbura'
 USE_I18N = True
 USE_TZ = True
 
-
-# Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'

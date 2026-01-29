@@ -1,7 +1,8 @@
 from django.db import models
 
-class starlink_echeance(models.Model):
-    id = models.BigAutoField(
+
+class StarlinkEcheance(models.Model):
+    id = models.SmallAutoField(
         primary_key=True,
         db_column='id'
     )
@@ -13,8 +14,8 @@ class starlink_echeance(models.Model):
     )
 
     class Meta:
-        db_table = 'starlink.starlink_echeance'
-        managed = False 
+        db_table = 'starlink_echeance'
+        managed = True
 
     def __str__(self):
-        return f"{self.id} - {self.description}"
+        return f"{self.description}" if self.description else f"Échéance {self.id}"

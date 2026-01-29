@@ -7,7 +7,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('starlink_app', '0005_add_client_kit_abonnement_to_paiement'),
+        ('starlink_app', '0002_starlinkclientkitabonnement'),
     ]
 
     operations = [

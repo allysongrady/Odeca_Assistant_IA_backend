@@ -1,7 +1,26 @@
 from rest_framework import serializers
-from .models import starlink_echeance
+from .models import StarlinkEcheance
 
-class Insertstarlink_echeanceSerializer(serializers.ModelSerializer):
+
+class StarlinkEcheanceSerializer(serializers.ModelSerializer):
+    """Serializer pour la lecture des échéances"""
+    
     class Meta:
-        model = starlink_echeance
-        fields = "__all__"
+        model = StarlinkEcheance
+        fields = '__all__'
+
+
+class CreateStarlinkEcheanceSerializer(serializers.ModelSerializer):
+    """Serializer pour la création des échéances"""
+    
+    class Meta:
+        model = StarlinkEcheance
+        fields = ['description']
+
+
+class UpdateStarlinkEcheanceSerializer(serializers.ModelSerializer):
+    """Serializer pour la mise à jour des échéances"""
+    
+    class Meta:
+        model = StarlinkEcheance
+        fields = ['description']
