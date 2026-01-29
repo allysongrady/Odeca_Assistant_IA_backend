@@ -1,0 +1,44 @@
+INFO 2026-01-28 13:36:20,771 starlink_auth_service 24460 24284 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 13:36:22,489 starlink_auth_service 24460 24284 Token d'accès obtenu avec succès
+INFO 2026-01-28 13:36:22,492 starlink_auth_service 24460 24284 Nouveau token d'accès obtenu et mis en cache
+WARNING 2026-01-28 13:39:56,243 starlink_usage_view 9916 9544 Paramètres manquants - acc: None, sl: None
+INFO 2026-01-28 13:40:11,028 starlink_usage_view 9916 9544 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:40:11,029 starlink_auth_service 9916 9544 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 13:40:12,386 starlink_auth_service 9916 9544 Token d'accès obtenu avec succès
+INFO 2026-01-28 13:40:12,389 starlink_auth_service 9916 9544 Nouveau token d'accès obtenu et mis en cache
+INFO 2026-01-28 13:40:12,390 starlink_billing_service 9916 9544 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 13:40:15,635 starlink_billing_service 9916 9544 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 13:40:15,638 starlink_usage_view 9916 9544 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:41:14,824 starlink_usage_view 12200 3896 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:41:14,825 starlink_auth_service 12200 3896 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 13:41:21,065 starlink_auth_service 12200 3896 Token d'accès obtenu avec succès
+INFO 2026-01-28 13:41:21,068 starlink_auth_service 12200 3896 Nouveau token d'accès obtenu et mis en cache
+INFO 2026-01-28 13:41:21,069 starlink_billing_service 12200 3896 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 13:41:23,805 starlink_billing_service 12200 3896 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 13:41:23,810 starlink_usage_view 12200 3896 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:45:19,709 starlink_usage_view 26828 25876 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:45:19,712 starlink_auth_service 26828 25876 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 13:45:21,814 starlink_auth_service 26828 25876 Token d'accès obtenu avec succès
+INFO 2026-01-28 13:45:21,824 starlink_auth_service 26828 25876 Nouveau token d'accès obtenu et mis en cache
+INFO 2026-01-28 13:45:21,826 starlink_billing_service 26828 25876 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 13:45:24,825 starlink_billing_service 26828 25876 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 13:45:24,832 starlink_usage_view 26828 25876 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:55:55,317 starlink_usage_view 26892 27152 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:55:55,319 starlink_auth_service 26892 27152 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 13:55:57,478 starlink_auth_service 26892 27152 Token d'accès obtenu avec succès
+INFO 2026-01-28 13:55:57,481 starlink_auth_service 26892 27152 Nouveau token d'accès obtenu et mis en cache
+INFO 2026-01-28 13:55:57,482 starlink_billing_service 26892 27152 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 13:56:00,669 starlink_billing_service 26892 27152 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 13:56:00,672 starlink_usage_view 26892 27152 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:58:32,164 starlink_usage_view 26892 17312 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 13:58:32,164 starlink_auth_service 26892 17312 Token d'accès récupéré depuis le cache
+INFO 2026-01-28 13:58:32,167 starlink_billing_service 26892 17312 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+INFO 2026-01-28 13:58:38,573 starlink_billing_service 26892 17312 Données d'utilisation récupérées avec succès
+INFO 2026-01-28 13:58:38,576 starlink_usage_view 26892 17312 Données d'utilisation récupérées avec succès pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 14:08:10,632 starlink_usage_view 17712 27316 Récupération des données d'utilisation pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-28 14:08:10,633 starlink_auth_service 17712 27316 Demande de token à https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-28 14:08:12,745 starlink_auth_service 17712 27316 Token d'accès obtenu avec succès
+INFO 2026-01-28 14:08:12,748 starlink_auth_service 17712 27316 Nouveau token d'accès obtenu et mis en cache
+INFO 2026-01-28 14:08:12,749 starlink_billing_service 17712 27316 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
+ERROR 2026-01-28 14:08:24,469 starlink_billing_service 17712 27316 Erreur de connexion à l'API Starlink: HTTPSConnectionPool(host='web-api.starlink.com', port=443): Max retries exceeded with url: /enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false (Caused by NameResolutionError("HTTPSConnection(host='web-api.starlink.com', port=443): Failed to resolve 'web-api.starlink.com' ([Errno 11001] getaddrinfo failed)"))
+ERROR 2026-01-28 14:08:24,469 starlink_usage_view 17712 27316 Échec de récupération des données pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
