@@ -2,34 +2,211 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.http import JsonResponse
+import requests
+import json
+from django.conf import settings
+from django.core.cache import cache
+import logging
+
+logger = logging.getLogger('starlink_app')
 
 
 class StarlinkUsageAPIView(APIView):
     """
-    API View for Starlink usage statistics
+    API View proxy for Starlink usage statistics from external Starlink API
     """
+    
+    def get_starlink_token(self):
+        """
+        Obtenir un token d'authentification Starlink via OAuth2
+        """
+        # Vérifier si on a un token en cache
+        cached_token = cache.get('starlink_access_token')
+        if cached_token:
+            logger.info("Token d'accès récupéré depuis le cache")
+            return cached_token
+        
+        try:
+            # Configuration OAuth2 Starlink
+            auth_url = settings.STARLINK_AUTH_URL
+            client_id = settings.STARLINK_CLIENT_ID
+            client_secret = settings.STARLINK_CLIENT_SECRET
+            
+            logger.info(f"Tentative d'authentification avec l'URL: {auth_url}")
+            logger.info(f"Client ID: {client_id}")
+            
+            # Données pour l'authentification
+            auth_data = {
+                'grant_type': 'client_credentials',
+                'client_id': client_id,
+                'client_secret': client_secret
+            }
+            
+            # Headers pour l'authentification
+            auth_headers = {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json'
+            }
+            
+            # Faire la requête d'authentification
+            logger.info("Envoi de la requête d'authentification...")
+            auth_response = requests.post(
+                auth_url,
+                data=auth_data,
+                headers=auth_headers,
+                timeout=30
+            )
+            
+            logger.info(f"Statut de la réponse d'authentification: {auth_response.status_code}")
+            
+            if auth_response.status_code == 200:
+                token_data = auth_response.json()
+                access_token = token_data.get('access_token')
+                expires_in = token_data.get('expires_in', 3600)  # Par défaut 1 heure
+                
+                if access_token:
+                    # Mettre en cache le token (avec une marge de sécurité de 5 minutes)
+                    cache.set('starlink_access_token', access_token, expires_in - 300)
+                    logger.info("Token Starlink obtenu avec succès")
+                    return access_token
+                else:
+                    logger.error("Token d'accès manquant dans la réponse")
+                    return None
+            else:
+                logger.error(f"Erreur d'authentification Starlink: {auth_response.status_code}")
+                logger.error(f"Réponse d'erreur: {auth_response.text}")
+                return None
+                
+        except requests.exceptions.Timeout:
+            logger.error("Timeout lors de l'authentification Starlink")
+            return None
+        except requests.exceptions.ConnectionError as e:
+            logger.error(f"Erreur de connexion lors de l'authentification: {str(e)}")
+            return None
+        except Exception as e:
+            logger.error(f"Erreur lors de l'obtention du token Starlink: {str(e)}")
+            return None
     
     def get(self, request):
         """
-        Get Starlink usage data
+        Get Starlink usage data from external Starlink API
         """
         try:
-            # Basic usage data structure
-            usage_data = {
-                "status": "success",
-                "message": "Starlink usage data retrieved successfully",
-                "data": {
-                    "total_clients": 0,
-                    "active_subscriptions": 0,
-                    "total_payments": 0,
-                    "usage_statistics": {}
-                }
+            # Récupérer les paramètres de la requête
+            account = request.GET.get('acc')
+            service_line = request.GET.get('sl')
+            
+            # Vérifier si les paramètres sont fournis
+            if not account or not service_line:
+                return Response({
+                    "status": "error",
+                    "message": "Les paramètres 'acc' et 'sl' sont requis"
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Obtenir le token d'authentification
+            access_token = self.get_starlink_token()
+            if not access_token:
+                return Response({
+                    "status": "error",
+                    "message": "Impossible d'obtenir le token d'authentification Starlink"
+                }, status=status.HTTP_401_UNAUTHORIZED)
+            
+            # Configuration de l'API Starlink
+            api_base_url = settings.STARLINK_API_BASE
+            
+            # Headers pour l'API Starlink
+            headers = {
+                'Authorization': f'Bearer {access_token}',
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
             }
             
-            return Response(usage_data, status=status.HTTP_200_OK)
+            # Construire l'URL pour récupérer les données d'usage
+            # Essayer différents formats d'URL selon la documentation Starlink
+            usage_urls = [
+                f"{api_base_url}/{account}/service-line/{service_line}/usage",
+                f"{api_base_url}/{account}/service-lines/{service_line}/usage",
+                f"{api_base_url}/{account}/service-line/{service_line}/billing-cycle/current",
+                f"{api_base_url}/{account}/service-lines/{service_line}/billing-cycle/current",
+                f"{api_base_url}/{account}/service-line/{service_line}/billing-cycle/all",
+                f"{api_base_url}/{account}/service-lines/{service_line}/billing-cycle/all",
+            ]
             
-        except Exception as e:
+            logger.info(f"Tentative de récupération des données d'usage pour acc={account}, sl={service_line}")
+            
+            # Essayer chaque URL jusqu'à ce qu'une fonctionne
+            for i, usage_url in enumerate(usage_urls):
+                try:
+                    logger.info(f"Essai {i+1}/6: {usage_url}")
+                    
+                    response = requests.get(
+                        usage_url,
+                        headers=headers,
+                        timeout=30
+                    )
+                    
+                    logger.info(f"Réponse API Starlink (essai {i+1}): {response.status_code}")
+                    
+                    if response.status_code == 200:
+                        # Succès ! Récupérer les données JSON
+                        starlink_data = response.json()
+                        
+                        # Formater la réponse
+                        usage_data = {
+                            "status": "success",
+                            "message": "Données d'usage Starlink récupérées avec succès",
+                            "api_endpoint_used": usage_url,
+                            "parameters": {
+                                "account": account,
+                                "service_line": service_line
+                            },
+                            "data": starlink_data
+                        }
+                        
+                        logger.info(f"Données récupérées avec succès via: {usage_url}")
+                        return Response(usage_data, status=status.HTTP_200_OK)
+                    
+                    elif response.status_code == 404:
+                        logger.info(f"404 pour l'URL {usage_url}, essai suivant...")
+                        continue
+                    
+                    elif response.status_code == 401:
+                        # Token expiré, supprimer du cache
+                        cache.delete('starlink_access_token')
+                        return Response({
+                            "status": "error",
+                            "message": "Token d'authentification expiré"
+                        }, status=status.HTTP_401_UNAUTHORIZED)
+                    
+                    else:
+                        logger.warning(f"Erreur {response.status_code} pour l'URL {usage_url}: {response.text[:200]}")
+                        continue
+                        
+                except requests.exceptions.Timeout:
+                    logger.warning(f"Timeout pour l'URL {usage_url}")
+                    continue
+                except requests.exceptions.ConnectionError as e:
+                    logger.warning(f"Erreur de connexion pour l'URL {usage_url}: {str(e)}")
+                    continue
+                except Exception as e:
+                    logger.warning(f"Erreur pour l'URL {usage_url}: {str(e)}")
+                    continue
+            
+            # Aucune URL n'a fonctionné
             return Response({
                 "status": "error",
-                "message": f"Error retrieving usage data: {str(e)}"
+                "message": "Aucune donnée d'usage trouvée pour les paramètres fournis",
+                "details": "Toutes les URLs d'API ont été testées sans succès",
+                "tested_urls": usage_urls,
+                "parameters": {
+                    "account": account,
+                    "service_line": service_line
+                }
+            }, status=status.HTTP_404_NOT_FOUND)
+            
+        except Exception as e:
+            logger.error(f"Erreur interne du serveur: {str(e)}")
+            return Response({
+                "status": "error",
+                "message": f"Erreur interne du serveur: {str(e)}"
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
