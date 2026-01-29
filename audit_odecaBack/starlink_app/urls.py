@@ -69,6 +69,6 @@ urlpatterns = [
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
     path('test/', ultra_minimal_view, name='starlink-test'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
-    # path('preview_pdf/', preview_pdf, name='preview_pdf'),
+    path('preview_def/', preview_def, name='preview_def'),
 ]
 

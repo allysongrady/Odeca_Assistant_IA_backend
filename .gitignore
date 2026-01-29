@@ -23,3 +23,8 @@ audit_odecaBack/syst_app/__init__.py
 audit_odecaBack/syst_app/migrations/__init__.py
 audit_odecaBack/vison_app/__init__.py
 audit_odecaBack/vison_app/migrations/__init__.py
+audit_odecaBack/starlink_app/modules/starlink_client_nature/__init__.py
+audit_odecaBack/starlink_app/modules/starlink_support_appel_canal/__init__.py
+audit_odecaBack/starlink_app/modules/starlink_support_client_request/__init__.py
+audit_odecaBack/starlink_app/modules/starlink_support_sujet_demande/__init__.py
+audit_odecaBack/starlink_app/modules/starlink_support_client_request_detail/__init__.py

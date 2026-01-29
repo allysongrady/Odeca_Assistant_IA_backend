@@ -22,6 +22,9 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
         data = request.data.copy()
         support_details = data.pop("support_details", [])
         
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        support_request = serializer.save(user_id=request.user)
         serializer = self.serializer_class_write(data=data)
         serializer.is_valid(raise_exception=True)
         support_request = serializer.save()
