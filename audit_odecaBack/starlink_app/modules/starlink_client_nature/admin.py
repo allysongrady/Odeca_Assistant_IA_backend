@@ -26,14 +26,3 @@ class StarlinkClientNatureAdmin(admin.ModelAdmin):
             'fields': ('id', 'description')
         }),
     )
-    
-    def has_delete_permission(self, request, obj=None):
-        """
-        Personnaliser les permissions de suppression si nécessaire
-        """
-        # Exemple: empêcher la suppression si des clients sont liés
-        if obj:
-            # if hasattr(obj, 'starlinkclient_set') and obj.starlinkclient_set.exists():
-            #     return False
-            pass
-        return super().has_delete_permission(request, obj)
