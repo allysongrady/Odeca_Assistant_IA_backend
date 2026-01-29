@@ -10,6 +10,11 @@ wheels/
 audit_odecaBack/.venv
 .venv
 .env
+
+# Media files (uploaded content)
+media/
+audit_odecaBack/media/
+
 audit_odecaBack/societe_app/__init__.py
 audit_odecaBack/societe_app/migrations/__init__.py
 audit_odecaBack/station_app/__init__.py
