@@ -28,6 +28,7 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     is_superuser = models.BooleanField(default=False, db_column='is_superuser')
     date_create = models.DateTimeField(auto_now_add=True, db_column='date_create')
     color = models.CharField(max_length=50, null=True, db_column='color')
+    client_id = models.IntegerField(null=True, db_column='client_id')
     
     is_staff = None
     last_login = None
@@ -59,6 +60,7 @@ class admin_user_2(models.Model):
     is_superuser = models.BooleanField(default=False, db_column='is_superuser')
     date_create = models.DateTimeField(auto_now_add=True, db_column='date_create')
     color = models.CharField(max_length=50, null=True, db_column='color')
+    client_id = models.IntegerField(null=True, db_column='client_id')
     
     is_staff = None
     last_login = None
