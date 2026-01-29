@@ -17,7 +17,10 @@ class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsMod
     # serializer_class_write = I_starlink_notification_10_jr_avantSerializer
     filterset_class = starlink_notification_10_jr_avantFilter
     search_fields = []
-    permit_list_expands = ['id_client']
+    permit_list_expands = [
+        'id_client',
+        'id_client.type_client'
+        ]
 
 #==================================================================
 
@@ -28,7 +31,8 @@ class starlink_notification_5_jr_avantAPIView(DynamicExpandMixin, FlexFieldsMode
     # serializer_class_write = I_starlink_notification_5_jr_avantSerializer
     filterset_class = starlink_notification_5_jr_avantFilter
     search_fields = []
-    permit_list_expands = ['id_client']
+    permit_list_expands = ['id_client',
+        'id_client.type_client']
 
 #==================================================================
 
@@ -39,7 +43,8 @@ class starlink_notification_13_jr_apresAPIView(DynamicExpandMixin, FlexFieldsMod
     # serializer_class_write = I_starlink_notification_13_jr_apresSerializer
     filterset_class = starlink_notification_13_jr_apresFilter
     search_fields = []
-    permit_list_expands = ['id_client']
+    permit_list_expands = ['id_client',
+        'id_client.type_client']
 
 #==================================================================
 
@@ -672,7 +677,7 @@ def cron_job_notification_client(request):
         inser=starlink_notification_request.objects.create(
             echeance_id_id=echeance_id,
             type_notification_id_id=type_notification,
-            user_id=id_user
+            user_id_id=id_user
         )
         
         date_ech = inser.date_insertion
@@ -760,21 +765,21 @@ def cron_job_notification_client(request):
                         message=message_get(item_email['nom'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
-                        id_client=item_email['id']
+                        id_client_id=item_email['id']
                     )
                 elif type_notification==2:
                     starlink_notification_5_jr_avant.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
-                        id_client=item_email['id']
+                        id_client_id=item_email['id']
                     )    
                 else:
                     starlink_notification_13_jr_apres.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
-                        id_client=item_email['id']
+                        id_client_id=item_email['id']
                     )    
 
         return Response(

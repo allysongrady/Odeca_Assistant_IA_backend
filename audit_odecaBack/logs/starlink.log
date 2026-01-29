@@ -42,3 +42,68 @@ INFO 2026-01-28 14:08:12,748 starlink_auth_service 17712 27316 Nouveau token d'a
 INFO 2026-01-28 14:08:12,749 starlink_billing_service 17712 27316 Appel API Starlink: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false
 ERROR 2026-01-28 14:08:24,469 starlink_billing_service 17712 27316 Erreur de connexion à l'API Starlink: HTTPSConnectionPool(host='web-api.starlink.com', port=443): Max retries exceeded with url: /enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all?includeUnknownDataBin=false (Caused by NameResolutionError("HTTPSConnection(host='web-api.starlink.com', port=443): Failed to resolve 'web-api.starlink.com' ([Errno 11001] getaddrinfo failed)"))
 ERROR 2026-01-28 14:08:24,469 starlink_usage_view 17712 27316 Échec de récupération des données pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+ERROR 2026-01-29 13:12:06,183 starlink_usage_view 30484 26616 Erreur d'authentification Starlink: 400
+INFO 2026-01-29 13:13:50,227 starlink_usage_view 20708 13828 Tentative d'authentification avec l'URL: https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-29 13:13:50,227 starlink_usage_view 20708 13828 Client ID: 6433c84f-00db-4760-8ba3-f03c8513e738
+INFO 2026-01-29 13:13:50,228 starlink_usage_view 20708 13828 Envoi de la requête d'authentification...
+INFO 2026-01-29 13:13:57,166 starlink_usage_view 20708 13828 Statut de la réponse d'authentification: 400
+ERROR 2026-01-29 13:13:57,167 starlink_usage_view 20708 13828 Erreur d'authentification Starlink: 400
+ERROR 2026-01-29 13:13:57,167 starlink_usage_view 20708 13828 Réponse d'erreur: {"error":"invalid_scope"}
+INFO 2026-01-29 13:16:30,914 starlink_usage_view 28108 13368 Tentative d'authentification avec l'URL: https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-29 13:16:30,914 starlink_usage_view 28108 13368 Client ID: 6433c84f-00db-4760-8ba3-f03c8513e738
+INFO 2026-01-29 13:16:30,915 starlink_usage_view 28108 13368 Envoi de la requête d'authentification...
+INFO 2026-01-29 13:16:32,608 starlink_usage_view 28108 13368 Statut de la réponse d'authentification: 200
+INFO 2026-01-29 13:16:32,610 starlink_usage_view 28108 13368 Token Starlink obtenu avec succès
+INFO 2026-01-29 13:16:32,613 starlink_usage_view 28108 13368 Requête vers Starlink API: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/usage
+INFO 2026-01-29 13:16:35,076 starlink_usage_view 28108 13368 Réponse Starlink API: 404
+INFO 2026-01-29 13:17:40,214 starlink_usage_view 28108 18264 Token d'accès récupéré depuis le cache
+INFO 2026-01-29 13:17:40,214 starlink_usage_view 28108 18264 Requête vers Starlink API: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/usage
+INFO 2026-01-29 13:17:42,414 starlink_usage_view 28108 18264 Réponse Starlink API: 404
+INFO 2026-01-29 13:21:18,692 starlink_usage_view 16116 2744 Tentative d'authentification avec l'URL: https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-29 13:21:18,692 starlink_usage_view 16116 2744 Client ID: 6433c84f-00db-4760-8ba3-f03c8513e738
+INFO 2026-01-29 13:21:18,693 starlink_usage_view 16116 2744 Envoi de la requête d'authentification...
+INFO 2026-01-29 13:21:19,854 starlink_usage_view 16116 2744 Statut de la réponse d'authentification: 200
+INFO 2026-01-29 13:21:19,855 starlink_usage_view 16116 2744 Token Starlink obtenu avec succès
+INFO 2026-01-29 13:21:19,857 starlink_usage_view 16116 2744 Tentative de récupération des données d'usage pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-29 13:21:19,857 starlink_usage_view 16116 2744 Essai 1/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/usage
+INFO 2026-01-29 13:21:21,731 starlink_usage_view 16116 2744 Réponse API Starlink (essai 1): 404
+INFO 2026-01-29 13:21:21,732 starlink_usage_view 16116 2744 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/usage, essai suivant...
+INFO 2026-01-29 13:21:21,732 starlink_usage_view 16116 2744 Essai 2/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/usage
+INFO 2026-01-29 13:21:23,153 starlink_usage_view 16116 2744 Réponse API Starlink (essai 2): 404
+INFO 2026-01-29 13:21:23,153 starlink_usage_view 16116 2744 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/usage, essai suivant...
+INFO 2026-01-29 13:21:23,153 starlink_usage_view 16116 2744 Essai 3/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/current
+INFO 2026-01-29 13:21:24,496 starlink_usage_view 16116 2744 Réponse API Starlink (essai 3): 404
+INFO 2026-01-29 13:21:24,497 starlink_usage_view 16116 2744 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/current, essai suivant...
+INFO 2026-01-29 13:21:24,497 starlink_usage_view 16116 2744 Essai 4/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/current
+INFO 2026-01-29 13:21:25,977 starlink_usage_view 16116 2744 Réponse API Starlink (essai 4): 404
+INFO 2026-01-29 13:21:25,978 starlink_usage_view 16116 2744 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/current, essai suivant...
+INFO 2026-01-29 13:21:25,978 starlink_usage_view 16116 2744 Essai 5/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/all
+INFO 2026-01-29 13:21:27,429 starlink_usage_view 16116 2744 Réponse API Starlink (essai 5): 404
+INFO 2026-01-29 13:21:27,430 starlink_usage_view 16116 2744 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/all, essai suivant...
+INFO 2026-01-29 13:21:27,432 starlink_usage_view 16116 2744 Essai 6/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all
+INFO 2026-01-29 13:21:29,115 starlink_usage_view 16116 2744 Réponse API Starlink (essai 6): 200
+INFO 2026-01-29 13:21:29,116 starlink_usage_view 16116 2744 Données récupérées avec succès via: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all
+INFO 2026-01-29 13:26:24,462 starlink_usage_view 29492 9072 Tentative d'authentification avec l'URL: https://www.starlink.com/api/auth/connect/token
+INFO 2026-01-29 13:26:24,462 starlink_usage_view 29492 9072 Client ID: 6433c84f-00db-4760-8ba3-f03c8513e738
+INFO 2026-01-29 13:26:24,462 starlink_usage_view 29492 9072 Envoi de la requête d'authentification...
+INFO 2026-01-29 13:26:26,141 starlink_usage_view 29492 9072 Statut de la réponse d'authentification: 200
+INFO 2026-01-29 13:26:26,141 starlink_usage_view 29492 9072 Token Starlink obtenu avec succès
+INFO 2026-01-29 13:26:26,146 starlink_usage_view 29492 9072 Tentative de récupération des données d'usage pour acc=ACC-5232391-32644-9, sl=SL-DF-6891068-89947-83
+INFO 2026-01-29 13:26:26,147 starlink_usage_view 29492 9072 Essai 1/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/usage
+INFO 2026-01-29 13:26:28,280 starlink_usage_view 29492 9072 Réponse API Starlink (essai 1): 404
+INFO 2026-01-29 13:26:28,280 starlink_usage_view 29492 9072 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/usage, essai suivant...
+INFO 2026-01-29 13:26:28,280 starlink_usage_view 29492 9072 Essai 2/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/usage
+INFO 2026-01-29 13:26:29,608 starlink_usage_view 29492 9072 Réponse API Starlink (essai 2): 404
+INFO 2026-01-29 13:26:29,608 starlink_usage_view 29492 9072 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/usage, essai suivant...
+INFO 2026-01-29 13:26:29,609 starlink_usage_view 29492 9072 Essai 3/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/current
+INFO 2026-01-29 13:26:30,881 starlink_usage_view 29492 9072 Réponse API Starlink (essai 3): 404
+INFO 2026-01-29 13:26:30,881 starlink_usage_view 29492 9072 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/current, essai suivant...
+INFO 2026-01-29 13:26:30,882 starlink_usage_view 29492 9072 Essai 4/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/current
+INFO 2026-01-29 13:26:32,180 starlink_usage_view 29492 9072 Réponse API Starlink (essai 4): 404
+INFO 2026-01-29 13:26:32,181 starlink_usage_view 29492 9072 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/current, essai suivant...
+INFO 2026-01-29 13:26:32,181 starlink_usage_view 29492 9072 Essai 5/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/all
+INFO 2026-01-29 13:26:34,677 starlink_usage_view 29492 9072 Réponse API Starlink (essai 5): 404
+INFO 2026-01-29 13:26:34,678 starlink_usage_view 29492 9072 404 pour l'URL https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-line/SL-DF-6891068-89947-83/billing-cycle/all, essai suivant...
+INFO 2026-01-29 13:26:34,678 starlink_usage_view 29492 9072 Essai 6/6: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all
+INFO 2026-01-29 13:26:36,302 starlink_usage_view 29492 9072 Réponse API Starlink (essai 6): 200
+INFO 2026-01-29 13:26:36,303 starlink_usage_view 29492 9072 Données récupérées avec succès via: https://web-api.starlink.com/enterprise/v1/account/ACC-5232391-32644-9/service-lines/SL-DF-6891068-89947-83/billing-cycle/all
