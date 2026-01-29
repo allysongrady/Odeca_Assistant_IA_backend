@@ -80,10 +80,6 @@ from reportlab.platypus.doctemplate import PageTemplate
 
 
 
-#=================================================================================================
-#=================================================================================================
-
-
 try:
     from django.core.files.base import ContentFile
     DJANGO_AVAILABLE = True
@@ -122,7 +118,7 @@ class MediaboxInvoiceTemplate(SimpleDocTemplate):
         canvas.saveState()
         
         # Background gris foncé pour l'en-tête
-        canvas.setFillColor(colors.HexColor('#3D3D3D'))
+        canvas.setFillColor(colors.HexColor("#333333"))
         canvas.rect(0, A4[1] - 150, A4[0], 150, fill=True, stroke=False)
         
         # Ligne orange sous l'en-tête
@@ -257,34 +253,51 @@ def generate_proforma_invoice_django(data):
     # On utilise un tableau pour positionner le logo et les infos
     header_content = []
     
-    # Colonne gauche : Logo MEDIABOX
-    logo_text = Paragraph('<b>MEDIABOX</b>', logo_style)
-    tagline = Paragraph('Experience<br/>Tomorrow,<br/>Today.', tagline_style)
-    
-    # Colonne droite : Titre et infos
-    title = Paragraph('<b>FACTURE PROFORMA</b>', title_style)
-    invoice_num = Paragraph('MEDIABOX BURUNDI S.A', invoice_number_style)
-    date_text = Paragraph(f'<b>{data["invoice_date"]}</b>', date_style)
-    
-    # Créer le tableau d'en-tête
-    header_data = [
-        [
-            [logo_text, tagline],
+     # ================= HEADER =================
+
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    logo_path = os.path.join(BASE_DIR, "img_syst", "mediabox_logo.png")
+
+    logo_cell = ""
+    if os.path.exists(logo_path):
+        logo_img = RLImage(
+            logo_path,
+            width=150,
+            height=80,
+            kind="proportional"
+        )
+        logo_cell = Table([[logo_img]], colWidths=[120])
+        logo_cell.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+        ]))
+    else:
+        print("❌ logo introuvable :", logo_path)
+
+    title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
+    invoice_num = Paragraph("MBX 23/01-03/2026", invoice_number_style)
+    date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
+
+    header_table = Table(
+        [[
+            logo_cell,
             [title, invoice_num, Spacer(1, 10), date_text]
-        ]
-    ]
-    
-    header_table = Table(header_data, colWidths=[250, 250])
+        ]],
+        colWidths=[250, 250]
+    )
+
     header_table.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-        ('ALIGN', (0, 0), (0, 0), 'LEFT'),
         ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
         ('TOPPADDING', (0, 0), (-1, -1), 0),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
-    
-    # Spacer pour descendre le contenu sous le header gris
-    story.append(Spacer(1, -130))  # Remonter dans la zone du header
+
+    story.append(Spacer(1, -130))
     story.append(header_table)
     story.append(Spacer(1, 20))
     
@@ -481,7 +494,7 @@ def generate_proforma_invoice_django(data):
     stamp_image_path = os.path.join(
         BASE_DIR,
         "img_syst",
-        "signature.png"
+        "singature.png"
     )
 
    
@@ -489,8 +502,8 @@ def generate_proforma_invoice_django(data):
     if os.path.exists(stamp_image_path):
         stamp = RLImage(
             stamp_image_path,
-            width=80,
-            height=40,
+            width=150,
+            height=150,
             kind='proportional'
         )
 
@@ -521,6 +534,184 @@ def generate_proforma_invoice_django(data):
     else:
         return buffer
 
+#=====================================
+# def generate_proforma_invoice_django(data):
+#     """
+#     Génère une facture proforma au format PDF avec le design exact Mediabox
+#     """
+
+#     buffer = io.BytesIO()
+#     doc = MediaboxInvoiceTemplate(
+#         buffer,
+#         pagesize=A4,
+#         rightMargin=40,
+#         leftMargin=40,
+#         topMargin=170,
+#         bottomMargin=60
+#     )
+
+#     # ============ STYLES ============
+#     styles = getSampleStyleSheet()
+
+#     logo_style = ParagraphStyle(
+#         'LogoStyle',
+#         parent=styles['Normal'],
+#         fontSize=24,
+#         textColor=colors.white,
+#         alignment=TA_LEFT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     tagline_style = ParagraphStyle(
+#         'TaglineStyle',
+#         parent=styles['Normal'],
+#         fontSize=11,
+#         textColor=colors.white,
+#         alignment=TA_LEFT,
+#     )
+
+#     title_style = ParagraphStyle(
+#         'TitleStyle',
+#         parent=styles['Heading1'],
+#         fontSize=18,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold',
+#     )
+
+#     invoice_number_style = ParagraphStyle(
+#         'InvoiceNumberStyle',
+#         parent=styles['Normal'],
+#         fontSize=14,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     date_style = ParagraphStyle(
+#         'DateStyle',
+#         parent=styles['Normal'],
+#         fontSize=12,
+#         textColor=colors.white,
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     section_header_style = ParagraphStyle(
+#         'SectionHeader',
+#         parent=styles['Heading2'],
+#         fontSize=12,
+#         textColor=colors.HexColor('#f58424'),
+#         fontName='Helvetica-Bold',
+#         spaceAfter=10,
+#         spaceBefore=35
+#     )
+
+#     normal_style = ParagraphStyle(
+#         'NormalCustom',
+#         parent=styles['Normal'],
+#         fontSize=11,
+#         leading=12
+#     )
+
+#     story = []
+
+#     # ================= HEADER =================
+
+#     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+#     logo_path = os.path.join(BASE_DIR, "img_syst", "mediabox_logo.png")
+
+#     logo_cell = ""
+#     if os.path.exists(logo_path):
+#         logo_img = RLImage(
+#             logo_path,
+#             width=150,
+#             height=80,
+#             kind="proportional"
+#         )
+#         logo_cell = Table([[logo_img]], colWidths=[120])
+#         logo_cell.setStyle(TableStyle([
+#             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+#             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+#             ('LEFTPADDING', (0, 0), (-1, -1), 0),
+#             ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+#             ('TOPPADDING', (0, 0), (-1, -1), 0),
+#             ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+#         ]))
+#     else:
+#         print("❌ logo introuvable :", logo_path)
+
+#     title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
+#     invoice_num = Paragraph("MBX 23/01-03/2026", invoice_number_style)
+#     date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
+
+#     header_table = Table(
+#         [[
+#             logo_cell,
+#             [title, invoice_num, Spacer(1, 10), date_text]
+#         ]],
+#         colWidths=[250, 250]
+#     )
+
+#     header_table.setStyle(TableStyle([
+#         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+#         ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+#         ('TOPPADDING', (0, 0), (-1, -1), 0),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+#     ]))
+
+#     story.append(Spacer(1, -130))
+#     story.append(header_table)
+#     story.append(Spacer(1, 20))
+
+#     # ================= IDENTIFICATION DU VENDEUR =================
+#     story.append(Paragraph("<b>IDENTIFICATION DU VENDEUR</b>", section_header_style))
+
+#     vendor_info = [
+#         [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style),
+#          Paragraph("Secteur d'activités : <b>Informatique</b>", normal_style)],
+#         [Paragraph('NIF : <b>4000631509</b>', normal_style),
+#          Paragraph('Centre Fiscal : <b>DGC</b>', normal_style)],
+#         [Paragraph('Registre de commerce : <b>N° 05887</b>', normal_style),
+#          Paragraph('<b>(+257) 76 126 000</b>', normal_style)],
+#         [Paragraph('Commune : <b>Mukaza</b>', normal_style),
+#          Paragraph('<b>64, Boulevard MWEZIGISABO</b>', normal_style)],
+#         [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u>', normal_style), '']
+#     ]
+
+#     vendor_table = Table(vendor_info, colWidths=[250, 250])
+#     vendor_table.setStyle(TableStyle([
+#         ('FONTSIZE', (0, 0), (-1, -1), 9),
+#         ('TOPPADDING', (0, 0), (-1, -1), 3),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+#     ]))
+#     story.append(vendor_table)
+#     story.append(Spacer(1, 15))
+
+#     # ================= SIGNATURE =================
+#     signature_path = os.path.join(BASE_DIR, "img_syst", "singature.png")
+#     if os.path.exists(signature_path):
+#         sign = RLImage(signature_path, width=120, height=60, kind='proportional')
+#         sign_table = Table([[sign]], colWidths=[500])
+#         sign_table.setStyle(TableStyle([
+#             ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+#             ('TOPPADDING', (0, 0), (-1, -1), 20),
+#         ]))
+#         story.append(sign_table)
+#     else:
+#         print("❌ Signature introuvable :", signature_path)
+
+#     # ================= BUILD =================
+#     doc.build(story)
+#     buffer.seek(0)
+
+#     filename = f"facture_proforma_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+#     if DJANGO_AVAILABLE and ContentFile:
+#         return ContentFile(buffer.read(), name=filename)
+#     return buffer
+
+#=====================================
 
 
 
@@ -793,84 +984,62 @@ def cron_job_notification_client(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
-    """serializer = I_starlink_notification_10_jr_avantSerializer(
-                    data={
-                        "message": message,
-                        "email": item_email,
-                        "document": pdf_file,
-                    }
-                )
-
-                serializer.is_valid(raise_exception=True)
-                serializer.save()
+#-----------------
+@api_view(['GET'])
+def preview_def(request):
+    """
+    Preview PDF Proforma Invoice dans le navigateur
     """
 
+    # ⚠️ Données de test / mock (tu peux remplacer par DB)
+    data = {
+        "invoice_date": datetime.now().strftime("%d/%m/%Y"),
+        "client_name": "CLIENT TEST",
+        "client_contact_person": "John Doe",
+        "client_nif": "123456789",
+        "client_address": "Bujumbura, Burundi",
+        "client_phone": "+257 79 000 000",
+        "client_code": "CLT-001",
+        "client_email": "client@test.com",
 
+        "items": [
+            {
+                "type_abonnement": "Starlink Business",
+                "nb": 1,
+                "prix_bif": "1 000 000",
+                "prix_htva": "1 000 000",
+                "prix_tva": "180 000",
+                "prix_ttc": "1 180 000",
+            }
+        ],
 
-# def cron_job_notification_client(request):
-#     try:
-#         getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi']
-#         # getAllEmail = starlink_notification_10_jr_avant.objects.all().values('email')
+        "payment_terms": {
+            "validity_days": "15 jours",
+            "payment_mode": "Virement bancaire",
+            "bank": "BANCOBU",
+            "beneficiary": "MEDIABOX BURUNDI S.A",
+            "payment_proof": "Merci d’envoyer la preuve de paiement.",
+        },
 
-#         message = f"contenu du message ici"
-#         id_user = None
+        "subscription_info": {
+            "billing_cycle": "du 14 au 13",
+            "activation_note": "activation immédiate",
+            "data_volume": "1 To",
+            "speed_down": "220 Mbps",
+            "speed_up": "25 Mbps",
+        }
+    }
 
-#         for item_email in getAllEmail:
-#             get_client=StarlinkClient.objects.filter(email=item_email).first()
-#             data={
+    # Génération du PDF
+    pdf_file = generate_proforma_invoice_django(data)
 
-#                 # Informations client
-#                 'client_name': get_client.get('nom','N/A'),
-#                 'client_contact_person': get_client.get('client_contact_person','N/A'),
-#                 'client_nif': get_client.get('client_nif','N/A'),
-#                 'client_address': get_client.get('client_address','N/A'),
-#                 'client_phone':get_client.get('telephone','N/A'),
-#                 'client_code': get_client.get('code','N/A'),
-#                 'client_email': get_client.get('email','N/A'),
+    # Réponse HTTP pour preview
+    response = HttpResponse(
+        pdf_file,
+        content_type='application/pdf'
+    )
 
-#                 # Articles
-#                 'items': [
-#                     {
-                        
-#                     }
-#                 ],
+    response['Content-Disposition'] = 'inline; filename="proforma_preview.pdf"'
 
-#             }
+    return response
 
-#             pdf_file = generate_proforma_invoice_django(data)
-
-#             context = {
-#                 "MESSAGE": message,
-#                 "EMAIL": item_email,
-#                 "TEMPLATE": "starlink_notification_10_jr_avant.html",
-#                 "SUBJECT": "Notification Starlink",
-#                 "ATTACHMENT": pdf_file,
-#             }
-
-#             # send = True  # 🔧 TEMPORAIRE pour test
-#             send = send_email_auto(context)
-
-#             if send:
-#                 data = {
-#                     "message": message,
-#                     "email": item_email,
-#                     # "id_user": id_user,
-#                     "document": pdf_file,
-#                 }
-
-#                 serializer = I_starlink_notification_10_jr_avantSerializer(data=data)
-#                 serializer.is_valid(raise_exception=True)
-#                 serializer.save()
-
-#         return Response(
-#             {"status": "Notifications envoyées avec succès"},
-#             status=status.HTTP_200_OK
-#         )
-
-#     except Exception as e:
-#         return Response(
-#             {"error": str(e)},
-#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
-#         )
-    
-   
