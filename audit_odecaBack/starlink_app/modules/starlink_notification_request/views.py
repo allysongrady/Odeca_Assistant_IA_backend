@@ -9,4 +9,4 @@ class starlink_notification_requestAPIView(DynamicExpandMixin, FlexFieldsModelVi
     serializer_class_read = J_starlink_notification_requestSerializer
     serializer_class_write = I_starlink_notification_requestSerializer
     filterset_class = starlink_notification_requestFilter
-    permit_list_expands = ["echeance_id", "type_notification_id"]
+    permit_list_expands = ["echeance_id", "type_notification_id","user_id","user_id.profil_id","user_id.fonction_id"]
