@@ -17,7 +17,10 @@ class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsMod
     # serializer_class_write = I_starlink_notification_10_jr_avantSerializer
     filterset_class = starlink_notification_10_jr_avantFilter
     search_fields = []
-    permit_list_expands = ['id_client']
+    permit_list_expands = [
+        'id_client',
+        'id_client.type_client'
+        ]
 
 #==================================================================
 
@@ -28,7 +31,8 @@ class starlink_notification_5_jr_avantAPIView(DynamicExpandMixin, FlexFieldsMode
     # serializer_class_write = I_starlink_notification_5_jr_avantSerializer
     filterset_class = starlink_notification_5_jr_avantFilter
     search_fields = []
-    permit_list_expands = ['id_client']
+    permit_list_expands = ['id_client',
+        'id_client.type_client']
 
 #==================================================================
 
@@ -39,7 +43,8 @@ class starlink_notification_13_jr_apresAPIView(DynamicExpandMixin, FlexFieldsMod
     # serializer_class_write = I_starlink_notification_13_jr_apresSerializer
     filterset_class = starlink_notification_13_jr_apresFilter
     search_fields = []
-    permit_list_expands = ['id_client']
+    permit_list_expands = ['id_client',
+        'id_client.type_client']
 
 #==================================================================
 
