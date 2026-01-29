@@ -20,6 +20,7 @@ class APIIndexView(APIView):
                 "clients": "/starlink_client/",
                 "subscriptions": "/starlink_client_kit_abonnement/",
                 "payments": "/starlink_abonnement_paiement/",
+                "echeances": "/starlink_echeance/",
                 "notifications": "/starlink_notification/",
                 "usage": "/usage/",
                 "health": "/health/"

@@ -1,7 +1,7 @@
 from rest_framework import serializers
-from .models import starlink_echeance
+from .models import StarlinkEcheance
 
-class Insertstarlink_echeanceSerializer(serializers.ModelSerializer):
+class I_StarlinkEcheanceSerializer(serializers.ModelSerializer):
     class Meta:
-        model = starlink_echeance
-        fields = "__all__"
+        model = StarlinkEcheance
+        fields = '__all__'

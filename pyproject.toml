@@ -18,4 +18,5 @@ dependencies = [
     "psycopg[binary]>=3.2.13",
     "python-dotenv>=1.2.1",
     "rest-framework-simplejwt>=0.0.2",
+    "tweepy>=4.16.0",
 ]

@@ -1,1 +1,0 @@
-# Module starlink_abonnement_paiement

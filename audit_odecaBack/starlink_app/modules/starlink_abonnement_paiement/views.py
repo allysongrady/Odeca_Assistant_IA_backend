@@ -1,240 +1,258 @@
-from rest_flex_fields.views import FlexFieldsModelViewSet
-from rest_framework.decorators import action
+from rest_framework import viewsets, status
 from rest_framework.response import Response
-from rest_framework import status
-from django.core.files.storage import default_storage
-from django.core.files.base import ContentFile
-from cafe_app.utils import CustomPagination
-from .models import StarlinkAbonnementPaiement
-from .serialisers import (
-    StarlinkAbonnementPaiementSerializer, 
-    InsertStarlinkAbonnementPaiementSerializer,
-    UpdateStarlinkAbonnementPaiementSerializer
-)
-from .filters import StarlinkAbonnementPaiementFilter
+from rest_framework.decorators import action
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from django.core.files.storage import default_storage
+from django.conf import settings
+import os
+import uuid
+from .models import starlink_abonnement_paiement
+from .filters import StarlinkAbonnementPaiementFilter
+from .serialisers import (
+    StarlinkAbonnementPaiementSerializer,
+    CreateStarlinkAbonnementPaiementSerializer,
+    UpdateStarlinkAbonnementPaiementSerializer,
+    SimpleStarlinkAbonnementPaiementSerializer
+)
 
 
-class StarlinkAbonnementPaiementAPIView(FlexFieldsModelViewSet):
+class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
    
     
-    queryset = StarlinkAbonnementPaiement.objects.all().order_by('-date_insertion')
+    queryset = starlink_abonnement_paiement.objects.all()
     serializer_class = StarlinkAbonnementPaiementSerializer
-    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = StarlinkAbonnementPaiementFilter
-    pagination_class = CustomPagination
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    search_fields = ['code_client', 'commentaire']
+    ordering_fields = ['date_insertion', 'montant', 'id']
+    ordering = ['-date_insertion']
     
-    # Champs de recherche
-    search_fields = [
-        'code_client', 'montant', 'path', 'commentaire',
-        'client__nom', 'client__prenom', 'client__email',
-        'client_kit_abonnement__id', 'client_kit_abonnement__code_abonnement',
-        'user__username', 'user__first_name', 'user__last_name'
-    ]
-    
-    # Champs de tri
-    ordering_fields = [
-        'id', 'date_insertion', 'montant', 'code_client', 'echeance_id'
-    ]
-    
-    # Expansions autorisées
+    # Champs autorisés pour l'expansion
     permit_list_expands = [
-        'client',
-        'client_kit_abonnement',
-        'user',
-        'user.profil_id',
+        'client_id',
+        'user_id', 
+        'client_kit_abonnement_id',
         'echeance_id'
     ]
     
     def get_serializer_class(self):
-        """
-        Retourne le serializer approprié selon l'action
-        """
+        """Retourne le serializer approprié selon l'action"""
         if self.action == 'create':
-            return InsertStarlinkAbonnementPaiementSerializer
+            return CreateStarlinkAbonnementPaiementSerializer
         elif self.action in ['update', 'partial_update']:
             return UpdateStarlinkAbonnementPaiementSerializer
         return StarlinkAbonnementPaiementSerializer
     
-    def create(self, request, *args, **kwargs):
-        """
-        Crée un nouveau paiement avec gestion d'upload de document
-        """
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        
-        # Auto-assign user if not provided
-        if 'user' not in serializer.validated_data and request.user.is_authenticated:
-            serializer.validated_data['user'] = request.user
-            
-        instance = serializer.save()
-        
-        # Retourner la réponse avec le serializer de lecture
-        read_serializer = StarlinkAbonnementPaiementSerializer(instance)
-        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
-    
-    def update(self, request, *args, **kwargs):
-        """
-        Met à jour un paiement (PUT)
-        """
-        partial = kwargs.pop('partial', False)
-        instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
-        serializer.is_valid(raise_exception=True)
-        
-        updated_instance = serializer.save()
-        
-        # Retourner la réponse avec le serializer de lecture
-        read_serializer = StarlinkAbonnementPaiementSerializer(updated_instance)
-        return Response(read_serializer.data)
-    
-    def partial_update(self, request, *args, **kwargs):
-        """
-        Met à jour partiellement un paiement (PATCH)
-        """
-        kwargs['partial'] = True
-        return self.update(request, *args, **kwargs)
-    
-    def destroy(self, request, *args, **kwargs):
-        """
-        Supprime un paiement et son document associé
-        """
-        instance = self.get_object()
-        
-        # Supprimer le fichier physique s'il existe
-        if instance.path and default_storage.exists(instance.path):
-            default_storage.delete(instance.path)
-        
-        # Supprimer l'instance
-        instance.delete()
-        
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
-    @action(detail=False, methods=['post'])
-    def upload_document(self, request):
-        """
-        Upload un document pour un paiement existant
-        
-        Body: {
-            "paiement_id": 123,
-            "document": file
-        }
-        """
-        if 'document' not in request.FILES:
-            return Response(
-                {'error': 'Aucun document fourni'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        document = request.FILES['document']
-        paiement_id = request.data.get('paiement_id')
-        
-        if not paiement_id:
-            return Response(
-                {'error': 'ID du paiement requis'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
+    def list(self, request):
+        """Liste tous les paiements avec filtres et pagination"""
         try:
-            paiement = StarlinkAbonnementPaiement.objects.get(id=paiement_id)
-        except StarlinkAbonnementPaiement.DoesNotExist:
-            return Response(
-                {'error': 'Paiement non trouvé'}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        # Supprimer l'ancien fichier s'il existe
-        if paiement.path and default_storage.exists(paiement.path):
-            default_storage.delete(paiement.path)
-        
-        # Sauvegarder le nouveau fichier
-        file_name = f"paiement_{paiement.id}_{document.name}"
-        file_path = f"paiements/{file_name}"
-        saved_path = default_storage.save(file_path, ContentFile(document.read()))
-        
-        # S'assurer que le path commence par "media/paiements/"
-        if not saved_path.startswith('media/'):
-            saved_path = f"media/{saved_path}"
-        
-        # Mettre à jour le path
-        paiement.path = saved_path
-        paiement.save()
-        
-        serializer = self.get_serializer(paiement)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-    
-    @action(detail=True, methods=['delete'])
-    def remove_document(self, request, pk=None):
-        """
-        Supprime le document d'un paiement
-        """
-        paiement = self.get_object()
-        
-        if paiement.path:
-            # Supprimer le fichier physique
-            if default_storage.exists(paiement.path):
-                default_storage.delete(paiement.path)
+            queryset = self.filter_queryset(self.get_queryset())
             
-            # Supprimer le chemin de la base
-            paiement.path = None
-            paiement.save()
-        
-        serializer = self.get_serializer(paiement)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+            # Pagination
+            page = self.paginate_queryset(queryset)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+            
+            serializer = self.get_serializer(queryset, many=True)
+            return Response({
+                'success': True,
+                'count': queryset.count(),
+                'results': serializer.data
+            })
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
-    @action(detail=True, methods=['get'])
-    def download_document(self, request, pk=None):
-        """
-        Télécharge le document d'un paiement
-        """
-        paiement = self.get_object()
-        
-        if not paiement.path:
-            return Response(
-                {'error': 'Aucun document associé à ce paiement'}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        if not default_storage.exists(paiement.path):
-            return Response(
-                {'error': 'Le fichier n\'existe plus sur le serveur'}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        from django.http import HttpResponse
-        import os
-        
-        # Ouvrir le fichier
-        file = default_storage.open(paiement.path)
-        file_name = os.path.basename(paiement.path)
-        
-        # Créer la réponse HTTP avec le fichier
-        response = HttpResponse(file.read(), content_type='application/octet-stream')
-        response['Content-Disposition'] = f'attachment; filename="{file_name}"'
-        
-        return response
+    def _handle_document_upload(self, request, paiement):
+        """Gère l'upload du document et met à jour le champ path"""
+        document = request.FILES.get('document')
+        if document:
+            # Créer le dossier paiements s'il n'existe pas
+            paiements_dir = os.path.join(settings.MEDIA_ROOT, 'paiements')
+            os.makedirs(paiements_dir, exist_ok=True)
+            
+            # Générer un nom de fichier unique
+            file_extension = os.path.splitext(document.name)[1]
+            unique_filename = f"paiement_{paiement.id}_{uuid.uuid4().hex[:8]}{file_extension}"
+            
+            # Chemin relatif pour la base de données
+            relative_path = os.path.join('paiements', unique_filename)
+            
+            # Sauvegarder le fichier
+            file_path = default_storage.save(relative_path, document)
+            
+            # Mettre à jour le champ path avec l'URL complète
+            paiement.path = f"/media/{file_path}"
+            paiement.save(update_fields=['path'])
+            
+            return file_path
+        return None
+    
+    def create(self, request):
+        """Crée un nouveau paiement avec gestion de l'upload de document"""
+        try:
+            serializer = self.get_serializer(data=request.data)
+            if serializer.is_valid():
+                paiement = serializer.save()
+                
+                # Gérer l'upload du document après la création
+                self._handle_document_upload(request, paiement)
+                
+                # Recharger l'objet pour avoir le path mis à jour
+                paiement.refresh_from_db()
+                
+                response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
+                return Response({
+                    'success': True,
+                    'message': 'Paiement créé avec succès',
+                    'data': response_serializer.data
+                }, status=status.HTTP_201_CREATED)
+            return Response({
+                'success': False,
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def retrieve(self, request, pk=None):
+        """Récupère un paiement spécifique"""
+        try:
+            paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
+            serializer = self.get_serializer(paiement)
+            return Response({
+                'success': True,
+                'data': serializer.data
+            })
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def update(self, request, pk=None):
+        """Met à jour complètement un paiement avec gestion de l'upload de document"""
+        try:
+            paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
+            
+            serializer = self.get_serializer(paiement, data=request.data)
+            if serializer.is_valid():
+                paiement = serializer.save()
+                
+                # Gérer l'upload du document après la mise à jour
+                self._handle_document_upload(request, paiement)
+                
+                # Recharger l'objet pour avoir le path mis à jour
+                paiement.refresh_from_db()
+                
+                response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
+                return Response({
+                    'success': True,
+                    'message': 'Paiement mis à jour avec succès',
+                    'data': response_serializer.data
+                })
+            return Response({
+                'success': False,
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def partial_update(self, request, pk=None):
+        """Met à jour partiellement un paiement avec gestion de l'upload de document"""
+        try:
+            paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
+            
+            serializer = self.get_serializer(paiement, data=request.data, partial=True)
+            if serializer.is_valid():
+                paiement = serializer.save()
+                
+                # Gérer l'upload du document après la mise à jour
+                self._handle_document_upload(request, paiement)
+                
+                # Recharger l'objet pour avoir le path mis à jour
+                paiement.refresh_from_db()
+                
+                response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
+                return Response({
+                    'success': True,
+                    'message': 'Paiement mis à jour avec succès',
+                    'data': response_serializer.data
+                })
+            return Response({
+                'success': False,
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def destroy(self, request, pk=None):
+        """Supprime un paiement"""
+        try:
+            paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
+            paiement_data = SimpleStarlinkAbonnementPaiementSerializer(paiement).data
+            paiement.delete()
+            return Response({
+                'success': True,
+                'message': 'Paiement supprimé avec succès',
+                'deleted_data': paiement_data
+            })
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     @action(detail=False, methods=['get'])
-    def statistics(self, request):
-        """
-        Retourne des statistiques sur les paiements
-        """
-        queryset = self.filter_queryset(self.get_queryset())
-        
-        stats = {
-            'total_paiements': queryset.count(),
-            'montant_total': sum(p.montant for p in queryset if p.montant),
-            'avec_document': queryset.exclude(path__isnull=True).exclude(path__exact='').count(),
-            'sans_document': queryset.filter(path__isnull=True).count() + queryset.filter(path__exact='').count(),
-            'par_echeance': {}
-        }
-        
-        # Statistiques par échéance
-        echeances = queryset.values_list('echeance_id', flat=True).distinct()
-        for echeance_id in echeances:
-            if echeance_id is not None:
-                count = queryset.filter(echeance_id=echeance_id).count()
-                stats['par_echeance'][echeance_id] = count
-        
-        return Response(stats, status=status.HTTP_200_OK)
+    def stats(self, request):
+        """Statistiques des paiements"""
+        try:
+            queryset = self.filter_queryset(self.get_queryset())
+            
+            stats = {
+                'total_paiements': queryset.count(),
+                'montant_total': sum(p.montant for p in queryset if p.montant),
+                'montant_moyen': queryset.aggregate(
+                    avg_montant=Avg('montant')
+                )['avg_montant'] or 0,
+                'paiements_par_echeance': {}
+            }
+            
+            # Statistiques par échéance
+            from django.db.models import Count, Sum, Avg
+            echeances_stats = queryset.values(
+                'echeance_id__description'
+            ).annotate(
+                count=Count('id'),
+                total=Sum('montant')
+            )
+            
+            for stat in echeances_stats:
+                echeance = stat['echeance_id__description'] or 'Non défini'
+                stats['paiements_par_echeance'][echeance] = {
+                    'count': stat['count'],
+                    'total': stat['total'] or 0
+                }
+            
+            return Response({
+                'success': True,
+                'stats': stats
+            })
+        except Exception as e:
+            return Response({
+                'success': False,
+                'error': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

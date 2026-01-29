@@ -152,7 +152,7 @@ DATABASES = {
         'HOST': DB_HOST,
         'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=vision,starlink,public'
+            'options': '-c search_path=starlink,vision,public'
         }
     }
 }
@@ -219,6 +219,14 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": """ Documentation de l'audit odeca """,
     "VERSION": "1.0.0",
     "COMPONENT_SPLIT_REQUEST": True,
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "displayOperationId": True,
+    },
+    "PREPROCESSING_HOOKS": [],
+    "POSTPROCESSING_HOOKS": [],
 }
 
 
@@ -263,3 +271,53 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ************************* CONFIGURATION DU CACHE *********************************
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
+    }
+}
+
+# ************************* CONFIGURATION STARLINK API *********************************
+STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
+STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v1/account"
+STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
+STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
+
+# ************************* CONFIGURATION LOGGING *********************************
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
+            'style': '{',
+        },
+        'simple': {
+            'format': '{levelname} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'file': {
+            'level': 'INFO',
+            'class': 'logging.FileHandler',
+            'filename': BASE_DIR / 'logs' / 'starlink.log',
+            'formatter': 'verbose',
+        },
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+    },
+    'loggers': {
+        'starlink_app': {
+            'handlers': ['file', 'console'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+    },
+}

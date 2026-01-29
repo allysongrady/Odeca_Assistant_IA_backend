@@ -13,7 +13,7 @@ class starlink_type_notification(models.Model):
     )
 
     class Meta:
-        db_table = 'starlink.starlink_type_notification'
+        db_table = 'starlink_type_notification'
         managed = False 
 
     def __str__(self):
