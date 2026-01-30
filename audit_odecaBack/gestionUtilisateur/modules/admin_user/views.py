@@ -11,6 +11,7 @@ from django.conf import settings
 from mixin import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django.db import transaction
+from .filters import admin_user_newFilter
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
@@ -19,6 +20,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
     filterset_fields = ['admin_id','profil_id','log_in',"code_societe","fonction_id"]
+    filterset_class = admin_user_newFilter
     search_fields = ['telephone','nom','prenom']
     permit_list_expands = ['profil_id','fonction_id']
     
