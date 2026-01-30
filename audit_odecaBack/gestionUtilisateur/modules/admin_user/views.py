@@ -11,13 +11,13 @@ from django.conf import settings
 from mixin import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django.db import transaction
-from .models import admin_user_new 
-from .filters import admin_user_newFilter
+
+from .filters import admin_userFilter
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
 class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
-    queryset = admin_user_new.objects.all().order_by('nom')
+    queryset = admin_user.objects.all().order_by('nom')
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
     filterset_class = admin_userFilter
