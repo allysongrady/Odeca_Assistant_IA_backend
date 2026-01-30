@@ -7,4 +7,4 @@ class starlink_support_client_requestFilter(django_filters.FilterSet):
     date_insertion__lte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='lte')
     class Meta:
         model = starlink_support_client_request
-        fields = ["appel_canal_id", "client_id","client_id__type_client","user_id","user_id__profil_id","user_id__fonction_id"]
+        fields = ["appel_canal_id", "client_id","client_id__nature_client_id","client_id__type_client","user_id","user_id__profil_id","user_id__fonction_id"]
