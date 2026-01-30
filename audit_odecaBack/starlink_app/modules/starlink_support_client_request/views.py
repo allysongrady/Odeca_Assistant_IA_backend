@@ -18,13 +18,9 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
     
     @transaction.atomic
     def create(self, request, *args, **kwargs):
-
         data = request.data.copy()
         support_details = data.pop("support_details", [])
-        
-        serializer = self.get_serializer(data=data)
-        serializer.is_valid(raise_exception=True)
-        support_request = serializer.save(user_id=request.user)
+    
         serializer = self.serializer_class_write(data=data)
         serializer.is_valid(raise_exception=True)
         support_request = serializer.save()
@@ -47,3 +43,72 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
             )
 
         return Response({"message": "Support request created successfully"},status=status.HTTP_201_CREATED)
+    
+    @transaction.atomic
+    def partial_update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        data = request.data.copy()
+        support_details = data.pop("support_details", None)
+
+        serializer = self.serializer_class_write(instance, data=data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        if support_details is not None:
+            from starlink_app.modules.starlink_support_sujet_demande.models import starlink_support_sujet_demande
+            from starlink_app.modules.starlink_support_client_request_detail.models import starlink_support_client_request_detail
+
+            existing_ids = []
+
+            for detail in support_details:
+                detail_id = detail.get("id")
+                sujet_id = detail.get("sujet_demande_id")
+
+                if not sujet_id:
+                    sujet = starlink_support_sujet_demande.objects.create(
+                        description=detail.get("autre_sujet_demande")
+                    )
+                else:
+                    sujet = starlink_support_sujet_demande.objects.get(id=sujet_id)
+
+                if detail_id:
+                    detail_obj = starlink_support_client_request_detail.objects.get(
+                        id=detail_id,
+                        support_request_id=instance
+                    )
+                    detail_obj.sujet_demande_id = sujet
+                    detail_obj.description = detail.get("description") or None
+                    detail_obj.action = detail.get("action") or None
+                    detail_obj.save()
+                    existing_ids.append(detail_id)
+                else:
+                    new_detail = starlink_support_client_request_detail.objects.create(
+                        support_request_id=instance,
+                        sujet_demande_id=sujet,
+                        description=detail.get("description") or None,
+                        action=detail.get("action") or None,
+                    )
+                    existing_ids.append(new_detail.id)
+
+            starlink_support_client_request_detail.objects.filter(
+                support_request_id=instance
+            ).exclude(id__in=existing_ids).delete()
+
+        return Response(
+            {"message": "Support request updated successfully"},
+            status=status.HTTP_200_OK)
+        
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        from starlink_app.modules.starlink_support_client_request_detail.models import starlink_support_client_request_detail
+        starlink_support_client_request_detail.objects.filter(
+            support_request_id=instance
+        ).delete()
+        
+        instance.delete()
+
+        return Response(
+            {"message": "Support request and its details deleted successfully"},
+            status=status.HTTP_204_NO_CONTENT
+        )
