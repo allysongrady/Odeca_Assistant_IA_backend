@@ -885,7 +885,7 @@ def cron_job_notification_client(request):
             )
         
         getAllEmail = [
-            'marcellinlukindula@gmail.com',
+            # 'marcellinlukindula@gmail.com',
             'martin@mediabox.bi',
             'alexis@mediabox.bi'
         ]
