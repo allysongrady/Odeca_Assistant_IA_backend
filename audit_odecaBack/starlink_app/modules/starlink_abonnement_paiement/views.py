@@ -31,11 +31,20 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
     
     # Champs autorisés pour l'expansion
     permit_list_expands = [
-        'client_id',
-        'user_id', 
-        'client_kit_abonnement_id',
-        'echeance_id',
-        'statut_validation_paiement_id'
+         'client_id',
+    'client_id.type_client',
+    'client_id.nature_client_id',
+    'user_id',
+    'user_id.profil_id',
+    'user_id.fonction_id',
+    'client_kit_abonnement_id',
+    'client_kit_abonnement_id.type_kit',
+    'client_kit_abonnement_id.type_abonnement',
+    'client_kit_abonnement_id.client_id',
+    'client_kit_abonnement_id.client_id.type_client',
+    'client_kit_abonnement_id.client_id.nature_client_id',
+    'echeance_id',
+    'statut_validation_paiement_id',
     ]
     
     def get_serializer_class(self):
