@@ -34,3 +34,6 @@ mais apres cette collecte tu va faire un model d'intelligence artificielle:
 
 3 TECHNOLOGIE UTILISEE
     pour le backend utilise fastapi , pour les autres technologies je te laisse decider c qui son performat ou optimale
+
+    
+https://apps.mediabox.bi:8030/audit_odeca/api/V2/swagger/

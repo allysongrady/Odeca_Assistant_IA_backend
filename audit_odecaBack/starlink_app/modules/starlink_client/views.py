@@ -149,6 +149,50 @@ def create_users_from_clients(request):
     )
 
 
+class StarlinkAbonnementsStatAPIView(APIView):
+    def get(self, request):
+        query = """
+        WITH total_abonnements AS (
+            SELECT COUNT(*) AS nb_total_abonnement_a_payer
+            FROM starlink.starlink_client_kit_abonnement
+        ),
+        paiements_par_echeance AS (
+            SELECT
+                ap.echeance_id,
+                COUNT(*) FILTER (WHERE ap.statut_validation_paiement_id = 1) AS nb_valide,
+                COUNT(*) FILTER (WHERE ap.statut_validation_paiement_id = 2) AS nb_en_attente_validation,
+                COUNT(*) FILTER (WHERE ap.statut_validation_paiement_id = 3) AS nb_refuse
+            FROM starlink.starlink_abonnement_paiement ap
+            GROUP BY ap.echeance_id
+        )
+        SELECT
+            e.id AS echeance_id,
+            e.description AS echeance,
+            t.nb_total_abonnement_a_payer,
+            COALESCE(p.nb_valide, 0) AS nb_valide,
+            COALESCE(p.nb_en_attente_validation, 0) AS nb_en_attente_validation,
+            COALESCE(p.nb_refuse, 0) AS nb_refuse,
+            (
+                t.nb_total_abonnement_a_payer
+                - COALESCE(p.nb_valide, 0)
+                - COALESCE(p.nb_en_attente_validation, 0)
+                - COALESCE(p.nb_refuse, 0)
+            ) AS nb_non_traite
+        FROM starlink.starlink_echeance e
+        CROSS JOIN total_abonnements t
+        LEFT JOIN paiements_par_echeance p
+            ON p.echeance_id = e.id
+        ORDER BY e.id;
+        """
+
+        with connection.cursor() as cursor:
+            cursor.execute(query)
+            columns = [col[0] for col in cursor.description]
+            results = [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+        return Response(results)
+
+
 class StarlinkDashClientKitAPIView(APIView):
     def get(self, request):
         with connection.cursor() as cursor:
