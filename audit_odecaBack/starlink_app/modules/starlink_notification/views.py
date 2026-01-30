@@ -354,10 +354,10 @@ def generate_proforma_invoice_django(data):
     client_info = [
         [Paragraph(f'Nom : <b>{data["client_name"]}</b>', normal_style), ''],
         [Paragraph(f'Personne de Contact : <b>{data["client_contact_person"]}</b>', normal_style), ''],
-        [Paragraph(f'NIF : <b>{data["client_nif"]}</b>', normal_style), ''],
-        [Paragraph(f'Adresse : <b>{data["client_address"]}</b>', normal_style), ''],
+        # [Paragraph(f'NIF : <b>{data["client_nif"]}</b>', normal_style), ''],
+        # [Paragraph(f'Adresse : <b>{data["client_address"]}</b>', normal_style), ''],
         [Paragraph(f'Téléphone : <b>{data["client_phone"]}</b>', normal_style), ''],
-        [Paragraph(f'Code client : <b>{data["client_code"]}</b>', normal_style), ''],
+        # [Paragraph(f'Code client : <b>{data["client_code"]}</b>', normal_style), ''],
         [Paragraph(f'E-mail : <u><font color="blue">{data["client_email"]}</font></u>', normal_style), '']
     ]
     
@@ -821,7 +821,7 @@ def get_client_a_notifier(echeance_id):
                 WHERE p.client_kit_abonnement_id = a.id
                     AND p.echeance_id = %s
                     AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
-                );
+                ) LIMIT 5;
         """, [echeance_id])
 
         columns = [col[0] for col in cursor.description]
@@ -981,24 +981,24 @@ def cron_job_notification_client(request):
                 }
             }
 
-            if i==1:
-                for item in getAllEmail:
+            
+            for item in getAllEmail:
 
-                    pdf_file = generate_proforma_invoice_django(data)
+                pdf_file = generate_proforma_invoice_django(data)
 
-                    context = {
-                        # "MESSAGE":message,
-                        "EMAIL": item,
-                        "TEMPLATE": template,
-                        "SUBJECT": subject,
-                        "ATTACHMENT": pdf_file,
-                        "DATE_ECHEANCE":date_ech,
-                        "NOM_CLIENT":item_email['nom'],
-                        "CONTACT":"info@mediabox.bi / www.mediabox.bi",
-                        "YEAR":timezone.now().year,
-                    }
-                    # send=True
-                    send = send_email_auto(context)
+                context = {
+                    # "MESSAGE":message,
+                    "EMAIL": item,
+                    "TEMPLATE": template,
+                    "SUBJECT": subject,
+                    "ATTACHMENT": pdf_file,
+                    "DATE_ECHEANCE":date_ech,
+                    "NOM_CLIENT":item_email['nom'],
+                    "CONTACT":"info@mediabox.bi / www.mediabox.bi",
+                    "YEAR":timezone.now().year,
+                }
+                # send=True
+                send = send_email_auto(context)
 
             if send:
                 if type_notification==1 :
