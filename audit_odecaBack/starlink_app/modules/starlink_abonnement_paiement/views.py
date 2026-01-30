@@ -29,6 +29,25 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
     ordering_fields = ['date_insertion', 'montant', 'id']
     ordering = ['-date_insertion']
     
+    # Champs de filtrage disponibles via URL parameters
+    filterset_fields = [
+        'client_id',
+        'client_id__type_client',
+        'client_id__nature_client_id',
+        'user_id',
+        'user_id__profil_id',
+        'user_id__fonction_id',
+        'client_kit_abonnement_id',
+        'client_kit_abonnement_id__type_kit',
+        'client_kit_abonnement_id__type_abonnement',
+        'client_kit_abonnement_id__client_id',
+        'client_kit_abonnement_id__client_id__type_client',
+        'client_kit_abonnement_id__client_id__nature_client_id',
+        'client_kit_abonnement_id__statut',
+        'echeance_id',
+        'statut_validation_paiement_id',
+    ]
+    
     # Champs autorisés pour l'expansion
     permit_list_expands = [
          'client_id',

@@ -6,6 +6,9 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
     service_line = django_filters.CharFilter(lookup_expr='icontains')
     site = django_filters.CharFilter(lookup_expr='icontains')
     
+    # Filtre pour le statut
+    statut = django_filters.NumberFilter(field_name='statut')
+    
     # Filtres pour le client
     client_id = django_filters.NumberFilter(field_name='client_id__id')
     client_id__nom = django_filters.CharFilter(field_name='client_id__nom', lookup_expr='icontains')
@@ -14,4 +17,4 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
     
     class Meta:
         model = StarlinkClientKitAbonnement
-        fields = ['code_client', 'service_line', 'site', 'type_kit', 'type_abonnement', 'client_id',"statut"]
+        fields = ['code_client', 'service_line', 'site', 'type_kit', 'type_abonnement', 'client_id', 'statut']

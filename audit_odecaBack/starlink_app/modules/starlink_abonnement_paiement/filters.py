@@ -33,6 +33,9 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
     echeance_description = django_filters.CharFilter(field_name='echeance_id__description', lookup_expr='icontains')
     statut_validation_description = django_filters.CharFilter(field_name='statut_validation_paiement_id__description', lookup_expr='icontains')
     
+    # Filtre par statut du client_kit_abonnement
+    client_kit_abonnement_statut = django_filters.NumberFilter(field_name='client_kit_abonnement_id__statut')
+    
     class Meta:
         model = starlink_abonnement_paiement
         fields = [
@@ -45,4 +48,23 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
             'client_kit_abonnement_id',
             'echeance_id',
             'statut_validation_paiement_id'
+        ]
+        
+        # Ajout des filterset_fields pour les relations complexes
+        filterset_fields = [
+            'client_id',
+            'client_id__type_client',
+            'client_id__nature_client_id',
+            'user_id',
+            'user_id__profil_id',
+            'user_id__fonction_id',
+            'client_kit_abonnement_id',
+            'client_kit_abonnement_id__type_kit',
+            'client_kit_abonnement_id__type_abonnement',
+            'client_kit_abonnement_id__client_id',
+            'client_kit_abonnement_id__client_id__type_client',
+            'client_kit_abonnement_id__client_id__nature_client_id',
+            'client_kit_abonnement_id__statut',
+            'echeance_id',
+            'statut_validation_paiement_id',
         ]
