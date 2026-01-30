@@ -11,7 +11,7 @@ class I_AdminUserSerializer2(FlexFieldsModelSerializer):
     class Meta:
         model = admin_user_new
         fields="__all__"
-        extra_kwargs = {'admin_id': {'read_only': True}}
+        # extra_kwargs = {'admin_id': {'read_only': True}}
         expandable_fields = {
             'profil_id': I_admin_profil_userSerializers,
             'fonction_id': I_SystFonctionSerializer,
@@ -19,11 +19,11 @@ class I_AdminUserSerializer2(FlexFieldsModelSerializer):
     
 class J_AdminUserSerializer2(FlexFieldsModelSerializer):
     password = serializers.CharField(write_only=True)
-   
     profil_id = I_admin_profil_userSerializers()
     fonction_id = I_SystFonctionSerializer()
     class Meta:
-        model = admin_user
+        model = admin_user_new
+        # model = admin_user
         fields="__all__"
         extra_kwargs = {'admin_id': {'read_only': True}}
         # expandable_fields = {

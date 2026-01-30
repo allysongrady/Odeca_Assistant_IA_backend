@@ -1,5 +1,5 @@
 from .serialisers import *
-from gestionUtilisateur.models import *
+# from gestionUtilisateur.models import *
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -11,12 +11,13 @@ from django.conf import settings
 from mixin import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django.db import transaction
+from .models import admin_user_new 
 from .filters import admin_user_newFilter
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
 class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
-    queryset = admin_user.objects.all().order_by('nom')
+    queryset = admin_user_new.objects.all().order_by('nom')
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
     filterset_class = admin_user_newFilter
@@ -26,7 +27,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         try:
-            user_ = admin_user.objects.filter(log_in=request.data.get('log_in')).first()
+            user_ = admin_user_new.objects.filter(log_in=request.data.get('log_in')).first()
             if user_:
                 return Response({"detail": "utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
 
@@ -73,7 +74,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
         # --- CHANGEMENT DE MOT DE PASSE ---
         if admin_id and n_password:
             try:
-                user = admin_user.objects.get(admin_id=admin_id)
+                user = admin_user_new.objects.get(admin_id=admin_id)
 
                 # Vérifier l'ancien mot de passe
                 if not check_password(a_password, user.password):
@@ -91,7 +92,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
                     status=status.HTTP_200_OK
                 )
 
-            except admin_user.DoesNotExist:
+            except admin_user_new.DoesNotExist:
                 return Response(
                     {"detail": "Utilisateur non trouvé"},
                     status=status.HTTP_404_NOT_FOUND
@@ -120,13 +121,13 @@ def insert_admin_user(request):
         data = request.data.copy()
 
         # Vérification si le login ou l’email existe déjà
-        if admin_user.objects.filter(log_in=data.get('log_in')).exists():
+        if admin_user_new.objects.filter(log_in=data.get('log_in')).exists():
             return Response(
                 {"error": "Ce nom d'utilisateur existe déjà."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if admin_user.objects.filter(email_pro=data.get('email_pro')).exists():
+        if admin_user_new.objects.filter(email_pro=data.get('email_pro')).exists():
             return Response(
                 {"error": "Cet email est déjà utilisé."},
                 status=status.HTTP_400_BAD_REQUEST
@@ -186,8 +187,8 @@ def insert_admin_user(request):
 def admin_user_delete_update(request, pk):
     try:
         try:
-            user = admin_user.objects.get(admin_id=pk)
-        except admin_user.DoesNotExist:
+            user = admin_user_new.objects.get(admin_id=pk)
+        except admin_user_new.DoesNotExist:
             return Response({'error': 'Utilisateur non trouvé.'}, status=status.HTTP_404_NOT_FOUND)
 
         if request.method in ['PUT', 'PATCH']:
@@ -212,8 +213,8 @@ def change_password_admin(request):
         _N_PASS_WORD=request.data.get('N_PASSWORD')
         _ADMIN_ID=request.data.get("admin_id")
         
-        user = admin_user.objects.get(admin_id=_ADMIN_ID)
-    except admin_user.DoesNotExist:
+        user = admin_user_new.objects.get(admin_id=_ADMIN_ID)
+    except admin_user_new.DoesNotExist:
         return Response({"errors": "Utilisateur non trouve"},status=status.HTTP_404_NOT_FOUND)
 
     if not check_password(_A_PASS_WORD,user.password):
