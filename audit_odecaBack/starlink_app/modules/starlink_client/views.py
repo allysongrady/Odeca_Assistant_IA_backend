@@ -4,6 +4,13 @@ from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
 from django.db.models import Q
 from .models import StarlinkClient
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.contrib.auth.hashers import make_password
+from django.db import connection
+from rest_framework.views import APIView
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from .serialisers import J_StarlinkClientSerializer, I_StarlinkClientSerializer, StarlinkClientReadSerializer
 
 class StarlinkClientFilter(filters.FilterSet):
@@ -101,15 +108,6 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return instance
     
 
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
-from django.contrib.auth.hashers import make_password
-
-from gestionUtilisateur.modules.admin_user.models import admin_user_new
-
-
-
 @api_view(['GET'])
 def create_users_from_clients(request):
     get_all_client = StarlinkClient.objects.all()
@@ -149,3 +147,14 @@ def create_users_from_clients(request):
         },
         status=status.HTTP_201_CREATED
     )
+
+
+class StarlinkDashClientKitAPIView(APIView):
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT * FROM starlink.starlink_dash_client_kit")
+            columns = [col[0] for col in cursor.description]
+            results = [
+                dict(zip(columns, row)) for row in cursor.fetchall()
+            ]
+        return Response(results)
