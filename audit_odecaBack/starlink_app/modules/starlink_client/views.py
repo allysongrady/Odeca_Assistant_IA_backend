@@ -99,3 +99,53 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         # Recharger l'instance pour récupérer le code_new généré par le trigger
         instance.refresh_from_db()
         return instance
+    
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.contrib.auth.hashers import make_password
+
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
+
+
+
+@api_view(['GET'])
+def create_users_from_clients(request):
+    get_all_client = StarlinkClient.objects.all()
+    created_users = []
+
+    for item in get_all_client:
+        email = item.email
+
+        # Vérifier si l'utilisateur existe déjà
+        user_exists = admin_user_new.objects.filter(
+            log_in=email
+        ).exists() or admin_user_new.objects.filter(
+            email_pro=email
+        ).exists()
+
+        if not user_exists:
+            user = admin_user_new.objects.create(
+                nom=item.nom,
+                prenom=None,
+                log_in=email,
+                email_pro=email,
+                telephone=item.telephone,
+                password=make_password("12345"),  # mot de passe hashé
+                profil_id_id=15,
+                fonction_id_id=14,
+                code_societe='UID22010016',
+                color='#0F056B',
+                client_id=item.id
+            )
+            created_users.append(user.log_in)
+
+    return Response(
+        {
+            "message": "Traitement terminé",
+            # "users_created": created_users,
+            "total_created": len(created_users)
+        },
+        status=status.HTTP_201_CREATED
+    )

@@ -358,8 +358,8 @@ def generate_proforma_invoice_django(data):
     items_header = [
         [
             Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Nb</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Prix BIF<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>Prix Total<br/>HTVA / BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>TVA (18%)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>TTC (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER))
@@ -367,16 +367,17 @@ def generate_proforma_invoice_django(data):
     ]
     
     items_rows = []
+    sous_total=0
+    taxe_ott=0
+    total_ttc=0
     for item in data['items']:
         items_rows.append([
             item['type_abonnement'],
             item['nb'],
-            item['prix_bif'],
-            item['prix_htva'],
-            item['prix_tva'],
-            item['prix_ttc']
-
-           
+            f"{item['prix_bif']:,}".replace(',', ' '),  # Format avec espace comme séparateur
+            f"{item['prix_htva']:,}".replace(',', ' '),
+            f"{item['prix_tva']:,}".replace(',', ' '),
+            f"{item['prix_ttc']:,}".replace(',', ' ')
         ])
     
     # Lignes de totaux
@@ -870,8 +871,9 @@ def cron_job_notification_client(request):
             type_notification_id_id=type_notification,
             user_id_id=id_user
         )
-        
-        date_ech = inser.date_insertion
+        dateGet=timezone.now()
+        # date_ech = inser.date_insertion
+        date_ech = f"13/{dateGet.month}/{dateGet.year}"
         for item_email in get_client:
             i=i+1
             if not get_client:

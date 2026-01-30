@@ -12,7 +12,7 @@ from starlink_app.modules.starlink_abonnement_paiement.views import StarlinkAbon
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
-from .modules.starlink_client.views import StarlinkClientAPIView
+from .modules.starlink_client.views import *
 from .modules.starlink_notification.views import *
 from .modules.type_client.views import TypeClientAPIView
 from .modules.statut_contact_client.views import StatutContactClientAPIView
@@ -67,6 +67,7 @@ urlpatterns = [
     path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
     path('debug/', SimpleDebugView.as_view(), name='starlink-debug'),
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
+    path('create_users_from_clients/', create_users_from_clients, name='create_users_from_clients'),
     path('test/', ultra_minimal_view, name='starlink-test'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
     path('preview_def/', preview_def, name='preview_def'),
