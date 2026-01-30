@@ -9,6 +9,7 @@ from starlink_app.modules.starlink_support_client_request.views import starlink_
 from starlink_app.modules.starlink_support_appel_canal.views import starlink_support_appel_canalAPIView
 from starlink_app.modules.starlink_client_nature.views import StarlinkClientNatureAPIView
 from starlink_app.modules.starlink_abonnement_paiement.views import StarlinkAbonnementPaiementAPIView
+from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
@@ -34,6 +35,7 @@ from .views.safe_usage_view import SafeStarlinkUsageView
 router = routers.DefaultRouter()
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
+router.register("starlink_statut_validation_paiement", StarlinkStatutValidationPaiementAPIView)
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
 router.register("starlink_client", StarlinkClientAPIView)
 router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr_avantAPIView)

@@ -3,6 +3,7 @@ from django.conf import settings
 from ..starlink_client.models import StarlinkClient
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from ..starlink_echeance.models import StarlinkEcheance
+from ..starlink_statut_validation_paiement.models import StarlinkStatutValidationPaiement
 
 
 class starlink_abonnement_paiement(models.Model):
@@ -39,6 +40,13 @@ class starlink_abonnement_paiement(models.Model):
         blank=True, 
         null=True, 
         db_column='echeance_id'
+    )
+    statut_validation_paiement_id = models.ForeignKey(
+        StarlinkStatutValidationPaiement, 
+        on_delete=models.CASCADE, 
+        blank=True, 
+        null=True, 
+        db_column='statut_validation_paiement_id'
     )
 
     class Meta:

@@ -34,7 +34,8 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
         'client_id',
         'user_id', 
         'client_kit_abonnement_id',
-        'echeance_id'
+        'echeance_id',
+        'statut_validation_paiement_id'
     ]
     
     def get_serializer_class(self):
