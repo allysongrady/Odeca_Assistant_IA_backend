@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from .models import starlink_abonnement_paiement
+from ..starlink_statut_validation_paiement.serialisers import StarlinkStatutValidationPaiementSerializer
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from ..starlink_echeance.serialisers import I_StarlinkEcheanceSerializer
@@ -15,6 +16,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
     user_id = serializers.PrimaryKeyRelatedField(read_only=True)
     client_kit_abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    statut_validation_paiement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     
     class Meta:
         model = starlink_abonnement_paiement
@@ -24,6 +26,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
             'user_id': I_AdminUserSerializer2,
             'client_kit_abonnement_id': StarlinkClientKitAbonnementSerializer,
             'echeance_id': I_StarlinkEcheanceSerializer,
+            'statut_validation_paiement_id': StarlinkStatutValidationPaiementSerializer,
         }
 
 
@@ -46,7 +49,9 @@ class CreateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'commentaire',
             'user_id',
             'client_kit_abonnement_id',
-            'echeance_id'
+            'echeance_id',
+            'statut_validation_paiement_id',
+            'source'
         ]
     
     def create(self, validated_data):
@@ -74,7 +79,9 @@ class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'commentaire',
             'user_id',
             'client_kit_abonnement_id',
-            'echeance_id'
+            'echeance_id',
+            'statut_validation_paiement_id',
+            'source'
         ]
     
     def update(self, instance, validated_data):

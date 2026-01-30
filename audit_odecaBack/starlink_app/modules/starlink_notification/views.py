@@ -150,6 +150,22 @@ class MediaboxInvoiceTemplate(SimpleDocTemplate):
         canvas.restoreState()
 
 
+def parse_money(value):
+    """
+    Convertit '1 000 000' ou '1,000,000' ou 1000000 en float
+    """
+    try:
+        return float(str(value).replace(' ', '').replace(',', ''))
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def format_money(value):
+    """
+    Formate 1000000 -> '1 000 000'
+    """
+    return f"{value:,.0f}".replace(',', ' ')
+
 
 
 def generate_proforma_invoice_django(data):
@@ -365,37 +381,70 @@ def generate_proforma_invoice_django(data):
             Paragraph('<b>TTC (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER))
         ]
     ]
+
+    #Pour la facture ? La tax ott n’a pas de formule c’est 100 milles forfaitaires et 
+    # pour le sous total tvac on additionne les totaux des prix tvac 
+    #Pour le sous total ttc on additionne le sous total tvac et la tax ott
     
     items_rows = []
-    sous_total=0
-    taxe_ott=0
-    total_ttc=0
+
+    sous_total = 0.0
+    taxe_ott = 100000.0
+
     for item in data['items']:
+        prix_htva = parse_money(item['prix_htva'])
+        sous_total += prix_htva
+
         items_rows.append([
             item['type_abonnement'],
             item['nb'],
-            f"{item['prix_bif']:,}".replace(',', ' '),  # Format avec espace comme séparateur
-            f"{item['prix_htva']:,}".replace(',', ' '),
-            f"{item['prix_tva']:,}".replace(',', ' '),
-            f"{item['prix_ttc']:,}".replace(',', ' ')
+            format_money(parse_money(item['prix_bif'])),
+            format_money(prix_htva),
+            format_money(parse_money(item['prix_tva'])),
+            format_money(parse_money(item['prix_ttc']))
         ])
-    
+
+    total_ttc = sous_total + taxe_ott
+
+    # Formatage pour affichage
+    sous_total_formatted = format_money(sous_total)
+    taxe_ott_formatted = format_money(taxe_ott)
+    total_ttc_formatted = format_money(total_ttc)
+
+    # Styles (meilleure pratique)
+    total_style = ParagraphStyle(
+        'total',
+        fontSize=9,
+        alignment=TA_CENTER
+    )
+
+    total_style_bold = ParagraphStyle(
+        'total_bold',
+        fontSize=10,
+        textColor=colors.white,
+        fontName='Helvetica-Bold',
+        alignment=TA_CENTER
+    )
+
     # Lignes de totaux
     items_rows.append([
-        Paragraph('<b>SOUS TOTAL</b>', ParagraphStyle('total', fontSize=9)),
-        '', '', '', '', 
-        Paragraph(f'<b>{0}</b>', ParagraphStyle('total', fontSize=9, alignment=TA_CENTER))
+        Paragraph('<b>SOUS TOTAL</b>', total_style),
+        '', '', '', '',
+        Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
     ])
+
     items_rows.append([
-        Paragraph('<b>TAXE OTT</b>', ParagraphStyle('total', fontSize=9)),
-        '', '', '', '', 
-        Paragraph(f'<b>{0}</b>', ParagraphStyle('total', fontSize=9, alignment=TA_CENTER))
+        Paragraph('<b>TAXE OTT</b>', total_style),
+        '', '', '', '',
+        Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
     ])
+
     items_rows.append([
-        Paragraph('<b>TOTAL TTC (BIF)</b>', ParagraphStyle('total', fontSize=10, textColor=colors.white, fontName='Helvetica-Bold')),
-        '', '', '', '', 
-        Paragraph(f'<b>{0}</b>', ParagraphStyle('total', fontSize=10, textColor=colors.white, fontName='Helvetica-Bold', alignment=TA_CENTER))
+        Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
+        '', '', '', '',
+        Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
     ])
+
     
     items_data = items_header + items_rows
     
