@@ -130,7 +130,7 @@ def create_users_from_clients(request):
                 nom=item.nom,
                 prenom=None,
                 log_in=email,
-                email_pro=None,
+                email_pro=email,
                 telephone=item.telephone,
                 password=make_password("12345"),  # mot de passe hashé
                 profil_id_id=15,
