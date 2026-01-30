@@ -46,6 +46,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
         'client_kit_abonnement_id__statut',
         'echeance_id',
         'statut_validation_paiement_id',
+        'source',
     ]
     
     # Champs autorisés pour l'expansion

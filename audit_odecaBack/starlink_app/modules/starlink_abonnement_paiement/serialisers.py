@@ -50,7 +50,8 @@ class CreateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'user_id',
             'client_kit_abonnement_id',
             'echeance_id',
-            'statut_validation_paiement_id'
+            'statut_validation_paiement_id',
+            'source'
         ]
     
     def create(self, validated_data):
@@ -79,7 +80,8 @@ class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'user_id',
             'client_kit_abonnement_id',
             'echeance_id',
-            'statut_validation_paiement_id'
+            'statut_validation_paiement_id',
+            'source'
         ]
     
     def update(self, instance, validated_data):

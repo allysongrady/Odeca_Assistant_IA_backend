@@ -27,6 +27,7 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
     client_kit_abonnement_id = django_filters.NumberFilter(field_name='client_kit_abonnement_id')
     echeance_id = django_filters.NumberFilter(field_name='echeance_id')
     statut_validation_paiement_id = django_filters.NumberFilter(field_name='statut_validation_paiement_id')
+    source = django_filters.NumberFilter(field_name='source')
     
     # Filtres par nom des foreign keys (recherche dans les champs liés)
     client_nom = django_filters.CharFilter(field_name='client_id__nom', lookup_expr='icontains')
@@ -47,7 +48,8 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
             'user_id',
             'client_kit_abonnement_id',
             'echeance_id',
-            'statut_validation_paiement_id'
+            'statut_validation_paiement_id',
+            'source'
         ]
         
         # Ajout des filterset_fields pour les relations complexes
@@ -67,4 +69,5 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
             'client_kit_abonnement_id__statut',
             'echeance_id',
             'statut_validation_paiement_id',
+            'source',
         ]

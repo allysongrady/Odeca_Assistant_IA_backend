@@ -48,6 +48,7 @@ class starlink_abonnement_paiement(models.Model):
         null=True, 
         db_column='statut_validation_paiement_id'
     )
+    source = models.SmallIntegerField(blank=True, null=True, help_text="Source du paiement")
 
     class Meta:
         db_table = 'starlink_abonnement_paiement'
