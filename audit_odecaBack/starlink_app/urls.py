@@ -31,6 +31,7 @@ from .views.health_check_view import StarlinkHealthCheckView
 from .views.simple_debug_view import SimpleDebugView
 from .views.minimal_debug import minimal_debug_view, ultra_minimal_view
 from .views.safe_usage_view import SafeStarlinkUsageView
+from .modules.starlink.api.views import *
 
 router = routers.DefaultRouter()
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
@@ -75,5 +76,23 @@ urlpatterns = [
     path('preview_def/', preview_def, name='preview_def'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
+
+    #STARLINK ========================
+    path("account/", account_info_view),
+    path("usage/", data_usage_view),
+    path("products/", products_view),
+    path("addresses/", addresses_view),
+    path("contacts/", contacts_view),
+    path("managed-customers/", managed_customers_view),
+    path("routers/", routers_view),
+    path("routers/config/<str:config_id>/", router_config_view),
+    path("service-lines/", service_lines_view),
+    path("service-lines/<str:sl_number>/", service_line_detail_view),
+    path("user-terminals/", user_terminals_view),
+    path("telemetry/", telemetry_view),
+    #---------------telemetry endpoints ---------------#
+    path("telemetry/stream/", telemetry_stream_view),
+    path("telemetry/collect/", telemetry_collect_view),
+    #=====================================
 ]
 
