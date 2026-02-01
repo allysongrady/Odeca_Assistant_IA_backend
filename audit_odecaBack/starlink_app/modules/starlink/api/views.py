@@ -127,8 +127,10 @@ def telemetry_stream_view(request):
 #============================================================
 import h3
 
+# ============================================================================
+# CONFIGURATION DES COLONNES
+# ============================================================================
 
-# Mapping des indices pour router metrics
 ROUTER_COLUMNS = [
     "DeviceType", "UtcTimestampNs", "DeviceId", "WifiUptimeS", "WifiSoftwareVersion",
     "WifiHardwareVersion", "WifiIsRepeater", "WifiHopsFromController", "WifiIsBypassed",
@@ -143,74 +145,215 @@ ROUTER_COLUMNS = [
     "Clients5GhzSignalStrengthAvg", "DishId", "ActiveAlerts"
 ]
 
-# Colonnes User Terminal (H3CellId)
 USER_TERMINAL_COLUMNS = [
     "DeviceType", "UtcTimestampNs", "DeviceId", "H3CellId"
-    # Ajouter d'autres colonnes si besoin
 ]
 
+
+# ============================================================================
+# FONCTIONS DE PARSING
+# ============================================================================
+
 def parse_router_event(event):
-    """Convertit un événement router en dict avec lat/lng par défaut"""
+    """
+    Parse un événement routeur (DeviceType = 'r')
+    Extrait le DishId pour association ultérieure avec le User Terminal
+    """
     d = dict(zip(ROUTER_COLUMNS, event))
-    # Router par défaut : 1 device à Paris
-    d["lat"], d["lng"] = 48.8566, 2.3522
+    
+    # Ne pas définir lat/lng ici - sera fait dans post-processing
+    # après avoir associé avec le User Terminal via DishId
+    d["lat"], d["lng"] = None, None
+    
     return d
+
+
+def find_h3_or_coords(event):
+    """
+    Cherche des coordonnées valides dans tout l'événement
+    Retourne (lat, lng) ou (None, None)
+    """
+    # Stratégie 1: Chercher une cellule H3 valide
+    for value in event:
+        if isinstance(value, int) and value >= 0x800000000000000:
+            try:
+                lat, lng = h3.h3_to_geo(value)
+                if -90 <= lat <= 90 and -180 <= lng <= 180:
+                    return lat, lng
+            except:
+                continue
+    
+    # Stratégie 2: Chercher des coordonnées lat/lng directes
+    for i in range(len(event) - 1):
+        val1, val2 = event[i], event[i + 1]
+        if isinstance(val1, (int, float)) and isinstance(val2, (int, float)):
+            if -90 <= val1 <= 90 and -180 <= val2 <= 180:
+                if abs(val1) > 0.001 or abs(val2) > 0.001:
+                    return float(val1), float(val2)
+    
+    return None, None
+
 
 def parse_user_terminal_event(event):
-    """Convertit un User Terminal avec H3CellId si possible"""
+    """
+    Parse un événement user terminal (DeviceType = 'u')
+    Essaie d'extraire lat/lng de H3CellId ou d'autres colonnes
+    """
     d = dict(zip(USER_TERMINAL_COLUMNS, event))
-    h3cell = d.get("H3CellId")
-
-    if h3cell is not None:
-        try:
-            # H3 valide = entier >= 0x800000000000000
-            if isinstance(h3cell, str) and h3cell.startswith("0x"):
-                h3cell_int = int(h3cell, 16)
-            else:
-                h3cell_int = int(float(h3cell))
-
-            if h3cell_int >= 0x800000000000000:
-                d["lat"], d["lng"] = h3.h3_to_geo(h3cell_int)
-            else:
-                d["lat"], d["lng"] = None, None
-
-        except Exception:
-            d["lat"], d["lng"] = None, None
-    else:
-        d["lat"], d["lng"] = None, None
-
+    
+    # Chercher des coordonnées dans tout l'événement
+    lat, lng = find_h3_or_coords(event)
+    
+    d["lat"] = lat
+    d["lng"] = lng
+    
     return d
+
+
+def associate_router_to_dish_location(metrics):
+    """
+    Associe chaque routeur à son User Terminal via DishId
+    et copie les coordonnées lat/lng du terminal vers le routeur
+    
+    Args:
+        metrics: Liste de tous les événements parsés (routeurs + user terminals)
+    
+    Returns:
+        metrics: Liste mise à jour avec lat/lng pour les routeurs
+    """
+    # Créer un mapping DeviceId → coordonnées pour les user terminals
+    terminal_locations = {}
+    
+    for metric in metrics:
+        if metric.get("DeviceType") == "u":
+            device_id = metric.get("DeviceId")
+            lat = metric.get("lat")
+            lng = metric.get("lng")
+            
+            if device_id and lat is not None and lng is not None:
+                terminal_locations[device_id] = (lat, lng)
+    
+    # Associer les routeurs à leurs user terminals
+    for metric in metrics:
+        if metric.get("DeviceType") == "r":
+            dish_id = metric.get("DishId")
+            
+            if dish_id and dish_id in terminal_locations:
+                # Copier les coordonnées du user terminal
+                lat, lng = terminal_locations[dish_id]
+                metric["lat"] = lat
+                metric["lng"] = lng
+    
+    return metrics
+
+
+# ============================================================================
+# VUE API
+# ============================================================================
 
 @api_view(['GET'])
 def telemetry_metrics_view(request):
-    """Endpoint pour récupérer les métriques agrégées Starlink"""
+    """
+    Endpoint pour récupérer les métriques agrégées Starlink
+    
+    Paramètres:
+        - batch_size: nombre d'événements à retourner (défaut: 50)
+        - cursor: curseur pour la pagination
+        - debug: true pour activer le debug
+    
+    Logique:
+        1. Parse tous les événements (routeurs + user terminals)
+        2. Extrait les coordonnées des user terminals
+        3. Associe les routeurs à leurs user terminals via DishId
+        4. Copie les coordonnées du terminal vers le routeur
+    
+    Retourne:
+        {
+            "count": int,
+            "cursor": str|null,
+            "results": [
+                {
+                    "DeviceType": "r"|"u",
+                    "DeviceId": str,
+                    "DishId": str (pour routeurs),
+                    "lat": float|null,
+                    "lng": float|null,
+                    ...
+                }
+            ]
+        }
+    """
     batch_size = int(request.GET.get("batch_size", 50))
     cursor = request.GET.get("cursor")
-
+    debug = request.GET.get("debug", "false").lower() == "true"
+    
     try:
         raw_data = stream_telemetry(batch_size=batch_size, cursor=cursor)
         events = raw_data.get("data", {}).get("values", [])
-
+        
+        # Mode debug: afficher la structure
+        if debug:
+            print("\n" + "="*80)
+            print("DEBUG MODE ACTIVÉ")
+            print("="*80)
+            
+            # Afficher un exemple de chaque type
+            for device_type in ["r", "u"]:
+                for event in events:
+                    if event and event[0] == device_type:
+                        print(f"\nType '{device_type}' - {len(event)} colonnes:")
+                        for i, val in enumerate(event[:10]):  # Premiers 10 champs
+                            print(f"  [{i:2d}] {str(val)[:50]:50} | {type(val).__name__}")
+                        if len(event) > 10:
+                            print(f"  ... et {len(event) - 10} autres colonnes")
+                        break
+            print("="*80 + "\n")
+        
+        # Phase 1: Parser tous les événements
         metrics = []
+        
         for event in events:
+            if not event:
+                continue
+            
             device_type = event[0]
+            
             if device_type == "r":
                 metrics.append(parse_router_event(event))
+            
             elif device_type == "u":
                 metrics.append(parse_user_terminal_event(event))
-
+        
+        # Phase 2: Associer routeurs → user terminals via DishId
+        metrics = associate_router_to_dish_location(metrics)
+        
+        # Statistiques si debug
+        if debug:
+            routers = [m for m in metrics if m.get("DeviceType") == "r"]
+            terminals = [m for m in metrics if m.get("DeviceType") == "u"]
+            
+            routers_with_location = sum(1 for r in routers if r.get("lat") is not None)
+            terminals_with_location = sum(1 for t in terminals if t.get("lat") is not None)
+            
+            print(f"\n📊 STATISTIQUES:")
+            print(f"  Routeurs: {len(routers)} total, {routers_with_location} avec localisation")
+            print(f"  User Terminals: {len(terminals)} total, {terminals_with_location} avec localisation")
+            print()
+        
         return Response({
             "count": len(metrics),
             "cursor": raw_data.get("data", {}).get("nextCursor"),
             "results": metrics,
         }, status=status.HTTP_200_OK)
-
+    
     except Exception as e:
+        import traceback
+        traceback.print_exc()
+        
         return Response(
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-
 #============================================================
 
 @api_view(['GET'])
