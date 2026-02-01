@@ -143,17 +143,36 @@ ROUTER_COLUMNS = [
     "Clients5GhzSignalStrengthAvg","DishId","ActiveAlerts"
 ]
 
+# def parse_router_event(event):
+#     """Convertit un événement routeur en dict avec métriques clés"""
+#     d = dict(zip(ROUTER_COLUMNS, event))
+#     # Convertir H3 en lat/lng si DishId existe
+#     h3cell = d.get("DishId")
+#     if h3cell:
+#         try:
+#             d["lat"], d["lng"] = h3.h3_to_geo(int(h3cell))
+#         except:
+#             d["lat"], d["lng"] = None, None
+#     return d
+
 def parse_router_event(event):
     """Convertit un événement routeur en dict avec métriques clés"""
     d = dict(zip(ROUTER_COLUMNS, event))
+    
     # Convertir H3 en lat/lng si DishId existe
     h3cell = d.get("DishId")
     if h3cell:
         try:
-            d["lat"], d["lng"] = h3.h3_to_geo(int(h3cell))
-        except:
+            # Starlink renvoie souvent des entiers (int64), h3 accepte str en hex
+            # Exemple : h3.h3_to_geo('8f2830826ffffff')
+            # Convertir int -> hex string sans '0x' et minuscules
+            h3_str = hex(int(h3cell))[2:].lower()
+            d["lat"], d["lng"] = h3.h3_to_geo(h3_str)
+        except Exception as e:
+            print(f"Erreur H3 pour DishId={h3cell}: {e}")
             d["lat"], d["lng"] = None, None
     return d
+
 
 @api_view(['GET'])
 def telemetry_metrics_view(request):
