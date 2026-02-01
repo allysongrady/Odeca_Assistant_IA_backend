@@ -126,10 +126,15 @@ def telemetry_stream_view(request):
 
 #============================================================
 import h3
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
 
 # ============================================================================
-# CONFIGURATION DES COLONNES
+# CONFIGURATION
 # ============================================================================
+
+H3_CELL_ID_INDEX = 10
 
 ROUTER_COLUMNS = [
     "DeviceType", "UtcTimestampNs", "DeviceId", "WifiUptimeS", "WifiSoftwareVersion",
@@ -146,63 +151,111 @@ ROUTER_COLUMNS = [
 ]
 
 USER_TERMINAL_COLUMNS = [
-    "DeviceType", "UtcTimestampNs", "DeviceId", "H3CellId"
+    "DeviceType", "UtcTimestampNs", "DeviceId", "PopPingDropRate", "PopPingLatency",
+    "Unknown5", "DownlinkThroughput", "UplinkThroughput", "HardwareVersion", "SignalQuality",
+    "H3CellId", "State", "SoftwareVersion", "Alerts"
 ]
 
 
 # ============================================================================
-# FONCTIONS DE PARSING
+# CONVERSION H3 - CORRECTION POUR V4.4.2
 # ============================================================================
 
-def parse_router_event(event):
+def h3_to_coords(cell_id, debug=False):
     """
-    Parse un événement routeur (DeviceType = 'r')
-    Extrait le DishId pour association ultérieure avec le User Terminal
+    Convertit H3 Cell ID (int) en lat/lng.
+    CORRECTION: Utilise string hex pour h3-py v4 (bug avec int).
     """
-    d = dict(zip(ROUTER_COLUMNS, event))
+    if not isinstance(cell_id, int) or cell_id <= 0:
+        return None, None
     
-    # Ne pas définir lat/lng ici - sera fait dans post-processing
-    # après avoir associé avec le User Terminal via DishId
-    d["lat"], d["lng"] = None, None
-    
-    return d
-
-
-def find_h3_or_coords(event):
-    """
-    Cherche des coordonnées valides dans tout l'événement
-    Retourne (lat, lng) ou (None, None)
-    """
-    # Stratégie 1: Chercher une cellule H3 valide
-    for value in event:
-        if isinstance(value, int) and value >= 0x800000000000000:
+    try:
+        # === FIX POUR H3-PY V4 ===
+        # h3-py v4.4.2 a un bug: cell_to_latlng(int) échoue avec 
+        # "int() can't convert non-string with explicit base"
+        # Solution: passer la string hex sans '0x'
+        if hasattr(h3, 'cell_to_latlng'):
             try:
-                lat, lng = h3.h3_to_geo(value)
-                if -90 <= lat <= 90 and -180 <= lng <= 180:
-                    return lat, lng
+                hex_str = format(cell_id, 'x')  # '856ad867fffffff' au lieu de 0x...
+                coords = h3.cell_to_latlng(hex_str)
+                return float(coords[0]), float(coords[1])
+            except Exception as e:
+                if debug:
+                    print(f"   v4 hex error: {e}")
+                # Fallback: essayer avec int quand même (pour versions corrigées)
+                try:
+                    coords = h3.cell_to_latlng(cell_id)
+                    return float(coords[0]), float(coords[1])
+                except:
+                    pass
+        
+        # === FALLBACK H3-PY V3 ===
+        if hasattr(h3, 'h3_to_geo'):
+            try:
+                # v3 fonctionne avec les ints
+                coords = h3.h3_to_geo(cell_id)
+                return float(coords[0]), float(coords[1])
+            except Exception as e:
+                if debug:
+                    print(f"   v3 error: {e}")
+        
+        # === DERNIER RECOURS: String avec 0x ===
+        if hasattr(h3, 'cell_to_latlng'):
+            try:
+                coords = h3.cell_to_latlng(hex(cell_id))
+                return float(coords[0]), float(coords[1])
             except:
-                continue
-    
-    # Stratégie 2: Chercher des coordonnées lat/lng directes
-    for i in range(len(event) - 1):
-        val1, val2 = event[i], event[i + 1]
-        if isinstance(val1, (int, float)) and isinstance(val2, (int, float)):
-            if -90 <= val1 <= 90 and -180 <= val2 <= 180:
-                if abs(val1) > 0.001 or abs(val2) > 0.001:
-                    return float(val1), float(val2)
+                pass
+                
+    except Exception as e:
+        if debug:
+            print(f"   Unexpected error: {e}")
     
     return None, None
 
 
-def parse_user_terminal_event(event):
-    """
-    Parse un événement user terminal (DeviceType = 'u')
-    Essaie d'extraire lat/lng de H3CellId ou d'autres colonnes
-    """
-    d = dict(zip(USER_TERMINAL_COLUMNS, event))
+# ============================================================================
+# PARSING
+# ============================================================================
+
+def parse_router_event(event):
+    """Parse un événement routeur."""
+    if len(event) < len(ROUTER_COLUMNS):
+        event = event + [None] * (len(ROUTER_COLUMNS) - len(event))
     
-    # Chercher des coordonnées dans tout l'événement
-    lat, lng = find_h3_or_coords(event)
+    d = dict(zip(ROUTER_COLUMNS, event))
+    d["lat"] = None
+    d["lng"] = None
+    return d
+
+
+def parse_user_terminal_event(event, debug=False):
+    """Parse un événement user terminal."""
+    if len(event) < len(USER_TERMINAL_COLUMNS):
+        event = event + [None] * (len(USER_TERMINAL_COLUMNS) - len(event))
+    
+    d = dict(zip(USER_TERMINAL_COLUMNS, event))
+    device_id = d.get("DeviceId", "unknown")
+    
+    # Récupération H3CellId à l'index 10
+    h3_cell_id = event[H3_CELL_ID_INDEX] if len(event) > H3_CELL_ID_INDEX else None
+    
+    if debug:
+        print(f"\n🔍 {device_id}")
+        print(f"   H3CellId: {h3_cell_id}")
+        if isinstance(h3_cell_id, int):
+            print(f"   Hex: {format(h3_cell_id, 'x')}")
+    
+    # Conversion
+    lat, lng = None, None
+    if isinstance(h3_cell_id, int):
+        lat, lng = h3_to_coords(h3_cell_id, debug=debug)
+        
+        if debug:
+            if lat:
+                print(f"   ✅ Coords: {lat:.6f}, {lng:.6f}")
+            else:
+                print(f"   ❌ Conversion failed")
     
     d["lat"] = lat
     d["lng"] = lng
@@ -210,39 +263,22 @@ def parse_user_terminal_event(event):
     return d
 
 
-def associate_router_to_dish_location(metrics):
-    """
-    Associe chaque routeur à son User Terminal via DishId
-    et copie les coordonnées lat/lng du terminal vers le routeur
+def associate_router_locations(metrics):
+    """Associe les routeurs aux user terminals."""
+    # Map: DeviceId -> coords
+    terminal_locs = {}
+    for m in metrics:
+        if m.get("DeviceType") == "u" and m.get("lat") is not None:
+            terminal_locs[m["DeviceId"]] = (m["lat"], m["lng"])
     
-    Args:
-        metrics: Liste de tous les événements parsés (routeurs + user terminals)
-    
-    Returns:
-        metrics: Liste mise à jour avec lat/lng pour les routeurs
-    """
-    # Créer un mapping DeviceId → coordonnées pour les user terminals
-    terminal_locations = {}
-    
-    for metric in metrics:
-        if metric.get("DeviceType") == "u":
-            device_id = metric.get("DeviceId")
-            lat = metric.get("lat")
-            lng = metric.get("lng")
-            
-            if device_id and lat is not None and lng is not None:
-                terminal_locations[device_id] = (lat, lng)
-    
-    # Associer les routeurs à leurs user terminals
-    for metric in metrics:
-        if metric.get("DeviceType") == "r":
-            dish_id = metric.get("DishId")
-            
-            if dish_id and dish_id in terminal_locations:
-                # Copier les coordonnées du user terminal
-                lat, lng = terminal_locations[dish_id]
-                metric["lat"] = lat
-                metric["lng"] = lng
+    # Association
+    for m in metrics:
+        if m.get("DeviceType") == "r":
+            dish_id = m.get("DishId")
+            if dish_id and dish_id in terminal_locs:
+                lat, lng = terminal_locs[dish_id]
+                m["lat"] = lat
+                m["lng"] = lng
     
     return metrics
 
@@ -254,34 +290,7 @@ def associate_router_to_dish_location(metrics):
 @api_view(['GET'])
 def telemetry_metrics_view(request):
     """
-    Endpoint pour récupérer les métriques agrégées Starlink
-    
-    Paramètres:
-        - batch_size: nombre d'événements à retourner (défaut: 50)
-        - cursor: curseur pour la pagination
-        - debug: true pour activer le debug
-    
-    Logique:
-        1. Parse tous les événements (routeurs + user terminals)
-        2. Extrait les coordonnées des user terminals
-        3. Associe les routeurs à leurs user terminals via DishId
-        4. Copie les coordonnées du terminal vers le routeur
-    
-    Retourne:
-        {
-            "count": int,
-            "cursor": str|null,
-            "results": [
-                {
-                    "DeviceType": "r"|"u",
-                    "DeviceId": str,
-                    "DishId": str (pour routeurs),
-                    "lat": float|null,
-                    "lng": float|null,
-                    ...
-                }
-            ]
-        }
+    Endpoint Starlink Telemetry - Corrigé pour h3-py v4.4.2
     """
     batch_size = int(request.GET.get("batch_size", 50))
     cursor = request.GET.get("cursor")
@@ -291,25 +300,9 @@ def telemetry_metrics_view(request):
         raw_data = stream_telemetry(batch_size=batch_size, cursor=cursor)
         events = raw_data.get("data", {}).get("values", [])
         
-        # Mode debug: afficher la structure
-        if debug:
-            print("\n" + "="*80)
-            print("DEBUG MODE ACTIVÉ")
-            print("="*80)
-            
-            # Afficher un exemple de chaque type
-            for device_type in ["r", "u"]:
-                for event in events:
-                    if event and event[0] == device_type:
-                        print(f"\nType '{device_type}' - {len(event)} colonnes:")
-                        for i, val in enumerate(event[:10]):  # Premiers 10 champs
-                            print(f"  [{i:2d}] {str(val)[:50]:50} | {type(val).__name__}")
-                        if len(event) > 10:
-                            print(f"  ... et {len(event) - 10} autres colonnes")
-                        break
-            print("="*80 + "\n")
+        if not events:
+            return Response({"count": 0, "cursor": None, "results": []})
         
-        # Phase 1: Parser tous les événements
         metrics = []
         
         for event in events:
@@ -318,40 +311,35 @@ def telemetry_metrics_view(request):
             
             device_type = event[0]
             
-            if device_type == "r":
+            if device_type == "u":
+                metrics.append(parse_user_terminal_event(event, debug=debug))
+            elif device_type == "r":
                 metrics.append(parse_router_event(event))
-            
-            elif device_type == "u":
-                metrics.append(parse_user_terminal_event(event))
         
-        # Phase 2: Associer routeurs → user terminals via DishId
-        metrics = associate_router_to_dish_location(metrics)
+        # Association
+        metrics = associate_router_locations(metrics)
         
-        # Statistiques si debug
-        if debug:
-            routers = [m for m in metrics if m.get("DeviceType") == "r"]
-            terminals = [m for m in metrics if m.get("DeviceType") == "u"]
-            
-            routers_with_location = sum(1 for r in routers if r.get("lat") is not None)
-            terminals_with_location = sum(1 for t in terminals if t.get("lat") is not None)
-            
-            print(f"\n📊 STATISTIQUES:")
-            print(f"  Routeurs: {len(routers)} total, {routers_with_location} avec localisation")
-            print(f"  User Terminals: {len(terminals)} total, {terminals_with_location} avec localisation")
-            print()
+        # Stats
+        terminals = [m for m in metrics if m.get("DeviceType") == "u"]
+        routers = [m for m in metrics if m.get("DeviceType") == "r"]
         
         return Response({
             "count": len(metrics),
             "cursor": raw_data.get("data", {}).get("nextCursor"),
-            "results": metrics,
+            "stats": {
+                "total": len(metrics),
+                "terminals": len(terminals),
+                "routers": len(routers),
+                "terminals_with_coords": sum(1 for t in terminals if t.get("lat") is not None),
+                "routers_with_coords": sum(1 for r in routers if r.get("lat") is not None)
+            },
+            "results": metrics
         }, status=status.HTTP_200_OK)
-    
+        
     except Exception as e:
         import traceback
-        traceback.print_exc()
-        
         return Response(
-            {"error": str(e)},
+            {"error": str(e), "traceback": traceback.format_exc()},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 #============================================================
