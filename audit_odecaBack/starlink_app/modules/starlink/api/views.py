@@ -97,7 +97,7 @@ def user_terminals_view(request):
     return Response(data)
 
 
-@api_view(['POST'])
+@api_view(['GET'])
 def telemetry_view(request):
     batch_size = int(request.data.get("batch_size", 100))
     cursor = request.data.get("cursor")
@@ -113,7 +113,7 @@ from .telemetry import (
 )
 
 
-@api_view(['POST'])
+@api_view(['GET'])
 def telemetry_stream_view(request):
     batch_size = int(request.data.get("batch_size", 50))
     cursor = request.data.get("cursor")
@@ -122,7 +122,7 @@ def telemetry_stream_view(request):
     return Response(data, status=status.HTTP_200_OK)
 
 
-@api_view(['POST'])
+@api_view(['GET'])
 def telemetry_collect_view(request):
     batch_size = int(request.data.get("batch_size", 50))
     sleep_s = float(request.data.get("sleep_s", 2.0))
