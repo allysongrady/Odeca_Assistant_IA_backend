@@ -125,10 +125,9 @@ def telemetry_stream_view(request):
     return Response(data, status=status.HTTP_200_OK)
 
 #============================================================
-
 import h3
 
-# Mapping des indices pour router metrics
+
 ROUTER_COLUMNS = [
     "DeviceType","UtcTimestampNs","DeviceId","WifiUptimeS","WifiSoftwareVersion",
     "WifiHardwareVersion","WifiIsRepeater","WifiHopsFromController","WifiIsBypassed",
@@ -143,63 +142,79 @@ ROUTER_COLUMNS = [
     "Clients5GhzSignalStrengthAvg","DishId","ActiveAlerts"
 ]
 
-# def parse_router_event(event):
-#     """Convertit un événement routeur en dict avec métriques clés"""
-#     d = dict(zip(ROUTER_COLUMNS, event))
-#     # Convertir H3 en lat/lng si DishId existe
-#     h3cell = d.get("DishId")
-#     if h3cell:
-#         try:
-#             d["lat"], d["lng"] = h3.h3_to_geo(int(h3cell))
-#         except:
-#             d["lat"], d["lng"] = None, None
-#     return d
-
-def parse_router_event(event):
-    """Convertit un événement routeur en dict avec métriques clés"""
+def parse_router_event(event, ut_map: dict):
+    """
+    Convertit un événement routeur en dict avec métriques clés.
+    ut_map: dict DeviceId -> (lat, lng) pour les UT
+    """
     d = dict(zip(ROUTER_COLUMNS, event))
-    
-    # Seulement User Terminal a H3CellId
-    if d.get("DeviceType") == "u":
-        h3cell = d.get("H3CellId")
-        if h3cell:
-            try:
-                d["lat"], d["lng"] = h3.h3_to_geo(h3cell)
-            except Exception as e:
-                d["lat"], d["lng"] = None, None
+
+    # Associer la lat/lng via le DishId
+    dish_id = d.get("DishId")
+    if dish_id and dish_id in ut_map:
+        d["lat"], d["lng"] = ut_map[dish_id]
     else:
-        # Pour les routeurs lat/lng non disponibles
         d["lat"], d["lng"] = None, None
-    
+
     return d
 
+def parse_user_terminal_event(event):
+    """
+    Convertit un UT en dict avec lat/lng calculé depuis H3CellId.
+    """
+    d = dict(zip([
+        "DeviceType", "UtcTimestampNs", "DeviceId",
+        "DownlinkThroughput", "UplinkThroughput", "PingDropRateAvg",
+        "PingLatencyMsAvg", "ObstructionPercentTime", "Uptime", "SignalQuality",
+        "H3CellId", "SecondsUntilSwupdateRebootPossible", "RunningSoftwareVersion", "ActiveAlerts"
+    ], event))
+
+    h3cell = d.get("H3CellId")
+    if h3cell:
+        try:
+            d["lat"], d["lng"] = h3.h3_to_geo(int(h3cell))
+        except Exception:
+            d["lat"], d["lng"] = None, None
+    else:
+        d["lat"], d["lng"] = None, None
+
+    return d
 
 @api_view(['GET'])
 def telemetry_metrics_view(request):
     """
     Retourne les métriques agrégées de télémétrie Starlink
-    (clients, débits, signal, WAN)
+    (clients, débits, signal, WAN) avec lat/lng correct pour routers.
     """
     batch_size = int(request.GET.get("batch_size", 50))
     cursor = request.GET.get("cursor")
 
     try:
-        # Wrapper simple qui crée le client
         raw_data = stream_telemetry(batch_size=batch_size, cursor=cursor)
-
         events = raw_data.get("data", {}).get("values", [])
-        metrics = []
+
+        ut_map = {}
+        routers = []
 
         for event in events:
             device_type = event[0]
-            if device_type == "r":  # Router
-                metrics.append(parse_router_event(event))
-            # Optionnel : tu peux parser les user terminals 'u' ici si besoin
+            if device_type == "u":
+                ut = parse_user_terminal_event(event)
+                ut_map[ut["DeviceId"]] = (ut["lat"], ut["lng"])
+            elif device_type == "r":
+                routers.append(event)
+
+        # Parse routers avec UT map
+        metrics = [parse_router_event(r, ut_map) for r in routers]
+
+        # Si aucun router dans batch, créer un router par défaut
+        if not metrics and routers:
+            metrics.append(parse_router_event(routers[0], ut_map))
 
         return Response({
             "count": len(metrics),
             "cursor": raw_data.get("data", {}).get("nextCursor"),
-            "results": metrics,
+            "results": metrics
         }, status=status.HTTP_200_OK)
 
     except Exception as e:
@@ -207,6 +222,91 @@ def telemetry_metrics_view(request):
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+#============================================================
+
+# import h3
+
+# # Mapping des indices pour router metrics
+# ROUTER_COLUMNS = [
+#     "DeviceType","UtcTimestampNs","DeviceId","WifiUptimeS","WifiSoftwareVersion",
+#     "WifiHardwareVersion","WifiIsRepeater","WifiHopsFromController","WifiIsBypassed",
+#     "InternetPingDropRate","InternetPingLatencyMs","WifiPopPingDropRate","WifiPopPingLatencyMs",
+#     "DishPingDropRate","DishPingLatencyMs","Clients","Clients2Ghz","Clients5Ghz","ClientsEth",
+#     "WanRxBytes","WanTxBytes","Clients2GhzRxRateMbpsMin","Clients2GhzRxRateMbpsMax",
+#     "Clients2GhzRxRateMbpsAvg","Clients2GhzTxRateMbpsMin","Clients2GhzTxRateMbpsMax",
+#     "Clients2GhzTxRateMbpsAvg","Clients5GhzRxRateMbpsMin","Clients5GhzRxRateMbpsMax",
+#     "Clients5GhzRxRateMbpsAvg","Clients5GhzTxRateMbpsMin","Clients5GhzTxRateMbpsMax",
+#     "Clients5GhzTxRateMbpsAvg","Clients2GhzSignalStrengthMin","Clients2GhzSignalStrengthMax",
+#     "Clients2GhzSignalStrengthAvg","Clients5GhzSignalStrengthMin","Clients5GhzSignalStrengthMax",
+#     "Clients5GhzSignalStrengthAvg","DishId","ActiveAlerts"
+# ]
+
+# # def parse_router_event(event):
+# #     """Convertit un événement routeur en dict avec métriques clés"""
+# #     d = dict(zip(ROUTER_COLUMNS, event))
+# #     # Convertir H3 en lat/lng si DishId existe
+# #     h3cell = d.get("DishId")
+# #     if h3cell:
+# #         try:
+# #             d["lat"], d["lng"] = h3.h3_to_geo(int(h3cell))
+# #         except:
+# #             d["lat"], d["lng"] = None, None
+# #     return d
+
+# def parse_router_event(event):
+#     """Convertit un événement routeur en dict avec métriques clés"""
+#     d = dict(zip(ROUTER_COLUMNS, event))
+    
+#     # Seulement User Terminal a H3CellId
+#     if d.get("DeviceType") == "u":
+#         h3cell = d.get("H3CellId")
+#         if h3cell:
+#             try:
+#                 d["lat"], d["lng"] = h3.h3_to_geo(h3cell)
+#             except Exception as e:
+#                 d["lat"], d["lng"] = None, None
+#     else:
+#         # Pour les routeurs lat/lng non disponibles
+#         d["lat"], d["lng"] = None, None
+    
+#     return d
+
+
+# @api_view(['GET'])
+# def telemetry_metrics_view(request):
+#     """
+#     Retourne les métriques agrégées de télémétrie Starlink
+#     (clients, débits, signal, WAN)
+#     """
+#     batch_size = int(request.GET.get("batch_size", 50))
+#     cursor = request.GET.get("cursor")
+
+#     try:
+#         # Wrapper simple qui crée le client
+#         raw_data = stream_telemetry(batch_size=batch_size, cursor=cursor)
+
+#         events = raw_data.get("data", {}).get("values", [])
+#         metrics = []
+
+#         for event in events:
+#             device_type = event[0]
+#             if device_type == "r":  # Router
+#                 metrics.append(parse_router_event(event))
+#             # Optionnel : tu peux parser les user terminals 'u' ici si besoin
+
+#         return Response({
+#             "count": len(metrics),
+#             "cursor": raw_data.get("data", {}).get("nextCursor"),
+#             "results": metrics,
+#         }, status=status.HTTP_200_OK)
+
+#     except Exception as e:
+#         return Response(
+#             {"error": str(e)},
+#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#         )
 
 #============================================================
 
