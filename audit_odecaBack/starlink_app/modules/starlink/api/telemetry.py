@@ -130,3 +130,48 @@ def collect_batches(
         "output_dir": str(out.resolve()),
         "last_cursor": cursor,
     }
+
+
+
+#=================================================
+def aggregate_router_metrics(event: dict) -> dict:
+    clients = event.get("clients", [])
+    wan = event.get("wan", {})
+
+    def stats(values):
+        if not values:
+            return None, None, None
+        return min(values), max(values), sum(values) / len(values)
+
+    def filter_clients(iface):
+        return [c for c in clients if c.get("interface") == iface]
+
+    wifi_2 = filter_clients("WIFI_2GHZ")
+    wifi_5 = filter_clients("WIFI_5GHZ")
+    eth = filter_clients("ETHERNET")
+
+    return {
+        "Clients": len(clients),
+        "Clients2Ghz": len(wifi_2),
+        "Clients5Ghz": len(wifi_5),
+        "ClientsEth": len(eth),
+
+        "WanRxBytes": wan.get("rxBytes"),
+        "WanTxBytes": wan.get("txBytes"),
+
+        "Clients2GhzRxRateMbpsMin": stats([c.get("rxRateMbps") for c in wifi_2])[0],
+        "Clients2GhzRxRateMbpsMax": stats([c.get("rxRateMbps") for c in wifi_2])[1],
+        "Clients2GhzRxRateMbpsAvg": stats([c.get("rxRateMbps") for c in wifi_2])[2],
+
+        "Clients5GhzRxRateMbpsMin": stats([c.get("rxRateMbps") for c in wifi_5])[0],
+        "Clients5GhzRxRateMbpsMax": stats([c.get("rxRateMbps") for c in wifi_5])[1],
+        "Clients5GhzRxRateMbpsAvg": stats([c.get("rxRateMbps") for c in wifi_5])[2],
+
+        "Clients2GhzSignalStrengthMin": stats([c.get("signalStrength") for c in wifi_2])[0],
+        "Clients2GhzSignalStrengthMax": stats([c.get("signalStrength") for c in wifi_2])[1],
+        "Clients2GhzSignalStrengthAvg": stats([c.get("signalStrength") for c in wifi_2])[2],
+
+        "Clients5GhzSignalStrengthMin": stats([c.get("signalStrength") for c in wifi_5])[0],
+        "Clients5GhzSignalStrengthMax": stats([c.get("signalStrength") for c in wifi_5])[1],
+        "Clients5GhzSignalStrengthAvg": stats([c.get("signalStrength") for c in wifi_5])[2],
+    }

@@ -2,6 +2,9 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 
+from ..starlink_sdk.client import StarlinkClient
+from .telemetry import aggregate_router_metrics
+
 from .services import (
     get_account_info,
     get_data_usage,
@@ -121,6 +124,72 @@ def telemetry_stream_view(request):
     data = stream_once(batch_size=batch_size, cursor=cursor)
     return Response(data, status=status.HTTP_200_OK)
 
+#============================================================
+
+import h3
+
+# Mapping des indices pour router metrics
+ROUTER_COLUMNS = [
+    "DeviceType","UtcTimestampNs","DeviceId","WifiUptimeS","WifiSoftwareVersion",
+    "WifiHardwareVersion","WifiIsRepeater","WifiHopsFromController","WifiIsBypassed",
+    "InternetPingDropRate","InternetPingLatencyMs","WifiPopPingDropRate","WifiPopPingLatencyMs",
+    "DishPingDropRate","DishPingLatencyMs","Clients","Clients2Ghz","Clients5Ghz","ClientsEth",
+    "WanRxBytes","WanTxBytes","Clients2GhzRxRateMbpsMin","Clients2GhzRxRateMbpsMax",
+    "Clients2GhzRxRateMbpsAvg","Clients2GhzTxRateMbpsMin","Clients2GhzTxRateMbpsMax",
+    "Clients2GhzTxRateMbpsAvg","Clients5GhzRxRateMbpsMin","Clients5GhzRxRateMbpsMax",
+    "Clients5GhzRxRateMbpsAvg","Clients5GhzTxRateMbpsMin","Clients5GhzTxRateMbpsMax",
+    "Clients5GhzTxRateMbpsAvg","Clients2GhzSignalStrengthMin","Clients2GhzSignalStrengthMax",
+    "Clients2GhzSignalStrengthAvg","Clients5GhzSignalStrengthMin","Clients5GhzSignalStrengthMax",
+    "Clients5GhzSignalStrengthAvg","DishId","ActiveAlerts"
+]
+
+def parse_router_event(event):
+    """Convertit un événement routeur en dict avec métriques clés"""
+    d = dict(zip(ROUTER_COLUMNS, event))
+    # Convertir H3 en lat/lng si DishId existe
+    h3cell = d.get("DishId")
+    if h3cell:
+        try:
+            d["lat"], d["lng"] = h3.h3_to_geo(int(h3cell))
+        except:
+            d["lat"], d["lng"] = None, None
+    return d
+
+@api_view(['GET'])
+def telemetry_metrics_view(request):
+    """
+    Retourne les métriques agrégées de télémétrie Starlink
+    (clients, débits, signal, WAN)
+    """
+    batch_size = int(request.GET.get("batch_size", 50))
+    cursor = request.GET.get("cursor")
+
+    try:
+        # Wrapper simple qui crée le client
+        raw_data = stream_telemetry(batch_size=batch_size, cursor=cursor)
+
+        events = raw_data.get("data", {}).get("values", [])
+        metrics = []
+
+        for event in events:
+            device_type = event[0]
+            if device_type == "r":  # Router
+                metrics.append(parse_router_event(event))
+            # Optionnel : tu peux parser les user terminals 'u' ici si besoin
+
+        return Response({
+            "count": len(metrics),
+            "cursor": raw_data.get("data", {}).get("nextCursor"),
+            "results": metrics,
+        }, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+#============================================================
 
 @api_view(['GET'])
 def telemetry_collect_view(request):

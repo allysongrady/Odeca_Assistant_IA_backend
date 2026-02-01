@@ -89,8 +89,9 @@ urlpatterns = [
     path("service-lines/", service_lines_view),
     path("service-lines/<str:sl_number>/", service_line_detail_view),
     path("user-terminals/", user_terminals_view),
-    path("telemetry/", telemetry_view),
     #---------------telemetry endpoints ---------------#
+    path("telemetry_metrics_view/", telemetry_metrics_view),
+    path("telemetry/", telemetry_view),
     path("telemetry/stream/", telemetry_stream_view),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
