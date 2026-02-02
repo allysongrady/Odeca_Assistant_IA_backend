@@ -17,4 +17,4 @@ class starlink_survey_type_utilisation(models.Model):
         managed = False 
 
     def __str__(self):
-        return f"{self.id} - {self.description}"
+        return f"{self.id_utilisation} - {self.desc_utilisation}"
