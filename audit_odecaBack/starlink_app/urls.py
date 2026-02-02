@@ -37,9 +37,11 @@ from .modules.starlink_canaux.views import StarlinkCanauxAPIView
 from .modules.starlink_survey_type_utilisation.views import starlink_survey_type_utilisationAPIView
 from .modules.starlink_survey_travaux_requis.views import starlink_survey_travaux_requisAPIView
 from .modules.starlink_survey_raison_migration_starlink.views import starlink_survey_raison_migration_starlinkAPIView
+from .modules.starlink_survey_obstacle_trouve.views import starlink_survey_obstacle_trouveAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_survey_raison_migration_starlink", starlink_survey_raison_migration_starlinkAPIView)
+router.register("starlink_survey_obstacle_trouve", starlink_survey_obstacle_trouveAPIView)
 router.register("starlink_survey_travaux_requis", starlink_survey_travaux_requisAPIView)
 router.register("starlink_survey_type_utilisation", starlink_survey_type_utilisationAPIView)
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
