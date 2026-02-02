@@ -65,7 +65,6 @@ router.register("starlink_support_sujet_demande", starlink_support_sujet_demande
 router.register("starlink_support_client_request_detail", starlink_support_client_request_detailAPIView, basename="starlink_support_client_request_detailAPIView")
 router.register("starlink_action", StarlinkActionAPIView)
 router.register("starlink_canaux", StarlinkCanauxAPIView)
-
 urlpatterns = [
     path('', include(router.urls)),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
