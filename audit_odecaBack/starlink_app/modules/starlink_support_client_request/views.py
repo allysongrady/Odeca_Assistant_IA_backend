@@ -13,7 +13,7 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
     serializer_class_read = J_starlink_support_client_requestSerializer
     serializer_class_write = I_starlink_support_client_requestSerializer
     filterset_class = starlink_support_client_requestFilter
-    permit_list_expands = ["appel_canal_id", "client_id","client_id.type_client","user_id","user_id.profil_id","user_id.fonction_id"]
+    permit_list_expands = ["appel_canal_id", "client_id","client_id.type_client","user_id","user_id.profil_id","user_id.fonction_id","canal_connaissance_id"]
     pagination_class=CustomPagination
     
     @transaction.atomic
@@ -39,7 +39,7 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
                 support_request_id=support_request,
                 sujet_demande_id=sujet,
                 description=detail.get("description") or None,
-                action=detail.get("action") or None,
+                action_id_id=detail.get("action_id") or None,
             )
 
         return Response({"message": "Support request created successfully"},status=status.HTTP_201_CREATED)
@@ -78,7 +78,7 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
                     )
                     detail_obj.sujet_demande_id = sujet
                     detail_obj.description = detail.get("description") or None
-                    detail_obj.action = detail.get("action") or None
+                    detail_obj.action_id_id = detail.get("action_id") or None
                     detail_obj.save()
                     existing_ids.append(detail_id)
                 else:
@@ -86,7 +86,7 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
                         support_request_id=instance,
                         sujet_demande_id=sujet,
                         description=detail.get("description") or None,
-                        action=detail.get("action") or None,
+                        action_id_id=detail.get("action_id") or None,
                     )
                     existing_ids.append(new_detail.id)
 

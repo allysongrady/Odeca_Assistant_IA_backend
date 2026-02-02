@@ -13,6 +13,7 @@ class starlink_support_client_request_detailAPIView(DynamicExpandMixin,FlexField
     pagination_class=CustomPagination
     permit_list_expands = ["support_request_id",
                            "sujet_demande_id",
+                           "action_id",
                            "support_request_id.appel_canal_id",
                            "support_request_id.client_id",
                            "support_request_id.client_id.type_client",
