@@ -32,6 +32,8 @@ from .views.simple_debug_view import SimpleDebugView
 from .views.minimal_debug import minimal_debug_view, ultra_minimal_view
 from .views.safe_usage_view import SafeStarlinkUsageView
 from .modules.starlink.api.views import *
+from .modules.starlink_action.views import StarlinkActionAPIView
+from .modules.starlink_canaux.views import StarlinkCanauxAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
@@ -61,6 +63,8 @@ router.register("starlink_support_appel_canal", starlink_support_appel_canalAPIV
 router.register("starlink_support_client_request", starlink_support_client_requestAPIView, basename="starlink_support_client_request")
 router.register("starlink_support_sujet_demande", starlink_support_sujet_demandeAPIView, basename="starlink_support_sujet_demandeAPIView")
 router.register("starlink_support_client_request_detail", starlink_support_client_request_detailAPIView, basename="starlink_support_client_request_detailAPIView")
+router.register("starlink_action", StarlinkActionAPIView)
+router.register("starlink_canaux", StarlinkCanauxAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
