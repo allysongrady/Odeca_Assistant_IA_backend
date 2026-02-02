@@ -13,7 +13,7 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
     serializer_class_read = J_starlink_support_client_requestSerializer
     serializer_class_write = I_starlink_support_client_requestSerializer
     filterset_class = starlink_support_client_requestFilter
-    permit_list_expands = ["appel_canal_id", "client_id","client_id.type_client","user_id","user_id.profil_id","user_id.fonction_id"]
+    permit_list_expands = ["appel_canal_id", "client_id","client_id.type_client","user_id","user_id.profil_id","user_id.fonction_id","canal_connaissance_id"]
     pagination_class=CustomPagination
     
     @transaction.atomic
