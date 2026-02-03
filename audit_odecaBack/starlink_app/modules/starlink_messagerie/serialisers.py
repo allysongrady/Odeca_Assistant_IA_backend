@@ -50,6 +50,23 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         help_text="Liste des IDs de type_abonnement"
     )
     
+    # Champ requis pour spécifier l'auteur
+    auteur_id = serializers.IntegerField(
+        required=True,
+        help_text="ID de l'utilisateur auteur (requis)"
+    )
+    
+    def validate_auteur_id(self, value):
+        """Valide que l'utilisateur auteur existe"""
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        
+        try:
+            User.objects.get(id=value)
+            return value
+        except User.DoesNotExist:
+            raise serializers.ValidationError(f"Utilisateur avec l'ID {value} n'existe pas")
+    
     def validate(self, data):
         """Validation pour s'assurer qu'au moins un critère est fourni"""
         kits_cibles = data.get('kits_cibles', [])

@@ -66,6 +66,13 @@ class StarlinkMessagerieService:
             dict: Résultat de l'opération avec statistiques
         """
         try:
+            # Récupérer l'utilisateur auteur depuis le payload (déjà validé)
+            auteur_final = None
+            if 'auteur_id' in data and data['auteur_id']:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                auteur_final = User.objects.get(id=data['auteur_id'])
+            
             # Créer le message principal
             message = StarlinkMessagerie.objects.create(
                 objet=data['objet'],
@@ -76,7 +83,7 @@ class StarlinkMessagerieService:
                 statut='programme',
                 nom_expediteur=data.get('nom_expediteur', 'Starlink Support'),
                 email_expediteur=data.get('email_expediteur', settings.EMAIL_HOST_USER),
-                auteur=auteur
+                auteur=auteur_final
             )
             
             # Récupérer les clients selon les critères
