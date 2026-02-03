@@ -40,6 +40,7 @@ from .modules.starlink_survey_raison_migration_starlink.views import starlink_su
 from .modules.starlink_survey_obstacle_trouve.views import starlink_survey_obstacle_trouveAPIView
 from .modules.starlink_survey_fournisseur_acces_internet.views import starlink_survey_fournisseur_acces_internetAPIView
 from .modules.starlink_survey_emplacement_kit.views import starlink_survey_emplacement_kitAPIView
+from .modules.starlink_messagerie.views import StarlinkMessagerieViewSet, StarlinkMessagerieCiblesViewSet
 from .modules.starlink_survey.views import starlink_surveyAPIView
 from .modules.starlink_survey_json.views import *
 from .modules.starlink_survey_images.views import starlink_survey_imagesAPIView
@@ -85,6 +86,8 @@ router.register("starlink_support_sujet_demande", starlink_support_sujet_demande
 router.register("starlink_support_client_request_detail", starlink_support_client_request_detailAPIView, basename="starlink_support_client_request_detailAPIView")
 router.register("starlink_action", StarlinkActionAPIView)
 router.register("starlink_canaux", StarlinkCanauxAPIView)
+router.register("starlink_messagerie", StarlinkMessagerieViewSet)
+router.register("starlink_messagerie_cibles", StarlinkMessagerieCiblesViewSet)
 urlpatterns = [
     path('', include(router.urls)),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
