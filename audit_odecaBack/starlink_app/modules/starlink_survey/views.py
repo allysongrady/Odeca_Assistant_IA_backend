@@ -14,7 +14,7 @@ class starlink_surveyAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_write = I_starlink_surveySerializer
     filterset_class = starlink_surveyFilter
     permit_list_expands = [
-         "visibilite_id",
+        "visibilite_id",
         "travail_id",
         "province_id",
         "commune_id",

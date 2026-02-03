@@ -41,9 +41,11 @@ from .modules.starlink_survey_obstacle_trouve.views import starlink_survey_obsta
 from .modules.starlink_survey_fournisseur_acces_internet.views import starlink_survey_fournisseur_acces_internetAPIView
 from .modules.starlink_survey_emplacement_kit.views import starlink_survey_emplacement_kitAPIView
 from .modules.starlink_survey.views import starlink_surveyAPIView
+from .modules.starlink_survey_json.views import starlink_survey_jsonAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_survey", starlink_surveyAPIView)
+router.register("starlink_survey_json", starlink_survey_jsonAPIView)
 router.register("starlink_survey_emplacement_kit", starlink_survey_emplacement_kitAPIView)
 router.register("starlink_survey_raison_migration_starlink", starlink_survey_raison_migration_starlinkAPIView)
 router.register("starlink_survey_obstacle_trouve", starlink_survey_obstacle_trouveAPIView)
