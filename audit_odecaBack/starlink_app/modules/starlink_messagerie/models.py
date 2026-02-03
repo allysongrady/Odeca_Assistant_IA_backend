@@ -4,13 +4,6 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 
 class StarlinkMessagerie(models.Model):
-    NATURE_CHOICES = [
-        ('notification', 'Notification'),
-        ('promotion', 'Promotion'),
-        ('information', 'Information'),
-        ('rappel', 'Rappel'),
-    ]
-    
     STATUT_CHOICES = [
         ('brouillon', 'Brouillon'),
         ('programme', 'Programmé'),
@@ -28,7 +21,7 @@ class StarlinkMessagerie(models.Model):
     id = models.BigAutoField(primary_key=True)
     objet = models.CharField(max_length=255)
     contenu = models.TextField()
-    nature = models.CharField(max_length=50, choices=NATURE_CHOICES, null=True, blank=True)
+    nature = models.CharField(max_length=50, null=True, blank=True)  # Champ libre sans contraintes
     path = models.CharField(max_length=255, null=True, blank=True)  # Chemin du template
     statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default='brouillon')
     priorite = models.CharField(max_length=10, choices=PRIORITE_CHOICES, default='normale')

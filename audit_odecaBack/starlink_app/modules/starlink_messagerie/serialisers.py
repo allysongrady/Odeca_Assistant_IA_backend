@@ -15,16 +15,20 @@ class StarlinkMessagerieSerializer(serializers.ModelSerializer):
         model = StarlinkMessagerie
         fields = '__all__'
         read_only_fields = ('date_envoi',)
+        extra_kwargs = {
+            'nature': {'help_text': 'Nature du message (champ libre)'}
+        }
 
 
 class EnvoiMessagerieSerializer(serializers.Serializer):
     """Serializer pour l'envoi de messages avec critères de filtrage"""
     objet = serializers.CharField(max_length=255)
     contenu = serializers.CharField()
-    nature = serializers.ChoiceField(
-        choices=StarlinkMessagerie.NATURE_CHOICES,
+    nature = serializers.CharField(
+        max_length=50,
         required=False,
-        allow_blank=True
+        allow_blank=True,
+        help_text="Nature du message (champ libre)"
     )
     priorite = serializers.ChoiceField(
         choices=StarlinkMessagerie.PRIORITE_CHOICES,
