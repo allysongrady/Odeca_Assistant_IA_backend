@@ -25,6 +25,12 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
     search_fields = ['objet', 'contenu', 'nom_expediteur']
     ordering_fields = ['date_envoi', 'id']
     
+    def get_serializer_class(self):
+        """Retourne le bon serializer selon l'action"""
+        if self.action == 'envoyer_message':
+            return EnvoiMessagerieSerializer
+        return super().get_serializer_class()
+    
     def perform_create(self, serializer):
         """Associer l'auteur lors de la création"""
         serializer.save(auteur=self.request.user if self.request.user.is_authenticated else None)
