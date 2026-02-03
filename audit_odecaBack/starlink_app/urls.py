@@ -34,8 +34,20 @@ from .views.safe_usage_view import SafeStarlinkUsageView
 from .modules.starlink.api.views import *
 from .modules.starlink_action.views import StarlinkActionAPIView
 from .modules.starlink_canaux.views import StarlinkCanauxAPIView
+from .modules.starlink_survey_type_utilisation.views import starlink_survey_type_utilisationAPIView
+from .modules.starlink_survey_travaux_requis.views import starlink_survey_travaux_requisAPIView
+from .modules.starlink_survey_raison_migration_starlink.views import starlink_survey_raison_migration_starlinkAPIView
+from .modules.starlink_survey_obstacle_trouve.views import starlink_survey_obstacle_trouveAPIView
+from .modules.starlink_survey_fournisseur_acces_internet.views import starlink_survey_fournisseur_acces_internetAPIView
+from .modules.starlink_survey_emplacement_kit.views import starlink_survey_emplacement_kitAPIView
 
 router = routers.DefaultRouter()
+router.register("starlink_survey_emplacement_kit", starlink_survey_emplacement_kitAPIView)
+router.register("starlink_survey_raison_migration_starlink", starlink_survey_raison_migration_starlinkAPIView)
+router.register("starlink_survey_obstacle_trouve", starlink_survey_obstacle_trouveAPIView)
+router.register("starlink_survey_fournisseur_acces_internet", starlink_survey_fournisseur_acces_internetAPIView)
+router.register("starlink_survey_travaux_requis", starlink_survey_travaux_requisAPIView)
+router.register("starlink_survey_type_utilisation", starlink_survey_type_utilisationAPIView)
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
 router.register("starlink_statut_validation_paiement", StarlinkStatutValidationPaiementAPIView)

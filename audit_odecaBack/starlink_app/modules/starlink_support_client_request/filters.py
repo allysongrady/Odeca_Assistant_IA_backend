@@ -8,3 +8,4 @@ class starlink_support_client_requestFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_support_client_request
         fields = ["appel_canal_id", "client_id","client_id__nature_client_id","client_id__type_client","user_id","user_id__profil_id","user_id__fonction_id","statut","canal_connaissance_id"]
+        fields = ["appel_canal_id", "client_id","client_id__nature_client_id","client_id__type_client","user_id","user_id__profil_id","user_id__fonction_id","canal_connaissance_id"]

@@ -10,6 +10,7 @@ class starlink_support_client_request_detailFilter(django_filters.FilterSet):
         fields = [
             "support_request_id",
             "sujet_demande_id",
+            "action_id",
             "support_request_id__appel_canal_id",
             "support_request_id__client_id",
             "support_request_id__client_id__type_client",
