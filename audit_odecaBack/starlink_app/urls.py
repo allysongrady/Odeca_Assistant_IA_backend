@@ -41,7 +41,7 @@ from .modules.starlink_survey_obstacle_trouve.views import starlink_survey_obsta
 from .modules.starlink_survey_fournisseur_acces_internet.views import starlink_survey_fournisseur_acces_internetAPIView
 from .modules.starlink_survey_emplacement_kit.views import starlink_survey_emplacement_kitAPIView
 from .modules.starlink_survey.views import starlink_surveyAPIView
-from .modules.starlink_survey_json.views import starlink_survey_jsonAPIView
+from .modules.starlink_survey_json.views import *
 from .modules.starlink_survey_images.views import starlink_survey_imagesAPIView
 from .modules.starlink_survey_techniciens.views import starlink_survey_techniciensAPIView
 
@@ -97,6 +97,7 @@ urlpatterns = [
     path('test/', ultra_minimal_view, name='starlink-test'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
     path('preview_def/', preview_def, name='preview_def'),
+    path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
 
