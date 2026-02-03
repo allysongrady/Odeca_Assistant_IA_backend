@@ -75,6 +75,9 @@
                 {% if client_code %}
                     <br><small>Code client: {{ client_code }}</small>
                 {% endif %}
+                {% if total_clients_cibles %}
+                    <br><small><em>Ce message concerne {{ total_clients_cibles }} client(s) au total</em></small>
+                {% endif %}
             </div>
         {% endif %}
         

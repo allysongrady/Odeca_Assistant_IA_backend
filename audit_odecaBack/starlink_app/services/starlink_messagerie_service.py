@@ -147,6 +147,7 @@ class StarlinkMessagerieService:
     def send_emails_to_targets(message):
         """
         Envoie les emails à toutes les cibles d'un message
+        LOGIQUE CORRIGÉE: Envoie UN email à chaque email de test, pas un par client
         
         Args:
             message: Instance de StarlinkMessagerie
@@ -171,71 +172,71 @@ class StarlinkMessagerieService:
         envoyes = 0
         echecs = 0
         
-        for i, cible in enumerate(cibles):
+        if total_clients == 0:
+            return {
+                'total_clients': 0,
+                'envoyes': 0,
+                'echecs': 0
+            }
+        
+        # LOGIQUE CORRIGÉE: Envoyer UN email à chaque email de test
+        # au lieu d'un email par client trouvé
+        
+        # Récupérer les infos du premier client pour le contexte
+        try:
+            first_cible = cibles.first()
+            first_client = StarlinkClient.objects.get(id=first_cible.cible_id)
+        except (StarlinkClient.DoesNotExist, AttributeError):
+            first_client = type('obj', (object,), {
+                'nom': 'Client Test',
+                'code': 'TEST001'
+            })
+        
+        # Envoyer UN email à chaque email de test
+        for i, email_test in enumerate(emails_test):
             try:
-                # Récupérer les informations du client
-                client = StarlinkClient.objects.get(id=cible.cible_id)
-                
-                # TEMPORAIRE: Utiliser un email de test au lieu du vrai email du client
-                email_test = emails_test[i % len(emails_test)]  # Rotation des emails de test
-                
-                # VRAIE LOGIQUE (COMMENTÉE TEMPORAIREMENT)
-                # if not client.email:
-                #     cible.statut_envoi = 'echec'
-                #     cible.erreur = 'Email client non disponible'
-                #     cible.save()
-                #     echecs += 1
-                #     continue
-                
                 # Préparer le contexte pour l'email
                 context = {
                     'SUBJECT': message.objet,
-                    'EMAIL': email_test,  # TEMPORAIRE: Email de test
-                    # 'EMAIL': client.email,  # VRAIE LOGIQUE (COMMENTÉE)
+                    'EMAIL': email_test,
                     'TEMPLATE': message.path or 'default_email.html',
-                    'client_nom': client.nom or 'Client',
-                    'client_code': client.code,
+                    'client_nom': first_client.nom or 'Client Test',
+                    'client_code': getattr(first_client, 'code', 'TEST001'),
                     'message_contenu': message.contenu,
                     'expediteur_nom': message.nom_expediteur,
                     'priorite': message.priorite,
                     'nature': message.nature,
+                    'total_clients_cibles': total_clients,  # Nombre total de clients ciblés
                 }
-                
-                # Marquer comme en cours
-                cible.statut_envoi = 'en_cours'
-                cible.save()
                 
                 # Envoyer l'email
                 if send_email_auto(context):
-                    cible.statut_envoi = 'envoye'
-                    cible.date_envoi = timezone.now()
                     envoyes += 1
-                    logger.info(f"Email envoyé avec succès à {email_test} (client: {client.nom})")
+                    logger.info(f"Email envoyé avec succès à {email_test} (représentant {total_clients} clients ciblés)")
                 else:
-                    cible.statut_envoi = 'echec'
-                    cible.erreur = 'Erreur lors de l\'envoi de l\'email'
                     echecs += 1
-                    logger.error(f"Échec envoi email à {email_test} (client: {client.nom})")
-                
-                cible.save()
-                
-            except StarlinkClient.DoesNotExist:
-                cible.statut_envoi = 'echec'
-                cible.erreur = 'Client non trouvé'
-                cible.save()
-                echecs += 1
-                logger.error(f"Client {cible.cible_id} non trouvé")
+                    logger.error(f"Échec envoi email à {email_test}")
                 
             except Exception as e:
-                cible.statut_envoi = 'echec'
-                cible.erreur = str(e)
-                cible.save()
                 echecs += 1
-                logger.error(f"Erreur envoi email client {cible.cible_id}: {e}")
+                logger.error(f"Erreur envoi email à {email_test}: {e}")
+        
+        # Marquer toutes les cibles comme "envoyées" pour les statistiques
+        # si au moins un email de test a été envoyé avec succès
+        if envoyes > 0:
+            cibles.update(
+                statut_envoi='envoye',
+                date_envoi=timezone.now()
+            )
+        else:
+            cibles.update(
+                statut_envoi='echec',
+                erreur='Aucun email de test n\'a pu être envoyé'
+            )
         
         return {
             'total_clients': total_clients,
-            'envoyes': envoyes,
+            'envoyes': envoyes,  # Nombre d'emails de test envoyés (max 4)
             'echecs': echecs
         }
     
