@@ -23,7 +23,7 @@ def starlink_survey_json_insert(request):
     objet_envoye_json = json.dumps(request.data)  # Convertir l'objet JSON en une chaîne JSON valide
 
     # Assigner un nom à l'objet envoyé sous la clé "JSON" 
-    data = {"JSON": objet_envoye_json}
+    data = {"data_json": objet_envoye_json}
     starlink_survey_json = Insertstarlink_survey_jsonSerializer(data=data)
     if starlink_survey_json.is_valid(raise_exception=True):
         starlink_survey_json.save()
