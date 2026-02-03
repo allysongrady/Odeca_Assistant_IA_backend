@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ SUBJECT }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background-color: #1e3a8a;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px 8px 0 0;
+        }
+        .content {
+            background-color: #f8fafc;
+            padding: 30px;
+            border: 1px solid #e2e8f0;
+        }
+        .footer {
+            background-color: #64748b;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 12px;
+            border-radius: 0 0 8px 8px;
+        }
+        .priority-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .priority-haute { background-color: #ef4444; color: white; }
+        .priority-normale { background-color: #3b82f6; color: white; }
+        .priority-basse { background-color: #6b7280; color: white; }
+        .priority-urgente { background-color: #dc2626; color: white; }
+        
+        .client-info {
+            background-color: #e0f2fe;
+            padding: 15px;
+            border-left: 4px solid #0284c7;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>{{ SUBJECT }}</h1>
+        {% if expediteur_nom %}
+            <p>De: {{ expediteur_nom }}</p>
+        {% endif %}
+    </div>
+    
+    <div class="content">
+        {% if priorite %}
+            <div class="priority-badge priority-{{ priorite }}">
+                Priorité: {{ priorite|title }}
+            </div>
+        {% endif %}
+        
+        {% if client_nom %}
+            <div class="client-info">
+                <strong>Cher(e) {{ client_nom }},</strong>
+                {% if client_code %}
+                    <br><small>Code client: {{ client_code }}</small>
+                {% endif %}
+            </div>
+        {% endif %}
+        
+        <div class="message-content">
+            {{ message_contenu|linebreaks }}
+        </div>
+        
+        {% if nature %}
+            <p><small><em>Type de message: {{ nature|title }}</em></small></p>
+        {% endif %}
+    </div>
+    
+    <div class="footer">
+        <p>Ceci est un message de la part de Mediabox à ses précieux clients de StarLink.</p>
+        <p>Pour toute question, veuillez contacter notre support client.</p>
+    </div>
+</body>
+</html>
