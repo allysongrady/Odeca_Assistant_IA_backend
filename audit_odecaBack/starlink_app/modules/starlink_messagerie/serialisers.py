@@ -1,14 +1,43 @@
 from rest_framework import serializers
 from .models import StarlinkMessagerie, StarlinkMessagerieCibles
+from rest_flex_fields import FlexFieldsModelSerializer
 
 
-class StarlinkMessagerieCiblesSerializer(serializers.ModelSerializer):
+class StarlinkMessagerieCiblesSerializer(FlexFieldsModelSerializer):
+    # Champ dynamique pour permettre l'expand de cible_id
+    cible_id = serializers.SerializerMethodField()
+    
     class Meta:
         model = StarlinkMessagerieCibles
         fields = '__all__'
+        expandable_fields = {
+            'message': 'starlink_app.modules.starlink_messagerie.serialisers.StarlinkMessagerieSerializer',
+            'cible_id': 'starlink_app.modules.starlink_client.serialisers.J_StarlinkClientSerializer',
+        }
+    
+    def get_cible_id(self, obj):
+        """
+        Retourne l'ID ou les détails de la cible selon si c'est expandé
+        """
+        # Si pas d'expand, retourner juste l'ID
+        request = self.context.get('request')
+        if not request or 'cible_id' not in request.query_params.get('expand', ''):
+            return obj.cible_id
+        
+        # Si expand demandé, retourner les détails selon le type
+        if obj.type_cible == 'client' and obj.cible_id:
+            try:
+                from ..starlink_client.models import StarlinkClient
+                from ..starlink_client.serialisers import J_StarlinkClientSerializer
+                client = StarlinkClient.objects.get(id=obj.cible_id)
+                return J_StarlinkClientSerializer(client, context=self.context).data
+            except StarlinkClient.DoesNotExist:
+                return obj.cible_id
+        
+        return obj.cible_id
 
 
-class StarlinkMessagerieSerializer(serializers.ModelSerializer):
+class StarlinkMessagerieSerializer(FlexFieldsModelSerializer):
     cibles = StarlinkMessagerieCiblesSerializer(many=True, read_only=True, source='starlinkmessageriecibles_set')
     
     class Meta:
@@ -17,6 +46,11 @@ class StarlinkMessagerieSerializer(serializers.ModelSerializer):
         read_only_fields = ('date_envoi',)
         extra_kwargs = {
             'nature': {'help_text': 'Nature du message (champ libre)'}
+        }
+        expandable_fields = {
+            'auteur': 'gestionUtilisateur.modules.admin_user.serialisers.I_AdminUserSerializer2',
+            'nature_client': 'starlink_app.modules.starlink_client_nature.serialisers.StarlinkClientNatureSerializer',
+            'cibles': (StarlinkMessagerieCiblesSerializer, {'source': 'starlinkmessageriecibles_set', 'many': True}),
         }
 
 

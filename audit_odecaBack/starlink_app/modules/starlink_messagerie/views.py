@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from .models import StarlinkMessagerie, StarlinkMessagerieCibles
 from .serialisers import (
@@ -14,16 +15,52 @@ from .serialisers import (
 from ...services.starlink_messagerie_service import StarlinkMessagerieService
 
 
-class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
-    """ViewSet pour gérer les messages Starlink"""
+class StarlinkMessagerieViewSet(FlexFieldsModelViewSet):
+    """ViewSet pour gérer les messages Starlink avec expands et filtres"""
     
     queryset = StarlinkMessagerie.objects.all().order_by('-id')
     serializer_class = StarlinkMessagerieSerializer
     # permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    filterset_fields = ['statut', 'nature', 'priorite']
-    search_fields = ['objet', 'contenu', 'nom_expediteur']
-    ordering_fields = ['date_envoi', 'id']
+    
+    # Permettre les expands sur les listes
+    permit_list_expands = ['auteur','auteur.client_id','auteur.profil_id', 'nature_client', 'cibles']
+    
+    # Filtres disponibles
+    filterset_fields = {
+        'statut': ['exact', 'in'],
+        'nature': ['exact', 'icontains'],
+        'priorite': ['exact', 'in'],
+        'auteur': ['exact'],
+        'nature_client': ['exact', 'in'],
+        'date_envoi': ['exact', 'gte', 'lte', 'range'],
+        'id': ['exact', 'in', 'gte', 'lte'],
+    }
+    
+    # Recherche textuelle
+    search_fields = [
+        'objet', 
+        'contenu', 
+        'nom_expediteur', 
+        'email_expediteur',
+        'nature',
+        'auteur__nom',
+        'auteur__prenom',
+        'nature_client__description'
+    ]
+    
+    # Tri disponible
+    ordering_fields = [
+        'id',
+        'date_envoi', 
+        'objet',
+        'statut',
+        'priorite',
+        'nature'
+    ]
+    
+    # Tri par défaut
+    ordering = ['-id']
     
     def get_serializer_class(self):
         """Retourne le bon serializer selon l'action"""
@@ -74,7 +111,7 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
         
         return Response(stats, status=status.HTTP_200_OK)
     
-    @action(detaiPayload attendul=True, methods=['post'], url_path='renvoyer')
+    @action(detail=True, methods=['post'], url_path='renvoyer')
     def renvoyer(self, request, pk=None):
         """Renvoie les emails en échec pour un message"""
         try:
@@ -143,13 +180,42 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
         }, status=status.HTTP_200_OK)
 
 
-class StarlinkMessagerieCiblesViewSet(viewsets.ReadOnlyModelViewSet):
-    """ViewSet pour consulter les cibles de messages"""
+class StarlinkMessagerieCiblesViewSet(FlexFieldsModelViewSet):
+    """ViewSet pour consulter les cibles de messages avec expands et filtres"""
     
     queryset = StarlinkMessagerieCibles.objects.all().order_by('-id')
     serializer_class = StarlinkMessagerieCiblesSerializer
     # permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    filterset_fields = ['message', 'type_cible', 'statut_envoi']
-    search_fields = ['message__objet']
-    ordering_fields = ['date_envoi', 'id']
+    
+    # Permettre les expands sur les listes
+    permit_list_expands = ['message', 'cible_detail']
+    
+    # Filtres disponibles
+    filterset_fields = {
+        'message': ['exact'],
+        'type_cible': ['exact', 'in'],
+        'statut_envoi': ['exact', 'in'],
+        'cible_id': ['exact', 'in'],
+        'date_envoi': ['exact', 'gte', 'lte', 'range'],
+        'id': ['exact', 'in', 'gte', 'lte'],
+    }
+    
+    # Recherche textuelle
+    search_fields = [
+        'message__objet',
+        'type_cible',
+        'statut_envoi',
+        'erreur'
+    ]
+    
+    # Tri disponible
+    ordering_fields = [
+        'id',
+        'date_envoi',
+        'statut_envoi',
+        'type_cible'
+    ]
+    
+    # Tri par défaut
+    ordering = ['-id']

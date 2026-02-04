@@ -16,6 +16,9 @@ from other_modules.email_config import send_email_auto
 logger = logging.getLogger(__name__)
 
 
+class StarlinkMessagerieService:
+    """Service pour gérer l'envoi de messages aux clients Starlink"""
+    
     @staticmethod
     def save_document(document_file):
         """
@@ -52,10 +55,7 @@ logger = logging.getLogger(__name__)
             logger.error(f"Erreur lors de la sauvegarde du document: {e}")
             return None
 
-
-class StarlinkMessagerieService:
-    """Service pour gérer l'envoi de messages aux clients Starlink"""
-    
+    @staticmethod    
     @staticmethod
     def get_clients_by_criteria(kits_cibles=None, abonnements_cibles=None, nature_client_cibles=None):
         """
