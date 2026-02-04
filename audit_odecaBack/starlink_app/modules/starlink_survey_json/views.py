@@ -72,11 +72,11 @@ def traitement_starlink_survey_auto(request):
                     # Mapper les données du JSON vers le modèle
                     data = {
                         # Dates et heures
-                        'date_survey': parse_date(k["today"]),
-                        'heure_arrive': parse_time(k["installation_starlink/info_general/heure_arrive"]),
-                        'heure_debut': parse_time(k["installation_starlink/info_general/heure_debut_installation"]),
-                        'heure_fin': parse_time(k["installation_starlink/info_general/heure_fin_installation"]),
-                        'heure_depart': parse_time(k["installation_starlink/info_general/heure_depart"]),
+                        'date_survey': k["today"],
+                        'heure_arrive': k["installation_starlink/info_general/heure_arrive"],
+                        'heure_debut': k["installation_starlink/info_general/heure_debut_installation"],
+                        'heure_fin': k["installation_starlink/info_general/heure_fin_installation"],
+                        'heure_depart': k["installation_starlink/info_general/heure_depart"],
                         
                         # Informations client
                         'nom_client': k["installation_starlink/info_general/nom_client"],
