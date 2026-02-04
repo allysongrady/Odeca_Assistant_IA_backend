@@ -59,7 +59,7 @@ def traitement_starlink_survey_auto(request):
             try:
                 with transaction.atomic():
                     # Parser le JSON
-                    k = json.loads(record.JSON)
+                    k = json.loads(record.data_json)
                     
                     # Extraire les données GPS
                     gps_str = k.get("installation_starlink/info_general/gps", "")

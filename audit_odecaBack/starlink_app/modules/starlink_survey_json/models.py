@@ -5,7 +5,7 @@ class starlink_survey_json(models.Model):
         primary_key=True,
         db_column='id_json'
     )
-    data_json = models.JSONField(
+    data_json = models.TextField(
         null=True,
         blank=True,
         db_column='data_json'
