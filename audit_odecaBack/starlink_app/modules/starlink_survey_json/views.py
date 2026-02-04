@@ -40,7 +40,6 @@ def starlink_survey_json_insert(request):
     
 
 
-
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def traitement_starlink_survey_auto(request):
@@ -58,8 +57,19 @@ def traitement_starlink_survey_auto(request):
         for record in starlink_survey_json_:
             try:
                 with transaction.atomic():
-                    # Parser le JSON
-                    k = json.loads(record.data_json)
+                    # Parser le JSON - Gérer les deux cas (string ou dict)
+                    data_json_raw = record.data_json
+                    
+                    if isinstance(data_json_raw, str):
+                        k = json.loads(data_json_raw)
+                    elif isinstance(data_json_raw, dict):
+                        k = data_json_raw
+                    else:
+                        raise ValueError(f"Type de data_json non supporté: {type(data_json_raw)}")
+                    
+                    # Vérifier que k est bien un dict
+                    if not isinstance(k, dict):
+                        raise ValueError(f"Après parsing, k n'est pas un dict: {type(k)}")
                     
                     # Extraire les données GPS
                     gps_str = k.get("installation_starlink/info_general/gps", "")
@@ -132,8 +142,8 @@ def traitement_starlink_survey_auto(request):
                         'animal': k.get("installation_starlink/besoin_connectivite/autre_animaux"),
                         'incident_description': k.get("installation_starlink/besoin_connectivite/preciser_incident"),
                         
-                        # Lien vers le JSON source
-                        'id_json_id': record.id_json if record.id_json else None,
+                        # Lien vers le JSON source - Utiliser record.id (clé primaire)
+                        'id_json': record,  # Passe l'objet directement, Django gérera l'ID
                     }
                     
                     # Créer l'instance du modèle
@@ -151,10 +161,13 @@ def traitement_starlink_survey_auto(request):
                     })
                     
             except Exception as e:
+                import traceback
+                error_details = traceback.format_exc()
                 results.append({
-                    "json_id": record.id_json,
+                    "json_id": record.id_json if hasattr(record, 'id_json') else 'unknown',
                     "status": "error",
-                    "error": str(e)
+                    "error": str(e),
+                    "traceback": error_details  # Pour débogage
                 })
                 continue
         
@@ -165,10 +178,13 @@ def traitement_starlink_survey_auto(request):
         }, status=status.HTTP_200_OK)
         
     except Exception as e:
+        import traceback
         return Response({
             "message": "Erreur lors du traitement.",
-            "error": str(e)
+            "error": str(e),
+            "traceback": traceback.format_exc()
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 
 # Fonctions utilitaires
