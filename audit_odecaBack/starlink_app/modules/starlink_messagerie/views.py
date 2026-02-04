@@ -24,7 +24,8 @@ class StarlinkMessagerieViewSet(FlexFieldsModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     
     # Permettre les expands sur les listes
-    permit_list_expands = ['auteur','auteur.client_id','auteur.profil_id', 'nature_client', 'cibles']
+    permit_list_expands = ['auteur','auteur.client_id','auteur.profil_id',
+     'nature_client', 'cibles']
     
     # Filtres disponibles
     filterset_fields = {
@@ -189,7 +190,7 @@ class StarlinkMessagerieCiblesViewSet(FlexFieldsModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     
     # Permettre les expands sur les listes
-    permit_list_expands = ['message', 'cible_detail']
+    permit_list_expands = ['message', 'cible_id']
     
     # Filtres disponibles
     filterset_fields = {
