@@ -64,75 +64,75 @@ def traitement_starlink_survey_auto(request):
                     x=data_json_raw
                     k= json.loads(x)
                     # Extraire les données GPS
-                    gps_str = k.get("installation_starlink/info_general/gps", "")
+                    gps_str = k["installation_starlink/info_general/gps", ""]
                     latitude, longitude = extract_gps(gps_str)
                     
                     # Mapper les données du JSON vers le modèle
                     data = {
                         # Dates et heures
-                        'date_survey': parse_date(k.get("today")),
-                        'heure_arrive': parse_time(k.get("installation_starlink/info_general/heure_arrive")),
-                        'heure_debut': parse_time(k.get("installation_starlink/info_general/heure_debut_installation")),
-                        'heure_fin': parse_time(k.get("installation_starlink/info_general/heure_fin_installation")),
-                        'heure_depart': parse_time(k.get("installation_starlink/info_general/heure_depart")),
+                        'date_survey': parse_date(k["today"]),
+                        'heure_arrive': parse_time(k["installation_starlink/info_general/heure_arrive"]),
+                        'heure_debut': parse_time(k["installation_starlink/info_general/heure_debut_installation"]),
+                        'heure_fin': parse_time(k["installation_starlink/info_general/heure_fin_installation"]),
+                        'heure_depart': parse_time(k["installation_starlink/info_general/heure_depart"]),
                         
                         # Informations client
-                        'nom_client': k.get("installation_starlink/info_general/nom_client"),
-                        'site': k.get("installation_starlink/info_general/site"),
-                        'adresse_site': k.get("installation_starlink/info_general/adresse_site"),
-                        'personne_contact': k.get("installation_starlink/info_general/personne_contact_nom"),
-                        'telephone': k.get("installation_starlink/info_general/telephone"),
-                        'adresse_email': k.get("installation_starlink/info_general/adressemail"),
+                        'nom_client': k["installation_starlink/info_general/nom_client"],
+                        'site': k["installation_starlink/info_general/site"],
+                        'adresse_site': k["installation_starlink/info_general/adresse_site"],
+                        'personne_contact': k["installation_starlink/info_general/personne_contact_nom"],
+                        'telephone': k["installation_starlink/info_general/telephone"],
+                        'adresse_email': k["installation_starlink/info_general/adressemail"],
                         
                         # Coordonnées GPS
                         'latitude': latitude,
                         'longitude': longitude,
                         
                         # IDs relationnels (entiers)
-                        'visibilite_id': parse_int(k.get("installation_starlink/analyse_site/visibilite_id")),
-                        'travail_id': parse_int(k.get("installation_starlink/analyse_site/travail_id")),
-                        'obtacle_id': parse_int(k.get("installation_starlink/analyse_site/obstacle_id")),
-                        'securite_id': parse_int(k.get("installation_starlink/analyse_site/securite_id")),
-                        'acces_dispose_id': parse_int(k.get("installation_starlink/verification/acces_dispose_id")),
+                        'visibilite_id': parse_int(k["installation_starlink/analyse_site/visibilite_id"]),
+                        'travail_id': parse_int(k["installation_starlink/analyse_site/travail_id"]),
+                        'obtacle_id': parse_int(k["installation_starlink/analyse_site/obstacle_id"]),
+                        'securite_id': parse_int(k["installation_starlink/analyse_site/securite_id"]),
+                        'acces_dispose_id': parse_int(k["installation_starlink/verification/acces_dispose_id"]),
                         
                         # Clés étrangères (IDs à convertir en objets)
-                        'province_id_id': parse_int(k.get("installation_starlink/info_general/province_id")),
-                        'commune_id_id': parse_int(k.get("installation_starlink/info_general/commune_id")),
-                        'zone_id_id': parse_int(k.get("installation_starlink/info_general/zone_id")),
-                        'colline_id_id': parse_int(k.get("installation_starlink/info_general/colline_id")),
-                        'emplacement_id_id': parse_int(k.get("installation_starlink/analyse_site/emplacement_id")),
-                        'obtacle_trouve_id_id': parse_int(k.get("installation_starlink/analyse_site/obstacletrouve_id")),
-                        'travaux_id_id': parse_int(k.get("installation_starlink/analyse_site/traveaux_id")),
-                        'raison_migration_starlink_id_id': parse_int(k.get("installation_starlink/verification/migre_starlink_id")),
-                        'technologie_utilise_id_id': parse_int(k.get("installation_starlink/verification/technologie_utilise")),
+                        'province_id_id': parse_int(k["installation_starlink/info_general/province_id"]),
+                        'commune_id_id': parse_int(k["installation_starlink/info_general/commune_id"]),
+                        'zone_id_id': parse_int(k["installation_starlink/info_general/zone_id"]),
+                        'colline_id_id': parse_int(k["installation_starlink/info_general/colline_id"]),
+                        'emplacement_id_id': parse_int(k["installation_starlink/analyse_site/emplacement_id"]),
+                        'obtacle_trouve_id_id': parse_int(k["installation_starlink/analyse_site/obstacletrouve_id"]),
+                        'travaux_id_id': parse_int(k["installation_starlink/analyse_site/traveaux_id"]),
+                        'raison_migration_starlink_id_id': parse_int(k["installation_starlink/verification/migre_starlink_id"]),
+                        'technologie_utilise_id_id': parse_int(k["installation_starlink/verification/technologie_utilise"]),
                         
                         # Champs texte/autres
-                        'autre_visibilite': k.get("installation_starlink/analyse_site/autre_visibilite"),
-                        'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emplacement"),
-                        'autre_obtacle': k.get("installation_starlink/analyse_site/autre_obtacle"),
-                        'source_alimentaire': k.get("installation_starlink/analyse_site/source_alimentation"),
-                        'autre_securite': k.get("installation_starlink/analyse_site/autre_securite"),
-                        'autre_travaux': k.get("installation_starlink/analyse_site/autre_travaux"),
-                        'autre_technologie_utiliser': k.get("installation_starlink/verification/autre_technologie"),
-                        'bande_passante': k.get("installation_starlink/verification/bande_passante"),
-                        'autre_migre_starlink': k.get("installation_starlink/verification/autre_migre_starlink"),
-                        'autre_chemin_cable': k.get("installation_starlink/analyse_site/autre_chemin_cable"),
-                        'observation': k.get("installation_starlink/besoin_connectivite/observabilite"),
+                        'autre_visibilite': k["installation_starlink/analyse_site/autre_visibilite"],
+                        'autre_emplacement': k["installation_starlink/analyse_site/autre_emplacement"],
+                        'autre_obtacle': k["installation_starlink/analyse_site/autre_obtacle"],
+                        'source_alimentaire': k["installation_starlink/analyse_site/source_alimentation"],
+                        'autre_securite': k["installation_starlink/analyse_site/autre_securite"],
+                        'autre_travaux': k["installation_starlink/analyse_site/autre_travaux"],
+                        'autre_technologie_utiliser': k["installation_starlink/verification/autre_technologie"],
+                        'bande_passante': k["installation_starlink/verification/bande_passante"],
+                        'autre_migre_starlink': k["installation_starlink/verification/autre_migre_starlink"],
+                        'autre_chemin_cable': k["installation_starlink/analyse_site/autre_chemin_cable"],
+                        'observation': k["installation_starlink/besoin_connectivite/observabilite"],
                         
                         # Petits entiers
-                        'hauteur_approximative': parse_int(k.get("installation_starlink/analyse_site/auteur_approximite")),
-                        'presence_animaux': parse_int(k.get("installation_starlink/besoin_connectivite/presence_animaux")),
-                        'incident': parse_int(k.get("installation_starlink/besoin_connectivite/incident_id")),
-                        'connexion_actuel': parse_int(k.get("installation_starlink/verification/connexion_actuel")),
-                        'reseau_wifi': parse_int(k.get("installation_starlink/besoin_connectivite/reseau_wifi")),
-                        'chemin_cable': parse_int(k.get("installation_starlink/analyse_site/chemin_site")),
-                        'nombre_appareil': parse_int(k.get("installation_starlink/besoin_connectivite/nombre_appareil")),
+                        'hauteur_approximative': parse_int(k["installation_starlink/analyse_site/auteur_approximite"]),
+                        'presence_animaux': parse_int(k["installation_starlink/besoin_connectivite/presence_animaux"]),
+                        'incident': parse_int(k["installation_starlink/besoin_connectivite/incident_id"]),
+                        'connexion_actuel': parse_int(k["installation_starlink/verification/connexion_actuel"]),
+                        'reseau_wifi': parse_int(k["installation_starlink/besoin_connectivite/reseau_wifi"]),
+                        'chemin_cable': parse_int(k["installation_starlink/analyse_site/chemin_site"]),
+                        'nombre_appareil': parse_int(k["installation_starlink/besoin_connectivite/nombre_appareil"]),
                         
                         # Device et référence
-                        'deviceid': k.get("deviceid"),
-                        'reference_commande': k.get("installation_starlink/besoin_connectivite/reference_commande"),
-                        'animal': k.get("installation_starlink/besoin_connectivite/autre_animaux"),
-                        'incident_description': k.get("installation_starlink/besoin_connectivite/preciser_incident"),
+                        'deviceid': k["deviceid"],
+                        'reference_commande': k["installation_starlink/besoin_connectivite/reference_commande"],
+                        'animal': k["installation_starlink/besoin_connectivite/autre_animaux"],
+                        'incident_description': k["installation_starlink/besoin_connectivite/preciser_incident"],
                         
                         # Lien vers le JSON source - Utiliser record.id (clé primaire)
                         'id_json': record,  # Passe l'objet directement, Django gérera l'ID
