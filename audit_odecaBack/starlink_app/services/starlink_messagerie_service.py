@@ -280,17 +280,23 @@ class StarlinkMessagerieService:
                     'total_clients_cibles': total_clients,  # Nombre total de clients ciblés
                 }
                 
+                logger.info(f"Tentative d'envoi email à {email_test} avec contexte: {context}")
+                
                 # Envoyer l'email
-                if send_email_auto(context):
+                email_sent = send_email_auto(context)
+                
+                if email_sent:
                     envoyes += 1
-                    logger.info(f"Email envoyé avec succès à {email_test} (représentant {total_clients} clients ciblés)")
+                    logger.info(f"✅ Email envoyé avec succès à {email_test} (représentant {total_clients} clients ciblés)")
                 else:
                     echecs += 1
-                    logger.error(f"Échec envoi email à {email_test}")
+                    logger.error(f"❌ Échec envoi email à {email_test}")
                 
             except Exception as e:
                 echecs += 1
-                logger.error(f"Erreur envoi email à {email_test}: {e}")
+                logger.error(f"❌ Erreur envoi email à {email_test}: {e}")
+                import traceback
+                logger.error(f"Traceback: {traceback.format_exc()}")
         
         # Marquer toutes les cibles comme "envoyées" pour les statistiques
         # si au moins un email de test a été envoyé avec succès
