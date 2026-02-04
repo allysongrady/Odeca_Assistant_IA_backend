@@ -40,6 +40,144 @@ def starlink_survey_json_insert(request):
     
 
 
+# @api_view(['GET'])
+# @permission_classes([AllowAny])
+# def traitement_starlink_survey_auto(request):
+#     try:
+#         starlink_survey_json_ = starlink_survey_json.objects.filter(traite=False)
+        
+#         if not starlink_survey_json_.exists():
+#             return Response({
+#                 "message": "Aucun enregistrement non traité trouvé.",
+#                 "count": 0
+#             }, status=status.HTTP_200_OK)
+
+#         results = []
+        
+#         for record in starlink_survey_json_:
+#             try:
+#                 with transaction.atomic():
+#                     # Parser le JSON - Gérer les deux cas (string ou dict)
+#                     # Parser le JSON - Gérer le double encodage
+#                     data_json_raw = record.data_json
+                    
+#                     x=data_json_raw
+#                     k= json.loads(x)
+#                     # Extraire les données GPS
+#                     # gps_str = k["installation_starlink/info_general/gps"]
+#                     ma_list = k["_geolocation", []]
+                  
+                    
+#                     # Mapper les données du JSON vers le modèle
+#                     data = {
+#                         # Dates et heures
+#                         # 'date_survey': k["today"],
+#                         'heure_arrive': k["installation_starlink/info_general/heure_arrive"],
+#                         'heure_debut': k["installation_starlink/info_general/heure_debut_installation"],
+#                         'heure_fin': k["installation_starlink/info_general/heure_fin_installation"],
+#                         'heure_depart': k["installation_starlink/info_general/heure_depart"],
+                        
+#                         # Informations client
+#                         'nom_client': k["installation_starlink/info_general/nom_client"],
+#                         'site': k["installation_starlink/info_general/site"],
+#                         'adresse_site': k["installation_starlink/info_general/adresse_site"],
+#                         'personne_contact': k["installation_starlink/info_general/personne_contact_nom"],
+#                         'telephone': k["installation_starlink/info_general/telephone"],
+#                         'adresse_email': k["installation_starlink/info_general/adressemail"],
+                        
+#                         # Coordonnées GPS
+#                         "latitude": ma_list[0] if len(ma_list) > 0 else "-1",
+#                         "longitude": ma_list[1] if len(ma_list) > 1 else "-1",
+                        
+#                         # IDs relationnels (entiers)
+#                         'visibilite_id': int(k["installation_starlink/analyse_site/visibilite_id"]),
+#                         'travail_id': int(k["installation_starlink/analyse_site/travail_id"]),
+#                         'obtacle_id': int(k["installation_starlink/analyse_site/obstacle_id"]),
+#                         'securite_id': int(k["installation_starlink/analyse_site/securite_id"]),
+#                         'acces_dispose_id': int(k["installation_starlink/verification/acces_dispose_id"]),
+                        
+#                         # Clés étrangères (IDs à convertir en objets)
+#                         'province_id_id': int(k["installation_starlink/info_general/province_id"]),
+#                         'commune_id_id': int(k["installation_starlink/info_general/commune_id"]),
+#                         'zone_id_id': int(k["installation_starlink/info_general/zone_id"]),
+#                         'colline_id_id': int(k["installation_starlink/info_general/colline_id"]),
+#                         'emplacement_id_id': int(k["installation_starlink/analyse_site/emplacement_id"]),
+#                         'obtacle_trouve_id_id': int(k["installation_starlink/analyse_site/obstacletrouve_id"]),
+#                         'travaux_id_id': int(k["installation_starlink/analyse_site/traveaux_id"]),
+#                         'raison_migration_starlink_id_id': int(k["installation_starlink/verification/migre_starlink_id"]),
+#                         'technologie_utilise_id_id': int(k["installation_starlink/verification/technologie_utilise"]),
+                        
+#                         # Champs texte/autres
+#                         'autre_visibilite': k["installation_starlink/analyse_site/autre_visibilite"],
+#                         'autre_emplacement': k["installation_starlink/analyse_site/autre_emplacement"],
+#                         'autre_obtacle': k["installation_starlink/analyse_site/autre_obtacle"],
+#                         'source_alimentaire': k["installation_starlink/analyse_site/source_alimentation"],
+#                         'autre_securite': k["installation_starlink/analyse_site/autre_securite"],
+#                         'autre_travaux': k["installation_starlink/analyse_site/autre_travaux"],
+#                         'autre_technologie_utiliser': k["installation_starlink/verification/autre_technologie"],
+#                         'bande_passante': k["installation_starlink/verification/bande_passante"],
+#                         'autre_migre_starlink': k["installation_starlink/verification/autre_migre_starlink"],
+#                         'autre_chemin_cable': k["installation_starlink/analyse_site/autre_chemin_cable"],
+#                         'observation': k["installation_starlink/besoin_connectivite/observabilite"],
+                        
+#                         # Petits entiers
+#                         'hauteur_approximative': (k["installation_starlink/analyse_site/auteur_approximite"]),
+#                         'presence_animaux': (k["installation_starlink/besoin_connectivite/presence_animaux"]),
+#                         'incident': (k["installation_starlink/besoin_connectivite/incident_id"]),
+#                         'connexion_actuel': (k["installation_starlink/verification/connexion_actuel"]),
+#                         'reseau_wifi': (k["installation_starlink/besoin_connectivite/reseau_wifi"]),
+#                         'chemin_cable': (k["installation_starlink/analyse_site/chemin_site"]),
+#                         'nombre_appareil': float(k["installation_starlink/besoin_connectivite/nombre_appareil"]),
+                        
+#                         # Device et référence
+#                         'deviceid': k["deviceid"],
+#                         'reference_commande': k["installation_starlink/besoin_connectivite/reference_commande"],
+#                         'animal': k["installation_starlink/besoin_connectivite/autre_animaux"],
+#                         'incident_description': k["installation_starlink/besoin_connectivite/preciser_incident"],
+                        
+#                         # Lien vers le JSON source - Utiliser record.id (clé primaire)
+#                         'id_json': record,  # Passe l'objet directement, Django gérera l'ID
+#                     }
+                    
+#                     # Créer l'instance du modèle
+#                     survey = starlink_survey.objects.create(**data)
+                    
+#                     # Marquer comme traité
+#                     record.traite = True
+#                     record.save()
+                    
+#                     results.append({
+#                         "survey_id": survey.survey_id,
+#                         "json_id": record.id_json,
+#                         "nom_client": survey.nom_client,
+#                         "status": "success"
+#                     })
+                    
+#             except Exception as e:
+#                 import traceback
+#                 error_details = traceback.format_exc()
+#                 results.append({
+#                     "json_id": record.id_json if hasattr(record, 'id_json') else 'unknown',
+#                     "status": "error",
+#                     "error": str(e),
+#                     "traceback": error_details  # Pour débogage
+#                 })
+#                 continue
+        
+#         return Response({
+#             "message": "Traitement terminé",
+#             "total": len(starlink_survey_json_),
+#             "results": results
+#         }, status=status.HTTP_200_OK)
+        
+#     except Exception as e:
+#         import traceback
+#         return Response({
+#             "message": "Erreur lors du traitement.",
+#             "error": str(e),
+#             "traceback": traceback.format_exc()
+#         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def traitement_starlink_survey_auto(request):
@@ -57,86 +195,94 @@ def traitement_starlink_survey_auto(request):
         for record in starlink_survey_json_:
             try:
                 with transaction.atomic():
-                    # Parser le JSON - Gérer les deux cas (string ou dict)
                     # Parser le JSON - Gérer le double encodage
                     data_json_raw = record.data_json
                     
-                    x=data_json_raw
-                    k= json.loads(x)
-                    # Extraire les données GPS
-                    # gps_str = k["installation_starlink/info_general/gps"]
-                    ma_list = k["_geolocation", []]
+                    # Premier décodage si c'est une string
+                    if isinstance(data_json_raw, str):
+                        x = json.loads(data_json_raw)
+                    else:
+                        x = data_json_raw
+                    
+                    # Deuxième décodage si encore une string
+                    if isinstance(x, str):
+                        k = json.loads(x)
+                    else:
+                        k = x
+                    
+                    # Extraire les données GPS avec gestion d'erreur
+                    ma_list = k.get("_geolocation", [])
                   
                     
-                    # Mapper les données du JSON vers le modèle
+                    # Mapper les données du JSON vers le modèle avec valeurs par défaut
                     data = {
                         # Dates et heures
-                        # 'date_survey': k["today"],
-                        'heure_arrive': k["installation_starlink/info_general/heure_arrive"],
-                        'heure_debut': k["installation_starlink/info_general/heure_debut_installation"],
-                        'heure_fin': k["installation_starlink/info_general/heure_fin_installation"],
-                        'heure_depart': k["installation_starlink/info_general/heure_depart"],
+                        # 'date_survey': k.get("today", ""),
+                        'heure_arrive': k.get("installation_starlink/info_general/heure_arrive", ""),
+                        'heure_debut': k.get("installation_starlink/info_general/heure_debut_installation", ""),
+                        'heure_fin': k.get("installation_starlink/info_general/heure_fin_installation", ""),
+                        'heure_depart': k.get("installation_starlink/info_general/heure_depart", ""),
                         
                         # Informations client
-                        'nom_client': k["installation_starlink/info_general/nom_client"],
-                        'site': k["installation_starlink/info_general/site"],
-                        'adresse_site': k["installation_starlink/info_general/adresse_site"],
-                        'personne_contact': k["installation_starlink/info_general/personne_contact_nom"],
-                        'telephone': k["installation_starlink/info_general/telephone"],
-                        'adresse_email': k["installation_starlink/info_general/adressemail"],
+                        'nom_client': k.get("installation_starlink/info_general/nom_client", ""),
+                        'site': k.get("installation_starlink/info_general/site", ""),
+                        'adresse_site': k.get("installation_starlink/info_general/adresse_site", ""),
+                        'personne_contact': k.get("installation_starlink/info_general/personne_contact_nom", ""),
+                        'telephone': k.get("installation_starlink/info_general/telephone", ""),
+                        'adresse_email': k.get("installation_starlink/info_general/adressemail", ""),
                         
                         # Coordonnées GPS
-                        "latitude": ma_list[0] if len(ma_list) > 0 else "-1",
-                        "longitude": ma_list[1] if len(ma_list) > 1 else "-1",
+                        "latitude": ma_list[0] if len(ma_list) > 0 else -1,
+                        "longitude": ma_list[1] if len(ma_list) > 1 else -1,
                         
                         # IDs relationnels (entiers)
-                        'visibilite_id': int(k["installation_starlink/analyse_site/visibilite_id"]),
-                        'travail_id': int(k["installation_starlink/analyse_site/travail_id"]),
-                        'obtacle_id': int(k["installation_starlink/analyse_site/obstacle_id"]),
-                        'securite_id': int(k["installation_starlink/analyse_site/securite_id"]),
-                        'acces_dispose_id': int(k["installation_starlink/verification/acces_dispose_id"]),
+                        'visibilite_id': int(k.get("installation_starlink/analyse_site/visibilite_id", 0)),
+                        'travail_id': int(k.get("installation_starlink/analyse_site/travail_id", 0)),
+                        'obtacle_id': int(k.get("installation_starlink/analyse_site/obstacle_id", 0)),
+                        'securite_id': int(k.get("installation_starlink/analyse_site/securite_id", 0)),
+                        'acces_dispose_id': int(k.get("installation_starlink/verification/acces_dispose_id", 0)),
                         
                         # Clés étrangères (IDs à convertir en objets)
-                        'province_id_id': int(k["installation_starlink/info_general/province_id"]),
-                        'commune_id_id': int(k["installation_starlink/info_general/commune_id"]),
-                        'zone_id_id': int(k["installation_starlink/info_general/zone_id"]),
-                        'colline_id_id': int(k["installation_starlink/info_general/colline_id"]),
-                        'emplacement_id_id': int(k["installation_starlink/analyse_site/emplacement_id"]),
-                        'obtacle_trouve_id_id': int(k["installation_starlink/analyse_site/obstacletrouve_id"]),
-                        'travaux_id_id': int(k["installation_starlink/analyse_site/traveaux_id"]),
-                        'raison_migration_starlink_id_id': int(k["installation_starlink/verification/migre_starlink_id"]),
-                        'technologie_utilise_id_id': int(k["installation_starlink/verification/technologie_utilise"]),
+                        'province_id_id': int(k.get("installation_starlink/info_general/province_id", 0)),
+                        'commune_id_id': int(k.get("installation_starlink/info_general/commune_id", 0)),
+                        'zone_id_id': int(k.get("installation_starlink/info_general/zone_id", 0)),
+                        'colline_id_id': int(k.get("installation_starlink/info_general/colline_id", 0)),
+                        'emplacement_id_id': int(k.get("installation_starlink/analyse_site/emplacement_id", 0)),
+                        'obtacle_trouve_id_id': int(k.get("installation_starlink/analyse_site/obstacletrouve_id", 0)),
+                        'travaux_id_id': int(k.get("installation_starlink/analyse_site/traveaux_id", 0)),
+                        'raison_migration_starlink_id_id': int(k.get("installation_starlink/verification/migre_starlink_id", 0)),
+                        'technologie_utilise_id_id': int(k.get("installation_starlink/verification/technologie_utilise", 0)),
                         
-                        # Champs texte/autres
-                        'autre_visibilite': k["installation_starlink/analyse_site/autre_visibilite"],
-                        'autre_emplacement': k["installation_starlink/analyse_site/autre_emplacement"],
-                        'autre_obtacle': k["installation_starlink/analyse_site/autre_obtacle"],
-                        'source_alimentaire': k["installation_starlink/analyse_site/source_alimentation"],
-                        'autre_securite': k["installation_starlink/analyse_site/autre_securite"],
-                        'autre_travaux': k["installation_starlink/analyse_site/autre_travaux"],
-                        'autre_technologie_utiliser': k["installation_starlink/verification/autre_technologie"],
-                        'bande_passante': k["installation_starlink/verification/bande_passante"],
-                        'autre_migre_starlink': k["installation_starlink/verification/autre_migre_starlink"],
-                        'autre_chemin_cable': k["installation_starlink/analyse_site/autre_chemin_cable"],
-                        'observation': k["installation_starlink/besoin_connectivite/observabilite"],
+                        # Champs texte/autres avec valeurs par défaut
+                        'autre_visibilite': k.get("installation_starlink/analyse_site/autre_visibilite", ""),
+                        'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emplacement", ""),
+                        'autre_obtacle': k.get("installation_starlink/analyse_site/autre_obtacle", ""),
+                        'source_alimentaire': k.get("installation_starlink/analyse_site/source_alimentation", ""),
+                        'autre_securite': k.get("installation_starlink/analyse_site/autre_securite", ""),
+                        'autre_travaux': k.get("installation_starlink/analyse_site/autre_travaux", ""),
+                        'autre_technologie_utiliser': k.get("installation_starlink/verification/autre_technologie", ""),
+                        'bande_passante': k.get("installation_starlink/verification/bande_passante", ""),
+                        'autre_migre_starlink': k.get("installation_starlink/verification/autre_migre_starlink", ""),
+                        'autre_chemin_cable': k.get("installation_starlink/analyse_site/autre_chemin_cable", ""),
+                        'observation': k.get("installation_starlink/besoin_connectivite/observabilite", ""),
                         
                         # Petits entiers
-                        'hauteur_approximative': (k["installation_starlink/analyse_site/auteur_approximite"]),
-                        'presence_animaux': (k["installation_starlink/besoin_connectivite/presence_animaux"]),
-                        'incident': (k["installation_starlink/besoin_connectivite/incident_id"]),
-                        'connexion_actuel': (k["installation_starlink/verification/connexion_actuel"]),
-                        'reseau_wifi': (k["installation_starlink/besoin_connectivite/reseau_wifi"]),
-                        'chemin_cable': (k["installation_starlink/analyse_site/chemin_site"]),
-                        'nombre_appareil': float(k["installation_starlink/besoin_connectivite/nombre_appareil"]),
+                        'hauteur_approximative': int(k.get("installation_starlink/analyse_site/auteur_approximite", 0)),
+                        'presence_animaux': int(k.get("installation_starlink/besoin_connectivite/presence_animaux", 0)),
+                        'incident': int(k.get("installation_starlink/besoin_connectivite/incident_id", 0)),
+                        'connexion_actuel': int(k.get("installation_starlink/verification/connexion_actuel", 0)),
+                        'reseau_wifi': int(k.get("installation_starlink/besoin_connectivite/reseau_wifi", 0)),
+                        'chemin_cable': int(k.get("installation_starlink/analyse_site/chemin_site", 0)),
+                        'nombre_appareil': float(k.get("installation_starlink/besoin_connectivite/nombre_appareil", 0)),
                         
                         # Device et référence
-                        'deviceid': k["deviceid"],
-                        'reference_commande': k["installation_starlink/besoin_connectivite/reference_commande"],
-                        'animal': k["installation_starlink/besoin_connectivite/autre_animaux"],
-                        'incident_description': k["installation_starlink/besoin_connectivite/preciser_incident"],
+                        'deviceid': k.get("deviceid", ""),
+                        'reference_commande': k.get("installation_starlink/besoin_connectivite/reference_commande", ""),
+                        'animal': k.get("installation_starlink/besoin_connectivite/autre_animaux", ""),
+                        'incident_description': k.get("installation_starlink/besoin_connectivite/preciser_incident", ""),
                         
-                        # Lien vers le JSON source - Utiliser record.id (clé primaire)
-                        'id_json': record,  # Passe l'objet directement, Django gérera l'ID
+                        # Lien vers le JSON source
+                        'id_json': record,
                     }
                     
                     # Créer l'instance du modèle
@@ -160,7 +306,7 @@ def traitement_starlink_survey_auto(request):
                     "json_id": record.id_json if hasattr(record, 'id_json') else 'unknown',
                     "status": "error",
                     "error": str(e),
-                    "traceback": error_details  # Pour débogage
+                    "traceback": error_details
                 })
                 continue
         
@@ -177,7 +323,6 @@ def traitement_starlink_survey_auto(request):
             "error": str(e),
             "traceback": traceback.format_exc()
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 
 # Fonctions utilitaires
