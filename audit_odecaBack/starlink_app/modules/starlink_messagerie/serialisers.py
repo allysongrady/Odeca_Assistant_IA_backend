@@ -62,7 +62,8 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         User = get_user_model()
         
         try:
-            User.objects.get(id=value)
+            # Utiliser admin_id au lieu de id pour le modèle User personnalisé
+            User.objects.get(admin_id=value)
             return value
         except User.DoesNotExist:
             raise serializers.ValidationError(f"Utilisateur avec l'ID {value} n'existe pas")

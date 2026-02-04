@@ -71,7 +71,8 @@ class StarlinkMessagerieService:
             if 'auteur_id' in data and data['auteur_id']:
                 from django.contrib.auth import get_user_model
                 User = get_user_model()
-                auteur_final = User.objects.get(id=data['auteur_id'])
+                # Utiliser admin_id car le modèle User personnalisé utilise admin_id comme clé primaire
+                auteur_final = User.objects.get(admin_id=data['auteur_id'])
             
             # Créer le message principal
             message = StarlinkMessagerie.objects.create(

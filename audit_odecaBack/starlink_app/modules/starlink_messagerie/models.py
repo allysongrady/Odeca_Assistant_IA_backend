@@ -28,7 +28,7 @@ class StarlinkMessagerie(models.Model):
     nom_expediteur = models.CharField(max_length=255, null=True, blank=True)
     email_expediteur = models.CharField(max_length=255, null=True, blank=True)
     date_envoi = models.DateTimeField(null=True, blank=True)
-    auteur = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, db_column='auteur_id')
+    auteur = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, db_column='auteur_id', to_field='admin_id')
     
     class Meta:
         db_table = 'starlink_messagerie'
