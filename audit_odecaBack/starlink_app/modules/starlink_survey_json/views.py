@@ -64,7 +64,7 @@ def traitement_starlink_survey_auto(request):
                     x=data_json_raw
                     k= json.loads(x)
                     # Extraire les données GPS
-                    gps_str = k["installation_starlink/info_general/gps", ""]
+                    gps_str = k.get("installation_starlink/info_general/gps", "")
                     latitude, longitude = extract_gps(gps_str)
                     
                     # Mapper les données du JSON vers le modèle
