@@ -4,6 +4,21 @@ from rest_flex_fields.serializers import FlexFieldsModelSerializer
 # from starlink_app.modules.starlink_support_appel_canal.serialisers import I_starlink_support_appel_canalSerializer
 
 
+
+from starlink_app.modules.starlink_survey_obstacle_trouve.serialisers import Insertstarlink_survey_obstacle_trouveSerializer
+from starlink_app.modules.starlink_survey_json.serialisers import starlink_survey_jsonSerializer
+from starlink_app.modules.starlink_survey_emplacement_kit.serialisers import starlink_survey_emplacement_kitSerializer
+from starlink_app.modules.starlink_survey_travaux_requis.serialisers import starlink_survey_travaux_requisSerializer
+from starlink_app.modules.starlink_survey_raison_migration_starlink.serialisers import starlink_survey_raison_migration_starlinkSerializer
+from starlink_app.modules.starlink_survey_fournisseur_acces_internet.serialisers import starlink_survey_fournisseur_acces_internetSerializer
+from starlink_app.modules.starlink_survey_technologie_utilise.serialisers import starlink_survey_technologie_utiliseSerializer
+
+from localisation_app.modules.provinces.serialisers import provincesSerializers
+from localisation_app.modules.communes.serialisers import communesSerializers
+from localisation_app.modules.zones.serialisers import zonesSerializers
+from localisation_app.modules.collines.serialisers import collinesSerializers
+
+
 class J_starlink_surveySerializer(FlexFieldsModelSerializer):
    
     visibilite_id=serializers.PrimaryKeyRelatedField(read_only=True)
@@ -26,11 +41,18 @@ class J_starlink_surveySerializer(FlexFieldsModelSerializer):
         model = starlink_survey
         fields = '__all__'
         expandable_fields = {
-            # 'client_id': J_StarlinkClientSerializer,
-            # 'appel_canal_id': I_starlink_support_appel_canalSerializer,
-            # 'user_id': I_AdminUserSerializer2,
-            # 'canal_connaissance_id': I_StarlinkCanauxSerializer,
-        }
+        'province_id': provincesSerializers,
+        'commune_id': communesSerializers,
+        'zone_id': zonesSerializers,
+        'colline_id': collinesSerializers,
+        'emplacement_id': starlink_survey_emplacement_kitSerializer,
+        'id_json': starlink_survey_jsonSerializer,
+        'obtacle_trouve_id': Insertstarlink_survey_obstacle_trouveSerializer,
+        'travaux_id': starlink_survey_travaux_requisSerializer,
+        'raison_migration_starlink_id': starlink_survey_raison_migration_starlinkSerializer,
+        'fournisseur_id': starlink_survey_fournisseur_acces_internetSerializer,
+        'technologie_utilise_id': starlink_survey_technologie_utiliseSerializer,
+            }
 
 class I_starlink_surveySerializer(FlexFieldsModelSerializer):
     class Meta:

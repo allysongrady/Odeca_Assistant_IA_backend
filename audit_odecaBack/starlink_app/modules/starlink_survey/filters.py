@@ -8,7 +8,7 @@ class starlink_surveyFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_survey
         fields = [
-            'province_id',
+    'province_id',
     'commune_id',
     'commune_id__PROVINCE_ID',
     'zone_id',
