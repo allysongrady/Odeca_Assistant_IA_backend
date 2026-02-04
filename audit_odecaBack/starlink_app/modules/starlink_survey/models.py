@@ -38,8 +38,8 @@ class starlink_survey(models.Model):
 
     province_id=models.ForeignKey(syst_provinces, on_delete=models.CASCADE, blank=True, null=True, db_column='province_id')
     commune_id=models.ForeignKey(syst_communes, on_delete=models.CASCADE, blank=True, null=True, db_column='commune_id')
-    zone_id=models.ForeignKey(syst_zones, on_delete=models.CASCADE, blank=True, null=True)
-    colline_id=models.ForeignKey(syst_collines, on_delete=models.CASCADE, blank=True, null=True)
+    zone_id=models.ForeignKey(syst_zones, on_delete=models.CASCADE, blank=True, null=True, db_column='zone_id')
+    colline_id=models.ForeignKey(syst_collines, on_delete=models.CASCADE, blank=True, null=True,db_column='colline_id')
     emplacement_id=models.ForeignKey(starlink_survey_emplacement_kit, on_delete=models.CASCADE, blank=True, null=True)
     id_json=models.ForeignKey(starlink_survey_json, on_delete=models.CASCADE, blank=True, null=True)
     obtacle_trouve_id=models.ForeignKey(starlink_survey_obstacle_trouve, on_delete=models.CASCADE, blank=True, null=True)
