@@ -133,7 +133,7 @@ def traitement_starlink_survey_auto(request):
                         'incident_description': k.get("installation_starlink/besoin_connectivite/preciser_incident"),
                         
                         # Lien vers le JSON source
-                        'id_json_id': record.id_json. if record.id_json else None,
+                        'id_json_id': record.id_json if record.id_json else None,
                     }
                     
                     # Créer l'instance du modèle
