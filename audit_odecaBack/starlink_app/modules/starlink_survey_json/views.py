@@ -92,22 +92,22 @@ def traitement_starlink_survey_auto(request):
                         "longitude": ma_list[1] if len(ma_list) > 1 else "-1",
                         
                         # IDs relationnels (entiers)
-                        'visibilite_id': parse_int(k["installation_starlink/analyse_site/visibilite_id"]),
-                        'travail_id': parse_int(k["installation_starlink/analyse_site/travail_id"]),
-                        'obtacle_id': parse_int(k["installation_starlink/analyse_site/obstacle_id"]),
-                        'securite_id': parse_int(k["installation_starlink/analyse_site/securite_id"]),
-                        'acces_dispose_id': parse_int(k["installation_starlink/verification/acces_dispose_id"]),
+                        'visibilite_id': int(k["installation_starlink/analyse_site/visibilite_id"]),
+                        'travail_id': int(k["installation_starlink/analyse_site/travail_id"]),
+                        'obtacle_id': int(k["installation_starlink/analyse_site/obstacle_id"]),
+                        'securite_id': int(k["installation_starlink/analyse_site/securite_id"]),
+                        'acces_dispose_id': int(k["installation_starlink/verification/acces_dispose_id"]),
                         
                         # Clés étrangères (IDs à convertir en objets)
-                        'province_id_id': parse_int(k["installation_starlink/info_general/province_id"]),
-                        'commune_id_id': parse_int(k["installation_starlink/info_general/commune_id"]),
-                        'zone_id_id': parse_int(k["installation_starlink/info_general/zone_id"]),
-                        'colline_id_id': parse_int(k["installation_starlink/info_general/colline_id"]),
-                        'emplacement_id_id': parse_int(k["installation_starlink/analyse_site/emplacement_id"]),
-                        'obtacle_trouve_id_id': parse_int(k["installation_starlink/analyse_site/obstacletrouve_id"]),
-                        'travaux_id_id': parse_int(k["installation_starlink/analyse_site/traveaux_id"]),
-                        'raison_migration_starlink_id_id': parse_int(k["installation_starlink/verification/migre_starlink_id"]),
-                        'technologie_utilise_id_id': parse_int(k["installation_starlink/verification/technologie_utilise"]),
+                        'province_id_id': int(k["installation_starlink/info_general/province_id"]),
+                        'commune_id_id': int(k["installation_starlink/info_general/commune_id"]),
+                        'zone_id_id': int(k["installation_starlink/info_general/zone_id"]),
+                        'colline_id_id': int(k["installation_starlink/info_general/colline_id"]),
+                        'emplacement_id_id': int(k["installation_starlink/analyse_site/emplacement_id"]),
+                        'obtacle_trouve_id_id': int(k["installation_starlink/analyse_site/obstacletrouve_id"]),
+                        'travaux_id_id': int(k["installation_starlink/analyse_site/traveaux_id"]),
+                        'raison_migration_starlink_id_id': int(k["installation_starlink/verification/migre_starlink_id"]),
+                        'technologie_utilise_id_id': int(k["installation_starlink/verification/technologie_utilise"]),
                         
                         # Champs texte/autres
                         'autre_visibilite': k["installation_starlink/analyse_site/autre_visibilite"],
@@ -123,13 +123,13 @@ def traitement_starlink_survey_auto(request):
                         'observation': k["installation_starlink/besoin_connectivite/observabilite"],
                         
                         # Petits entiers
-                        'hauteur_approximative': parse_int(k["installation_starlink/analyse_site/auteur_approximite"]),
-                        'presence_animaux': parse_int(k["installation_starlink/besoin_connectivite/presence_animaux"]),
-                        'incident': parse_int(k["installation_starlink/besoin_connectivite/incident_id"]),
-                        'connexion_actuel': parse_int(k["installation_starlink/verification/connexion_actuel"]),
-                        'reseau_wifi': parse_int(k["installation_starlink/besoin_connectivite/reseau_wifi"]),
-                        'chemin_cable': parse_int(k["installation_starlink/analyse_site/chemin_site"]),
-                        'nombre_appareil': parse_int(k["installation_starlink/besoin_connectivite/nombre_appareil"]),
+                        'hauteur_approximative': (k["installation_starlink/analyse_site/auteur_approximite"]),
+                        'presence_animaux': (k["installation_starlink/besoin_connectivite/presence_animaux"]),
+                        'incident': (k["installation_starlink/besoin_connectivite/incident_id"]),
+                        'connexion_actuel': (k["installation_starlink/verification/connexion_actuel"]),
+                        'reseau_wifi': (k["installation_starlink/besoin_connectivite/reseau_wifi"]),
+                        'chemin_cable': (k["installation_starlink/analyse_site/chemin_site"]),
+                        'nombre_appareil': float(k["installation_starlink/besoin_connectivite/nombre_appareil"]),
                         
                         # Device et référence
                         'deviceid': k["deviceid"],
