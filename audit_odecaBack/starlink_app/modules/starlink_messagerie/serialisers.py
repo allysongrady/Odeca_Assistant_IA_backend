@@ -96,6 +96,58 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         help_text="ID de l'utilisateur auteur (requis)"
     )
     
+    def to_internal_value(self, data):
+        """
+        Convertit les données d'entrée, en gérant les arrays envoyés comme form-data
+        """
+        # Créer une copie mutable des données
+        if hasattr(data, '_mutable'):
+            data._mutable = True
+        
+        # Convertir les champs array s'ils sont des strings
+        array_fields = ['kits_cibles', 'abonnements_cibles', 'nature_client_cibles']
+        
+        for field_name in array_fields:
+            if field_name in data:
+                field_value = data.get(field_name)
+                
+                # Si c'est une liste, la garder telle quelle
+                if isinstance(field_value, list):
+                    continue
+                    
+                # Si c'est une string, essayer de la parser
+                if isinstance(field_value, str):
+                    try:
+                        # Essayer de parser comme JSON
+                        import json
+                        parsed_value = json.loads(field_value)
+                        if isinstance(parsed_value, list):
+                            data[field_name] = parsed_value
+                            continue
+                    except (json.JSONDecodeError, ValueError):
+                        pass
+                    
+                    # Si ce n'est pas du JSON, essayer de splitter par virgule
+                    try:
+                        if ',' in field_value:
+                            data[field_name] = [int(x.strip()) for x in field_value.split(',') if x.strip().isdigit()]
+                        elif field_value.strip().isdigit():
+                            data[field_name] = [int(field_value.strip())]
+                        else:
+                            data[field_name] = []
+                    except (ValueError, AttributeError):
+                        data[field_name] = []
+                
+                # Si c'est un QueryDict avec plusieurs valeurs
+                elif hasattr(data, 'getlist'):
+                    list_values = data.getlist(field_name)
+                    try:
+                        data[field_name] = [int(x) for x in list_values if str(x).isdigit()]
+                    except (ValueError, TypeError):
+                        data[field_name] = []
+        
+        return super().to_internal_value(data)
+    
     def validate_auteur_id(self, value):
         """Valide que l'utilisateur auteur existe"""
         from django.contrib.auth import get_user_model

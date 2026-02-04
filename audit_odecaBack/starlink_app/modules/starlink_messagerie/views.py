@@ -32,7 +32,6 @@ class StarlinkMessagerieViewSet(FlexFieldsModelViewSet):
         'nature': ['exact', 'icontains'],
         'priorite': ['exact', 'in'],
         'auteur': ['exact'],
-        'nature_client': ['exact', 'in'],
         'date_envoi': ['exact', 'gte', 'lte', 'range'],
         'id': ['exact', 'in', 'gte', 'lte'],
     }
@@ -45,8 +44,7 @@ class StarlinkMessagerieViewSet(FlexFieldsModelViewSet):
         'email_expediteur',
         'nature',
         'auteur__nom',
-        'auteur__prenom',
-        'nature_client__description'
+        'auteur__prenom'
     ]
     
     # Tri disponible
