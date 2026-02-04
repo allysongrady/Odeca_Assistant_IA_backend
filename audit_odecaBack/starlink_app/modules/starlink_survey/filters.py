@@ -8,22 +8,24 @@ class starlink_surveyFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_survey
         fields = [
-            "visibilite_id",
-              "travail_id",
-              "province_id",
-              "commune_id",
-              "zone_id",
-              "colline_id",
-              "obtacle_id",
-              "obtacle_trouve_id",
-              "emplacement_id",
-              "securite_id",
-              "travaux_id",
-              "id_json",
-              "acces_dispose_id",
-              "fournisseur_id",
-              "technologie_utilise_id",
-              "raison_migration_starlink_id",
+            'province_id',
+    'commune_id',
+    'commune_id__PROVINCE_ID',
+    'zone_id',
+    'zone_id__COMMUNE_ID',
+    'zone_id__COMMUNE_ID__PROVINCE_ID',
+    'colline_id',
+    'colline_id__ZONE_ID',
+    'colline_id__ZONE_ID__COMMUNE_ID',
+    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+    'emplacement_id',
+    'id_json',
+    'obtacle_trouve_id',
+    'travaux_id',
+    'raison_migration_starlink_id',
+    'fournisseur_id',
+    'technologie_utilise_id',
               ]
   
+   
    

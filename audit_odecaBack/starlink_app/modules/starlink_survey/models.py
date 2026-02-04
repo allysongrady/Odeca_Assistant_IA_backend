@@ -1,8 +1,18 @@
 from django.db import models
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
-from starlink_app.modules.starlink_client.models import StarlinkClient
-from starlink_app.modules.starlink_support_appel_canal.models import starlink_support_appel_canal
-from starlink_app.modules.starlink_canaux.models import StarlinkCanaux
+from starlink_app.modules.starlink_survey_obstacle_trouve.models import starlink_survey_obstacle_trouve
+from starlink_app.modules.starlink_survey_json.models import starlink_survey_json
+from starlink_app.modules.starlink_survey_emplacement_kit.models import starlink_survey_emplacement_kit
+from starlink_app.modules.starlink_survey_travaux_requis.models import starlink_survey_travaux_requis
+from starlink_app.modules.starlink_survey_raison_migration_starlink.models import starlink_survey_raison_migration_starlink
+from starlink_app.modules.starlink_survey_fournisseur_acces_internet.models import starlink_survey_fournisseur_acces_internet
+from starlink_app.modules.starlink_survey_technologie_utilise.models import starlink_survey_technologie_utilise
+
+from localisation_app.modules.provinces.models import syst_provinces
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.collines.models import syst_collines
+
 
 class starlink_survey(models.Model):
     survey_id = models.BigAutoField(primary_key=True)
@@ -24,20 +34,23 @@ class starlink_survey(models.Model):
 
     visibilite_id=models.IntegerField(null=True, blank=True)
     travail_id=models.IntegerField(null=True, blank=True)
-    province_id=models.IntegerField(null=True, blank=True)
-    commune_id=models.IntegerField(null=True, blank=True)
-    zone_id=models.IntegerField(null=True, blank=True)
-    colline_id=models.IntegerField(null=True, blank=True)
+
+
+    province_id=models.ForeignKey(syst_provinces, on_delete=models.CASCADE, blank=True, null=True, db_column='province_id')
+    commune_id=models.ForeignKey(syst_communes, on_delete=models.CASCADE, blank=True, null=True)
+    zone_id=models.ForeignKey(syst_zones, on_delete=models.CASCADE, blank=True, null=True)
+    colline_id=models.ForeignKey(syst_collines, on_delete=models.CASCADE, blank=True, null=True)
+    emplacement_id=models.ForeignKey(starlink_survey_emplacement_kit, on_delete=models.CASCADE, blank=True, null=True)
+    id_json=models.ForeignKey(starlink_survey_json, on_delete=models.CASCADE, blank=True, null=True)
+    obtacle_trouve_id=models.ForeignKey(starlink_survey_obstacle_trouve, on_delete=models.CASCADE, blank=True, null=True)
+    travaux_id=models.ForeignKey(starlink_survey_travaux_requis, on_delete=models.CASCADE, blank=True, null=True)
+    raison_migration_starlink_id=models.ForeignKey(starlink_survey_raison_migration_starlink, on_delete=models.CASCADE, blank=True, null=True)
+    fournisseur_id=models.ForeignKey(starlink_survey_fournisseur_acces_internet, on_delete=models.CASCADE, blank=True, null=True)
+    technologie_utilise_id=models.ForeignKey(starlink_survey_technologie_utilise, on_delete=models.CASCADE, blank=True, null=True)
+
     obtacle_id=models.IntegerField(null=True, blank=True)
-    obtacle_trouve_id=models.IntegerField(null=True, blank=True)
-    emplacement_id=models.IntegerField(null=True, blank=True)
     securite_id=models.IntegerField(null=True, blank=True)
-    travaux_id=models.IntegerField(null=True, blank=True)
-    id_json=models.IntegerField(null=True, blank=True)
     acces_dispose_id=models.SmallIntegerField(null=True, blank=True)
-    fournisseur_id=models.SmallIntegerField(null=True, blank=True)
-    technologie_utilise_id=models.SmallIntegerField(null=True, blank=True)
-    raison_migration_starlink_id=models.SmallIntegerField(null=True, blank=True)
 
     autre_visibilite=models.TextField(null=True, blank=True)
     autre_emplacement=models.TextField(null=True, blank=True)
@@ -78,3 +91,16 @@ class starlink_survey(models.Model):
 
     def __str__(self):
         return f"Request {self.survey_id} - Client {self.nom_client}"
+
+""""
+
+       
+        "",
+        "",
+        "",
+        "",
+        "acces_dispose_id",
+        ",
+        "technologie_utilise_id",
+        "",
+"""

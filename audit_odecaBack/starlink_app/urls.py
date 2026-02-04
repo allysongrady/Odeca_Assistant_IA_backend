@@ -45,8 +45,10 @@ from .modules.starlink_survey.views import starlink_surveyAPIView
 from .modules.starlink_survey_json.views import *
 from .modules.starlink_survey_images.views import starlink_survey_imagesAPIView
 from .modules.starlink_survey_techniciens.views import starlink_survey_techniciensAPIView
+from .modules.starlink_survey_technologie_utilise.views import starlink_survey_technologie_utiliseAPIView
 
 router = routers.DefaultRouter()
+router.register("starlink_survey_technologie_utilise", starlink_survey_technologie_utiliseAPIView)
 router.register("starlink_survey_techniciens", starlink_survey_techniciensAPIView)
 router.register("starlink_survey_images", starlink_survey_imagesAPIView)
 router.register("starlink_survey", starlink_surveyAPIView)
