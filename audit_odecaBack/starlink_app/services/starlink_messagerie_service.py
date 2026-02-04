@@ -74,7 +74,7 @@ class StarlinkMessagerieService:
             clients = StarlinkClient.objects.filter(
                 email__isnull=False,
                 email__gt=''  # Email non vide
-            ).distinct()
+            ).select_related('nature_client_id', 'type_client').distinct()
             return clients
         
         clients_query = Q()
@@ -102,7 +102,7 @@ class StarlinkMessagerieService:
             clients_query,
             email__isnull=False,
             email__gt=''  # Email non vide
-        ).distinct()
+        ).select_related('nature_client_id', 'type_client').distinct()
         
         return clients
     
@@ -174,8 +174,15 @@ class StarlinkMessagerieService:
             for client in clients:
                 logger.info(f"Ajout client {client.id} ({client.nom}) aux cibles")
                 
-                # Récupérer la nature_client_id du client (pas l'objet)
-                nature_client_id = getattr(client, 'nature_client_id', None)
+                # Récupérer l'ID de la nature_client (pas l'objet)
+                nature_client_id = None
+                if hasattr(client, 'nature_client_id') and client.nature_client_id:
+                    # Si c'est un objet ForeignKey, récupérer son ID
+                    if hasattr(client.nature_client_id, 'id'):
+                        nature_client_id = client.nature_client_id.id
+                    else:
+                        # Si c'est déjà un ID
+                        nature_client_id = client.nature_client_id
                 
                 cibles_to_create.append(
                     StarlinkMessagerieCibles(
@@ -183,7 +190,7 @@ class StarlinkMessagerieService:
                         type_cible='client',
                         cible_id=client.id,
                         statut_envoi='non_envoye',
-                        nature_client_id=nature_client_id  # Utiliser l'ID directement
+                        nature_client_id=nature_client_id  # Utiliser l'ID, pas l'objet
                     )
                 )
             

@@ -100,6 +100,12 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         """
         Convertit les données d'entrée, en gérant les arrays envoyés comme form-data
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"Données reçues: {data}")
+        logger.info(f"Type de données: {type(data)}")
+        
         # Créer une copie mutable des données
         if hasattr(data, '_mutable'):
             data._mutable = True
@@ -110,19 +116,35 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         for field_name in array_fields:
             if field_name in data:
                 field_value = data.get(field_name)
+                logger.info(f"Champ {field_name}: {field_value} (type: {type(field_value)})")
                 
-                # Si c'est une liste, la garder telle quelle
-                if isinstance(field_value, list):
+                # Si c'est déjà une liste d'entiers, la garder
+                if isinstance(field_value, list) and all(isinstance(x, int) for x in field_value):
+                    logger.info(f"✅ {field_name} déjà une liste d'entiers")
                     continue
+                
+                # Si c'est une liste de strings, les convertir
+                if isinstance(field_value, list):
+                    try:
+                        converted = [int(x) for x in field_value if str(x).strip().isdigit()]
+                        data[field_name] = converted
+                        logger.info(f"✅ {field_name} converti de liste: {converted}")
+                        continue
+                    except (ValueError, TypeError) as e:
+                        logger.error(f"❌ Erreur conversion liste {field_name}: {e}")
+                        data[field_name] = []
+                        continue
                     
                 # Si c'est une string, essayer de la parser
                 if isinstance(field_value, str):
                     try:
-                        # Essayer de parser comme JSON
+                        # Essayer de parser comme JSON d'abord
                         import json
                         parsed_value = json.loads(field_value)
                         if isinstance(parsed_value, list):
-                            data[field_name] = parsed_value
+                            converted = [int(x) for x in parsed_value if isinstance(x, (int, str)) and str(x).isdigit()]
+                            data[field_name] = converted
+                            logger.info(f"✅ {field_name} converti de JSON: {converted}")
                             continue
                     except (json.JSONDecodeError, ValueError):
                         pass
@@ -130,22 +152,42 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
                     # Si ce n'est pas du JSON, essayer de splitter par virgule
                     try:
                         if ',' in field_value:
-                            data[field_name] = [int(x.strip()) for x in field_value.split(',') if x.strip().isdigit()]
+                            converted = [int(x.strip()) for x in field_value.split(',') if x.strip().isdigit()]
+                            data[field_name] = converted
+                            logger.info(f"✅ {field_name} converti de CSV: {converted}")
                         elif field_value.strip().isdigit():
-                            data[field_name] = [int(field_value.strip())]
+                            converted = [int(field_value.strip())]
+                            data[field_name] = converted
+                            logger.info(f"✅ {field_name} converti de single: {converted}")
                         else:
                             data[field_name] = []
-                    except (ValueError, AttributeError):
+                            logger.info(f"⚠️ {field_name} vide (string non numérique)")
+                    except (ValueError, AttributeError) as e:
+                        logger.error(f"❌ Erreur conversion string {field_name}: {e}")
                         data[field_name] = []
                 
                 # Si c'est un QueryDict avec plusieurs valeurs
                 elif hasattr(data, 'getlist'):
                     list_values = data.getlist(field_name)
                     try:
-                        data[field_name] = [int(x) for x in list_values if str(x).isdigit()]
-                    except (ValueError, TypeError):
+                        converted = [int(x) for x in list_values if str(x).isdigit()]
+                        data[field_name] = converted
+                        logger.info(f"✅ {field_name} converti de QueryDict: {converted}")
+                    except (ValueError, TypeError) as e:
+                        logger.error(f"❌ Erreur conversion QueryDict {field_name}: {e}")
                         data[field_name] = []
+                
+                # Si c'est un entier seul, le mettre dans une liste
+                elif isinstance(field_value, int):
+                    data[field_name] = [field_value]
+                    logger.info(f"✅ {field_name} converti de int: {[field_value]}")
+                
+                # Sinon, liste vide
+                else:
+                    data[field_name] = []
+                    logger.info(f"⚠️ {field_name} défini comme liste vide (type non géré: {type(field_value)})")
         
+        logger.info(f"Données après conversion: {dict(data)}")
         return super().to_internal_value(data)
     
     def validate_auteur_id(self, value):
