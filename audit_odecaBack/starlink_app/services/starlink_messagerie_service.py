@@ -153,9 +153,13 @@ class StarlinkMessagerieService:
                 nature_client_cibles=data.get('nature_client_cibles', [])
             )
             
+            logger.info(f"Critères de filtrage: kits={data.get('kits_cibles')}, abonnements={data.get('abonnements_cibles')}, nature_client={data.get('nature_client_cibles')}")
+            logger.info(f"Nombre de clients trouvés: {clients.count()}")
+            
             if not clients.exists():
                 message.statut = 'echec'
                 message.save()
+                logger.warning("Aucun client trouvé avec les critères spécifiés")
                 return {
                     'success': False,
                     'message': 'Aucun client trouvé avec les critères spécifiés',
@@ -165,19 +169,32 @@ class StarlinkMessagerieService:
                     'echecs': 0
                 }
             
-            # Créer les entrées de cibles
+            # Créer les entrées de cibles avec leur nature_client
             cibles_to_create = []
             for client in clients:
+                logger.info(f"Ajout client {client.id} ({client.nom}) aux cibles")
+                
+                # Récupérer la nature_client du client
+                nature_client = None
+                if hasattr(client, 'nature_client_id') and client.nature_client_id:
+                    try:
+                        nature_client = StarlinkClientNature.objects.get(id=client.nature_client_id)
+                    except StarlinkClientNature.DoesNotExist:
+                        logger.warning(f"Nature client {client.nature_client_id} non trouvée pour client {client.id}")
+                
                 cibles_to_create.append(
                     StarlinkMessagerieCibles(
                         message=message,
                         type_cible='client',
                         cible_id=client.id,
-                        statut_envoi='non_envoye'
+                        statut_envoi='non_envoye',
+                        nature_client=nature_client  # Utiliser la relation FK
                     )
                 )
             
-            StarlinkMessagerieCibles.objects.bulk_create(cibles_to_create)
+            logger.info(f"Création de {len(cibles_to_create)} cibles")
+            created_cibles = StarlinkMessagerieCibles.objects.bulk_create(cibles_to_create)
+            logger.info(f"Cibles créées: {len(created_cibles)}")
             
             # Envoyer les emails
             result = StarlinkMessagerieService.send_emails_to_targets(message)

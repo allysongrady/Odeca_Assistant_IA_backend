@@ -30,7 +30,6 @@ class StarlinkMessagerie(models.Model):
     email_expediteur = models.CharField(max_length=255, null=True, blank=True)
     date_envoi = models.DateTimeField(null=True, blank=True)
     auteur = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, db_column='auteur_id', to_field='admin_id')
-    nature_client = models.ForeignKey(StarlinkClientNature, on_delete=models.CASCADE, null=True, blank=True, db_column='nature_client_id')
     
     class Meta:
         db_table = 'starlink_messagerie'
@@ -64,6 +63,7 @@ class StarlinkMessagerieCibles(models.Model):
     statut_envoi = models.CharField(max_length=20, choices=STATUT_ENVOI_CHOICES, default='non_envoye')
     date_envoi = models.DateTimeField(null=True, blank=True)
     erreur = models.TextField(null=True, blank=True)  # Pour stocker les erreurs d'envoi
+    nature_client = models.ForeignKey(StarlinkClientNature, on_delete=models.SET_NULL, null=True, blank=True, db_column='nature_client_id')  # Nature du client ciblé
     
     class Meta:
         db_table = 'starlink_messagerie_cibles'

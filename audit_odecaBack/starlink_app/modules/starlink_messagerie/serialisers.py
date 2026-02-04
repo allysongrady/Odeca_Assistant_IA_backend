@@ -13,6 +13,7 @@ class StarlinkMessagerieCiblesSerializer(FlexFieldsModelSerializer):
         expandable_fields = {
             'message': 'starlink_app.modules.starlink_messagerie.serialisers.StarlinkMessagerieSerializer',
             'cible_id': 'starlink_app.modules.starlink_client.serialisers.J_StarlinkClientSerializer',
+            'nature_client': 'starlink_app.modules.starlink_client_nature.serialisers.StarlinkClientNatureSerializer',
         }
     
     def get_cible_id(self, obj):
@@ -49,7 +50,6 @@ class StarlinkMessagerieSerializer(FlexFieldsModelSerializer):
         }
         expandable_fields = {
             'auteur': 'gestionUtilisateur.modules.admin_user.serialisers.I_AdminUserSerializer2',
-            'nature_client': 'starlink_app.modules.starlink_client_nature.serialisers.StarlinkClientNatureSerializer',
             'cibles': (StarlinkMessagerieCiblesSerializer, {'source': 'starlinkmessageriecibles_set', 'many': True}),
         }
 
@@ -92,7 +92,7 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
     )
     
     # Champ requis pour spécifier l'auteur
-    auteur_id = serializers.IntegerField(
+    auteur_id = serializers.CharField(
         required=True,
         help_text="ID de l'utilisateur auteur (requis)"
     )
@@ -103,9 +103,17 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         User = get_user_model()
         
         try:
+            # Convertir en entier si c'est une string
+            if isinstance(value, str):
+                auteur_id = int(value)
+            else:
+                auteur_id = value
+                
             # Utiliser admin_id au lieu de id pour le modèle User personnalisé
-            User.objects.get(admin_id=value)
-            return value
+            User.objects.get(admin_id=auteur_id)
+            return auteur_id
+        except (ValueError, TypeError):
+            raise serializers.ValidationError("L'ID auteur doit être un nombre entier")
         except User.DoesNotExist:
             raise serializers.ValidationError(f"Utilisateur avec l'ID {value} n'existe pas")
     
