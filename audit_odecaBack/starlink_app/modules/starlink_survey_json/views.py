@@ -58,19 +58,11 @@ def traitement_starlink_survey_auto(request):
             try:
                 with transaction.atomic():
                     # Parser le JSON - Gérer les deux cas (string ou dict)
+                    # Parser le JSON - Gérer le double encodage
                     data_json_raw = record.data_json
                     
-                    if isinstance(data_json_raw, str):
-                        k = json.loads(data_json_raw)
-                    elif isinstance(data_json_raw, dict):
-                        k = data_json_raw
-                    else:
-                        raise ValueError(f"Type de data_json non supporté: {type(data_json_raw)}")
-                    
-                    # Vérifier que k est bien un dict
-                    if not isinstance(k, dict):
-                        raise ValueError(f"Après parsing, k n'est pas un dict: {type(k)}")
-                    
+                    x=data_json_raw
+                    k= json.loads(x)
                     # Extraire les données GPS
                     gps_str = k.get("installation_starlink/info_general/gps", "")
                     latitude, longitude = extract_gps(gps_str)
