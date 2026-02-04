@@ -106,6 +106,10 @@ urlpatterns = [
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
 
+    #=================================================================
+    path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
+    #=================================================================
+
     #STARLINK ========================
     path("account/", account_info_view),
     path("usage/", data_usage_view),

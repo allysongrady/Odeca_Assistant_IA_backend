@@ -91,16 +91,3 @@ class starlink_survey(models.Model):
 
     def __str__(self):
         return f"Request {self.survey_id} - Client {self.nom_client}"
-
-""""
-
-       
-        "",
-        "",
-        "",
-        "",
-        "acces_dispose_id",
-        ",
-        "technologie_utilise_id",
-        "",
-"""
