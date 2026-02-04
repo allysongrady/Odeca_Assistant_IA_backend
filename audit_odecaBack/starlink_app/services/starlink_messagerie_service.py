@@ -85,7 +85,7 @@ class StarlinkMessagerieService:
         
         # Filtrage par nature de client
         if nature_client_cibles:
-            clients_query |= Q(nature_client__in=nature_client_cibles)
+            clients_query |= Q(nature_client_id__in=nature_client_cibles)
         
         # Filtrage par type d'abonnement via la table de liaison
         if abonnements_cibles:
