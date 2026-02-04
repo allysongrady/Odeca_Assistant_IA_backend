@@ -189,7 +189,7 @@ class StarlinkMessagerieCiblesViewSet(FlexFieldsModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     
     # Permettre les expands sur les listes
-    permit_list_expands = ['message', 'cible_id', 'nature_client']
+    permit_list_expands = ['message', 'cible_id']
     
     # Filtres disponibles
     filterset_fields = {

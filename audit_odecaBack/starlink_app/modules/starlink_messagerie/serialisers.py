@@ -13,7 +13,6 @@ class StarlinkMessagerieCiblesSerializer(FlexFieldsModelSerializer):
         expandable_fields = {
             'message': 'starlink_app.modules.starlink_messagerie.serialisers.StarlinkMessagerieSerializer',
             'cible_id': 'starlink_app.modules.starlink_client.serialisers.J_StarlinkClientSerializer',
-            'nature_client': 'starlink_app.modules.starlink_client_nature.serialisers.StarlinkClientNatureSerializer',
         }
     
     def get_cible_id(self, obj):

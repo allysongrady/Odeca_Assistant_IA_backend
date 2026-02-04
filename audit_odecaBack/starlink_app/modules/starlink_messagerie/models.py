@@ -1,6 +1,5 @@
 from django.db import models
 from django.contrib.auth import get_user_model
-from ..starlink_client_nature.models import StarlinkClientNature
 
 User = get_user_model()
 
@@ -63,7 +62,7 @@ class StarlinkMessagerieCibles(models.Model):
     statut_envoi = models.CharField(max_length=20, choices=STATUT_ENVOI_CHOICES, default='non_envoye')
     date_envoi = models.DateTimeField(null=True, blank=True)
     erreur = models.TextField(null=True, blank=True)  # Pour stocker les erreurs d'envoi
-    nature_client = models.ForeignKey(StarlinkClientNature, on_delete=models.SET_NULL, null=True, blank=True, db_column='nature_client_id')  # Nature du client ciblé
+    nature_client_id = models.BigIntegerField(null=True, blank=True)  # ID de la nature du client ciblé
     
     class Meta:
         db_table = 'starlink_messagerie_cibles'

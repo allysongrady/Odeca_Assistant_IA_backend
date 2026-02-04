@@ -174,13 +174,8 @@ class StarlinkMessagerieService:
             for client in clients:
                 logger.info(f"Ajout client {client.id} ({client.nom}) aux cibles")
                 
-                # Récupérer la nature_client du client
-                nature_client = None
-                if hasattr(client, 'nature_client_id') and client.nature_client_id:
-                    try:
-                        nature_client = StarlinkClientNature.objects.get(id=client.nature_client_id)
-                    except StarlinkClientNature.DoesNotExist:
-                        logger.warning(f"Nature client {client.nature_client_id} non trouvée pour client {client.id}")
+                # Récupérer la nature_client_id du client (pas l'objet)
+                nature_client_id = getattr(client, 'nature_client_id', None)
                 
                 cibles_to_create.append(
                     StarlinkMessagerieCibles(
@@ -188,7 +183,7 @@ class StarlinkMessagerieService:
                         type_cible='client',
                         cible_id=client.id,
                         statut_envoi='non_envoye',
-                        nature_client=nature_client  # Utiliser la relation FK
+                        nature_client_id=nature_client_id  # Utiliser l'ID directement
                     )
                 )
             
