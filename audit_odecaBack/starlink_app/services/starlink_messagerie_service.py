@@ -2,7 +2,11 @@ from django.db import transaction
 from django.utils import timezone
 from django.db.models import Q
 from django.conf import settings
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 import logging
+import os
+from datetime import datetime
 
 from ..modules.starlink_messagerie.models import StarlinkMessagerie, StarlinkMessagerieCibles
 from ..modules.starlink_client.models import StarlinkClient
@@ -16,22 +20,72 @@ class StarlinkMessagerieService:
     """Service pour gérer l'envoi de messages aux clients Starlink"""
     
     @staticmethod
-    def get_clients_by_criteria(kits_cibles=None, abonnements_cibles=None):
+    def save_document(document_file):
+        """
+        Sauvegarde un fichier document et retourne le chemin complet avec media/
+        
+        Args:
+            document_file: Fichier uploadé
+            
+        Returns:
+            str: Chemin complet du fichier sauvegardé (avec media/)
+        """
+        if not document_file:
+            return None
+            
+        try:
+            # Créer un nom de fichier unique avec timestamp
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            file_extension = os.path.splitext(document_file.name)[1]
+            filename = f"messagerie_{timestamp}_{document_file.name}"
+            
+            # Chemin de destination relatif
+            file_path = f"messagerie/documents/{filename}"
+            
+            # Sauvegarder le fichier
+            saved_path = default_storage.save(file_path, ContentFile(document_file.read()))
+            
+            # Retourner le chemin complet avec media/
+            full_path = f"media/{saved_path}"
+            
+            logger.info(f"Document sauvegardé: {full_path}")
+            return full_path
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la sauvegarde du document: {e}")
+            return None
+
+    @staticmethod    
+    @staticmethod
+    def get_clients_by_criteria(kits_cibles=None, abonnements_cibles=None, nature_client_cibles=None):
         """
         Récupère les clients selon les critères spécifiés
         
         Args:
             kits_cibles: Liste des IDs de type_client
             abonnements_cibles: Liste des IDs de type_abonnement
+            nature_client_cibles: Liste des IDs de nature_client
             
         Returns:
             QuerySet des clients uniques correspondant aux critères
         """
+        # Si aucun critère n'est fourni, retourner TOUS les clients
+        if not kits_cibles and not abonnements_cibles and not nature_client_cibles:
+            clients = StarlinkClient.objects.filter(
+                email__isnull=False,
+                email__gt=''  # Email non vide
+            ).select_related('nature_client_id', 'type_client').distinct()
+            return clients
+        
         clients_query = Q()
         
         # Filtrage par type de client
         if kits_cibles:
             clients_query |= Q(type_client__in=kits_cibles)
+        
+        # Filtrage par nature de client
+        if nature_client_cibles:
+            clients_query |= Q(nature_client_id__in=nature_client_cibles)
         
         # Filtrage par type d'abonnement via la table de liaison
         if abonnements_cibles:
@@ -48,7 +102,7 @@ class StarlinkMessagerieService:
             clients_query,
             email__isnull=False,
             email__gt=''  # Email non vide
-        ).distinct()
+        ).select_related('nature_client_id', 'type_client').distinct()
         
         return clients
     
@@ -71,7 +125,13 @@ class StarlinkMessagerieService:
             if 'auteur_id' in data and data['auteur_id']:
                 from django.contrib.auth import get_user_model
                 User = get_user_model()
-                auteur_final = User.objects.get(id=data['auteur_id'])
+                # Utiliser admin_id car le modèle User personnalisé utilise admin_id comme clé primaire
+                auteur_final = User.objects.get(admin_id=data['auteur_id'])
+            
+            # Sauvegarder le document si fourni
+            document_path = None
+            if 'document' in data and data['document']:
+                document_path = StarlinkMessagerieService.save_document(data['document'])
             
             # Créer le message principal
             message = StarlinkMessagerie.objects.create(
@@ -79,7 +139,7 @@ class StarlinkMessagerieService:
                 contenu=data['contenu'],
                 nature=data.get('nature'),
                 priorite=data.get('priorite', 'normale'),
-                path=data.get('template_path'),
+                path=document_path,  # Seulement le chemin du document (si fourni)
                 statut='programme',
                 nom_expediteur=data.get('nom_expediteur', 'Starlink Support'),
                 email_expediteur=data.get('email_expediteur', settings.EMAIL_HOST_USER),
@@ -89,12 +149,17 @@ class StarlinkMessagerieService:
             # Récupérer les clients selon les critères
             clients = StarlinkMessagerieService.get_clients_by_criteria(
                 kits_cibles=data.get('kits_cibles', []),
-                abonnements_cibles=data.get('abonnements_cibles', [])
+                abonnements_cibles=data.get('abonnements_cibles', []),
+                nature_client_cibles=data.get('nature_client_cibles', [])
             )
+            
+            logger.info(f"Critères de filtrage: kits={data.get('kits_cibles')}, abonnements={data.get('abonnements_cibles')}, nature_client={data.get('nature_client_cibles')}")
+            logger.info(f"Nombre de clients trouvés: {clients.count()}")
             
             if not clients.exists():
                 message.statut = 'echec'
                 message.save()
+                logger.warning("Aucun client trouvé avec les critères spécifiés")
                 return {
                     'success': False,
                     'message': 'Aucun client trouvé avec les critères spécifiés',
@@ -104,19 +169,34 @@ class StarlinkMessagerieService:
                     'echecs': 0
                 }
             
-            # Créer les entrées de cibles
+            # Créer les entrées de cibles avec leur nature_client
             cibles_to_create = []
             for client in clients:
+                logger.info(f"Ajout client {client.id} ({client.nom}) aux cibles")
+                
+                # Récupérer l'ID de la nature_client (pas l'objet)
+                nature_client_id = None
+                if hasattr(client, 'nature_client_id') and client.nature_client_id:
+                    # Si c'est un objet ForeignKey, récupérer son ID
+                    if hasattr(client.nature_client_id, 'id'):
+                        nature_client_id = client.nature_client_id.id
+                    else:
+                        # Si c'est déjà un ID
+                        nature_client_id = client.nature_client_id
+                
                 cibles_to_create.append(
                     StarlinkMessagerieCibles(
                         message=message,
                         type_cible='client',
                         cible_id=client.id,
-                        statut_envoi='non_envoye'
+                        statut_envoi='non_envoye',
+                        nature_client_id=nature_client_id  # Utiliser l'ID, pas l'objet
                     )
                 )
             
-            StarlinkMessagerieCibles.objects.bulk_create(cibles_to_create)
+            logger.info(f"Création de {len(cibles_to_create)} cibles")
+            created_cibles = StarlinkMessagerieCibles.objects.bulk_create(cibles_to_create)
+            logger.info(f"Cibles créées: {len(created_cibles)}")
             
             # Envoyer les emails
             result = StarlinkMessagerieService.send_emails_to_targets(message)
@@ -136,7 +216,8 @@ class StarlinkMessagerieService:
                 'message_id': message.id,
                 'total_clients': result['total_clients'],
                 'envoyes': result['envoyes'],
-                'echecs': result['echecs']
+                'echecs': result['echecs'],
+                'document_path': document_path  # Retourner le chemin du document (ou null)
             }
             
         except Exception as e:
@@ -170,7 +251,7 @@ class StarlinkMessagerieService:
         # EMAILS DE TEST - À REMPLACER PAR LA VRAIE LOGIQUE PLUS TARD
         emails_test = [
             'ericsson@mediabox.bi',
-            'kaluje@biu.bi', 
+            'kaluje@biu.bi',
             'chriscedrick4@gmail.com',
             'jeanluckashindi812@gmail.com'
         ]
@@ -216,17 +297,23 @@ class StarlinkMessagerieService:
                     'total_clients_cibles': total_clients,  # Nombre total de clients ciblés
                 }
                 
+                logger.info(f"Tentative d'envoi email à {email_test} avec contexte: {context}")
+                
                 # Envoyer l'email
-                if send_email_auto(context):
+                email_sent = send_email_auto(context)
+                
+                if email_sent:
                     envoyes += 1
-                    logger.info(f"Email envoyé avec succès à {email_test} (représentant {total_clients} clients ciblés)")
+                    logger.info(f"✅ Email envoyé avec succès à {email_test} (représentant {total_clients} clients ciblés)")
                 else:
                     echecs += 1
-                    logger.error(f"Échec envoi email à {email_test}")
+                    logger.error(f"❌ Échec envoi email à {email_test}")
                 
             except Exception as e:
                 echecs += 1
-                logger.error(f"Erreur envoi email à {email_test}: {e}")
+                logger.error(f"❌ Erreur envoi email à {email_test}: {e}")
+                import traceback
+                logger.error(f"Traceback: {traceback.format_exc()}")
         
         # Marquer toutes les cibles comme "envoyées" pour les statistiques
         # si au moins un email de test a été envoyé avec succès

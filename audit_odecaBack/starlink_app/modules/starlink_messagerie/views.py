@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from .models import StarlinkMessagerie, StarlinkMessagerieCibles
 from .serialisers import (
@@ -14,16 +15,50 @@ from .serialisers import (
 from ...services.starlink_messagerie_service import StarlinkMessagerieService
 
 
-class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
-    """ViewSet pour gérer les messages Starlink"""
+class StarlinkMessagerieViewSet(FlexFieldsModelViewSet):
+    """ViewSet pour gérer les messages Starlink avec expands et filtres"""
     
     queryset = StarlinkMessagerie.objects.all().order_by('-id')
     serializer_class = StarlinkMessagerieSerializer
     # permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    filterset_fields = ['statut', 'nature', 'priorite']
-    search_fields = ['objet', 'contenu', 'nom_expediteur']
-    ordering_fields = ['date_envoi', 'id']
+    
+    # Permettre les expands sur les listes
+    permit_list_expands = ['auteur','auteur.client_id','auteur.profil_id', 'cibles']
+    
+    # Filtres disponibles
+    filterset_fields = {
+        'statut': ['exact', 'in'],
+        'nature': ['exact', 'icontains'],
+        'priorite': ['exact', 'in'],
+        'auteur': ['exact'],
+        'date_envoi': ['exact', 'gte', 'lte', 'range'],
+        'id': ['exact', 'in', 'gte', 'lte'],
+    }
+    
+    # Recherche textuelle
+    search_fields = [
+        'objet', 
+        'contenu', 
+        'nom_expediteur', 
+        'email_expediteur',
+        'nature',
+        'auteur__nom',
+        'auteur__prenom'
+    ]
+    
+    # Tri disponible
+    ordering_fields = [
+        'id',
+        'date_envoi', 
+        'objet',
+        'statut',
+        'priorite',
+        'nature'
+    ]
+    
+    # Tri par défaut
+    ordering = ['-id']
     
     def get_serializer_class(self):
         """Retourne le bon serializer selon l'action"""
@@ -37,20 +72,7 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
     
     @action(detail=False, methods=['post'], url_path='envoyer-message')
     def envoyer_message(self, request):
-        """
-        Endpoint pour créer et envoyer un message aux clients selon des critères
         
-        Payload attendu:
-        {
-            "objet": "Sujet du message",
-            "contenu": "Contenu du message",
-            "nature": "notification",
-            "priorite": "normale",
-            "template_path": "chemin/vers/template.html",
-            "kits_cibles": [1, 2, 3],  // IDs des type_client
-            "abonnements_cibles": [1, 2]  // IDs des type_abonnement
-        }
-        """
         serializer = EnvoiMessagerieSerializer(data=request.data)
         
         if not serializer.is_valid():
@@ -114,26 +136,27 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
         Query params:
         - kits_cibles: IDs des type_client (comma-separated)
         - abonnements_cibles: IDs des type_abonnement (comma-separated)
+        - nature_client_cibles: IDs des nature_client (comma-separated)
         """
         kits_cibles = request.query_params.get('kits_cibles', '')
         abonnements_cibles = request.query_params.get('abonnements_cibles', '')
+        nature_client_cibles = request.query_params.get('nature_client_cibles', '')
         
         # Convertir en listes d'entiers
         kits_list = [int(x) for x in kits_cibles.split(',') if x.strip().isdigit()]
         abonnements_list = [int(x) for x in abonnements_cibles.split(',') if x.strip().isdigit()]
+        nature_client_list = [int(x) for x in nature_client_cibles.split(',') if x.strip().isdigit()]
         
-        if not kits_list and not abonnements_list:
-            return Response({
-                'message': 'Au moins un critère doit être fourni',
-                'clients': [],
-                'total': 0
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Récupérer les clients
-        clients = StarlinkMessagerieService.get_clients_by_criteria(
-            kits_cibles=kits_list if kits_list else None,
-            abonnements_cibles=abonnements_list if abonnements_list else None
-        )
+        if not kits_list and not abonnements_list and not nature_client_list:
+            # Aucun critère fourni = tous les clients
+            clients = StarlinkMessagerieService.get_clients_by_criteria()
+        else:
+            # Récupérer les clients selon les critères
+            clients = StarlinkMessagerieService.get_clients_by_criteria(
+                kits_cibles=kits_list if kits_list else None,
+                abonnements_cibles=abonnements_list if abonnements_list else None,
+                nature_client_cibles=nature_client_list if nature_client_list else None
+            )
         
         # Préparer la réponse
         clients_data = []
@@ -143,23 +166,54 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
                 'nom': client.nom,
                 'email': client.email,
                 'code': client.code,
-                'type_client': client.type_client.description if client.type_client else None
+                'type_client': client.type_client.description if client.type_client else None,
+                'nature_client': client.nature_client.description if client.nature_client else None
             })
         
         return Response({
             'clients': clients_data,
             'total': clients.count(),
-            'preview_limit': 50
+            'preview_limit': 50,
+            'message': 'Tous les clients' if not kits_list and not abonnements_list and not nature_client_list else 'Clients filtrés'
         }, status=status.HTTP_200_OK)
 
 
-class StarlinkMessagerieCiblesViewSet(viewsets.ReadOnlyModelViewSet):
-    """ViewSet pour consulter les cibles de messages"""
+class StarlinkMessagerieCiblesViewSet(FlexFieldsModelViewSet):
+    """ViewSet pour consulter les cibles de messages avec expands et filtres"""
     
     queryset = StarlinkMessagerieCibles.objects.all().order_by('-id')
     serializer_class = StarlinkMessagerieCiblesSerializer
     # permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    filterset_fields = ['message', 'type_cible', 'statut_envoi']
-    search_fields = ['message__objet']
-    ordering_fields = ['date_envoi', 'id']
+    
+    # Permettre les expands sur les listes
+    permit_list_expands = ['message', 'cible_id']
+    
+    # Filtres disponibles
+    filterset_fields = {
+        'message': ['exact'],
+        'type_cible': ['exact', 'in'],
+        'statut_envoi': ['exact', 'in'],
+        'cible_id': ['exact', 'in'],
+        'date_envoi': ['exact', 'gte', 'lte', 'range'],
+        'id': ['exact', 'in', 'gte', 'lte'],
+    }
+    
+    # Recherche textuelle
+    search_fields = [
+        'message__objet',
+        'type_cible',
+        'statut_envoi',
+        'erreur'
+    ]
+    
+    # Tri disponible
+    ordering_fields = [
+        'id',
+        'date_envoi',
+        'statut_envoi',
+        'type_cible'
+    ]
+    
+    # Tri par défaut
+    ordering = ['-id']

@@ -22,13 +22,13 @@ class StarlinkMessagerie(models.Model):
     objet = models.CharField(max_length=255)
     contenu = models.TextField()
     nature = models.CharField(max_length=50, null=True, blank=True)  # Champ libre sans contraintes
-    path = models.CharField(max_length=255, null=True, blank=True)  # Chemin du template
+    path = models.CharField(max_length=255, null=True, blank=True)  # Chemin du template OU du fichier joint
     statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default='brouillon')
     priorite = models.CharField(max_length=10, choices=PRIORITE_CHOICES, default='normale')
     nom_expediteur = models.CharField(max_length=255, null=True, blank=True)
     email_expediteur = models.CharField(max_length=255, null=True, blank=True)
     date_envoi = models.DateTimeField(null=True, blank=True)
-    auteur = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, db_column='auteur_id')
+    auteur = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, db_column='auteur_id', to_field='admin_id')
     
     class Meta:
         db_table = 'starlink_messagerie'
@@ -62,6 +62,7 @@ class StarlinkMessagerieCibles(models.Model):
     statut_envoi = models.CharField(max_length=20, choices=STATUT_ENVOI_CHOICES, default='non_envoye')
     date_envoi = models.DateTimeField(null=True, blank=True)
     erreur = models.TextField(null=True, blank=True)  # Pour stocker les erreurs d'envoi
+    nature_client_id = models.BigIntegerField(null=True, blank=True)  # ID de la nature du client ciblé
     
     class Meta:
         db_table = 'starlink_messagerie_cibles'
