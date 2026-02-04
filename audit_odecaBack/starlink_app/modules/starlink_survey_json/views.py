@@ -152,7 +152,7 @@ def traitement_starlink_survey_auto(request):
                     
             except Exception as e:
                 results.append({
-                    "json_id": record.id,
+                    "json_id": record.id_json,
                     "status": "error",
                     "error": str(e)
                 })
