@@ -37,20 +37,7 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
     
     @action(detail=False, methods=['post'], url_path='envoyer-message')
     def envoyer_message(self, request):
-        """
-        Endpoint pour créer et envoyer un message aux clients selon des critères
         
-        Payload attendu:
-        {
-            "objet": "Sujet du message",
-            "contenu": "Contenu du message",
-            "nature": "notification",
-            "priorite": "normale",
-            "template_path": "chemin/vers/template.html",
-            "kits_cibles": [1, 2, 3],  // IDs des type_client
-            "abonnements_cibles": [1, 2]  // IDs des type_abonnement
-        }
-        """
         serializer = EnvoiMessagerieSerializer(data=request.data)
         
         if not serializer.is_valid():
@@ -87,7 +74,7 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
         
         return Response(stats, status=status.HTTP_200_OK)
     
-    @action(detail=True, methods=['post'], url_path='renvoyer')
+    @action(detaiPayload attendul=True, methods=['post'], url_path='renvoyer')
     def renvoyer(self, request, pk=None):
         """Renvoie les emails en échec pour un message"""
         try:
@@ -114,26 +101,27 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
         Query params:
         - kits_cibles: IDs des type_client (comma-separated)
         - abonnements_cibles: IDs des type_abonnement (comma-separated)
+        - nature_client_cibles: IDs des nature_client (comma-separated)
         """
         kits_cibles = request.query_params.get('kits_cibles', '')
         abonnements_cibles = request.query_params.get('abonnements_cibles', '')
+        nature_client_cibles = request.query_params.get('nature_client_cibles', '')
         
         # Convertir en listes d'entiers
         kits_list = [int(x) for x in kits_cibles.split(',') if x.strip().isdigit()]
         abonnements_list = [int(x) for x in abonnements_cibles.split(',') if x.strip().isdigit()]
+        nature_client_list = [int(x) for x in nature_client_cibles.split(',') if x.strip().isdigit()]
         
-        if not kits_list and not abonnements_list:
-            return Response({
-                'message': 'Au moins un critère doit être fourni',
-                'clients': [],
-                'total': 0
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Récupérer les clients
-        clients = StarlinkMessagerieService.get_clients_by_criteria(
-            kits_cibles=kits_list if kits_list else None,
-            abonnements_cibles=abonnements_list if abonnements_list else None
-        )
+        if not kits_list and not abonnements_list and not nature_client_list:
+            # Aucun critère fourni = tous les clients
+            clients = StarlinkMessagerieService.get_clients_by_criteria()
+        else:
+            # Récupérer les clients selon les critères
+            clients = StarlinkMessagerieService.get_clients_by_criteria(
+                kits_cibles=kits_list if kits_list else None,
+                abonnements_cibles=abonnements_list if abonnements_list else None,
+                nature_client_cibles=nature_client_list if nature_client_list else None
+            )
         
         # Préparer la réponse
         clients_data = []
@@ -143,13 +131,15 @@ class StarlinkMessagerieViewSet(viewsets.ModelViewSet):
                 'nom': client.nom,
                 'email': client.email,
                 'code': client.code,
-                'type_client': client.type_client.description if client.type_client else None
+                'type_client': client.type_client.description if client.type_client else None,
+                'nature_client': client.nature_client.description if client.nature_client else None
             })
         
         return Response({
             'clients': clients_data,
             'total': clients.count(),
-            'preview_limit': 50
+            'preview_limit': 50,
+            'message': 'Tous les clients' if not kits_list and not abonnements_list and not nature_client_list else 'Clients filtrés'
         }, status=status.HTTP_200_OK)
 
 

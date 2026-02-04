@@ -35,6 +35,7 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         default='normale'
     )
     template_path = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    document = serializers.FileField(required=False, allow_null=True, help_text="Fichier joint au message (optionnel)")
     
     # Critères de filtrage
     kits_cibles = serializers.ListField(
@@ -48,6 +49,12 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         required=False,
         allow_empty=True,
         help_text="Liste des IDs de type_abonnement"
+    )
+    nature_client_cibles = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_empty=True,
+        help_text="Liste des IDs de nature_client"
     )
     
     # Champ requis pour spécifier l'auteur
@@ -69,13 +76,7 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
             raise serializers.ValidationError(f"Utilisateur avec l'ID {value} n'existe pas")
     
     def validate(self, data):
-        """Validation pour s'assurer qu'au moins un critère est fourni"""
-        kits_cibles = data.get('kits_cibles', [])
-        abonnements_cibles = data.get('abonnements_cibles', [])
-        
-        if not kits_cibles and not abonnements_cibles:
-            raise serializers.ValidationError(
-                "Au moins un critère de filtrage doit être fourni (kits_cibles ou abonnements_cibles)"
-            )
-        
+        """Validation - les critères de filtrage sont optionnels"""
+        # Si aucun critère n'est fourni, le message sera envoyé à tous les clients
+        # Pas de validation requise
         return data

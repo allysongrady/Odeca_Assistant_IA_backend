@@ -2,7 +2,11 @@ from django.db import transaction
 from django.utils import timezone
 from django.db.models import Q
 from django.conf import settings
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 import logging
+import os
+from datetime import datetime
 
 from ..modules.starlink_messagerie.models import StarlinkMessagerie, StarlinkMessagerieCibles
 from ..modules.starlink_client.models import StarlinkClient
@@ -12,26 +16,76 @@ from other_modules.email_config import send_email_auto
 logger = logging.getLogger(__name__)
 
 
+    @staticmethod
+    def save_document(document_file):
+        """
+        Sauvegarde un fichier document et retourne le chemin complet avec media/
+        
+        Args:
+            document_file: Fichier uploadé
+            
+        Returns:
+            str: Chemin complet du fichier sauvegardé (avec media/)
+        """
+        if not document_file:
+            return None
+            
+        try:
+            # Créer un nom de fichier unique avec timestamp
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            file_extension = os.path.splitext(document_file.name)[1]
+            filename = f"messagerie_{timestamp}_{document_file.name}"
+            
+            # Chemin de destination relatif
+            file_path = f"messagerie/documents/{filename}"
+            
+            # Sauvegarder le fichier
+            saved_path = default_storage.save(file_path, ContentFile(document_file.read()))
+            
+            # Retourner le chemin complet avec media/
+            full_path = f"media/{saved_path}"
+            
+            logger.info(f"Document sauvegardé: {full_path}")
+            return full_path
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la sauvegarde du document: {e}")
+            return None
+
+
 class StarlinkMessagerieService:
     """Service pour gérer l'envoi de messages aux clients Starlink"""
     
     @staticmethod
-    def get_clients_by_criteria(kits_cibles=None, abonnements_cibles=None):
+    def get_clients_by_criteria(kits_cibles=None, abonnements_cibles=None, nature_client_cibles=None):
         """
         Récupère les clients selon les critères spécifiés
         
         Args:
             kits_cibles: Liste des IDs de type_client
             abonnements_cibles: Liste des IDs de type_abonnement
+            nature_client_cibles: Liste des IDs de nature_client
             
         Returns:
             QuerySet des clients uniques correspondant aux critères
         """
+        # Si aucun critère n'est fourni, retourner TOUS les clients
+        if not kits_cibles and not abonnements_cibles and not nature_client_cibles:
+            clients = StarlinkClient.objects.filter(
+                email__isnull=False,
+                email__gt=''  # Email non vide
+            ).distinct()
+            return clients
+        
         clients_query = Q()
         
         # Filtrage par type de client
         if kits_cibles:
             clients_query |= Q(type_client__in=kits_cibles)
+        
+        # Filtrage par nature de client
+        if nature_client_cibles:
+            clients_query |= Q(nature_client__in=nature_client_cibles)
         
         # Filtrage par type d'abonnement via la table de liaison
         if abonnements_cibles:
@@ -74,13 +128,18 @@ class StarlinkMessagerieService:
                 # Utiliser admin_id car le modèle User personnalisé utilise admin_id comme clé primaire
                 auteur_final = User.objects.get(admin_id=data['auteur_id'])
             
+            # Sauvegarder le document si fourni
+            document_path = None
+            if 'document' in data and data['document']:
+                document_path = StarlinkMessagerieService.save_document(data['document'])
+            
             # Créer le message principal
             message = StarlinkMessagerie.objects.create(
                 objet=data['objet'],
                 contenu=data['contenu'],
                 nature=data.get('nature'),
                 priorite=data.get('priorite', 'normale'),
-                path=data.get('template_path'),
+                path=document_path,  # Seulement le chemin du document (si fourni)
                 statut='programme',
                 nom_expediteur=data.get('nom_expediteur', 'Starlink Support'),
                 email_expediteur=data.get('email_expediteur', settings.EMAIL_HOST_USER),
@@ -90,7 +149,8 @@ class StarlinkMessagerieService:
             # Récupérer les clients selon les critères
             clients = StarlinkMessagerieService.get_clients_by_criteria(
                 kits_cibles=data.get('kits_cibles', []),
-                abonnements_cibles=data.get('abonnements_cibles', [])
+                abonnements_cibles=data.get('abonnements_cibles', []),
+                nature_client_cibles=data.get('nature_client_cibles', [])
             )
             
             if not clients.exists():
@@ -137,7 +197,8 @@ class StarlinkMessagerieService:
                 'message_id': message.id,
                 'total_clients': result['total_clients'],
                 'envoyes': result['envoyes'],
-                'echecs': result['echecs']
+                'echecs': result['echecs'],
+                'document_path': document_path  # Retourner le chemin du document (ou null)
             }
             
         except Exception as e:
@@ -172,6 +233,8 @@ class StarlinkMessagerieService:
         emails_test = [
             'ericsson@mediabox.bi',
             'kaluje@biu.bi', 
+            'martinkingkabezya9@gmail.com',
+            'mushota09@gmail.com',
             'chriscedrick4@gmail.com',
             'jeanluckashindi812@gmail.com'
         ]

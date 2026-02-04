@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth import get_user_model
+from ..starlink_client_nature.models import StarlinkClientNature
 
 User = get_user_model()
 
@@ -22,13 +23,14 @@ class StarlinkMessagerie(models.Model):
     objet = models.CharField(max_length=255)
     contenu = models.TextField()
     nature = models.CharField(max_length=50, null=True, blank=True)  # Champ libre sans contraintes
-    path = models.CharField(max_length=255, null=True, blank=True)  # Chemin du template
+    path = models.CharField(max_length=255, null=True, blank=True)  # Chemin du template OU du fichier joint
     statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default='brouillon')
     priorite = models.CharField(max_length=10, choices=PRIORITE_CHOICES, default='normale')
     nom_expediteur = models.CharField(max_length=255, null=True, blank=True)
     email_expediteur = models.CharField(max_length=255, null=True, blank=True)
     date_envoi = models.DateTimeField(null=True, blank=True)
     auteur = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, db_column='auteur_id', to_field='admin_id')
+    nature_client = models.ForeignKey(StarlinkClientNature, on_delete=models.CASCADE, null=True, blank=True, db_column='nature_client_id')
     
     class Meta:
         db_table = 'starlink_messagerie'
