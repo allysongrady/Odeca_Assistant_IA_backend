@@ -65,7 +65,8 @@ def traitement_starlink_survey_auto(request):
                     k= json.loads(x)
                     # Extraire les données GPS
                     # gps_str = k["installation_starlink/info_general/gps"]
-                    ma_list = k.get("_geolocation", []) 
+                    # ma_list = k["_geolocation", []]
+                    # ma_list = ma_list[1] if len(ma_list) > 1 else []
                     # latitude, longitude = extract_gps(gps_str)
                     
                     # Mapper les données du JSON vers le modèle
@@ -88,8 +89,8 @@ def traitement_starlink_survey_auto(request):
                         # Coordonnées GPS
                         # 'latitude': latitude,
                         # 'longitude': longitude,
-                        "latitude": ma_list[0] if len(ma_list) > 0 else "-1",
-                        "longitude": ma_list[1] if len(ma_list) > 1 else "-1",
+                        # "latitude": ma_list[0] if len(ma_list) > 0 else "-1",
+                        # "longitude": ma_list[1] if len(ma_list) > 1 else "-1",
                         
                         # IDs relationnels (entiers)
                         'visibilite_id': int(k["installation_starlink/analyse_site/visibilite_id"]),
