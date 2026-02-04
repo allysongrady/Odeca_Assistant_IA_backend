@@ -178,6 +178,8 @@ def starlink_survey_json_insert(request):
 #             "traceback": traceback.format_exc()
 #         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+from datetime import datetime
+
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def traitement_starlink_survey_auto(request):
@@ -191,6 +193,20 @@ def traitement_starlink_survey_auto(request):
             }, status=status.HTTP_200_OK)
 
         results = []
+        
+        def extract_time(datetime_str):
+            """Extrait l'heure au format HH:MM:SS depuis un datetime ISO 8601"""
+            if not datetime_str:
+                return None
+            try:
+                # Nettoyer les espaces non-breaking (\xa0)
+                datetime_str = datetime_str.strip().replace('\xa0', '')
+                # Parser la date ISO 8601
+                dt = datetime.fromisoformat(datetime_str)
+                # Retourner uniquement l'heure au format HH:MM:SS
+                return dt.strftime('%H:%M:%S')
+            except (ValueError, AttributeError):
+                return None
         
         for record in starlink_survey_json_:
             try:
@@ -216,12 +232,11 @@ def traitement_starlink_survey_auto(request):
                     
                     # Mapper les données du JSON vers le modèle avec valeurs par défaut
                     data = {
-                        # Dates et heures
-                        # 'date_survey': k.get("today", ""),
-                        'heure_arrive': k.get("installation_starlink/info_general/heure_arrive", ""),
-                        'heure_debut': k.get("installation_starlink/info_general/heure_debut_installation", ""),
-                        'heure_fin': k.get("installation_starlink/info_general/heure_fin_installation", ""),
-                        'heure_depart': k.get("installation_starlink/info_general/heure_depart", ""),
+                        # Dates et heures - CONVERSION AU BON FORMAT
+                        'heure_arrive': extract_time(k.get("installation_starlink/info_general/heure_arrive", "")),
+                        'heure_debut': extract_time(k.get("installation_starlink/info_general/heure_debut_installation", "")),
+                        'heure_fin': extract_time(k.get("installation_starlink/info_general/heure_fin_installation", "")),
+                        'heure_depart': extract_time(k.get("installation_starlink/info_general/heure_depart", "")),
                         
                         # Informations client
                         'nom_client': k.get("installation_starlink/info_general/nom_client", ""),
