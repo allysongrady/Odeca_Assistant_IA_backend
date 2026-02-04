@@ -72,24 +72,27 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
     document = serializers.FileField(required=False, allow_null=True, help_text="Fichier joint au message (optionnel)")
     
     # Critères de filtrage - acceptent string ou liste
-    kits_cibles = serializers.CharField(
+    kits_cibles = serializers.ListField(
+        child=serializers.IntegerField(),
         required=False,
-        allow_blank=True,
-        help_text="Liste des IDs de type_client (array ou string)"
+        allow_empty=True,
+        help_text="Liste des IDs de type_client"
     )
-    abonnements_cibles = serializers.CharField(
+    abonnements_cibles = serializers.ListField(
+        child=serializers.IntegerField(),
         required=False,
-        allow_blank=True,
-        help_text="Liste des IDs de type_abonnement (array ou string)"
+        allow_empty=True,
+        help_text="Liste des IDs de type_abonnement"
     )
-    nature_client_cibles = serializers.CharField(
+    nature_client_cibles = serializers.ListField(
+        child=serializers.IntegerField(),
         required=False,
-        allow_blank=True,
-        help_text="Liste des IDs de nature_client (array ou string)"
+        allow_empty=True,
+        help_text="Liste des IDs de nature_client"
     )
     
     # Champ requis pour spécifier l'auteur
-    auteur_id = serializers.CharField(
+    auteur_id = serializers.IntegerField(
         required=True,
         help_text="ID de l'utilisateur auteur (requis)"
     )
@@ -100,53 +103,11 @@ class EnvoiMessagerieSerializer(serializers.Serializer):
         User = get_user_model()
         
         try:
-            # Convertir en entier
-            auteur_id = int(value)
             # Utiliser admin_id au lieu de id pour le modèle User personnalisé
-            User.objects.get(admin_id=auteur_id)
-            return auteur_id
-        except (ValueError, TypeError):
-            raise serializers.ValidationError("L'ID auteur doit être un nombre entier")
+            User.objects.get(admin_id=value)
+            return value
         except User.DoesNotExist:
             raise serializers.ValidationError(f"Utilisateur avec l'ID {value} n'existe pas")
-    
-    def validate_kits_cibles(self, value):
-        """Convertit string en liste d'entiers"""
-        return self._parse_list_field(value, "kits_cibles")
-    
-    def validate_abonnements_cibles(self, value):
-        """Convertit string en liste d'entiers"""
-        return self._parse_list_field(value, "abonnements_cibles")
-    
-    def validate_nature_client_cibles(self, value):
-        """Convertit string en liste d'entiers"""
-        return self._parse_list_field(value, "nature_client_cibles")
-    
-    def _parse_list_field(self, value, field_name):
-        """Parse une liste depuis string ou array"""
-        if not value:
-            return []
-        
-        # Si c'est déjà une liste
-        if isinstance(value, list):
-            try:
-                return [int(x) for x in value]
-            except (ValueError, TypeError):
-                raise serializers.ValidationError(f"Tous les éléments de {field_name} doivent être des entiers")
-        
-        # Si c'est une string, essayer de parser
-        if isinstance(value, str):
-            try:
-                # Supprimer les crochets et espaces
-                clean_value = value.strip('[]').replace(' ', '')
-                if not clean_value:
-                    return []
-                # Séparer par virgule et convertir en entiers
-                return [int(x.strip()) for x in clean_value.split(',') if x.strip()]
-            except (ValueError, TypeError):
-                raise serializers.ValidationError(f"Format invalide pour {field_name}. Utilisez [1,2,3] ou '1,2,3'")
-        
-        raise serializers.ValidationError(f"Format invalide pour {field_name}")
     
     def validate(self, data):
         """Validation - les critères de filtrage sont optionnels"""
