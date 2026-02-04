@@ -244,11 +244,7 @@ class StarlinkMessagerieService:
         # EMAILS DE TEST - À REMPLACER PAR LA VRAIE LOGIQUE PLUS TARD
         emails_test = [
             'ericsson@mediabox.bi',
-            'kaluje@biu.bi', 
-            'martinkingkabezya9@gmail.com',
-            'mushota09@gmail.com',
-            'chriscedrick4@gmail.com',
-            'jeanluckashindi812@gmail.com'
+            'kaluje@biu.bi'
         ]
         
         total_clients = cibles.count()
