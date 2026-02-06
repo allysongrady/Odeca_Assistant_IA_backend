@@ -1,6 +1,6 @@
 from django.db import models
 
-from audit_odecaBack.gestionUtilisateur.modules.admin_user.models import admin_user_new
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class vision_institution(models.Model):
     id = models.SmallAutoField(primary_key=True)
