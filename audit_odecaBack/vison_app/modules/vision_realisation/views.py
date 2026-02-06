@@ -33,6 +33,7 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "valeur_cible_id.id_indicateur_cible.frequence_id",
         "valeur_cible_id.id_indicateur_cible.responsable_id",
         "valeur_cible_id.id_variable_cible",
+        "valeur_cible_id.id_indicateur_cible.id_indicateur_cible",
         "user_id",
         "user_id.profil_id",
         "user_id.fonction_id",
