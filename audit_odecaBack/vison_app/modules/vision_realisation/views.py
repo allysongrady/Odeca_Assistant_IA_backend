@@ -24,7 +24,7 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     filterset_class = vision_realisationFilter
 
     permit_list_expands = [
-        # "valeur_cible_id",
+        "valeur_cible_id",
         # "valeur_cible_id.id_indicateur_cible",
         # "valeur_cible_id.id_indicateur_cible.id_indicateur_effet",
         # "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif",
