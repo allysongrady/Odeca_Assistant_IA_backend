@@ -1,6 +1,6 @@
 from django.db import models
 from vison_app.modules.vision_valuer_cible.models import vision_valuer_cible
-from gestionUtilisateur.modules.admin_user.models import admin_user_new as admin_user
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class vision_realisation(models.Model):
     id = models.BigAutoField(
@@ -28,7 +28,7 @@ class vision_realisation(models.Model):
     )
 
     user_id = models.ForeignKey(
-        admin_user,
+        admin_user_new,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
