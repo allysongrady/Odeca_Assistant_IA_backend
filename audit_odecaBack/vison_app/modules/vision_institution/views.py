@@ -1,5 +1,5 @@
 from .models import vision_institution
-from .serialisers import vision_institutionSerializers
+from .serialisers import I_vision_institutionSerializers, vision_institutionSerializers
 from .filter import vision_institutionFilter
 from rest_framework import viewsets
 from django_filters.rest_framework import DjangoFilterBackend
@@ -25,78 +25,82 @@ from django.conf import settings
 
 class vision_institutionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = vision_institution.objects.all().order_by('description')
-    serializer_class = vision_institutionSerializers
+    serializer_class = I_vision_institutionSerializers
     filterset_class = vision_institutionFilter
-    search_fields = ['id', 'description', 'code']
+    search_fields = [
+        'id',
+        'description',
+        'admin_id'
+        ]
     permit_list_expands = []
     
-    def get_queryset(self):
-        """
-        Override get_queryset to add custom search functionality
-        that includes representant fields from admin_user_new
-        """
-        queryset = super().get_queryset()
-        search_param = self.request.query_params.get('search', None)
+    # def get_queryset(self):
+    #     """
+    #     Override get_queryset to add custom search functionality
+    #     that includes representant fields from admin_user_new
+    #     """
+    #     queryset = super().get_queryset()
+    #     search_param = self.request.query_params.get('search', None)
         
-        if search_param:
-            from gestionUtilisateur.modules.admin_user.models import admin_user_new
-            from django.db.models import Q
+    #     if search_param:
+    #         from gestionUtilisateur.modules.admin_user.models import admin_user_new
+    #         from django.db.models import Q
             
-            # Recherche dans les champs de vision_institution
-            q_objects = Q(description__icontains=search_param) | Q(code__icontains=search_param)
+    #         # Recherche dans les champs de vision_institution
+    #         q_objects = Q(description__icontains=search_param) | Q(code__icontains=search_param)
             
-            # Recherche dans les champs du representant
-            codes_from_representant = admin_user_new.objects.filter(
-                Q(nom__icontains=search_param) |
-                Q(prenom__icontains=search_param) |
-                Q(log_in__icontains=search_param) |
-                Q(telephone__icontains=search_param) |
-                Q(email_pro__icontains=search_param)
-            ).values_list('code_societe', flat=True)
+    #         # Recherche dans les champs du representant
+    #         codes_from_representant = admin_user_new.objects.filter(
+    #             Q(nom__icontains=search_param) |
+    #             Q(prenom__icontains=search_param) |
+    #             Q(log_in__icontains=search_param) |
+    #             Q(telephone__icontains=search_param) |
+    #             Q(email_pro__icontains=search_param)
+    #         ).values_list('code_societe', flat=True)
             
-            if codes_from_representant:
-                q_objects |= Q(code__in=codes_from_representant)
+    #         if codes_from_representant:
+    #             q_objects |= Q(code__in=codes_from_representant)
             
-            queryset = queryset.filter(q_objects)
+    #         queryset = queryset.filter(q_objects)
         
-        return queryset
+    #     return queryset
     
-    def create(self, request, *args, **kwargs):
-        # Utilisation d'une transaction atomique pour garantir l'intégrité des données
-        with transaction.atomic():
-            serializer = self.serializer_class(data=request.data)
-            serializer.is_valid(raise_exception=True)
+    # def create(self, request, *args, **kwargs):
+    #     # Utilisation d'une transaction atomique pour garantir l'intégrité des données
+    #     with transaction.atomic():
+    #         serializer = self.serializer_class(data=request.data)
+    #         serializer.is_valid(raise_exception=True)
             
-            institution = serializer.save()
+    #         institution = serializer.save()
 
-            now = datetime.now()
-            code = f"UID{now.strftime('%d')}{now.strftime('%m')}{institution.id:04d}"
+    #         now = datetime.now()
+    #         code = f"UID{now.strftime('%d')}{now.strftime('%m')}{institution.id:04d}"
 
-            institution.code = code
-            institution.save()
+    #         institution.code = code
+    #         institution.save()
 
-            # création admin user
-            password_hash = make_password("12345")
-            data_user = {
-                "log_in": request.data.get('email'),
-                "nom": request.data.get('nom'),
-                "prenom": request.data.get('prenom'),  
-                "telephone": request.data.get('telephone'),
-                "code_societe": code,
-                "password": password_hash,
-                "is_active": 1,
-                "profil_id": 2,
-                "color": request.data.get('color',"#196c92"),
-            }
+    #         # création admin user
+    #         password_hash = make_password("12345")
+    #         data_user = {
+    #             "log_in": request.data.get('email'),
+    #             "nom": request.data.get('nom'),
+    #             "prenom": request.data.get('prenom'),  
+    #             "telephone": request.data.get('telephone'),
+    #             "code_societe": code,
+    #             "password": password_hash,
+    #             "is_active": 1,
+    #             "profil_id": 2,
+    #             "color": request.data.get('color',"#196c92"),
+    #         }
 
-            admin_serializer = I_AdminUserSerializer2(data=data_user)
-            admin_serializer.is_valid(raise_exception=True)
-            admin_serializer.save()
+    #         admin_serializer = I_AdminUserSerializer2(data=data_user)
+    #         admin_serializer.is_valid(raise_exception=True)
+    #         admin_serializer.save()
 
-        return Response(
-            {"detail": "Enregistrement effectué avec succès.", "code": code},
-            status=201
-        )
+    #     return Response(
+    #         {"detail": "Enregistrement effectué avec succès.", "code": code},
+    #         status=201
+    #     )
         
 
 
