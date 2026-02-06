@@ -34,4 +34,4 @@ class admin_user_new(models.Model):
         managed = False
         
     def __str__(self):
-        return f"{self.nom} {self.prenom or ''} ({self.admin_id})"
+        return f"{self.nom}"
