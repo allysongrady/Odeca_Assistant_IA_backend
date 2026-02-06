@@ -179,6 +179,7 @@ def starlink_survey_json_insert(request):
 #         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 from datetime import datetime
+from starlink_app.modules.starlink_survey_techniciens.models import starlink_survey_techniciens
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -307,6 +308,20 @@ def traitement_starlink_survey_auto(request):
                     record.traite = True
                     record.save()
                     
+                    #===================================starlink_survey_techniciens==========================================================
+                    installation_starlink_techniciens=k.get("installation_starlink/techniciens",[])
+                    for item in installation_starlink_techniciens:
+                        data={
+                            "survey_id":survey,
+                            "id_technicien":item.get("installation_starlink/techniciens/technicien_affecte", None),
+                            "autre_technicien":item.get("installation_starlink/techniciens/autre_technicien", None),
+                            "signature":item.get("installation_starlink/techniciens/signature_technicien", ""),
+                        }
+                        starlink_survey_techniciens.objects.create(**data)
+                        
+                    
+                    #=============================================================================================
+             
                     results.append({
                         "survey_id": survey.survey_id,
                         "json_id": record.id_json,

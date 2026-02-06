@@ -120,6 +120,7 @@ urlpatterns = [
     path("routers/", routers_view),
     path("routers/config/<str:config_id>/", router_config_view),
     path("service-lines/", service_lines_view),
+    path("insert_service_line_to_client_kit_abonnement/", insert_service_line_to_client_kit_abonnement),
     path("service-lines/<str:sl_number>/", service_line_detail_view),
     path("user-terminals/", user_terminals_view),
     #---------------telemetry endpoints ---------------#

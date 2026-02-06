@@ -359,3 +359,81 @@ def telemetry_collect_view(request):
     )
 
     return Response(result, status=status.HTTP_200_OK)
+
+#==========================================================================
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+import requests
+from django.db import connection
+
+
+@api_view(['GET'])
+def insert_service_line_to_client_kit_abonnement(request):
+    url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
+    
+    try:
+        # Appel de l'API externe
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        
+        results = data.get('results', [])
+        inserted_count = 0
+        skipped_count = 0
+        errors = []
+        
+        for item in results:
+            service_line = item.get('serviceLineNumber')
+            site = item.get('nickname')
+            
+            if not service_line:
+                errors.append("serviceLineNumber manquant pour un élément")
+                continue
+            
+            try:
+                with connection.cursor() as cursor:
+                    # Vérifier si le serviceLineNumber existe déjà
+                    check_sql = """
+                        SELECT COUNT(*) 
+                        FROM client_kit_abonnement 
+                        WHERE service_line = %s
+                    """
+                    cursor.execute(check_sql, [service_line])
+                    exists = cursor.fetchone()[0] > 0
+                    
+                    if exists:
+                        skipped_count += 1
+                        continue
+                    
+                    # Insertion des données
+                    insert_sql = """
+                        INSERT INTO client_kit_abonnement 
+                        (service_line, site) 
+                        VALUES (%s, %s)
+                    """
+                    cursor.execute(insert_sql, [service_line, site])
+                    inserted_count += 1
+                    
+            except Exception as e:
+                errors.append(f"Erreur pour {service_line}: {str(e)}")
+        
+        return Response({
+            'status': 'success',
+            'total_processed': len(results),
+            'inserted': inserted_count,
+            'skipped': skipped_count,
+            'errors': errors
+        }, status=status.HTTP_200_OK)
+        
+    except requests.exceptions.RequestException as e:
+        return Response({
+            'status': 'error',
+            'message': f'Erreur lors de l\'appel API externe: {str(e)}'
+        }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    
+    except Exception as e:
+        return Response({
+            'status': 'error',
+            'message': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
