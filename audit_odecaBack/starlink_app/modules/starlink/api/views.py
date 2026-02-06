@@ -383,7 +383,8 @@ def insert_service_line_to_client_kit_abonnement(request):
     
     try:
         # Appel de l'API externe
-        response = requests.get(url, timeout=30)
+        # Timeout: 10s pour se connecter, 60s (1 minute) pour recevoir les données
+        response = requests.get(url, timeout=60)
         response.raise_for_status()
         data = response.json()
         
