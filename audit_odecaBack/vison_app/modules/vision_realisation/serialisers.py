@@ -12,7 +12,7 @@ class J_vision_realisationSerializers(FlexFieldsModelSerializer):
         fields="__all__"
         expandable_fields = {
           'valeur_cible_id': J_vision_valuer_cibleSerializers,
-          'user_id': J_AdminUserSerializer2,
+        #   'user_id': J_AdminUserSerializer2,
           }
 
 class I_vision_realisationSerializers(FlexFieldsModelSerializer):
