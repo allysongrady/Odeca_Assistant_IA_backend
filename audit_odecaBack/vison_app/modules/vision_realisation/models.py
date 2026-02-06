@@ -27,14 +27,16 @@ class vision_realisation(models.Model):
         db_column="date_insertion"
     )
 
-    user_id = models.ForeignKey(
-        admin_user_new,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="user_realisation_2",
-        db_column="user_id"
-    )
+    # user_id = models.ForeignKey(
+    #     admin_user_new,
+    #     on_delete=models.CASCADE,
+    #     null=True,
+    #     blank=True,
+    #     related_name="user_realisation_2",
+    #     db_column="user_id"
+    # )
+    
+    user_id=models.IntegerField(db_column="user_id", null=True, blank=True)
 
     class Meta:
         db_table = '"vision"."vision_realisation"'
