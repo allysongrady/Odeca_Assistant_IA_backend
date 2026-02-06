@@ -35,13 +35,13 @@ class vision_institutionSerializers(serializers.ModelSerializer):
     #     return None
     
 class I_vision_institutionSerializers(FlexFieldsModelSerializer):
-    admin_id = serializers.SerializerMethodField()
+    admin_id = I_AdminUserSerializer2()
 
     class Meta:
         model=vision_institution #
         fields="__all__"
-        expandable_fields = {
-          'admin_id': I_AdminUserSerializer2,
+        # expandable_fields = {
+        #   'admin_id': I_AdminUserSerializer2,
           
           
-          }
+        #   }
