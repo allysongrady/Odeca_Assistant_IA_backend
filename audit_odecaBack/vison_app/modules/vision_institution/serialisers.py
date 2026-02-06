@@ -30,7 +30,7 @@ class vision_institutionSerializers(serializers.ModelSerializer):
     #             "email_pro": user.email_pro,
     #             "id": user.admin_id
     #         }
-    #     return None
+    #     return Nonevision_realisation 
     
 class I_vision_institutionSerializers(serializers.ModelSerializer):
     admin_id = I_AdminUserSerializer2()

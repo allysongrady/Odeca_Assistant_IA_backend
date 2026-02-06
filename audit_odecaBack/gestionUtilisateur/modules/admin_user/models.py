@@ -34,4 +34,4 @@ class admin_user_new(models.Model):
         managed = False
         
     def __str__(self):
-        return str(self.admin_id)
+        return f"{self.admin_id}"
