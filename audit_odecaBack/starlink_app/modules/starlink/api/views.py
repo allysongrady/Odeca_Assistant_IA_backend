@@ -369,8 +369,97 @@ import requests
 from django.db import connection
 
 
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+import requests
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement  # Import du modèle correct
+
+
 @api_view(['GET'])
 def insert_service_line_to_client_kit_abonnement(request):
+    url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
+    
+    try:
+        # Appel de l'API externe
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+        data = response.json()
+        
+        # Extraction des résultats depuis data['content']['results']
+        if isinstance(data, dict) and 'content' in data:
+            content = data.get('content', {})
+            results = content.get('results', [])
+            total_count = content.get('totalCount', 0)
+            is_last_page = content.get('isLastPage', True)
+        else:
+            return Response({
+                'status': 'error',
+                'message': 'Structure de réponse API inattendue',
+                'debug': f"Clés trouvées: {list(data.keys()) if isinstance(data, dict) else 'Non dict'}"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if not results:
+            return Response({
+                'status': 'warning',
+                'message': 'Aucun résultat trouvé dans la réponse API'
+            }, status=status.HTTP_200_OK)
+        
+        inserted_count = 0
+        skipped_count = 0
+        errors = []
+        
+        for item in results:
+            service_line = item.get('serviceLineNumber')
+            site = item.get('nickname')
+            
+            if not service_line:
+                errors.append("serviceLineNumber manquant pour un élément")
+                continue
+            
+            try:
+                # Vérifier si le service_line existe déjà
+                if StarlinkClientKitAbonnement.objects.filter(service_line=service_line).exists():
+                    skipped_count += 1
+                else:
+                    # Insérer le nouveau enregistrement
+                    # Note: code_client, type_kit, type_abonnement, client_id seront NULL par défaut
+                    StarlinkClientKitAbonnement.objects.create(
+                        service_line=service_line,
+                        site=site,
+                        statut=1  # Actif par défaut
+                    )
+                    inserted_count += 1
+                    
+            except Exception as e:
+                errors.append(f"Erreur DB pour {service_line}: {str(e)}")
+        
+        return Response({
+            'status': 'success',
+            'total_api': total_count,
+            'total_processed': len(results),
+            'inserted': inserted_count,
+            'skipped': skipped_count,
+            'message': f"Traitement terminé - {inserted_count} nouveaux, {skipped_count} existants",
+            'pagination_complete': is_last_page,
+            'errors': errors if errors else []
+        }, status=status.HTTP_200_OK)
+        
+    except requests.exceptions.RequestException as e:
+        return Response({
+            'status': 'error',
+            'message': f'Erreur API externe: {str(e)}'
+        }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    
+    except Exception as e:
+        return Response({
+            'status': 'error',
+            'message': f'Erreur interne: {str(e)}'
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# @api_view(['GET'])
+# def insert_service_line_to_client_kit_abonnement(request):
     url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
     
     try:
