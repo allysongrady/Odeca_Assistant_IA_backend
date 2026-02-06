@@ -367,6 +367,12 @@ from rest_framework import status
 import requests
 from django.db import connection
 
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+import requests
+from django.db import connection
+
 
 @api_view(['GET'])
 def insert_service_line_to_client_kit_abonnement(request):
@@ -378,7 +384,33 @@ def insert_service_line_to_client_kit_abonnement(request):
         response.raise_for_status()
         data = response.json()
         
-        results = data.get('results', [])
+        # Debug: afficher la structure complète reçue
+        print(f"Structure reçue: {type(data)}")
+        print(f"Clés disponibles: {data.keys() if isinstance(data, dict) else 'N/A'}")
+        
+        # Adapter selon la structure réelle de la réponse
+        if isinstance(data, dict):
+            results = data.get('results', [])
+            # Certains APIs retournent 'data' au lieu de 'results'
+            if not results and 'data' in data:
+                results = data.get('data', [])
+        elif isinstance(data, list):
+            results = data
+        else:
+            results = []
+        
+        # Si results est vide, on regarde si les données sont ailleurs
+        if not results:
+            return Response({
+                'status': 'warning',
+                'message': 'Aucun résultat trouvé dans la réponse API',
+                'raw_structure': str(data)[:500] if isinstance(data, dict) else 'Non dict',
+                'total_processed': 0,
+                'inserted': 0,
+                'skipped': 0,
+                'errors': ['Structure inattendue de la réponse']
+            }, status=status.HTTP_200_OK)
+        
         inserted_count = 0
         skipped_count = 0
         errors = []
@@ -388,7 +420,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             site = item.get('nickname')
             
             if not service_line:
-                errors.append("serviceLineNumber manquant pour un élément")
+                errors.append(f"serviceLineNumber manquant pour: {item}")
                 continue
             
             try:
@@ -404,36 +436,36 @@ def insert_service_line_to_client_kit_abonnement(request):
                     
                     if exists:
                         skipped_count += 1
-                        continue
-                    
-                    # Insertion des données
-                    insert_sql = """
-                        INSERT INTO client_kit_abonnement 
-                        (service_line, site) 
-                        VALUES (%s, %s)
-                    """
-                    cursor.execute(insert_sql, [service_line, site])
-                    inserted_count += 1
+                    else:
+                        # Insertion des données
+                        insert_sql = """
+                            INSERT INTO client_kit_abonnement 
+                            (service_line, site) 
+                            VALUES (%s, %s)
+                        """
+                        cursor.execute(insert_sql, [service_line, site])
+                        inserted_count += 1
                     
             except Exception as e:
-                errors.append(f"Erreur pour {service_line}: {str(e)}")
+                errors.append(f"Erreur DB pour {service_line}: {str(e)}")
         
         return Response({
             'status': 'success',
             'total_processed': len(results),
             'inserted': inserted_count,
             'skipped': skipped_count,
+            'details': f"{inserted_count} nouveaux, {skipped_count} existants déjà présents",
             'errors': errors
         }, status=status.HTTP_200_OK)
         
     except requests.exceptions.RequestException as e:
         return Response({
             'status': 'error',
-            'message': f'Erreur lors de l\'appel API externe: {str(e)}'
+            'message': f'Erreur API externe: {str(e)}'
         }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
     
     except Exception as e:
         return Response({
             'status': 'error',
-            'message': str(e)
+            'message': f'Erreur interne: {str(e)}'
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
