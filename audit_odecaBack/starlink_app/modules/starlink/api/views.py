@@ -361,11 +361,6 @@ def telemetry_collect_view(request):
     return Response(result, status=status.HTTP_200_OK)
 
 #==========================================================================
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
-import requests
-from django.db import connection
 
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -384,31 +379,25 @@ def insert_service_line_to_client_kit_abonnement(request):
         response.raise_for_status()
         data = response.json()
         
-        # Debug: afficher la structure complète reçue
-        print(f"Structure reçue: {type(data)}")
-        print(f"Clés disponibles: {data.keys() if isinstance(data, dict) else 'N/A'}")
-        
-        # Adapter selon la structure réelle de la réponse
-        if isinstance(data, dict):
-            results = data.get('results', [])
-            # Certains APIs retournent 'data' au lieu de 'results'
-            if not results and 'data' in data:
-                results = data.get('data', [])
-        elif isinstance(data, list):
-            results = data
+        # Structure réelle: data['content']['results']
+        if isinstance(data, dict) and 'content' in data:
+            content = data.get('content', {})
+            results = content.get('results', [])
+            total_count = content.get('totalCount', 0)
+            is_last_page = content.get('isLastPage', True)
         else:
             results = []
+            total_count = 0
+            is_last_page = True
         
-        # Si results est vide, on regarde si les données sont ailleurs
         if not results:
             return Response({
                 'status': 'warning',
                 'message': 'Aucun résultat trouvé dans la réponse API',
-                'raw_structure': str(data)[:500] if isinstance(data, dict) else 'Non dict',
                 'total_processed': 0,
                 'inserted': 0,
                 'skipped': 0,
-                'errors': ['Structure inattendue de la réponse']
+                'errors': ['Liste des résultats vide']
             }, status=status.HTTP_200_OK)
         
         inserted_count = 0
@@ -420,7 +409,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             site = item.get('nickname')
             
             if not service_line:
-                errors.append(f"serviceLineNumber manquant pour: {item}")
+                errors.append(f"serviceLineNumber manquant pour item: {item.get('addressReferenceId', 'unknown')}")
                 continue
             
             try:
@@ -451,11 +440,13 @@ def insert_service_line_to_client_kit_abonnement(request):
         
         return Response({
             'status': 'success',
+            'message': f"Traitement terminé - Page {'complète' if is_last_page else 'incomplète'}",
+            'total_api': total_count,
             'total_processed': len(results),
             'inserted': inserted_count,
             'skipped': skipped_count,
-            'details': f"{inserted_count} nouveaux, {skipped_count} existants déjà présents",
-            'errors': errors
+            'details': f"{inserted_count} nouveaux enregistrements, {skipped_count} déjà existants",
+            'errors': errors if errors else []
         }, status=status.HTTP_200_OK)
         
     except requests.exceptions.RequestException as e:
