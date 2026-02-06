@@ -24,18 +24,18 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     filterset_class = vision_realisationFilter
 
     permit_list_expands = [
-        "valeur_cible_id",
-        "valeur_cible_id.id_indicateur_cible",
-        "valeur_cible_id.id_indicateur_cible.id_indicateur_effet",
-        "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif",
-        "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif.id_pilier",
-        "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif.id_pilier.id_institution",
-        "valeur_cible_id.id_indicateur_cible.frequence_id",
-        "valeur_cible_id.id_indicateur_cible.responsable_id",
-        "valeur_cible_id.id_variable_cible",
-        # "user_id",
-        # "user_id.profil_id",
-        # "user_id.fonction_id",
+        # "valeur_cible_id",
+        # "valeur_cible_id.id_indicateur_cible",
+        # "valeur_cible_id.id_indicateur_cible.id_indicateur_effet",
+        # "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif",
+        # "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif.id_pilier",
+        # "valeur_cible_id.id_indicateur_cible.id_indicateur_effet.id_objectif.id_pilier.id_institution",
+        # "valeur_cible_id.id_indicateur_cible.frequence_id",
+        # "valeur_cible_id.id_indicateur_cible.responsable_id",
+        # "valeur_cible_id.id_variable_cible",
+        "user_id",
+        "user_id.profil_id",
+        "user_id.fonction_id",
     ]
 
 
