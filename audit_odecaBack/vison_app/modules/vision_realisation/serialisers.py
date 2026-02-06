@@ -5,15 +5,15 @@ from vison_app.modules.vision_valuer_cible.serialisers import J_vision_valuer_ci
 from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
 
 class J_vision_realisationSerializers(FlexFieldsModelSerializer):
-    valeur_cible_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    user_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    # valeur_cible_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    # user_id = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model=vision_realisation
         fields="__all__"
-        expandable_fields = {
+        # expandable_fields = {
         #   'valeur_cible_id': J_vision_valuer_cibleSerializers,
         #   'user_id': J_AdminUserSerializer2,
-          }
+        #   }
 
 class I_vision_realisationSerializers(FlexFieldsModelSerializer):
     class Meta:
