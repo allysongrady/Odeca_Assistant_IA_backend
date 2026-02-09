@@ -384,53 +384,42 @@ def insert_service_line_to_client_kit_abonnement(request):
     inserted_count = 0
     skipped_count = 0
     errors = []
-    page = 0
-    total_api = 0
-    max_pages = 5  # sécurité pour éviter boucle infinie
 
     try:
-        while page < max_pages:
-            url = f"{base_url}?pageIndex={page}"
-            response = requests.get(url, timeout=(10, 120))
-            response.raise_for_status()
-            data = response.json()
+        # Appel unique avec un grand limit
+        url = f"{base_url}?limit=500"  # Ajuste à plus si nécessaire
+        response = requests.get(url, timeout=(10, 120))
+        response.raise_for_status()
+        data = response.json()
 
-            content = data.get('content', {})
-            results = content.get('results', [])
-            total_api = content.get('totalCount', 0)
-            is_last_page = content.get('isLastPage', True)
+        content = data.get('content', {})
+        results = content.get('results', [])
+        total_api = content.get('totalCount', 0)
 
-            print(f"Page {page} - résultats: {len(results)} - last: {is_last_page}")
+        for item in results:
+            service_line = item.get('serviceLineNumber', '').strip()
+            site = item.get('nickname', '').strip()
 
-            for item in results:
-                service_line = item.get('serviceLineNumber')
-                site = item.get('nickname')
+            if not service_line:
+                errors.append("serviceLineNumber manquant")
+                continue
 
-                if not service_line:
-                    errors.append("serviceLineNumber manquant")
-                    continue
-
-                if StarlinkClientKitAbonnement.objects.filter(service_line=service_line).exists():
-                    skipped_count += 1
-                else:
-                    StarlinkClientKitAbonnement.objects.create(
-                        service_line=service_line,
-                        site=site,
-                        statut=1
-                    )
-                    inserted_count += 1
-
-            if is_last_page:
-                break
-
-            page += 1
+            # Vérification des doublons (ignore majuscules/minuscules)
+            if StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line).exists():
+                skipped_count += 1
+            else:
+                StarlinkClientKitAbonnement.objects.create(
+                    service_line=service_line,
+                    site=site,
+                    statut=1
+                )
+                inserted_count += 1
 
         return Response({
             'status': 'success',
             'total_api': total_api,
             'inserted': inserted_count,
             'skipped': skipped_count,
-            'pages_processed': page + 1,
             'message': 'Synchronisation complète terminée',
             'errors': errors
         })
@@ -440,6 +429,8 @@ def insert_service_line_to_client_kit_abonnement(request):
             'status': 'error',
             'message': str(e)
         }, status=500)
+
+
 
 
 # @api_view(['GET'])
