@@ -69,10 +69,11 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         # Convertir is_survey en SmallIntegerField
         validated_data['is_survey'] = 1 if validated_data.get('is_survey') else 0
 
-        # Générer la référence proforma
+        # Générer la référence proforma (max 30 caractères)
         import datetime
-        timestamp = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
-        validated_data['reference_proforma'] = f"PRO-{code_client}-{timestamp}"
+        # Format court: PRO-YYYYMMDD-HHMMSS (20 caractères max)
+        timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+        validated_data['reference_proforma'] = f"REF-MBX-{timestamp}"
 
         # Créer le proforma client
         proforma_client = starlink_proforma_client.objects.create(**validated_data)
