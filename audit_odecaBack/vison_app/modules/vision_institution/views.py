@@ -6,7 +6,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, action
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -16,7 +16,9 @@ from vison_app.modules.vision_pilier.models import *
 from vison_app.modules.vision_objectif.models import *
 from vison_app.modules.vision_objectif_indicateur_effet.models import *
 from vison_app.modules.vision_variable_cible.models import *
+from vison_app.modules.vision_indicateur_cible.models import *
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from django.contrib.auth.hashers import make_password
 from datetime import datetime
 from django.db import transaction
@@ -33,6 +35,124 @@ class vision_institutionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'admin_id'
         ]
     permit_list_expands = []
+    
+    @action(detail=True, methods=['get'], url_path='structure-complete')
+    def structure_complete(self, request, pk=None):
+        """
+        Endpoint personnalisé pour récupérer la structure complète:
+        Institution → Piliers → Objectifs → Indicateurs Effet → Indicateurs Cible
+        
+        Usage: GET /vision_institution/{id}/structure-complete/
+        """
+        try:
+            institution = self.get_object()
+            
+            # Serialiser l'admin
+            admin_data = None
+            if institution.admin_id:
+                admin_data = {
+                    "admin_id": institution.admin_id.admin_id,
+                    "nom": institution.admin_id.nom,
+                    "prenom": institution.admin_id.prenom,
+                    "log_in": institution.admin_id.log_in,
+                    "telephone": institution.admin_id.telephone,
+                    "email_pro": institution.admin_id.email_pro,
+                    "photo": institution.admin_id.photo,
+                    "is_active": institution.admin_id.is_active,
+                    "code_societe": institution.admin_id.code_societe,
+                    "is_superuser": institution.admin_id.is_superuser,
+                    "date_create": institution.admin_id.date_create,
+                    "color": institution.admin_id.color,
+                    "client_id": institution.admin_id.client_id,
+                    "profil_id": institution.admin_id.profil_id.profil_id if institution.admin_id.profil_id else None,
+                    "fonction_id": institution.admin_id.fonction_id.id if institution.admin_id.fonction_id else None,
+                }
+            
+            # Récupérer les piliers
+            piliers = vision_pilier.objects.filter(id_institution=institution).order_by('id')
+            piliers_data = []
+            
+            for pilier in piliers:
+                # Récupérer les objectifs
+                objectifs = vision_objectif.objects.filter(id_pilier=pilier).order_by('id')
+                objectifs_data = []
+                
+                for objectif in objectifs:
+                    # Récupérer les indicateurs d'effet
+                    indicateurs_effet = vision_objectif_indicateur_effet.objects.filter(
+                        id_objectif=objectif
+                    ).order_by('id')
+                    indicateurs_effet_data = []
+                    
+                    for ind_effet in indicateurs_effet:
+                        # Récupérer les indicateurs cible
+                        indicateurs_cible = vision_indicateur_cible.objects.filter(
+                            id_indicateur_effet=ind_effet
+                        ).order_by('id')
+                        indicateurs_cible_data = []
+                        
+                        for ind_cible in indicateurs_cible:
+                            # Récupérer les valeurs cibles
+                            valeurs_cibles = vision_valuer_cible.objects.filter(
+                                id_indicateur_cible=ind_cible
+                            ).select_related('id_variable_cible')
+                            
+                            variable_cible_data = None
+                            if valeurs_cibles.exists():
+                                # Prendre la première variable cible comme exemple
+                                first_valeur = valeurs_cibles.first()
+                                if first_valeur and first_valeur.id_variable_cible:
+                                    variable_cible_data = {
+                                        "id": first_valeur.id_variable_cible.id,
+                                        "description": first_valeur.id_variable_cible.description
+                                    }
+                            
+                            indicateurs_cible_data.append({
+                                "id": ind_cible.id,
+                                "id_indicateur_cible": ind_cible.id_indicateur_cible.id if ind_cible.id_indicateur_cible else None,
+                                "valeur_cible": valeurs_cibles.first().valeur_cible if valeurs_cibles.exists() else None,
+                                "description": ind_cible.description,
+                                "variable_cible": variable_cible_data
+                            })
+                        
+                        indicateurs_effet_data.append({
+                            "id": ind_effet.id,
+                            "id_indicateur_effet": ind_effet.id_indicateur_effet.id if ind_effet.id_indicateur_effet else None,
+                            "code": getattr(ind_effet, 'code', None),
+                            "indicateurs_cible": indicateurs_cible_data
+                        })
+                    
+                    objectifs_data.append({
+                        "id": objectif.id,
+                        "id_objectif": objectif.id_objectif.id if objectif.id_objectif else None,
+                        "code": getattr(objectif, 'code', None),
+                        "indicateurs_effet": indicateurs_effet_data
+                    })
+                
+                piliers_data.append({
+                    "id": pilier.id,
+                    "id_pilier": pilier.id_pilier.id if pilier.id_pilier else None,
+                    "code": getattr(pilier, 'code', None),
+                    "objectifs": objectifs_data
+                })
+            
+            result = {
+                "institution": {
+                    "id": institution.id,
+                    "description": institution.description,
+                    "sigle": institution.sigle,
+                    "admin": admin_data,
+                    "piliers": piliers_data
+                }
+            }
+            
+            return Response(result, status=status.HTTP_200_OK)
+            
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
     
     # def get_queryset(self):
     #     """
@@ -283,6 +403,218 @@ def insert_vision_2040_2026(request):
 
         return Response({"message": "Données insérées avec succès"}, status=201)
 
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+def get_institution_structure_complete(request):
+    try:
+        # Récupérer les paramètres
+        institution_id = request.GET.get('institution_id', None)
+        expand_param = request.GET.get('expand', '')
+        expand_list = [e.strip() for e in expand_param.split(',') if e.strip()]
+        
+        # Déterminer quels champs expand
+        expand_all = 'all' in expand_list
+        expand_pilier = expand_all or 'pilier' in expand_list
+        expand_objectif = expand_all or 'objectif' in expand_list
+        expand_effet = expand_all or 'effet' in expand_list
+        expand_cible = expand_all or 'cible' in expand_list
+        
+        if institution_id:
+            institutions = vision_institution.objects.filter(id=institution_id)
+        else:
+            institutions = vision_institution.objects.all().order_by('id')
+        
+        institutions_data = []
+        
+        for institution in institutions:
+            # Serialiser l'admin
+            admin_data = None
+            if institution.admin_id:
+                # Gérer le champ photo (FileField)
+                photo_value = None
+                try:
+                    if institution.admin_id.photo and hasattr(institution.admin_id.photo, 'url'):
+                        photo_value = institution.admin_id.photo.url
+                    elif institution.admin_id.photo:
+                        photo_value = str(institution.admin_id.photo)
+                except (ValueError, AttributeError):
+                    photo_value = None
+                
+                admin_data = {
+                    "admin_id": institution.admin_id.admin_id,
+                    "nom": institution.admin_id.nom,
+                    "prenom": institution.admin_id.prenom,
+                    "log_in": institution.admin_id.log_in,
+                    "telephone": institution.admin_id.telephone,
+                    "email_pro": institution.admin_id.email_pro,
+                    "photo": photo_value,
+                    "is_active": institution.admin_id.is_active,
+                    "code_societe": institution.admin_id.code_societe,
+                    "is_superuser": institution.admin_id.is_superuser,
+                    "date_create": institution.admin_id.date_create,
+                    "color": institution.admin_id.color,
+                    "client_id": institution.admin_id.client_id,
+                    "profil_id": institution.admin_id.profil_id.profil_id if institution.admin_id.profil_id else None,
+                    "fonction_id": institution.admin_id.fonction_id.id if institution.admin_id.fonction_id else None,
+                }
+            
+            # Récupérer les piliers
+            piliers = vision_pilier.objects.filter(id_institution=institution).select_related('id_pilier').order_by('id')
+            piliers_data = []
+            
+            for pilier in piliers:
+                # Expand id_pilier si demandé
+                pilier_glob_data = None
+                if expand_pilier and pilier.id_pilier:
+                    pilier_glob_data = {
+                        "id": pilier.id_pilier.id,
+                        "description": pilier.id_pilier.description,
+                        "code": getattr(pilier.id_pilier, 'code', None),
+                    }
+                # Récupérer les objectifs
+                objectifs = vision_objectif.objects.filter(id_pilier=pilier).select_related('id_objectif').order_by('id')
+                objectifs_data = []
+                
+                for objectif in objectifs:
+                    # Expand id_objectif si demandé
+                    objectif_glob_data = None
+                    if expand_objectif and objectif.id_objectif:
+                        objectif_glob_data = {
+                            "id": objectif.id_objectif.id,
+                            "description": objectif.id_objectif.description,
+                            "code": getattr(objectif.id_objectif, 'code', None),
+                        }
+                    
+                    # Récupérer les indicateurs d'effet
+                    indicateurs_effet = vision_objectif_indicateur_effet.objects.filter(
+                        id_objectif=objectif
+                    ).select_related('id_indicateur_effet').order_by('id')
+                    indicateurs_effet_data = []
+                    
+                    for ind_effet in indicateurs_effet:
+                        # Expand id_indicateur_effet si demandé
+                        effet_glob_data = None
+                        if expand_effet and ind_effet.id_indicateur_effet:
+                            effet_glob_data = {
+                                "id": ind_effet.id_indicateur_effet.id,
+                                "description": ind_effet.id_indicateur_effet.description,
+                                "code": getattr(ind_effet.id_indicateur_effet, 'code', None),
+                            }
+                        
+                        # Récupérer les indicateurs cible
+                        indicateurs_cible = vision_indicateur_cible.objects.filter(
+                            id_indicateur_effet=ind_effet
+                        ).select_related('id_indicateur_cible').order_by('id')
+                        indicateurs_cible_data = []
+                        
+                        for ind_cible in indicateurs_cible:
+                            # Expand id_indicateur_cible si demandé
+                            cible_glob_data = None
+                            if expand_cible and ind_cible.id_indicateur_cible:
+                                cible_glob_data = {
+                                    "id": ind_cible.id_indicateur_cible.id,
+                                    "description": ind_cible.id_indicateur_cible.description,
+                                    "code": getattr(ind_cible.id_indicateur_cible, 'code', None),
+                                }
+                            
+                            # Récupérer les valeurs cibles
+                            valeurs_cibles = vision_valuer_cible.objects.filter(
+                                id_indicateur_cible=ind_cible
+                            ).select_related('id_variable_cible')
+                            
+                            variable_cible_data = None
+                            valeur_cible = None
+                            
+                            if valeurs_cibles.exists():
+                                first_valeur = valeurs_cibles.first()
+                                valeur_cible = first_valeur.valeur_cible
+                                if first_valeur.id_variable_cible:
+                                    variable_cible_data = {
+                                        "id": first_valeur.id_variable_cible.id,
+                                        "description": first_valeur.id_variable_cible.description
+                                    }
+                            
+                            # Récupérer la description depuis vision_glob_indicateur_cible
+                            description = None
+                            if ind_cible.id_indicateur_cible:
+                                description = ind_cible.id_indicateur_cible.description
+                            
+                            cible_item = {
+                                "id": ind_cible.id,
+                                "id_indicateur_cible": ind_cible.id_indicateur_cible.id if ind_cible.id_indicateur_cible else None,
+                                "valeur_cible": valeur_cible,
+                                "description": description,
+                                "code": ind_cible.code,
+                                "variable_cible": variable_cible_data
+                            }
+                            
+                            # Ajouter l'expansion si demandée
+                            if cible_glob_data:
+                                cible_item["indicateur_cible_details"] = cible_glob_data
+                            
+                            indicateurs_cible_data.append(cible_item)
+                        
+                        effet_item = {
+                            "id": ind_effet.id,
+                            "id_indicateur_effet": ind_effet.id_indicateur_effet.id if ind_effet.id_indicateur_effet else None,
+                            "code": getattr(ind_effet, 'code', None),
+                            "indicateurs_cible": indicateurs_cible_data
+                        }
+                        
+                        # Ajouter l'expansion si demandée
+                        if effet_glob_data:
+                            effet_item["indicateur_effet_details"] = effet_glob_data
+                        
+                        indicateurs_effet_data.append(effet_item)
+                    
+                    objectif_item = {
+                        "id": objectif.id,
+                        "id_objectif": objectif.id_objectif.id if objectif.id_objectif else None,
+                        "code": getattr(objectif, 'code', None),
+                        "indicateurs_effet": indicateurs_effet_data
+                    }
+                    
+                    # Ajouter l'expansion si demandée
+                    if objectif_glob_data:
+                        objectif_item["objectif_details"] = objectif_glob_data
+                    
+                    objectifs_data.append(objectif_item)
+                
+                pilier_item = {
+                    "id": pilier.id,
+                    "id_pilier": pilier.id_pilier.id if pilier.id_pilier else None,
+                    "code": getattr(pilier, 'code', None),
+                    "objectifs": objectifs_data
+                }
+                
+                # Ajouter l'expansion si demandée
+                if pilier_glob_data:
+                    pilier_item["pilier_details"] = pilier_glob_data
+                
+                piliers_data.append(pilier_item)
+            
+            institutions_data.append({
+                "id": institution.id,
+                "description": institution.description,
+                "sigle": institution.sigle,
+                "admin": admin_data,
+                "piliers": piliers_data
+            })
+        
+        # Si une seule institution demandée, retourner directement l'objet
+        if institution_id and len(institutions_data) == 1:
+            result = {"institution": institutions_data[0]}
+        else:
+            result = {"institutions": institutions_data}
+        
+        return Response(result, status=status.HTTP_200_OK)
+        
     except Exception as e:
         return Response(
             {"error": str(e)},

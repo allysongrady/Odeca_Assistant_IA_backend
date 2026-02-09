@@ -40,5 +40,6 @@ router.register("vision_glob_objectif",vision_glob_objectifAPIView,basename="vis
 urlpatterns = [
     path('', include(router.urls)),
     path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
-    path('insert_vision_2040_2026/', insert_vision_2040_2026, name='insert_vision_2040_2026'),   
+    path('insert_vision_2040_2026/', insert_vision_2040_2026, name='insert_vision_2040_2026'),
+    path('institution-structure-complete/', get_institution_structure_complete, name='institution_structure_complete'),
 ]
