@@ -7,6 +7,9 @@ import os
 load_dotenv()
 sys.dont_write_bytecode = True
 
+# Appliquer le patch pour PostgreSQL 12
+import audit_odecaBack.db_patch
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 
