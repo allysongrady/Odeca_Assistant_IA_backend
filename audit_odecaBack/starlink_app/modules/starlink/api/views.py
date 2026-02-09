@@ -530,10 +530,11 @@ def check_api_external_duplicates(request):
     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
     errors = []
     all_service_lines = []
+    max_pages = 3  # sécurité
     page = 0
 
     try:
-        while True:
+        while page < max_pages:
             url = f"{base_url}?pageIndex={page}&limit=100"
             response = requests.get(url, timeout=(10, 120))
             response.raise_for_status()
