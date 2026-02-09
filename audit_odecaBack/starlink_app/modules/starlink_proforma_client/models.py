@@ -12,7 +12,7 @@ class starlink_proforma_client(models.Model):
     proforma_type = models.CharField(max_length=30, null=True, blank=True)
     telephone_client = models.CharField(max_length=30)
     path_profomat = models.CharField(max_length=255, null=True, blank=True)
-    reference_proforma = models.CharField(max_length=30)
+    reference_proforma = models.CharField(max_length=255)
     email_client = models.CharField(max_length=255)
     date_insertion = models.DateTimeField(auto_now_add=True)
 
