@@ -522,7 +522,7 @@ def insert_service_line_to_client_kit_abonnement(request):
 
 # verifier les doublons dans l'API externe starlink
 @api_view(['GET'])
-def check_api_external_duplicates_all(request):
+def check_api_external_duplicates(request):
     """
     Vérifie les doublons dans l'API externe Starlink pour tous les éléments (toutes les pages).
     """
