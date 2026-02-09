@@ -376,19 +376,21 @@ from rest_framework import status
 import requests
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement  # Import du modèle correct
 
+
 @api_view(['GET'])
 def insert_service_line_to_client_kit_abonnement(request):
-    url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
+    base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
     
     inserted_count = 0
     skipped_count = 0
     errors = []
     page = 0
     total_api = 0
+    max_pages = 5  # sécurité pour éviter boucle infinie
 
     try:
-        while True:
-            url = f"{url}?page={page}"
+        while page < max_pages:
+            url = f"{base_url}?pageIndex={page}"
             response = requests.get(url, timeout=(10, 120))
             response.raise_for_status()
             data = response.json()
@@ -397,6 +399,8 @@ def insert_service_line_to_client_kit_abonnement(request):
             results = content.get('results', [])
             total_api = content.get('totalCount', 0)
             is_last_page = content.get('isLastPage', True)
+
+            print(f"Page {page} - résultats: {len(results)} - last: {is_last_page}")
 
             for item in results:
                 service_line = item.get('serviceLineNumber')
@@ -426,6 +430,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             'total_api': total_api,
             'inserted': inserted_count,
             'skipped': skipped_count,
+            'pages_processed': page + 1,
             'message': 'Synchronisation complète terminée',
             'errors': errors
         })
