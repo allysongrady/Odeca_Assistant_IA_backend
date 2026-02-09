@@ -5,6 +5,9 @@ from rest_framework import status
 from ..starlink_sdk.client import StarlinkClient
 from .telemetry import aggregate_router_metrics
 
+from collections import Counter
+
+
 from .services import (
     get_account_info,
     get_data_usage,
@@ -514,3 +517,52 @@ def insert_service_line_to_client_kit_abonnement(request):
 #             'status': 'error',
 #             'message': f'Erreur interne: {str(e)}'
 #         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+# verifier les doublons dans l'API externe starlink
+@api_view(['GET'])
+def check_api_external_duplicates(request):
+    """
+    Vérifie les doublons dans l'API externe Starlink.
+    Retourne les serviceLineNumber qui apparaissent plus d'une fois.
+    """
+    base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
+    errors = []
+
+    try:
+        # Récupérer tous les éléments en une seule requête (limit élevé)
+        url = f"{base_url}?limit=500"
+        response = requests.get(url, timeout=(10, 120))
+        response.raise_for_status()
+        data = response.json()
+
+        content = data.get('content', {})
+        results = content.get('results', [])
+
+        # Extraire tous les serviceLineNumber
+        service_lines = []
+        for item in results:
+            sl = (item.get('serviceLineNumber') or '').strip()
+            if sl:
+                service_lines.append(sl)
+            else:
+                errors.append("serviceLineNumber manquant dans un élément")
+
+        # Compter les occurrences
+        counter = Counter(service_lines)
+        duplicates = {sl: count for sl, count in counter.items() if count > 1}
+
+        return Response({
+            'status': 'success',
+            'total_api': len(service_lines),
+            'duplicates_count': len(duplicates),
+            'duplicates': duplicates,  # retourne dict {serviceLineNumber: nombre d'occurrences}
+            'errors': errors
+        })
+
+    except Exception as e:
+        return Response({
+            'status': 'error',
+            'message': str(e)
+        }, status=500)

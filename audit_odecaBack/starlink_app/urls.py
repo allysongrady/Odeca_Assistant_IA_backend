@@ -123,6 +123,8 @@ urlpatterns = [
     path("insert_service_line_to_client_kit_abonnement/", insert_service_line_to_client_kit_abonnement),
     path("service-lines/<str:sl_number>/", service_line_detail_view),
     path("user-terminals/", user_terminals_view),
+
+    path("check_api_external_duplicates/", check_api_external_duplicates, name="check_api_external_duplicates"),
     #---------------telemetry endpoints ---------------#
     path("telemetry_metrics_view/", telemetry_metrics_view),
     path("telemetry/", telemetry_view),
