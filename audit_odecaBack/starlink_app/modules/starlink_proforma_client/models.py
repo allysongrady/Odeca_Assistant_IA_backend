@@ -1,0 +1,25 @@
+from django.db import models
+
+
+class starlink_proforma_client(models.Model):
+    id_proforma_client = models.AutoField(primary_key=True)
+    nom_client = models.CharField(max_length=255)
+    person_contact = models.CharField(max_length=255, null=True, blank=True)
+    is_survey = models.SmallIntegerField(default=0)
+    code_user = models.CharField(max_length=255, null=True, blank=True)
+    adresse = models.CharField(max_length=255, null=True, blank=True)
+    nif = models.CharField(max_length=50, null=True, blank=True)
+    proforma_type = models.CharField(max_length=30, null=True, blank=True)
+    telephone_client = models.CharField(max_length=30)
+    path_profomat = models.CharField(max_length=255, null=True, blank=True)
+    reference_proforma = models.CharField(max_length=30)
+    email_client = models.CharField(max_length=255)
+    date_insertion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = '"starlink"."starlink_proforma_client"'
+        verbose_name = "Starlink Proforma Client"
+        verbose_name_plural = "Starlink Proforma Clients"
+
+    def __str__(self):
+        return f"{self.nom_client} - {self.reference_proforma}"

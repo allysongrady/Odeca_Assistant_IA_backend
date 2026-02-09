@@ -46,6 +46,10 @@ from .modules.starlink_survey_json.views import *
 from .modules.starlink_survey_images.views import starlink_survey_imagesAPIView
 from .modules.starlink_survey_techniciens.views import starlink_survey_techniciensAPIView
 from .modules.starlink_survey_technologie_utilise.views import starlink_survey_technologie_utiliseAPIView
+from .modules.starlink_proforma_client.views import StarlinkProformaClientViewSet
+from .modules.starlink_proforma_kit.views import StarlinkProformaKitViewSet
+from .modules.starlink_proforma_abonnement.views import StarlinkProformaAbonnementViewSet
+from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoireViewSet
 
 router = routers.DefaultRouter()
 router.register("starlink_survey_technologie_utilise", starlink_survey_technologie_utiliseAPIView)
@@ -90,6 +94,10 @@ router.register("starlink_action", StarlinkActionAPIView)
 router.register("starlink_canaux", StarlinkCanauxAPIView)
 router.register("starlink_messagerie", StarlinkMessagerieViewSet)
 router.register("starlink_messagerie_cibles", StarlinkMessagerieCiblesViewSet)
+router.register("starlink_proforma_client", StarlinkProformaClientViewSet)
+router.register("starlink_proforma_kit", StarlinkProformaKitViewSet)
+router.register("starlink_proforma_abonnement", StarlinkProformaAbonnementViewSet)
+router.register("starlink_proforma_accessoire", StarlinkProformaAccessoireViewSet)
 urlpatterns = [
     path('', include(router.urls)),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
