@@ -412,22 +412,6 @@ def insert_vision_2040_2026(request):
 
 @api_view(['GET'])
 def get_institution_structure_complete(request):
-    """
-    Endpoint pour récupérer la structure complète des institutions:
-    Institution → Piliers → Objectifs → Indicateurs Effet → Indicateurs Cible
-    
-    Usage: 
-    - GET /institution-structure-complete/ (toutes les institutions)
-    - GET /institution-structure-complete/?institution_id=1 (une institution spécifique)
-    - GET /institution-structure-complete/?expand=pilier,objectif,effet,cible (avec expansions)
-    
-    Paramètres expand disponibles:
-    - pilier: Expand id_pilier (vision_glob_pilier)
-    - objectif: Expand id_objectif (vision_glob_objectif)
-    - effet: Expand id_indicateur_effet (vision_glob_indicateur_effet)
-    - cible: Expand id_indicateur_cible (vision_glob_indicateur_cible)
-    - all: Expand tous les champs
-    """
     try:
         # Récupérer les paramètres
         institution_id = request.GET.get('institution_id', None)
@@ -493,7 +477,6 @@ def get_institution_structure_complete(request):
                         "description": pilier.id_pilier.description,
                         "code": getattr(pilier.id_pilier, 'code', None),
                     }
-                
                 # Récupérer les objectifs
                 objectifs = vision_objectif.objects.filter(id_pilier=pilier).select_related('id_objectif').order_by('id')
                 objectifs_data = []
