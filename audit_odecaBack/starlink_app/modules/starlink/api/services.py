@@ -62,11 +62,11 @@ def get_router_config(config_id):
     client = StarlinkClient()
     return routers.get_router_config(client, config_id)
 
-
-def list_service_lines(page=0, limit=300):
+# page=0, limit=300
+def list_service_lines():
     client = StarlinkClient()
-    return service_lines.list_service_lines(client, page, limit)
-
+    return service_lines.list_service_lines(client)
+# , page, limit
 
 def get_service_line(service_line_number):
     client = StarlinkClient()
