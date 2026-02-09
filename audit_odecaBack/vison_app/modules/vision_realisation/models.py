@@ -1,5 +1,6 @@
 from django.db import models
 from vison_app.modules.vision_valuer_cible.models import vision_valuer_cible
+from vison_app.modules.vision_realisation_statut.models import vision_realisation_statut
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class vision_realisation(models.Model):
@@ -36,7 +37,15 @@ class vision_realisation(models.Model):
         db_column="user_id"
     )
     
-    
+    statut_id = models.ForeignKey(
+        vision_realisation_statut,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        default=1,
+        related_name="realisations",
+        db_column="statut_id"
+    )
 
     class Meta:
         db_table = '"vision"."vision_realisation"'

@@ -40,6 +40,7 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "user_id",
         "user_id.profil_id",
         "user_id.fonction_id",
+        "statut_id",
     ]
 
 
