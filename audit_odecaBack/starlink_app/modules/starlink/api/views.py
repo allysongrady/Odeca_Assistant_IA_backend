@@ -524,45 +524,62 @@ def insert_service_line_to_client_kit_abonnement(request):
 @api_view(['GET'])
 def check_api_external_duplicates(request):
     """
-    Vérifie les doublons dans l'API externe Starlink.
+    Vérifie les doublons dans l'API externe Starlink pour tous les éléments (toutes les pages).
     Retourne les serviceLineNumber qui apparaissent plus d'une fois.
     """
     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
     errors = []
+    all_service_lines = []
+    page = 0
 
     try:
-        # Récupérer tous les éléments en une seule requête (limit élevé)
-        url = f"{base_url}?limit=500"
-        response = requests.get(url, timeout=(10, 120))
-        response.raise_for_status()
-        data = response.json()
+        while True:
+            url = f"{base_url}?pageIndex={page}&limit=100"
+            response = requests.get(url, timeout=(10, 120))
+            response.raise_for_status()
+            data = response.json()
 
-        content = data.get('content', {})
-        results = content.get('results', [])
+            content = data.get('content', {})
+            results = content.get('results', [])
 
-        # Extraire tous les serviceLineNumber
-        service_lines = []
-        for item in results:
-            sl = (item.get('serviceLineNumber') or '').strip()
-            if sl:
-                service_lines.append(sl)
-            else:
-                errors.append("serviceLineNumber manquant dans un élément")
+            if not results:
+                break  # aucune donnée → sortir de la boucle
 
-        # Compter les occurrences
-        counter = Counter(service_lines)
+            # Ajouter tous les serviceLineNumber de cette page
+            for item in results:
+                sl = (item.get('serviceLineNumber') or '').strip()
+                if sl:
+                    all_service_lines.append(sl)
+                else:
+                    errors.append(f"serviceLineNumber manquant dans la page {page}")
+
+            # Vérifier si c'est la dernière page
+            if content.get('isLastPage', True):
+                break
+
+            page += 1  # passer à la page suivante
+
+        # Compter les occurrences sur **toutes les pages**
+        counter = Counter(all_service_lines)
         duplicates = {sl: count for sl, count in counter.items() if count > 1}
 
         return Response({
             'status': 'success',
-            'total_api': len(service_lines),
+            'total_api': len(all_service_lines),
+            'pages_processed': page + 1,
             'duplicates_count': len(duplicates),
-            'duplicates': duplicates,  # retourne dict {serviceLineNumber: nombre d'occurrences}
+            'duplicates': duplicates,  # dict {serviceLineNumber: nombre d'occurrences}
             'errors': errors
         })
+
+    except requests.exceptions.RequestException as e:
+        return Response({
+            'status': 'error',
+            'message': f"Erreur API externe: {str(e)}"
+        }, status=503)
 
     except Exception as e:
         return Response({
             'status': 'error',
-            'message': str(e)
+            'message': f"Erreur interne: {str(e)}"
         }, status=500)
