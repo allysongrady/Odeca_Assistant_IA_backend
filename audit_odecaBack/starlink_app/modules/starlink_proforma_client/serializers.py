@@ -38,9 +38,9 @@ class ProformaKitExpandSerializer(serializers.Serializer):
 class ProformaAbonnementExpandSerializer(serializers.Serializer):
     abonnement_id = serializers.IntegerField()
     quantite = serializers.IntegerField()
-    date_debut = serializers.DateTimeField()
-    date_fin = serializers.DateTimeField()
-    periode = serializers.IntegerField()
+    date_debut = serializers.DateTimeField(allow_null=True, required=False)
+    date_fin = serializers.DateTimeField(allow_null=True, required=False)
+    periode = serializers.IntegerField(allow_null=True, required=False)
     abonnement_details = serializers.SerializerMethodField()
 
     def get_abonnement_details(self, obj):
