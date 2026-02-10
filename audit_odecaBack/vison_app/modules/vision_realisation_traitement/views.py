@@ -3,6 +3,7 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from .filter import vision_realisation_traitementFilter
 from .models import vision_realisation_traitement
 from .serialisers import *
+from django.db import transaction
 
 class vision_realisation_traitementAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = vision_realisation_traitement.objects.all().order_by('-id')
@@ -26,6 +27,11 @@ class vision_realisation_traitementAPIView(DynamicExpandMixin,FlexFieldsModelVie
     'realisation_id.user_id.fonction_id',
     'user_id.profil_id',
     'user_id.fonction_id',
-    'statut_id',
-]
-   
+    'statut_id',]
+    
+    @transaction.atomic
+    def perform_create(self, serializer):
+        traitement = serializer.save()
+        realisation = traitement.realisation_id
+        realisation.statut_id = traitement.statut_id
+        realisation.save(update_fields=["statut_id"])
