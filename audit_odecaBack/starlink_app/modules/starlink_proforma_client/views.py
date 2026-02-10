@@ -1,8 +1,11 @@
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework import status
+from django.db.models import Q
 from .models import starlink_proforma_client
 from .serializers import StarlinkProformaClientSerializer, StarlinkProformaClientCreateSerializer
+from starlink_app.modules.starlink_proforma_kit.models import starlink_proforma_kit
+from starlink_app.modules.starlink_proforma_abonnement.models import starlink_proforma_abonnement
 
 
 class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
@@ -32,10 +35,38 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         'reference_proforma'
     ]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # Filtre par kit_id
+        kit_id = self.request.query_params.get('kit_id', None)
+        if kit_id:
+            # Récupérer les IDs des proformas qui ont ce kit
+            proforma_ids = starlink_proforma_kit.objects.filter(
+                kit_id=kit_id
+            ).values_list('id_proformat_client', flat=True)
+            queryset = queryset.filter(id_proforma_client__in=proforma_ids)
+        
+        # Filtre par abonnement_id
+        abonnement_id = self.request.query_params.get('abonnement_id', None)
+        if abonnement_id:
+            # Récupérer les IDs des proformas qui ont cet abonnement
+            proforma_ids = starlink_proforma_abonnement.objects.filter(
+                abonnement_id=abonnement_id
+            ).values_list('id_proformat_client', flat=True)
+            queryset = queryset.filter(id_proforma_client__in=proforma_ids)
+        
+        return queryset
+
     def get_serializer_class(self):
         if self.action == 'create':
             return StarlinkProformaClientCreateSerializer
         return StarlinkProformaClientSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -44,6 +75,6 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         
         # Retourner avec le serializer de lecture pour inclure les relations
         instance = serializer.instance
-        output_serializer = StarlinkProformaClientSerializer(instance)
+        output_serializer = StarlinkProformaClientSerializer(instance, context={'request': request})
         headers = self.get_success_headers(output_serializer.data)
         return Response(output_serializer.data, status=status.HTTP_201_CREATED, headers=headers)

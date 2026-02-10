@@ -4,25 +4,51 @@ from starlink_app.modules.starlink_proforma_kit.models import starlink_proforma_
 from starlink_app.modules.starlink_proforma_abonnement.models import starlink_proforma_abonnement
 from starlink_app.modules.starlink_proforma_accessoire.models import starlink_proforma_accessoire
 from starlink_app.modules.starlink_client.models import StarlinkClient
+from starlink_app.modules.starlink_type_kit.models import StarlinkTypeKit
+from starlink_app.modules.starlink_type_abonnement.models import StarlinkTypeAbonnement
 from django.db import transaction
 
 
-class ProformaKitSerializer(serializers.Serializer):
-    KIT_ID = serializers.IntegerField(source='kit_id')
-    QUANTITE = serializers.IntegerField(source='quantite')
+# Serializers pour les expands
+class StarlinkTypeKitExpandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StarlinkTypeKit
+        fields = ['id', 'nom', 'description', 'image', 'htva', 'tva', 'ttc', 'prix']
 
 
-class ProformaAbonnementSerializer(serializers.Serializer):
+class StarlinkTypeAbonnementExpandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StarlinkTypeAbonnement
+        fields = ['id', 'description', 'prix_htva', 'tva', 'prix_ttc', 'prix_bif']
+
+
+class ProformaKitExpandSerializer(serializers.Serializer):
+    kit_id = serializers.IntegerField()
+    quantite = serializers.IntegerField()
+    kit_details = serializers.SerializerMethodField()
+
+    def get_kit_details(self, obj):
+        try:
+            kit = StarlinkTypeKit.objects.get(id=obj['kit_id'])
+            return StarlinkTypeKitExpandSerializer(kit).data
+        except StarlinkTypeKit.DoesNotExist:
+            return None
+
+
+class ProformaAbonnementExpandSerializer(serializers.Serializer):
     abonnement_id = serializers.IntegerField()
     quantite = serializers.IntegerField()
-    date_debut = serializers.DateTimeField(required=False, allow_null=True)
-    date_fin = serializers.DateTimeField(required=False, allow_null=True)
-    periode = serializers.IntegerField(required=False, allow_null=True)
+    date_debut = serializers.DateTimeField()
+    date_fin = serializers.DateTimeField()
+    periode = serializers.IntegerField()
+    abonnement_details = serializers.SerializerMethodField()
 
-
-class ProformaAccessoireSerializer(serializers.Serializer):
-    ACCESSOIRE_ID = serializers.IntegerField(source='accessoire_id')
-    QUANTITE = serializers.IntegerField(source='quantite')
+    def get_abonnement_details(self, obj):
+        try:
+            abonnement = StarlinkTypeAbonnement.objects.get(id=obj['abonnement_id'])
+            return StarlinkTypeAbonnementExpandSerializer(abonnement).data
+        except StarlinkTypeAbonnement.DoesNotExist:
+            return None
 
 
 class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
@@ -30,20 +56,71 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
     code_client = serializers.CharField(write_only=True)
     proforma_type = serializers.CharField()
     is_survey = serializers.BooleanField()
-    kits = ProformaKitSerializer(many=True, required=False, write_only=True)
-    abonnements = ProformaAbonnementSerializer(many=True, required=False, write_only=True)
-    accessoires = ProformaAccessoireSerializer(many=True, required=False, write_only=True)
+    kits = serializers.JSONField(required=False, write_only=True)
+    abonnements = serializers.JSONField(required=False, write_only=True)
+    accessoires = serializers.JSONField(required=False, write_only=True)
+    document = serializers.FileField(required=False, write_only=True, allow_null=True)
 
     class Meta:
         model = starlink_proforma_client
         fields = [
             'id_proforma_client', 'client_id', 'code_client', 'proforma_type', 
-            'is_survey', 'kits', 'abonnements', 'accessoires',
+            'is_survey', 'kits', 'abonnements', 'accessoires', 'document',
             'nom_client', 'person_contact', 'adresse', 'nif', 
             'telephone_client', 'email_client', 'reference_proforma',
             'path_profomat', 'date_insertion'
         ]
-        read_only_fields = ['id_proforma_client', 'date_insertion', 'reference_proforma']
+        read_only_fields = ['id_proforma_client', 'date_insertion', 'reference_proforma', 'path_profomat']
+
+    def validate_kits(self, value):
+        """Valider et normaliser les kits"""
+        if not value:
+            return []
+        
+        # Si c'est une string JSON, la parser
+        if isinstance(value, str):
+            import json
+            value = json.loads(value)
+        
+        # Normaliser les clés
+        normalized = []
+        for kit in value:
+            normalized.append({
+                'kit_id': kit.get('KIT_ID') or kit.get('kit_id'),
+                'quantite': kit.get('QUANTITE') or kit.get('quantite', 1)
+            })
+        return normalized
+
+    def validate_abonnements(self, value):
+        """Valider et normaliser les abonnements"""
+        if not value:
+            return []
+        
+        # Si c'est une string JSON, la parser
+        if isinstance(value, str):
+            import json
+            value = json.loads(value)
+        
+        return value
+
+    def validate_accessoires(self, value):
+        """Valider et normaliser les accessoires"""
+        if not value:
+            return []
+        
+        # Si c'est une string JSON, la parser
+        if isinstance(value, str):
+            import json
+            value = json.loads(value)
+        
+        # Normaliser les clés
+        normalized = []
+        for acc in value:
+            normalized.append({
+                'accessoire_id': acc.get('ACCESSOIRE_ID') or acc.get('accessoire_id'),
+                'quantite': acc.get('QUANTITE') or acc.get('quantite', 1)
+            })
+        return normalized
 
     @transaction.atomic
     def create(self, validated_data):
@@ -53,6 +130,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         kits_data = validated_data.pop('kits', [])
         abonnements_data = validated_data.pop('abonnements', [])
         accessoires_data = validated_data.pop('accessoires', [])
+        document = validated_data.pop('document', None)
 
         # Récupérer les informations du client
         try:
@@ -71,9 +149,34 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
 
         # Générer la référence proforma (max 30 caractères)
         import datetime
+        import os
+        from django.conf import settings
+        
         # Format court: PRO-YYYYMMDD-HHMMSS (20 caractères max)
         timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-        validated_data['reference_proforma'] = f"REF-MBX-{timestamp}"
+        validated_data['reference_proforma'] = f"PRO-{timestamp}"
+
+        # Gérer l'upload du document
+        if document:
+            try:
+                # Créer le dossier si nécessaire
+                upload_dir = os.path.join(settings.MEDIA_ROOT, 'proformas')
+                os.makedirs(upload_dir, exist_ok=True)
+                
+                # Générer un nom de fichier unique
+                file_extension = os.path.splitext(document.name)[1]
+                file_name = f"proforma_{validated_data['reference_proforma']}{file_extension}"
+                file_path = os.path.join(upload_dir, file_name)
+                
+                # Sauvegarder le fichier
+                with open(file_path, 'wb+') as destination:
+                    for chunk in document.chunks():
+                        destination.write(chunk)
+                
+                # Stocker le chemin relatif
+                validated_data['path_profomat'] = f"proformas/{file_name}"
+            except Exception as e:
+                raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
 
         # Créer le proforma client
         proforma_client = starlink_proforma_client.objects.create(**validated_data)
@@ -119,17 +222,51 @@ class StarlinkProformaClientSerializer(serializers.ModelSerializer):
 
     def get_kits(self, obj):
         kits = starlink_proforma_kit.objects.filter(id_proformat_client=obj)
-        return [{'kit_id': k.kit_id, 'quantite': k.quantite} for k in kits]
+        kits_data = [{'kit_id': k.kit_id, 'quantite': k.quantite} for k in kits]
+        
+        # Check if expand is requested
+        request = self.context.get('request')
+        if request and 'expand' in request.query_params:
+            expand_param = request.query_params.get('expand', '')
+            expand_fields = [field.strip() for field in expand_param.split(',')]
+            
+            # Support multiple syntaxes: kits, kits.kit_id, kit_details
+            should_expand = any(
+                field in ['kits', 'kit_details'] or field.startswith('kits.')
+                for field in expand_fields
+            )
+            
+            if should_expand:
+                return ProformaKitExpandSerializer(kits_data, many=True).data
+        
+        return kits_data
 
     def get_abonnements(self, obj):
         abonnements = starlink_proforma_abonnement.objects.filter(id_proformat_client=obj)
-        return [{
+        abonnements_data = [{
             'abonnement_id': a.abonnement_id,
             'quantite': a.quantite,
             'date_debut': a.date_debut,
             'date_fin': a.date_fin,
             'periode': a.periode
         } for a in abonnements]
+        
+        # Check if expand is requested
+        request = self.context.get('request')
+        if request and 'expand' in request.query_params:
+            expand_param = request.query_params.get('expand', '')
+            expand_fields = [field.strip() for field in expand_param.split(',')]
+            
+            # Support multiple syntaxes: abonnements, abonnements.abonnement_id, abonnement_details
+            should_expand = any(
+                field in ['abonnements', 'abonnement_details'] or field.startswith('abonnements.')
+                for field in expand_fields
+            )
+            
+            if should_expand:
+                return ProformaAbonnementExpandSerializer(abonnements_data, many=True).data
+        
+        return abonnements_data
 
     def get_accessoires(self, obj):
         accessoires = starlink_proforma_accessoire.objects.filter(id_proformat_client=obj)
