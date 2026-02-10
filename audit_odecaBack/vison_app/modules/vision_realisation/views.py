@@ -124,15 +124,22 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 class RealisationStatParStatutAPIView(APIView):
     def get(self, request):
-        stats = vision_realisation.objects.values(
-            'statut_id__id', 'statut_id__description'
-        ).annotate(
-            total=Count('id'),
-            somme_valeur_realisation=Sum('valeur_realisation'),
-            moyenne_valeur_realisation=Avg('valeur_realisation')
-        ).order_by('statut_id__id')
-        
-        return Response(list(stats))
+        stats = {}
+        from vison_app.modules.vision_realisation_statut.models import vision_realisation_statut
+
+        for statut in vision_realisation_statut.objects.all():
+            count = vision_realisation.objects.filter(statut_id=statut).count()
+
+            if statut.niveau:
+                key = f"{statut.description}_{statut.niveau}"
+            else:
+                key = statut.description
+
+            key = key.replace(" ", "_").upper()
+
+            stats[key] = count
+
+        return Response(stats)
 
 # class RealisationStatParStatutAPIView(APIView):
 #     """
