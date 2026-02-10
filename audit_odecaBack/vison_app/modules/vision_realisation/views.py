@@ -128,8 +128,8 @@ class RealisationStatParStatutAPIView(APIView):
             'statut_id__id', 'statut_id__description'
         ).annotate(
             total=Count('id'),
-            somme=Sum('valeur_realisation'),
-            moyenne=Avg('valeur_realisation')
+            somme_valeur_realisation=Sum('valeur_realisation'),
+            moyenne_valeur_realisation=Avg('valeur_realisation')
         ).order_by('statut_id__id')
         
         return Response(list(stats))

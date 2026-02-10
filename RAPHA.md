@@ -37,3 +37,4 @@ mais apres cette collecte tu va faire un model d'intelligence artificielle:
 
     
 https://apps.mediabox.bi:8030/audit_odeca/api/V2/swagger/
+https://apps.mediabox.bi:8030/realisations/statistiques_par_statut/
