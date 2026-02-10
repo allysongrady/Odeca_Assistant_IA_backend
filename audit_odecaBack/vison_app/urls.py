@@ -7,7 +7,7 @@ from vison_app.modules.vision_indicateur_cible.views import *
 from vison_app.modules.vision_variable_cible.views import *
 from vison_app.modules.vision_agence_responsable.views import *
 from vison_app.modules.vision_frequence.views import *
-from vison_app.modules.vision_realisation.views import vision_realisationAPIView
+from vison_app.modules.vision_realisation.views import vision_realisationAPIView,RealisationStatParStatutAPIView
 from vison_app.modules.vision_realisation_preuve.views import vision_realisation_preuveAPIView
 from vison_app.modules.vision_realisation_activite.views import vision_realisation_activiteAPIView
 from vison_app.modules.vision_realisation_statut.views import vision_realisation_statutViewSet
@@ -41,6 +41,8 @@ router.register("vision_glob_objectif",vision_glob_objectifAPIView,basename="vis
 router.register("vision_realisation_traitement",vision_realisation_traitementAPIView,basename="vision_realisation_traitement")
 urlpatterns = [
     path('', include(router.urls)),
+
+    path('realisations/statistiques_par_statut/', RealisationStatParStatutAPIView.as_view(), name='realisation-stat-par-statut'),
     path('get_vision_2040_2026/', get_vision_2040_2026, name='get_vision_2040_2026'),   
     path('insert_vision_2040_2026/', insert_vision_2040_2026, name='insert_vision_2040_2026'),
     path('institution-structure-complete/', get_institution_structure_complete, name='institution_structure_complete'),

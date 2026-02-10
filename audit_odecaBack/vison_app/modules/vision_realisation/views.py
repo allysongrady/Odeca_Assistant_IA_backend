@@ -2,6 +2,11 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.db import transaction
 import json
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.db.models import Count, Sum, Avg
+
 from .filter import vision_realisationFilter
 from .serialisers import (
     J_vision_realisationSerializers,
@@ -114,3 +119,55 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return Response(
             self.serializer_class_read(realisation).data, status=status.HTTP_201_CREATED
         )
+
+
+
+class RealisationStatParStatutAPIView(APIView):
+    def get(self, request):
+        stats = vision_realisation.objects.values(
+            'statut_id__id', 'statut_id__description'
+        ).annotate(
+            total=Count('id'),
+            somme=Sum('valeur_realisation'),
+            moyenne=Avg('valeur_realisation')
+        ).order_by('statut_id__id')
+        
+        return Response(list(stats))
+
+# class RealisationStatParStatutAPIView(APIView):
+#     """
+#     API qui retourne les statistiques des réalisations par statut.
+    
+#     Optionnel : 
+#         - ?start_date=YYYY-MM-DD
+#         - ?end_date=YYYY-MM-DD
+#         - ?user_id=1
+#     """
+
+#     def get(self, request):
+#         queryset = vision_realisation.objects.all()
+
+#         # Filtre par date si fourni
+#         start_date = request.query_params.get('start_date')
+#         end_date = request.query_params.get('end_date')
+#         if start_date:
+#             queryset = queryset.filter(date_insertion__gte=start_date)
+#         if end_date:
+#             queryset = queryset.filter(date_insertion__lte=end_date)
+
+#         # Filtre par utilisateur si fourni
+#         user_id = request.query_params.get('user_id')
+#         if user_id:
+#             queryset = queryset.filter(user_id=user_id)
+
+#         # Agrégation par statut
+#         stats = queryset.values(
+#             'statut_id__id', 
+#             'statut_id__name'
+#         ).annotate(
+#             total_realisations=Count('id'),
+#             somme_valeurs=Sum('valeur_realisation'),
+#             moyenne_valeurs=Avg('valeur_realisation')
+#         ).order_by('statut_id__id')
+
+#         return Response(list(stats))
