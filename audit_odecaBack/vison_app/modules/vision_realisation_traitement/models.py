@@ -33,7 +33,7 @@ class vision_realisation_traitement(models.Model):
     )
 
     commentaire = models.TextField(null=True,blank=True,db_column="commentaire")
-    date_creation=models.DateTimeField(auto_now_add=True,null=True)
+    date_insertion=models.DateTimeField(auto_now_add=True,null=True)
 
     class Meta:
         db_table = '"vision"."vision_realisation_traitement"'
