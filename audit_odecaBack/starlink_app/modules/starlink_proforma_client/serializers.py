@@ -173,8 +173,8 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
                     for chunk in document.chunks():
                         destination.write(chunk)
                 
-                # Stocker le chemin relatif
-                validated_data['path_profomat'] = f"proformas/{file_name}"
+                # Stocker le chemin relatif avec media/
+                validated_data['path_profomat'] = f"media/proformas/{file_name}"
             except Exception as e:
                 raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
 
