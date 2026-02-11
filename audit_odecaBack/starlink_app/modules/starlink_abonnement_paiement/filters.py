@@ -10,6 +10,7 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
     date_insertion__gte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='gte')
     date_insertion__lte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='lte')
     date_insertion__range = django_filters.DateTimeFromToRangeFilter(field_name='date_insertion')
+    date_insertion__date = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='date')
     
     # Filtres par montant
     montant = django_filters.NumberFilter(field_name='montant')
