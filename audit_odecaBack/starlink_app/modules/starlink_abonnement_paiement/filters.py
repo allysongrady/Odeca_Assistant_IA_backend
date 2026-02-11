@@ -10,6 +10,8 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
     date_insertion__gte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='gte')
     date_insertion__lte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='lte')
     date_insertion__range = django_filters.DateTimeFromToRangeFilter(field_name='date_insertion')
+    year = django_filters.NumberFilter(field_name='date_insertion', lookup_expr='year')
+    
     
     # Filtres par montant
     montant = django_filters.NumberFilter(field_name='montant')
@@ -49,7 +51,8 @@ class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
             'client_kit_abonnement_id',
             'echeance_id',
             'statut_validation_paiement_id',
-            'source'
+            'source',
+            'year',
         ]
         
         # Ajout des filterset_fields pour les relations complexes

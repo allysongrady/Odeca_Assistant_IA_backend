@@ -8,7 +8,7 @@ from starlink_app.modules.starlink_support_sujet_demande.views import starlink_s
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
 from starlink_app.modules.starlink_support_appel_canal.views import starlink_support_appel_canalAPIView
 from starlink_app.modules.starlink_client_nature.views import StarlinkClientNatureAPIView
-from starlink_app.modules.starlink_abonnement_paiement.views import StarlinkAbonnementPaiementAPIView,StarlinkDashboardStatAPIView
+from starlink_app.modules.starlink_abonnement_paiement.views import NonPayesListAPIView, StarlinkAbonnementPaiementAPIView,StarlinkDashboardStatAPIView
 from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
@@ -102,6 +102,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path("dashboard/starlink-stats/", StarlinkDashboardStatAPIView.as_view()),
+    path("dashboard/no_payer/", NonPayesListAPIView.as_view()),
     path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
     path('usage-safe/', SafeStarlinkUsageView.as_view(), name='starlink-usage-safe'),
     path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
