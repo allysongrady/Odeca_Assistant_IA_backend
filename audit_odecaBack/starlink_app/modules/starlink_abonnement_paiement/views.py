@@ -332,31 +332,15 @@ class StarlinkDashboardStatAPIView(APIView):
             total_prix_bif=Coalesce(Sum("type_abonnement__prix_bif"), 0.0)
         )
 
-        kits_par_abonnement = (
-            kits_qs
-            .values(
-                "type_abonnement__id",
-                "type_abonnement__description",
-            )
-            .annotate(
-                nombre_kits=Count("id"),
-                total_prix_bif=Coalesce(Sum("type_abonnement__prix_bif"), 0.0)
-            )
-            .order_by("type_abonnement__description")
-        )
-
         # ------------------------------------------------------------------
-        # 2️⃣ PAIEMENTS (SANS 'type_abonnement' NULL) + DISTINCT CLIENT KIT
+        # 2️⃣ PAIEMENTS (DISTINCT CLIENT KIT)
         # ------------------------------------------------------------------
         paiements_qs = starlink_abonnement_paiement.objects.filter(
             client_kit_abonnement_id__type_abonnement__isnull=False
-        ).select_related(
-            "client_kit_abonnement_id__type_abonnement"
-        )
+        ).select_related("client_kit_abonnement_id__type_abonnement")
 
-        # PAIEMENTS PAYÉS (FILTRES)
+        # Paiements payés (filtrés)
         paiements_filtres = paiements_qs.filter(filtres)
-
         paiements_total = paiements_filtres.aggregate(
             total_paiements=Count("client_kit_abonnement_id", distinct=True),
             total_prix_bif=Coalesce(
@@ -364,28 +348,8 @@ class StarlinkDashboardStatAPIView(APIView):
             ),
         )
 
-        paiements_par_abonnement = (
-            paiements_filtres
-            .values(
-                "client_kit_abonnement_id__type_abonnement__id",
-                "client_kit_abonnement_id__type_abonnement__description",
-            )
-            .annotate(
-                nombre_paiements=Count("client_kit_abonnement_id", distinct=True),
-                total_prix_bif=Coalesce(
-                    Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
-                ),
-            )
-            .order_by(
-                "client_kit_abonnement_id__type_abonnement__description"
-            )
-        )
-
-        # ------------------------------------------------------------------
-        # 3️⃣ NON PAYÉS (DISTINCT CLIENT KIT)
-        # ------------------------------------------------------------------
+        # Non payés
         non_payes_qs = paiements_qs.filter(~filtres)
-
         non_payes = non_payes_qs.aggregate(
             total_non_payes=Count("client_kit_abonnement_id", distinct=True),
             total_prix_bif_non_payes=Coalesce(
@@ -394,21 +358,20 @@ class StarlinkDashboardStatAPIView(APIView):
         )
 
         # ------------------------------------------------------------------
-        # RESPONSE
+        # RESPONSE FINAL
         # ------------------------------------------------------------------
         return Response({
             "kits_statistiques": {
                 "total_kits": kits_total["total_kits"],
                 "total_prix_bif": kits_total["total_prix_bif"],
-                "par_type_abonnement": kits_par_abonnement
             },
             "paiements_statistiques": {
                 "total_paiements": paiements_total["total_paiements"],
                 "total_prix_bif": paiements_total["total_prix_bif"],
-                "par_type_abonnement": paiements_par_abonnement,
                 "no_payer": non_payes
             }
         })
+
 
 
 # class StarlinkDashboardStatAPIView(APIView):
