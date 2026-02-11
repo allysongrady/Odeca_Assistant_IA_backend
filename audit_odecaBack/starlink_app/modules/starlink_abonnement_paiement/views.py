@@ -365,7 +365,7 @@ class StarlinkDashboardStatAPIView(APIView):
         # ------------------------------------------------------------------
         # NON PAYÉS (NOT MATCH FILTRES) — OPTIMISÉ SQL
         # ------------------------------------------------------------------
-        non_payes_qs = paiements_qs.exclude(filtres)
+        non_payes_qs = starlink_abonnement_paiement.exclude(filtres)
 
         non_payes = non_payes_qs.aggregate(
             total_non_payes=Count("id"),
