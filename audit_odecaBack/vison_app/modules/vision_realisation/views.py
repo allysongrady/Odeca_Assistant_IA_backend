@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 from rest_framework import status
-from django.db import transaction
+from django.db import connection, transaction
 import json
 
 from rest_framework.views import APIView
@@ -129,26 +129,6 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             self.serializer_class_read(realisation).data, status=status.HTTP_201_CREATED
         )
 
-
-
-# class RealisationStatParStatutAPIView(APIView):
-#     def get(self, request):
-#         stats = {}
-#         from vison_app.modules.vision_realisation_statut.models import vision_realisation_statut
-
-#         for statut in vision_realisation_statut.objects.all():
-#             count = vision_realisation.objects.filter(statut_id=statut).count()
-
-#             if statut.niveau:
-#                 key = f"{statut.description}_{statut.niveau}"
-#             else:
-#                 key = statut.description
-
-#             key = key.replace(" ", "_").upper()
-
-#             stats[key] = count
-
-#         return Response(stats)
     
 class RealisationStatParStatutAPIView(APIView):
     
@@ -172,16 +152,44 @@ class RealisationStatParStatutAPIView(APIView):
 
         return Response(stats)
     
+# class vision_statut_globalAPIView(APIView):
+#     def get(self, request):
+        
+#         stats={
+#             "vision_institution":vision_institution.objects.count(),
+#             "vision_pilier":vision_pilier.objects.count(),
+#             "vision_objectif":vision_objectif.objects.count(),
+#             "vision_indicateur_cible":vision_indicateur_cible.objects.count(),
+#             "vision_valeur_cible":vision_valuer_cible.objects.count(),  
+#             "vision_glob_indicateur_effet":vision_glob_indicateur_effet.objects.count(),  
+#         }
+        
+#         return Response(stats)
+    
 class vision_statut_globalAPIView(APIView):
+    
     def get(self, request):
-        
-        stats={
-            "vision_institution":vision_institution.objects.count(),
-            "vision_pilier":vision_pilier.objects.count(),
-            "vision_objectif":vision_objectif.objects.count(),
-            "vision_indicateur_cible":vision_indicateur_cible.objects.count(),
-            "vision_valeur_cible":vision_valuer_cible.objects.count(),  
-            "vision_glob_indicateur_effet":vision_glob_indicateur_effet.objects.count(),  
+        query = """
+        SELECT
+          (SELECT COUNT(*) FROM vision.vision_institution)           AS vision_institution,
+          (SELECT COUNT(*) FROM vision.vision_pilier)                AS vision_pilier,
+          (SELECT COUNT(*) FROM vision.vision_objectif)              AS vision_objectif,
+          (SELECT COUNT(*) FROM vision.vision_indicateur_cible)      AS vision_indicateur_cible,
+          (SELECT COUNT(*) FROM vision.vision_valuer_cible)          AS vision_valeur_cible,
+          (SELECT COUNT(*) FROM vision.vision_glob_indicateur_effet) AS vision_glob_indicateur_effet
+        """
+
+        with connection.cursor() as cursor:
+            cursor.execute(query)
+            row = cursor.fetchone()
+
+        stats = {
+            "vision_institution": row[0],
+            "vision_pilier": row[1],
+            "vision_objectif": row[2],
+            "vision_indicateur_cible": row[3],
+            "vision_valeur_cible": row[4],
+            "vision_glob_indicateur_effet": row[5],
         }
-        
+
         return Response(stats)
