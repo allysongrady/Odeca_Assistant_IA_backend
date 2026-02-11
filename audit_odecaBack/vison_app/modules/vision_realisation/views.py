@@ -20,6 +20,13 @@ from vison_app.modules.vision_realisation_preuve.models import vision_realisatio
 from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
+from vison_app.modules.vision_institution.models import vision_institution
+from vison_app.modules.vision_pilier.models import vision_pilier
+from vison_app.modules.vision_objectif.models import vision_objectif
+from vison_app.modules.vision_indicateur_cible.models import vision_indicateur_cible
+from vison_app.modules.vision_valuer_cible.models import vision_valuer_cible
+from vison_app.modules.vision_glob_indicateur_effet.models import vision_glob_indicateur_effet
+
 
 class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
@@ -139,4 +146,18 @@ class RealisationStatParStatutAPIView(APIView):
 
             stats[key] = count
 
+        return Response(stats)
+    
+class vision_statut_globalAPIView(APIView):
+    def get(self, request):
+        
+        stats={
+            "vision_institution":vision_institution.objects.count(),
+            "vision_pilier":vision_pilier.objects.count(),
+            "vision_objectif":vision_objectif.objects.count(),
+            "vision_indicateur_cible":vision_indicateur_cible.objects.count(),
+            "vision_valeur_cible":vision_valuer_cible.objects.count(),  
+            "vision_glob_indicateur_effet":vision_glob_indicateur_effet.objects.count(),  
+        }
+        
         return Response(stats)
