@@ -2,8 +2,12 @@
 
 from django.db import models
 
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.provinces.models import syst_provinces
+from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.collines.models import syst_collines
+
 class MeteoEcoles(models.Model):
-    """Modèle pour la table meteo_ecoles - Données météorologiques des écoles"""
     
     id_ecole = models.AutoField(
         primary_key=True,
@@ -26,25 +30,37 @@ class MeteoEcoles(models.Model):
         blank=True,
         db_column='nom_ecole'
     )
-    province_id = models.IntegerField(
+    province_id = models.ForeignKey(
+        syst_provinces,
         null=True,
         blank=True,
-        db_column='province_id'
+        db_column='province_id',
+        on_delete=models.CASCADE,
+         related_name='syst_provinces'
     )
-    commune_id = models.IntegerField(
+    commune_id = models.ForeignKey(
+        syst_communes,
         null=True,
         blank=True,
-        db_column='commune_id'
+        db_column='commune_id',
+        on_delete=models.CASCADE,
+        related_name='syst_communes'
     )
-    zone_id = models.IntegerField(
+    zone_id = models.ForeignKey(
+        syst_zones,
         null=True,
         blank=True,
-        db_column='zone_id'
+        db_column='zone_id',
+        on_delete=models.CASCADE,
+        related_name='syst_zones'
     )
-    colline_id = models.IntegerField(
+    colline_id = models.ForeignKey(
+        syst_collines,
         null=True,
         blank=True,
-        db_column='colline_id'
+        db_column='colline_id',
+        on_delete=models.CASCADE,
+        related_name='syst_collines'
     )
     latitude = models.CharField(
         max_length=19,
