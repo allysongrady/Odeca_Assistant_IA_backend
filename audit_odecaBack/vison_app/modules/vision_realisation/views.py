@@ -151,21 +151,7 @@ class RealisationStatParStatutAPIView(APIView):
             stats[key] = s["total"]
 
         return Response(stats)
-    
-# class vision_statut_globalAPIView(APIView):
-#     def get(self, request):
         
-#         stats={
-#             "vision_institution":vision_institution.objects.count(),
-#             "vision_pilier":vision_pilier.objects.count(),
-#             "vision_objectif":vision_objectif.objects.count(),
-#             "vision_indicateur_cible":vision_indicateur_cible.objects.count(),
-#             "vision_valeur_cible":vision_valuer_cible.objects.count(),  
-#             "vision_glob_indicateur_effet":vision_glob_indicateur_effet.objects.count(),  
-#         }
-        
-#         return Response(stats)
-    
 class vision_statut_globalAPIView(APIView):
     
     def get(self, request):
