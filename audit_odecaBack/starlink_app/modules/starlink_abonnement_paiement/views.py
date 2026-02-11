@@ -323,9 +323,7 @@ class StarlinkDashboardStatAPIView(APIView):
         # ------------------------------------------------------------------
         # 1️⃣ STATISTIQUES KITS (SANS NULL)
         # ------------------------------------------------------------------
-        kits_qs = StarlinkClientKitAbonnement.objects.filter(
-            type_abonnement__isnull=False
-        ).select_related("type_abonnement")
+        kits_qs = StarlinkClientKitAbonnement.objects.select_related("type_abonnement")
 
         kits_total = kits_qs.aggregate(
             total_kits=Count("id"),
@@ -336,7 +334,6 @@ class StarlinkDashboardStatAPIView(APIView):
         # 2️⃣ PAIEMENTS (DISTINCT CLIENT KIT)
         # ------------------------------------------------------------------
         paiements_qs = starlink_abonnement_paiement.objects.filter(
-            client_kit_abonnement_id__type_abonnement__isnull=False
         ).select_related("client_kit_abonnement_id__type_abonnement")
 
         # Paiements payés (filtrés)
