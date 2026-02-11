@@ -71,6 +71,7 @@ INSTALLED_APPS = [
 
     'vison_app',
     'starlink_app',
+    'meteo_app',
     
 ]
 
@@ -142,7 +143,7 @@ DATABASES = {
         'HOST': DB_HOST,
         'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=starlink,vision,public'
+            'options': '-c search_path=starlink,vision,meteo,public'
         }
     }
 }

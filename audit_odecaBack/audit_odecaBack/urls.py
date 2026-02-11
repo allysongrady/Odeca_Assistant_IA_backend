@@ -8,6 +8,7 @@ from societe_app.urls import router as societe_app_router
 from osint_app.urls import router as osint_app_router
 from vison_app.urls import router as vison_app_router
 from starlink_app.urls import router as starlink_app_router
+from meteo_app.urls import router as meteo_app_router
 
 from rest_framework import routers
 from .schema_views import CustomSpectacularAPIView, CustomSpectacularSwaggerView, CustomSpectacularRedocView
@@ -20,6 +21,7 @@ router.registry.extend(societe_app_router.registry)
 router.registry.extend(osint_app_router.registry)
 router.registry.extend(vison_app_router.registry)
 router.registry.extend(starlink_app_router.registry)
+router.registry.extend(meteo_app_router.registry)
 
 
 urlpatterns = [
@@ -31,6 +33,7 @@ urlpatterns = [
     path('', include('societe_app.urls')),
     path('', include('osint_app.urls')),
     path('starlink/', include('starlink_app.urls')),
+    path('meteo/', include('meteo_app.urls')),
     
     # Documentation API
     path('api/schema/', CustomSpectacularAPIView.as_view(), name='schema'),
