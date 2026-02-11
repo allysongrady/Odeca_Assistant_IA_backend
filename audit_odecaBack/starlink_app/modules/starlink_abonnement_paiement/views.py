@@ -294,6 +294,17 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
 
+
+
+from django.db.models import Sum, Count, Q
+from django.db.models.functions import Coalesce
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+from .models import starlink_abonnement_paiement
+from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+
+
 class StarlinkDashboardStatAPIView(APIView):
 
     def get(self, request):
@@ -301,9 +312,20 @@ class StarlinkDashboardStatAPIView(APIView):
         annee = request.GET.get("annee")
 
         # ------------------------------------------------------------------
-        # STATISTIQUES KITS
+        # FILTRES COMMUNS
         # ------------------------------------------------------------------
-        kits_qs = StarlinkClientKitAbonnement.objects.select_related("type_abonnement")
+        filtres = Q()
+        if echeance_id:
+            filtres &= Q(echeance_id=echeance_id)
+        if annee:
+            filtres &= Q(date_insertion__year=annee)
+
+        # ------------------------------------------------------------------
+        # 1️⃣ STATISTIQUES KITS (SANS NULL)
+        # ------------------------------------------------------------------
+        kits_qs = StarlinkClientKitAbonnement.objects.filter(
+            type_abonnement__isnull=False
+        ).select_related("type_abonnement")
 
         kits_total = kits_qs.aggregate(
             total_kits=Count("id"),
@@ -324,22 +346,19 @@ class StarlinkDashboardStatAPIView(APIView):
         )
 
         # ------------------------------------------------------------------
-        # PAIEMENTS PAYÉS (FILTRÉS)
+        # 2️⃣ PAIEMENTS (SANS 'type_abonnement' NULL) + DISTINCT CLIENT KIT
         # ------------------------------------------------------------------
-        paiements_qs = starlink_abonnement_paiement.objects.select_related(
+        paiements_qs = starlink_abonnement_paiement.objects.filter(
+            client_kit_abonnement_id__type_abonnement__isnull=False
+        ).select_related(
             "client_kit_abonnement_id__type_abonnement"
         )
 
-        filtres = Q()
-        if echeance_id:
-            filtres &= Q(echeance_id=echeance_id)
-        if annee:
-            filtres &= Q(date_insertion__year=annee)
-
+        # PAIEMENTS PAYÉS (FILTRES)
         paiements_filtres = paiements_qs.filter(filtres)
 
         paiements_total = paiements_filtres.aggregate(
-            total_paiements=Count("id"),
+            total_paiements=Count("client_kit_abonnement_id", distinct=True),
             total_prix_bif=Coalesce(
                 Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
             ),
@@ -352,7 +371,7 @@ class StarlinkDashboardStatAPIView(APIView):
                 "client_kit_abonnement_id__type_abonnement__description",
             )
             .annotate(
-                nombre_paiements=Count("id"),
+                nombre_paiements=Count("client_kit_abonnement_id", distinct=True),
                 total_prix_bif=Coalesce(
                     Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
                 ),
@@ -363,19 +382,19 @@ class StarlinkDashboardStatAPIView(APIView):
         )
 
         # ------------------------------------------------------------------
-        # NON PAYÉS (NOT MATCH FILTRES) — OPTIMISÉ SQL
+        # 3️⃣ NON PAYÉS (DISTINCT CLIENT KIT)
         # ------------------------------------------------------------------
-        non_payes_qs = starlink_abonnement_paiement.objects.exclude(echeance_id=echeance_id, date_insertion__year=annee)
+        non_payes_qs = paiements_qs.filter(~filtres)
 
         non_payes = non_payes_qs.aggregate(
-            total_non_payes=Count("id"),
+            total_non_payes=Count("client_kit_abonnement_id", distinct=True),
             total_prix_bif_non_payes=Coalesce(
                 Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
             ),
         )
 
         # ------------------------------------------------------------------
-        #RESPONSE
+        # RESPONSE
         # ------------------------------------------------------------------
         return Response({
             "kits_statistiques": {
@@ -390,3 +409,101 @@ class StarlinkDashboardStatAPIView(APIView):
                 "no_payer": non_payes
             }
         })
+
+
+# class StarlinkDashboardStatAPIView(APIView):
+
+#     def get(self, request):
+#         echeance_id = request.GET.get("echeance_id")
+#         annee = request.GET.get("annee")
+
+#         # ------------------------------------------------------------------
+#         # STATISTIQUES KITS
+#         # ------------------------------------------------------------------
+#         kits_qs = StarlinkClientKitAbonnement.objects.select_related("type_abonnement")
+
+#         kits_total = kits_qs.aggregate(
+#             total_kits=Count("id"),
+#             total_prix_bif=Coalesce(Sum("type_abonnement__prix_bif"), 0.0)
+#         )
+
+#         kits_par_abonnement = (
+#             kits_qs
+#             .values(
+#                 "type_abonnement__id",
+#                 "type_abonnement__description",
+#             )
+#             .annotate(
+#                 nombre_kits=Count("id"),
+#                 total_prix_bif=Coalesce(Sum("type_abonnement__prix_bif"), 0.0)
+#             )
+#             .order_by("type_abonnement__description")
+#         )
+
+#         # ------------------------------------------------------------------
+#         # PAIEMENTS PAYÉS (FILTRÉS)
+#         # ------------------------------------------------------------------
+#         paiements_qs = starlink_abonnement_paiement.objects.select_related(
+#             "client_kit_abonnement_id__type_abonnement"
+#         )
+
+#         filtres = Q()
+#         if echeance_id:
+#             filtres &= Q(echeance_id=echeance_id)
+#         if annee:
+#             filtres &= Q(date_insertion__year=annee)
+
+#         paiements_filtres = paiements_qs.filter(filtres)
+
+#         paiements_total = paiements_filtres.aggregate(
+#             total_paiements=Count("id"),
+#             total_prix_bif=Coalesce(
+#                 Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
+#             ),
+#         )
+
+#         paiements_par_abonnement = (
+#             paiements_filtres
+#             .values(
+#                 "client_kit_abonnement_id__type_abonnement__id",
+#                 "client_kit_abonnement_id__type_abonnement__description",
+#             )
+#             .annotate(
+#                 nombre_paiements=Count("id"),
+#                 total_prix_bif=Coalesce(
+#                     Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
+#                 ),
+#             )
+#             .order_by(
+#                 "client_kit_abonnement_id__type_abonnement__description"
+#             )
+#         )
+
+#         # ------------------------------------------------------------------
+#         # NON PAYÉS (NOT MATCH FILTRES) — OPTIMISÉ SQL
+#         # ------------------------------------------------------------------
+#         non_payes_qs = starlink_abonnement_paiement.objects.exclude(echeance_id=echeance_id, date_insertion__year=annee)
+
+#         non_payes = non_payes_qs.aggregate(
+#             total_non_payes=Count("id"),
+#             total_prix_bif_non_payes=Coalesce(
+#                 Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
+#             ),
+#         )
+
+#         # ------------------------------------------------------------------
+#         #RESPONSE
+#         # ------------------------------------------------------------------
+#         return Response({
+#             "kits_statistiques": {
+#                 "total_kits": kits_total["total_kits"],
+#                 "total_prix_bif": kits_total["total_prix_bif"],
+#                 "par_type_abonnement": kits_par_abonnement
+#             },
+#             "paiements_statistiques": {
+#                 "total_paiements": paiements_total["total_paiements"],
+#                 "total_prix_bif": paiements_total["total_prix_bif"],
+#                 "par_type_abonnement": paiements_par_abonnement,
+#                 "no_payer": non_payes
+#             }
+#         })
