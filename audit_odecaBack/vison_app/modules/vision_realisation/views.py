@@ -171,12 +171,12 @@ class vision_statut_globalAPIView(APIView):
     def get(self, request):
         query = """
         SELECT
-          (SELECT COUNT(*) FROM vision.vision_institution)           AS vision_institution,
-          (SELECT COUNT(*) FROM vision.vision_pilier)                AS vision_pilier,
-          (SELECT COUNT(*) FROM vision.vision_objectif)              AS vision_objectif,
-          (SELECT COUNT(*) FROM vision.vision_indicateur_cible)      AS vision_indicateur_cible,
-          (SELECT COUNT(*) FROM vision.vision_valuer_cible)          AS vision_valeur_cible,
-          (SELECT COUNT(*) FROM vision.vision_glob_indicateur_effet) AS vision_glob_indicateur_effet
+          (SELECT COUNT(*) FROM vision_institution)           AS vision_institution,
+          (SELECT COUNT(*) FROM vision_pilier)                AS vision_pilier,
+          (SELECT COUNT(*) FROM vision_objectif)              AS vision_objectif,
+          (SELECT COUNT(*) FROM vision_indicateur_cible)      AS vision_indicateur_cible,
+          (SELECT COUNT(*) FROM vision_valuer_cible)          AS vision_valeur_cible,
+          (SELECT COUNT(*) FROM vision_glob_indicateur_effet) AS vision_glob_indicateur_effet
         """
 
         with connection.cursor() as cursor:
