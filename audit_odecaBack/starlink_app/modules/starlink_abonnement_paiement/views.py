@@ -306,13 +306,13 @@ from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 
 
 class StarlinkDashboardStatAPIView(APIView):
-
+    
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
         annee = request.GET.get("annee")
 
         # ------------------------------------------------------------------
-        # FILTRES COMMUNS
+        # FILTRES COMMUNS POUR LES PAIEMENTS
         # ------------------------------------------------------------------
         filtres = Q()
         if echeance_id:
@@ -321,7 +321,7 @@ class StarlinkDashboardStatAPIView(APIView):
             filtres &= Q(date_insertion__year=annee)
 
         # ------------------------------------------------------------------
-        # 1️⃣ STATISTIQUES KITS (SANS NULL)
+        # 1️⃣ STATISTIQUES KITS
         # ------------------------------------------------------------------
         kits_qs = StarlinkClientKitAbonnement.objects.select_related("type_abonnement")
 
@@ -331,27 +331,25 @@ class StarlinkDashboardStatAPIView(APIView):
         )
 
         # ------------------------------------------------------------------
-        # 2️⃣ PAIEMENTS (DISTINCT CLIENT KIT)
+        # 2️⃣ PAIEMENTS PAYÉS (DISTINCT CLIENT KIT)
         # ------------------------------------------------------------------
-        paiements_qs = starlink_abonnement_paiement.objects.filter(
-        ).select_related("client_kit_abonnement_id__type_abonnement")
+        paiements_filtres = starlink_abonnement_paiement.objects.filter(filtres)
 
-        # Paiements payés (filtrés)
-        paiements_filtres = paiements_qs.filter(filtres)
-        paiements_total = paiements_filtres.aggregate(
-            total_paiements=Count("client_kit_abonnement_id", distinct=True),
-            total_prix_bif=Coalesce(
-                Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
-            ),
+        kits_payes_ids = paiements_filtres.values_list(
+            "client_kit_abonnement_id", flat=True
+        ).distinct()
+
+        paiements_total = kits_qs.filter(id__in=kits_payes_ids).aggregate(
+            total_paiements=Count("id"),
+            total_prix_bif=Coalesce(Sum("type_abonnement__prix_bif"), 0.0)
         )
 
-        # Non payés
-        non_payes_qs = paiements_qs.filter(~filtres)
-        non_payes = non_payes_qs.aggregate(
-            total_non_payes=Count("client_kit_abonnement_id", distinct=True),
-            total_prix_bif_non_payes=Coalesce(
-                Sum("client_kit_abonnement_id__type_abonnement__prix_bif"), 0.0
-            ),
+        # ------------------------------------------------------------------
+        # 3️⃣ NON PAYÉS
+        # ------------------------------------------------------------------
+        non_payes = kits_qs.exclude(id__in=kits_payes_ids).aggregate(
+            total_non_payes=Count("id"),
+            total_prix_bif_non_payes=Coalesce(Sum("type_abonnement__prix_bif"), 0.0)
         )
 
         # ------------------------------------------------------------------
