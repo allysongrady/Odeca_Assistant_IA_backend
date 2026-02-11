@@ -17,12 +17,13 @@ from .serialisers import (
     SimpleStarlinkAbonnementPaiementSerializer
 )
 
-
+from rest_framework.pagination import PageNumberPagination
 from django.db.models import Sum, Count, Q
 from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from .models import starlink_abonnement_paiement
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
    
@@ -295,16 +296,6 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
             
 
 
-
-from django.db.models import Sum, Count, Q
-from django.db.models.functions import Coalesce
-from rest_framework.views import APIView
-from rest_framework.response import Response
-
-from .models import starlink_abonnement_paiement
-from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
-
-
 class StarlinkDashboardStatAPIView(APIView):
     
     def get(self, request):
@@ -367,35 +358,16 @@ class StarlinkDashboardStatAPIView(APIView):
             }
         })
 
-
-from django.db.models import Q
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.pagination import PageNumberPagination
-
-from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
-from .models import starlink_abonnement_paiement
-from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
-
-
 class NonPayesListAPIView(APIView):
-    """
-    Liste paginée des kits non payés avec filtre echeance_id et année,
-    en utilisant le serializer StarlinkClientKitAbonnementSerializer
-    """
-
     class Pagination(PageNumberPagination):
         page_size = 20
         page_size_query_param = "page_size"
-        max_page_size = 100
+        max_page_size = 10000
 
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
         annee = request.GET.get("annee")
 
-        # ------------------------------------------------------------------
-        # 1️⃣ Filtrer les paiements
-        # ------------------------------------------------------------------
         filtres = Q()
         if echeance_id:
             filtres &= Q(echeance_id=echeance_id)
