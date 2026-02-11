@@ -2,10 +2,12 @@
 from django.urls import path, include
 from adrf import routers
 
+from meteo_app.modules.meteo_ecoles.views import MeteoEcolesAPIView
 from meteo_app.modules.meteo_hangar.views import MeteoHangarAPIView
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
+router.register("meteo_ecoles", MeteoEcolesAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
