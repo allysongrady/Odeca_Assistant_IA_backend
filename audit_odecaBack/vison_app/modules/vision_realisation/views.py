@@ -7,6 +7,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Count, Sum, Avg
 
+from vison_app.modules.vision_realisation_statut.models import vision_realisation_statut
+
 from .filter import vision_realisationFilter
 from .serialisers import (
     J_vision_realisationSerializers,
@@ -129,22 +131,44 @@ class vision_realisationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 
 
+# class RealisationStatParStatutAPIView(APIView):
+#     def get(self, request):
+#         stats = {}
+#         from vison_app.modules.vision_realisation_statut.models import vision_realisation_statut
+
+#         for statut in vision_realisation_statut.objects.all():
+#             count = vision_realisation.objects.filter(statut_id=statut).count()
+
+#             if statut.niveau:
+#                 key = f"{statut.description}_{statut.niveau}"
+#             else:
+#                 key = statut.description
+
+#             key = key.replace(" ", "_").upper()
+
+#             stats[key] = count
+
+#         return Response(stats)
+    
 class RealisationStatParStatutAPIView(APIView):
+    
     def get(self, request):
+        statuts = (
+            vision_realisation_statut.objects
+            .annotate(total=Count("realisations"))
+            .values("description", "niveau", "total")
+        )
+
         stats = {}
-        from vison_app.modules.vision_realisation_statut.models import vision_realisation_statut
 
-        for statut in vision_realisation_statut.objects.all():
-            count = vision_realisation.objects.filter(statut_id=statut).count()
-
-            if statut.niveau:
-                key = f"{statut.description}_{statut.niveau}"
+        for s in statuts:
+            if s["niveau"]:
+                key = f'{s["description"]}_{s["niveau"]}'
             else:
-                key = statut.description
+                key = s["description"]
 
             key = key.replace(" ", "_").upper()
-
-            stats[key] = count
+            stats[key] = s["total"]
 
         return Response(stats)
     
