@@ -8,11 +8,6 @@ class MeteoIncident(models.Model):
         primary_key=True,
         db_column='incident_id'
     )
-
-    station_id = models.CharField(
-        max_length=50,
-        db_column='station_id'
-    )
     
     type_incident_id = models.SmallIntegerField(
         db_column='type_incident_id'
