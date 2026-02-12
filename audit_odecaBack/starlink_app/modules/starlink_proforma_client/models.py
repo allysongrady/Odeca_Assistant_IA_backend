@@ -16,6 +16,7 @@ class starlink_proforma_client(models.Model):
     email_client = models.CharField(max_length=255)
     date_insertion = models.DateTimeField(auto_now_add=True)
     is_installation = models.SmallIntegerField(null=True, blank=True)
+    is_support = models.SmallIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = '"starlink"."starlink_proforma_client"'

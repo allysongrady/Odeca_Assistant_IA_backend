@@ -16,6 +16,7 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         'nom_client',
         'is_survey',
         'is_installation',
+        'is_support',
         'code_user',
         'proforma_type',
         'reference_proforma',
