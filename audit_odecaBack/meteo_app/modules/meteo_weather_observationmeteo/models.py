@@ -22,7 +22,7 @@ class MeteoWeatherStationObservation(models.Model):
         db_column='epoch'
     )
 
-    solar_radiation_high = models.IntegerField(
+    solar_radiation_high = models.FloatField(
         null=True,
         blank=True,
         db_column='solar_radiation_high'
@@ -212,12 +212,11 @@ class MeteoWeatherStationObservation(models.Model):
         db_column='updated_at'
     )
 
-    station_id = models.ForeignKey(
-      MeteoWeatherStationMeteo,
-      to_field='station_id',  # ← Référence une colonne qui n'est pas PK
-      db_column='station_id',
-      blank=True,
-      on_delete=models.CASCADE
+    station_id = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        db_column='station_id'
     )
 
     alert_processed = models.BooleanField(
