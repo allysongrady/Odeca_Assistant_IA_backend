@@ -301,6 +301,7 @@ class StarlinkDashboardStatAPIView(APIView):
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
         annee = request.GET.get("annee")
+        statut_validation_paiement_id = 2
 
         # ------------------------------------------------------------------
         # FILTRES COMMUNS POUR LES PAIEMENTS
@@ -310,6 +311,9 @@ class StarlinkDashboardStatAPIView(APIView):
             filtres &= Q(echeance_id=echeance_id)
         if annee:
             filtres &= Q(date_insertion__year=annee)
+            
+        if statut_validation_paiement_id:
+            filtres &= Q(statut_validation_paiement_id=statut_validation_paiement_id)
 
         # ------------------------------------------------------------------
         # 1️⃣ STATISTIQUES KITS
@@ -394,7 +398,7 @@ class NonPayesListAPIView(APIView):
             filtre_ &= Q(type_abonnement=type_abonnement)
 
         np_qs=non_payes_qs.filter(filtre_).order_by("id")
-        
+
         paginator = self.Pagination()
 
         page = paginator.paginate_queryset(np_qs, request)

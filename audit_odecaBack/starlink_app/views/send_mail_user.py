@@ -16,7 +16,7 @@ class SendEmailView(APIView):
             # Liste de clients en mode test
             clients = [
                 {"nom": "raphael", "email": "mushota09@gmail.com"},
-                {"nom": "martin", "email": "mushotaraphael09@gmail.com"}
+                {"nom": "martin", "email": "martin@mediabox.bi"}
             ]
         else:
             # Liste des clients depuis la base de données
@@ -42,7 +42,7 @@ class SendEmailView(APIView):
         email_message = EmailMultiAlternatives(
             subject,
             "",  # version texte vide
-            settings.DEFAULT_FROM_EMAIL,
+            settings.EMAIL_HOST_USER,
             [],
             bcc=emails
         )
