@@ -42,7 +42,7 @@ class SendEmailView(APIView):
         email_message = EmailMultiAlternatives(
             subject,
             "",  # version texte vide
-            settings.DEFAULT_FROM_EMAIL,
+            settings.EMAIL_HOST_USER,
             [],
             bcc=emails
         )
