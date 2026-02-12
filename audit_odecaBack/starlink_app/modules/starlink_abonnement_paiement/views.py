@@ -26,8 +26,8 @@ from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
-   
-    
+
+
     queryset = starlink_abonnement_paiement.objects.all()
     serializer_class = StarlinkAbonnementPaiementSerializer
     filterset_class = StarlinkAbonnementPaiementFilter
@@ -35,7 +35,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
     search_fields = ['code_client', 'commentaire']
     ordering_fields = ['date_insertion', 'montant', 'id']
     ordering = ['-date_insertion']
-    
+
     # Champs de filtrage disponibles via URL parameters
     filterset_fields = [
         'client_id',
@@ -55,7 +55,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
         'statut_validation_paiement_id',
         'source',
     ]
-    
+
     # Champs autorisés pour l'expansion
     permit_list_expands = [
          'client_id',
@@ -73,7 +73,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
     'echeance_id',
     'statut_validation_paiement_id',
     ]
-    
+
     def get_serializer_class(self):
         """Retourne le serializer approprié selon l'action"""
         if self.action == 'create':
@@ -81,18 +81,18 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
         elif self.action in ['update', 'partial_update']:
             return UpdateStarlinkAbonnementPaiementSerializer
         return StarlinkAbonnementPaiementSerializer
-    
+
     def list(self, request):
         """Liste tous les paiements avec filtres et pagination"""
         try:
             queryset = self.filter_queryset(self.get_queryset())
-            
+
             # Pagination
             page = self.paginate_queryset(queryset)
             if page is not None:
                 serializer = self.get_serializer(page, many=True)
                 return self.get_paginated_response(serializer.data)
-            
+
             serializer = self.get_serializer(queryset, many=True)
             return Response({
                 'success': True,
@@ -104,7 +104,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     def _handle_document_upload(self, request, paiement):
         """Gère l'upload du document et met à jour le champ path"""
         document = request.FILES.get('document')
@@ -112,37 +112,37 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
             # Créer le dossier paiements s'il n'existe pas
             paiements_dir = os.path.join(settings.MEDIA_ROOT, 'paiements')
             os.makedirs(paiements_dir, exist_ok=True)
-            
+
             # Générer un nom de fichier unique
             file_extension = os.path.splitext(document.name)[1]
             unique_filename = f"paiement_{paiement.id}_{uuid.uuid4().hex[:8]}{file_extension}"
-            
+
             # Chemin relatif pour la base de données
             relative_path = os.path.join('paiements', unique_filename)
-            
+
             # Sauvegarder le fichier
             file_path = default_storage.save(relative_path, document)
-            
+
             # Mettre à jour le champ path avec l'URL complète
             paiement.path = f"/media/{file_path}"
             paiement.save(update_fields=['path'])
-            
+
             return file_path
         return None
-    
+
     def create(self, request):
         """Crée un nouveau paiement avec gestion de l'upload de document"""
         try:
             serializer = self.get_serializer(data=request.data)
             if serializer.is_valid():
                 paiement = serializer.save()
-                
+
                 # Gérer l'upload du document après la création
                 self._handle_document_upload(request, paiement)
-                
+
                 # Recharger l'objet pour avoir le path mis à jour
                 paiement.refresh_from_db()
-                
+
                 response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
                 return Response({
                     'success': True,
@@ -158,7 +158,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     def retrieve(self, request, pk=None):
         """Récupère un paiement spécifique"""
         try:
@@ -173,22 +173,22 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     def update(self, request, pk=None):
         """Met à jour complètement un paiement avec gestion de l'upload de document"""
         try:
             paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
-            
+
             serializer = self.get_serializer(paiement, data=request.data)
             if serializer.is_valid():
                 paiement = serializer.save()
-                
+
                 # Gérer l'upload du document après la mise à jour
                 self._handle_document_upload(request, paiement)
-                
+
                 # Recharger l'objet pour avoir le path mis à jour
                 paiement.refresh_from_db()
-                
+
                 response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
                 return Response({
                     'success': True,
@@ -204,22 +204,22 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     def partial_update(self, request, pk=None):
         """Met à jour partiellement un paiement avec gestion de l'upload de document"""
         try:
             paiement = get_object_or_404(starlink_abonnement_paiement, pk=pk)
-            
+
             serializer = self.get_serializer(paiement, data=request.data, partial=True)
             if serializer.is_valid():
                 paiement = serializer.save()
-                
+
                 # Gérer l'upload du document après la mise à jour
                 self._handle_document_upload(request, paiement)
-                
+
                 # Recharger l'objet pour avoir le path mis à jour
                 paiement.refresh_from_db()
-                
+
                 response_serializer = SimpleStarlinkAbonnementPaiementSerializer(paiement)
                 return Response({
                     'success': True,
@@ -235,7 +235,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     def destroy(self, request, pk=None):
         """Supprime un paiement"""
         try:
@@ -252,13 +252,13 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     @action(detail=False, methods=['get'])
     def stats(self, request):
         """Statistiques des paiements"""
         try:
             queryset = self.filter_queryset(self.get_queryset())
-            
+
             stats = {
                 'total_paiements': queryset.count(),
                 'montant_total': sum(p.montant for p in queryset if p.montant),
@@ -267,7 +267,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 )['avg_montant'] or 0,
                 'paiements_par_echeance': {}
             }
-            
+
             # Statistiques par échéance
             from django.db.models import Count, Sum, Avg
             echeances_stats = queryset.values(
@@ -276,14 +276,14 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 count=Count('id'),
                 total=Sum('montant')
             )
-            
+
             for stat in echeances_stats:
                 echeance = stat['echeance_id__description'] or 'Non défini'
                 stats['paiements_par_echeance'][echeance] = {
                     'count': stat['count'],
                     'total': stat['total'] or 0
                 }
-            
+
             return Response({
                 'success': True,
                 'stats': stats
@@ -293,11 +293,11 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
+
 
 
 class StarlinkDashboardStatAPIView(APIView):
-    
+
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
         annee = request.GET.get("annee")
@@ -367,6 +367,8 @@ class NonPayesListAPIView(APIView):
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
         annee = request.GET.get("annee")
+        client_id = request.GET.get("client_id")
+        type_abonnement = request.GET.get("type_abonnement")
 
         filtres = Q()
         if echeance_id:
@@ -378,13 +380,24 @@ class NonPayesListAPIView(APIView):
         kits_payes_ids = starlink_abonnement_paiement.objects.filter(
             filtres
         ).values_list("client_kit_abonnement_id", flat=True).distinct()
-        
+
         non_payes_qs = StarlinkClientKitAbonnement.objects.exclude(
             id__in=kits_payes_ids
-        ).select_related("type_abonnement", "type_kit", "client_id").order_by("id")
+        ).select_related("type_abonnement", "type_kit", "client_id")
 
+        filtre_ = Q()
+
+        if client_id:
+            filtre_ &= Q(client_id=client_id)
+
+        if type_abonnement:
+            filtre_ &= Q(type_abonnement=type_abonnement)
+
+        np_qs=non_payes_qs.filter(filtre_).order_by("id")
+        
         paginator = self.Pagination()
-        page = paginator.paginate_queryset(non_payes_qs, request)
+
+        page = paginator.paginate_queryset(np_qs, request)
 
         serializer = StarlinkClientKitAbonnementSerializer(
             page,

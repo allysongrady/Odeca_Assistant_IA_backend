@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from .views.send_mail_user import SendEmailView
 
 from starlink_app.modules.starlink_echeance.views import StarlinkEcheanceAPIView
 from starlink_app.modules.starlink_support_client_request_detail.views import starlink_support_client_request_detailAPIView
@@ -72,7 +73,7 @@ router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr
 
 router.register("starlink_notification_13_jr_apres", starlink_notification_13_jr_apresAPIView)
 router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_avantAPIView)
- 
+
 router.register("type_client", TypeClientAPIView)
 router.register("statut_contact_client",StatutContactClientAPIView)
 router.register("contact_client", ContactClientAPIView, basename="contact_client")
@@ -100,6 +101,7 @@ router.register("starlink_proforma_abonnement", StarlinkProformaAbonnementViewSe
 router.register("starlink_proforma_accessoire", StarlinkProformaAccessoireViewSet)
 urlpatterns = [
     path('', include(router.urls)),
+    path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path("dashboard/starlink-stats/", StarlinkDashboardStatAPIView.as_view()),
     path("dashboard/no_payer/", NonPayesListAPIView.as_view()),
