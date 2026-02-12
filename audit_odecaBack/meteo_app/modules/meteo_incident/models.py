@@ -1,4 +1,5 @@
 from django.db import models
+from meteo_app.modules.meteo_alert_interne.models import MeteoAlertInterne
 from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
@@ -48,10 +49,13 @@ class MeteoIncident(models.Model):
         db_column='date_traitement'
     )
 
-    id_alert = models.IntegerField(
+    id_alert = models.ForeignKey(
+        MeteoAlertInterne,
         null=True,
         blank=True,
-        db_column='id_alert'
+        db_column='id_alert',
+        on_delete=models.CASCADE,
+        related_name='alerts'
     )
 
     code_intervention = models.CharField(

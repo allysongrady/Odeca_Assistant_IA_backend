@@ -226,7 +226,7 @@ class MeteoWeatherStationObservation(models.Model):
     )
 
     class Meta:
-        db_table = 'meteo_weather_station_observation'
+        db_table = 'meteo_weather_observationmeteo'
         verbose_name = "Observation Météo"
 
     def __str__(self):
