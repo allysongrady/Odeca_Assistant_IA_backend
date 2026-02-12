@@ -1,6 +1,6 @@
 from django.db import models
 
-from audit_odecaBack.meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
+from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 
 
 class MeteoWeatherStationObservation(models.Model):
