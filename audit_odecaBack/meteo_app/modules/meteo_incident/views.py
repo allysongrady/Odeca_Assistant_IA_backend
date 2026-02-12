@@ -16,7 +16,6 @@ class MeteoIncidentAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     pagination_class = CustomPagination
     
     filterset_fields = [
-      'station_id',
       'user_id',
       'user_id__profil_id',
       'user_id__fonction_id',
@@ -29,7 +28,6 @@ class MeteoIncidentAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
 
     search_fields = [
-        'station_id',
         'user_id__log_in',
         'user_id__password',
         'user_id__prenom',
