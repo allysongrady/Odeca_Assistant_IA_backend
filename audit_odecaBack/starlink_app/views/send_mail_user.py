@@ -6,21 +6,21 @@ from rest_framework import status
 from django.conf import settings
 from starlink_app.modules.starlink_client.models import StarlinkClient
 
+
 class SendEmailView(APIView):
 
     def get(self, request):
-        # Vérifier si on est en mode test
         test_mode = request.query_params.get("test", "false").lower() == "true"
 
         if test_mode:
-            # Liste de clients en mode test
             clients = [
                 {"nom": "raphael", "email": "mushota09@gmail.com"},
                 {"nom": "martin", "email": "martin@mediabox.bi"}
             ]
         else:
-            # Liste des clients depuis la base de données
-            clients = list(StarlinkClient.objects.all().values("nom", "email"))
+            clients = list(
+                StarlinkClient.objects.all().values("nom", "email")
+            )
 
             if not clients:
                 return Response(
@@ -28,33 +28,31 @@ class SendEmailView(APIView):
                     status=status.HTTP_404_NOT_FOUND
                 )
 
-        # Extraire les emails pour le BCC
-        emails = [client["email"] for client in clients]
-
-        # Contexte pour le template
-        context = {"clients": clients}
-
-        # Sujet et contenu HTML
         subject = "Informations de Connexion"
-        html_content = render_to_string("email_template.html", context)
 
-        # Création de l'email avec BCC
-        email_message = EmailMultiAlternatives(
-            subject,
-            "",  # version texte vide
-            settings.EMAIL_HOST_USER,
-            [],
-            bcc=emails
-        )
+        for client in clients:
+            context = {
+                "nom": client["nom"],
+                "email": client["email"],
+                "password": "12345"  # à remplacer par un vrai password
+            }
 
-        email_message.attach_alternative(html_content, "text/html")
-        email_message.send()
+            html_content = render_to_string("email_template.html", context)
+
+            email_message = EmailMultiAlternatives(
+                subject,
+                "",
+                settings.EMAIL_HOST_USER,
+                [client["email"]]  # IMPORTANT : email individuel
+            )
+
+            email_message.attach_alternative(html_content, "text/html")
+            email_message.send()
 
         return Response(
             {
-                "message": "Email envoyé avec succès.",
-                "mode": "TEST" if test_mode else "PRODUCTION",
-                "emails": emails
+                "message": "Emails envoyés individuellement avec succès.",
+                "mode": "TEST" if test_mode else "PRODUCTION"
             },
             status=status.HTTP_200_OK
         )
