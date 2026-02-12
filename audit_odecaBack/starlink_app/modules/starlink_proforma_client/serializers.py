@@ -56,6 +56,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
     code_client = serializers.CharField(write_only=True)
     proforma_type = serializers.CharField()
     is_survey = serializers.BooleanField()
+    is_installation = serializers.BooleanField(required=False)
     kits = serializers.JSONField(required=False, write_only=True)
     abonnements = serializers.JSONField(required=False, write_only=True)
     accessoires = serializers.JSONField(required=False, write_only=True)
@@ -65,7 +66,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         model = starlink_proforma_client
         fields = [
             'id_proforma_client', 'client_id', 'code_client', 'proforma_type', 
-            'is_survey', 'kits', 'abonnements', 'accessoires', 'document',
+            'is_survey', 'is_installation', 'kits', 'abonnements', 'accessoires', 'document',
             'nom_client', 'person_contact', 'adresse', 'nif', 
             'telephone_client', 'email_client', 'reference_proforma',
             'path_profomat', 'date_insertion'
@@ -146,6 +147,10 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
 
         # Convertir is_survey en SmallIntegerField
         validated_data['is_survey'] = 1 if validated_data.get('is_survey') else 0
+        
+        # Convertir is_installation en SmallIntegerField si présent
+        if 'is_installation' in validated_data:
+            validated_data['is_installation'] = 1 if validated_data.get('is_installation') else 0
 
         # Générer la référence proforma (max 30 caractères)
         import datetime
