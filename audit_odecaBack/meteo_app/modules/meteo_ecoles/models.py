@@ -1,5 +1,3 @@
-# models_meteo_ecoles.py
-
 from django.db import models
 
 from localisation_app.modules.communes.models import syst_communes

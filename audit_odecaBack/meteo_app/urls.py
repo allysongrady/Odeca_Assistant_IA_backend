@@ -18,6 +18,7 @@ from meteo_app.modules.meteo_routes.views import MeteoRoutesAPIView
 from meteo_app.modules.meteo_ponts.views import MeteoPontsAPIView
 from meteo_app.modules.meteo_universite.views import MeteoUniversiteAPIView
 from meteo_app.modules.meteo_electricite.views import MeteoElectriciteAPIView
+from meteo_app.modules.meteo_district.views import MeteoDistrictAPIView
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -36,6 +37,7 @@ router.register("meteo_routes", MeteoRoutesAPIView)
 router.register("meteo_ponts", MeteoPontsAPIView)
 router.register("meteo_universite", MeteoUniversiteAPIView)
 router.register("meteo_electricite", MeteoElectriciteAPIView)
+router.register("meteo_district", MeteoDistrictAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
