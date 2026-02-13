@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Bienvenue</title>
+    <title>Espace personnel </title>
 </head>
 <body style="margin:0; padding:0; font-family: Arial, sans-serif; background-color:#f4f4f4;">
 
@@ -21,7 +21,7 @@
             <p>Bonjour <strong>{{ nom }}</strong>,</p>
 
             <p>
-                Voici vos informations de connexion à votre espace personnel :
+                Veuillez trouver ci-dessous vos identifiants d’accès à votre espace personnel :
             </p>
 
             <p>
@@ -45,12 +45,13 @@
             </div>
 
             <p>
-                Pour des raisons de sécurité, nous vous recommandons de modifier votre mot de passe après votre première connexion.
+                Pour garantir la sécurité de votre compte, nous vous recommandons de modifier votre mot de passe dès votre première connexion.
             </p>
 
             <p style="margin-top:30px;">
+                Nous restons à votre disposition en cas de besoin. <br>
                 Cordialement,<br>
-                <strong>Mediabox Starlink</strong>
+                <strong>Mediabox</strong>
             </p>
 
         </div>
@@ -59,63 +60,3 @@
 
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-{% comment %} <!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Informations de Connexion</title>
-</head>
-<body style="margin:0; padding:0; font-family: Arial, sans-serif; background-color:#f4f4f4;">
-
-    <!-- Conteneur principal -->
-    <div style="max-width:600px; margin:40px auto; background:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
-
-        <!-- HEADER -->
-        <div style="background-color:#2c3e50; color:#ffffff; padding:20px; text-align:center;">
-            <h2 style="margin:0;">Informations de connexion à l'espace personnel</h2>
-        </div>
-
-        <!-- CONTENU -->
-        <div style="padding:30px; color:#333333; font-size:14px; line-height:1.6;">
-
-            <p>Bonjour <strong>{{ nom }}</strong>,</p>
-
-            <p>
-                Voici vos informations de connexion à votre espace personnel :
-            </p>
-
-            <p>
-                <strong>Email :</strong> {{ email }}<br>
-                <strong>Mot de passe :</strong> {{ password }}
-            </p>
-
-            <p style="margin-top:20px;">
-                Pour des raisons de sécurité, nous vous recommandons de modifier votre mot de passe après votre première connexion.
-            </p>
-
-            <p style="margin-top:30px;">
-                Cordialement,<br>
-                <strong>Mediabox Starlink</strong>
-            </p>
-
-        </div>
-
-    </div>
-
-</body>
-</html> {% endcomment %}

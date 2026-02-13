@@ -28,7 +28,7 @@ class SendEmailView(APIView):
                     status=status.HTTP_404_NOT_FOUND
                 )
 
-        subject = "Informations de Connexion"
+        subject = "Vos identifiants d’accès à votre espace personnel"
 
         for client in clients:
             context = {
