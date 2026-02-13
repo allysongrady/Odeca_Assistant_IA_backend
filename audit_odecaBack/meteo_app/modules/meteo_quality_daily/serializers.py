@@ -14,13 +14,19 @@ from meteo_app.modules.meteo_statut.serializers import MeteoStatutSerializer
 
 
 class MeteoQualityDailySerializer(FlexFieldsModelSerializer):
+    station = MeteoStationSerializer(read_only=True)
+    statut = MeteoStatutSerializer(read_only=True)
+
     class Meta:
         model = MeteoQualityDaily
-        fields = "__all__"
-        expandable_fields = {
-            'station': MeteoStationSerializer,
-            'statut': MeteoStatutSerializer,
-        }
+        fields = [
+            'id', 'day_date', 'expected_slots', 'received_slots',
+            'completeness_packets', 'completeness_fields', 'on_time_slots',
+            'delayed_slots', 'critical_slots', 'avg_delay_minutes',
+            'valid_measures', 'invalid_measures', 'precision_level',
+            'quality_score', 'global_status', 'notes', 'computed_at',
+            'station', 'statut'
+        ]
         read_only_fields = ['id', 'computed_at', 'completeness_percentage', 'is_complete']
 
 
