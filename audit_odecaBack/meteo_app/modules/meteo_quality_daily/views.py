@@ -1,9 +1,3 @@
-"""
-    Author: franssen <franssen@mediabox.bi>
-    description: Table parent : Qualité quotidienne des données météo
-    Date: 2026-02-13
-"""
-
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -19,6 +13,8 @@ from .serializers import (
     MeteoQualityDailySummarySerializer,
     MeteoQualityDailyStatsSerializer
 )
+from meteo_app.modules.meteo_station.serializers import MeteoStationSerializer
+from meteo_app.modules.meteo_statut.serializers import MeteoStatutSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
@@ -32,6 +28,7 @@ class MeteoQualityDailyAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     filterset_fields = [
         'station',
+        'statut',
         'day_date',
         'global_status',
         'precision_level',
@@ -40,10 +37,12 @@ class MeteoQualityDailyAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     permit_list_expands = [
         'station',
+        'statut',
     ]
 
     search_fields = [
-        'station__label',
+        'station__name',
+        'statut__label',
         'notes',
         'global_status',
         'precision_level',
@@ -134,7 +133,7 @@ class MeteoQualityDailyAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         )
         
         # Statistiques par station
-        station_stats = queryset.values('station__label').annotate(
+        station_stats = queryset.values('station__name', 'station__station_id').annotate(
             avg_quality_score=Avg('quality_score'),
             avg_completeness=Avg('completeness_packets'),
             record_count=Count('id'),
@@ -179,7 +178,7 @@ class MeteoQualityDailyAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         for record in queryset:
             if record.station_id not in problem_stations:
                 problem_stations[record.station_id] = {
-                    'station': record.station.label,
+                    'station': f"{record.station.station_id} - {record.station.name}",
                     'records': [],
                     'avg_score': 0,
                     'consecutive_days': 0

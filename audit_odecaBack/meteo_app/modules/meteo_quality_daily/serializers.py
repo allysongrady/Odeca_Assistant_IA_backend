@@ -9,6 +9,7 @@
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from rest_framework import serializers
 from .models import MeteoQualityDaily
+from meteo_app.modules.meteo_station.serializers import MeteoStationSerializer
 from meteo_app.modules.meteo_statut.serializers import MeteoStatutSerializer
 
 
@@ -17,7 +18,8 @@ class MeteoQualityDailySerializer(FlexFieldsModelSerializer):
         model = MeteoQualityDaily
         fields = "__all__"
         expandable_fields = {
-            'station': MeteoStatutSerializer,
+            'station': MeteoStationSerializer,
+            'statut': MeteoStatutSerializer,
         }
         read_only_fields = ['id', 'computed_at', 'completeness_percentage', 'is_complete']
 
@@ -34,12 +36,13 @@ class MeteoQualityDailySummarySerializer(FlexFieldsModelSerializer):
     class Meta:
         model = MeteoQualityDaily
         fields = [
-            'id', 'station', 'day_date', 'quality_score', 'global_status',
+            'id', 'station', 'statut', 'day_date', 'quality_score', 'global_status',
             'completeness_packets', 'valid_measures', 'invalid_measures',
             'precision_level', 'notes'
         ]
         expandable_fields = {
-            'station': MeteoStatutSerializer,
+            'station': MeteoStationSerializer,
+            'statut': MeteoStatutSerializer,
         }
 
 
