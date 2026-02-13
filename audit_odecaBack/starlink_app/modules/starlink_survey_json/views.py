@@ -238,7 +238,7 @@ def traitement_starlink_survey_auto(request):
                         'heure_debut': extract_time(k.get("installation_starlink/info_general/heure_debut_installation", "")),
                         'heure_fin': extract_time(k.get("installation_starlink/info_general/heure_fin_installation", "")),
                         'heure_depart': extract_time(k.get("installation_starlink/info_general/heure_depart", "")),
-                        
+                        'date_survey': k.get("installation_starlink/info_general/date_installation", ""),
                         # Informations client
                         'nom_client': k.get("installation_starlink/info_general/nom_client", ""),
                         'site': k.get("installation_starlink/info_general/site", ""),
