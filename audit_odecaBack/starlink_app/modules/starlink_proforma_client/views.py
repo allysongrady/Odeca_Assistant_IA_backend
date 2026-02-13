@@ -61,7 +61,7 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         return queryset
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action in ['create', 'update', 'partial_update']:
             return StarlinkProformaClientCreateSerializer
         return StarlinkProformaClientSerializer
 
@@ -80,3 +80,14 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         output_serializer = StarlinkProformaClientSerializer(instance, context={'request': request})
         headers = self.get_success_headers(output_serializer.data)
         return Response(output_serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        
+        # Retourner avec le serializer de lecture pour inclure les relations
+        output_serializer = StarlinkProformaClientSerializer(serializer.instance, context={'request': request})
+        return Response(output_serializer.data)

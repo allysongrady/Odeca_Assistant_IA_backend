@@ -220,6 +220,111 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
 
         return proforma_client
 
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        # Extraire les données imbriquées
+        kits_data = validated_data.pop('kits', None)
+        abonnements_data = validated_data.pop('abonnements', None)
+        accessoires_data = validated_data.pop('accessoires', None)
+        document = validated_data.pop('document', None)
+        
+        # Extraire client_id et code_client s'ils sont présents
+        client_id = validated_data.pop('client_id', None)
+        code_client = validated_data.pop('code_client', None)
+        
+        # Mettre à jour les informations du client si client_id est fourni
+        if client_id:
+            try:
+                client = StarlinkClient.objects.get(id=client_id)
+                validated_data['nom_client'] = client.nom or ''
+                validated_data['person_contact'] = client.personne_contact or ''
+                validated_data['telephone_client'] = client.telephone or ''
+                validated_data['email_client'] = client.email or ''
+                validated_data['nif'] = client.nif or ''
+                if code_client:
+                    validated_data['code_user'] = code_client
+            except StarlinkClient.DoesNotExist:
+                raise serializers.ValidationError({"client_id": "Client non trouvé"})
+        
+        # Convertir les booléens en SmallIntegerField
+        if 'is_survey' in validated_data:
+            validated_data['is_survey'] = 1 if validated_data.get('is_survey') else 0
+        if 'is_installation' in validated_data:
+            validated_data['is_installation'] = 1 if validated_data.get('is_installation') else 0
+        if 'is_support' in validated_data:
+            validated_data['is_support'] = 1 if validated_data.get('is_support') else 0
+        
+        # Gérer l'upload du document
+        if document:
+            try:
+                import os
+                from django.conf import settings
+                
+                # Créer le dossier si nécessaire
+                upload_dir = os.path.join(settings.MEDIA_ROOT, 'proformas')
+                os.makedirs(upload_dir, exist_ok=True)
+                
+                # Générer un nom de fichier unique
+                file_extension = os.path.splitext(document.name)[1]
+                file_name = f"proforma_{instance.reference_proforma}{file_extension}"
+                file_path = os.path.join(upload_dir, file_name)
+                
+                # Sauvegarder le fichier
+                with open(file_path, 'wb+') as destination:
+                    for chunk in document.chunks():
+                        destination.write(chunk)
+                
+                # Stocker le chemin relatif avec media/
+                validated_data['path_profomat'] = f"media/proformas/{file_name}"
+            except Exception as e:
+                raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
+        
+        # Mettre à jour les champs du proforma client
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        
+        # Mettre à jour les kits si fournis
+        if kits_data is not None:
+            # Supprimer les anciens kits
+            starlink_proforma_kit.objects.filter(id_proformat_client=instance).delete()
+            # Créer les nouveaux kits
+            for kit_data in kits_data:
+                starlink_proforma_kit.objects.create(
+                    id_proformat_client=instance,
+                    kit_id=kit_data.get('kit_id'),
+                    quantite=kit_data.get('quantite', 1)
+                )
+        
+        # Mettre à jour les abonnements si fournis
+        if abonnements_data is not None:
+            # Supprimer les anciens abonnements
+            starlink_proforma_abonnement.objects.filter(id_proformat_client=instance).delete()
+            # Créer les nouveaux abonnements
+            for abonnement_data in abonnements_data:
+                starlink_proforma_abonnement.objects.create(
+                    id_proformat_client=instance,
+                    abonnement_id=abonnement_data.get('abonnement_id'),
+                    quantite=abonnement_data.get('quantite'),
+                    date_debut=abonnement_data.get('date_debut'),
+                    date_fin=abonnement_data.get('date_fin'),
+                    periode=abonnement_data.get('periode')
+                )
+        
+        # Mettre à jour les accessoires si fournis
+        if accessoires_data is not None:
+            # Supprimer les anciens accessoires
+            starlink_proforma_accessoire.objects.filter(id_proformat_client=instance).delete()
+            # Créer les nouveaux accessoires
+            for accessoire_data in accessoires_data:
+                starlink_proforma_accessoire.objects.create(
+                    id_proformat_client=instance,
+                    accessoire_id=accessoire_data.get('accessoire_id'),
+                    quantite=accessoire_data.get('quantite', 1)
+                )
+        
+        return instance
+
 
 class StarlinkProformaClientSerializer(serializers.ModelSerializer):
     kits = serializers.SerializerMethodField()
