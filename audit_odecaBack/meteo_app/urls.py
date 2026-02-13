@@ -12,6 +12,12 @@ from meteo_app.modules.meteo_quality_daily.views import MeteoQualityDailyAPIView
 from meteo_app.modules.meteo_station.views import MeteoStationAPIView
 from meteo_app.modules.meteo_statut.views import MeteoStatutAPIView
 from meteo_app.modules.meteo_geodata.views import MeteoGeoDataAPIView
+from meteo_app.modules.meteo_hopital_cds.views import MeteoHopitalCdsAPIView
+from meteo_app.modules.meteo_marches.views import MeteoMarchesAPIView
+from meteo_app.modules.meteo_routes.views import MeteoRoutesAPIView
+from meteo_app.modules.meteo_ponts.views import MeteoPontsAPIView
+from meteo_app.modules.meteo_universite.views import MeteoUniversiteAPIView
+from meteo_app.modules.meteo_electricite.views import MeteoElectriciteAPIView
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -24,6 +30,12 @@ router.register("meteo_quality_daily", MeteoQualityDailyAPIView)
 router.register("meteo_station", MeteoStationAPIView)
 router.register("meteo_statut", MeteoStatutAPIView)
 router.register("meteo_geodata", MeteoGeoDataAPIView)
+router.register("meteo_hopital_cds", MeteoHopitalCdsAPIView)
+router.register("meteo_marches", MeteoMarchesAPIView)
+router.register("meteo_routes", MeteoRoutesAPIView)
+router.register("meteo_ponts", MeteoPontsAPIView)
+router.register("meteo_universite", MeteoUniversiteAPIView)
+router.register("meteo_electricite", MeteoElectriciteAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
