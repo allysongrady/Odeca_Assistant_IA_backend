@@ -14,8 +14,8 @@ class SendEmailView(APIView):
 
         if test_mode:
             clients = [
-                {"nom": "raphael", "email": "mushota09@gmail.com"},
-                # {"nom": "martin", "email": "chef.etablissement@ecolebelgeburundi.org"}
+                {"nom": "rapha", "email": "mushota09@gmail.com"},
+                {"nom": "Ecole belge", "email": "chef.etablissement@ecolebelgeburundi.org"}
             ]
         else:
             clients = list(
