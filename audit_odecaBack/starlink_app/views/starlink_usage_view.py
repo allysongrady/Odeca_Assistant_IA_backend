@@ -21,10 +21,13 @@ class StarlinkUsageAPIView(APIView):
         Obtenir un token d'authentification Starlink via OAuth2
         """
         # Vérifier si on a un token en cache
-        cached_token = cache.get('starlink_access_token')
-        if cached_token:
-            logger.info("Token d'accès récupéré depuis le cache")
-            return cached_token
+        try:
+            cached_token = cache.get('starlink_access_token')
+            if cached_token:
+                logger.info("Token d'accès récupéré depuis le cache")
+                return cached_token
+        except Exception as cache_error:
+            logger.warning(f"Erreur lors de la lecture du cache: {str(cache_error)}")
         
         try:
             # Configuration OAuth2 Starlink
@@ -74,8 +77,11 @@ class StarlinkUsageAPIView(APIView):
                     # Mettre en cache le token (avec une marge de sécurité de 5 minutes)
                     # S'assurer que le timeout est positif (minimum 60 secondes)
                     cache_timeout = max(60, expires_in - 300)
-                    cache.set('starlink_access_token', access_token, cache_timeout)
-                    logger.info(f"Token Starlink obtenu avec succès (expire dans {cache_timeout}s)")
+                    try:
+                        cache.set('starlink_access_token', access_token, cache_timeout)
+                        logger.info(f"Token Starlink obtenu avec succès (expire dans {cache_timeout}s)")
+                    except Exception as cache_error:
+                        logger.warning(f"Impossible de mettre le token en cache: {str(cache_error)}")
                     return access_token
                 else:
                     logger.error("Token d'accès manquant dans la réponse")

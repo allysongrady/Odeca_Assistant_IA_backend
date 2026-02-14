@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 import audit_odecaBack.db_patch
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc")
+SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 
 DEBUG = True
 CORS_ORIGIN_ALLOW_ALL = True
@@ -272,9 +272,7 @@ CACHES = {
 }
 
 # ************************* CONFIGURATION STARLINK API *********************************
-
-
-STARLINK_AUTH_URL = os.getenv("STARLINK_AUTH_URL")
-STARLINK_API_BASE = os.getenv("STARLINK_API_BASE")
-STARLINK_CLIENT_ID = os.getenv("STARLINK_CLIENT_ID")
-STARLINK_CLIENT_SECRET = os.getenv("STARLINK_CLIENT_SECRET")
+STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
+STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v1/account"
+STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
+STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
