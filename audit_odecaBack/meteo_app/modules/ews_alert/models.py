@@ -1,7 +1,7 @@
 from django.db import models
 from ews_severity.models import ews_severity
-from meteo_weather_stationmeteo.models import meteo_weather_stationmeteo
 from ews_rule.models import ews_rule
+from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo    
 
 class ews_alert(models.Model):
     alert_id = models.AutoField(primary_key=True, db_column="alert_id")
@@ -13,7 +13,7 @@ class ews_alert(models.Model):
     )
 
     station_id = models.ForeignKey(
-        meteo_weather_stationmeteo,
+        MeteoWeatherStationMeteo,
         on_delete=models.CASCADE,
         db_column="station_id"
     )
