@@ -2,6 +2,8 @@
 from django.urls import path, include
 from adrf import routers
 
+# from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.alerte_precoce_ia import views as alerte_precoce_ai_views
 from meteo_app.modules.meteo_weather_observationmeteo.views import MeteoWeatherStationObservationAPIView
 from meteo_app.modules.meteo_weather_stationmeteo.views import MeteoWeatherStationMeteoAPIView
 
@@ -42,7 +44,34 @@ router.register("meteo_ponts", MeteoPontsAPIView)
 router.register("meteo_universite", MeteoUniversiteAPIView)
 router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
+router.register(r'assessments', alerte_precoce_ai_views.RiskAssessmentViewSet, basename='risk-assessment')
+router.register(r'alerts', alerte_precoce_ai_views.AlertDecisionViewSet, basename='alert-decision')
+router.register(r'diffusions', alerte_precoce_ai_views.AlertDiffusionViewSet, basename='alert-diffusion')
+router.register(r'feedback', alerte_precoce_ai_views.FeedbackEventViewSet, basename='feedback-event')
+router.register(r'recipients', alerte_precoce_ai_views.AlertRecipientViewSet, basename='alert-recipient')
 
 urlpatterns = [
     path('', include(router.urls)),
+    # API info
+    path('health/', alerte_precoce_ai_views.health_check, name='health-check'),
+    path('', alerte_precoce_ai_views.api_info, name='api-info'),
+    
+    # Surveillance endpoints
+    path('surveillance/start/', alerte_precoce_ai_views.start_surveillance, name='start-surveillance'),
+    path('surveillance/stop/', alerte_precoce_ai_views.stop_surveillance, name='stop-surveillance'),
+    path('surveillance/status/', alerte_precoce_ai_views.surveillance_status, name='surveillance-status'),
+    
+    # Analysis endpoints
+    path('analyze/', alerte_precoce_ai_views.analyze_now, name='analyze-now'),
+    path('fetch-mediabox/', alerte_precoce_ai_views.fetch_mediabox, name='fetch-mediabox'),
+    path('recent-alerts/', alerte_precoce_ai_views.recent_alerts, name='recent-alerts'),
+    path('dashboard/', alerte_precoce_ai_views.dashboard_summary, name='dashboard-summary'),
+    
+    # Sending endpoints
+    path('send/', alerte_precoce_ai_views.send_pending_alerts, name='send-alerts'),
+    path('sending/status/', alerte_precoce_ai_views.sending_status, name='sending-status'),
+    path('send/<int:diffusion_id>/', alerte_precoce_ai_views.send_single_diffusion, name='send-single'),
+    
+    # Logs endpoint
+    path('logs/', alerte_precoce_ai_views.system_logs, name='system-logs'),
 ]
