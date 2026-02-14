@@ -28,9 +28,15 @@ class StarlinkUsageAPIView(APIView):
         
         try:
             # Configuration OAuth2 Starlink
-            auth_url = settings.STARLINK_AUTH_URL
-            client_id = settings.STARLINK_CLIENT_ID
-            client_secret = settings.STARLINK_CLIENT_SECRET
+            auth_url = getattr(settings, 'STARLINK_AUTH_URL', None)
+            client_id = getattr(settings, 'STARLINK_CLIENT_ID', None)
+            client_secret = getattr(settings, 'STARLINK_CLIENT_SECRET', None)
+            
+            # Vérifier que toutes les configurations sont présentes
+            if not all([auth_url, client_id, client_secret]):
+                logger.error("Configuration Starlink incomplète dans settings.py")
+                logger.error(f"auth_url: {bool(auth_url)}, client_id: {bool(client_id)}, client_secret: {bool(client_secret)}")
+                return None
             
             logger.info(f"Tentative d'authentification avec l'URL: {auth_url}")
             logger.info(f"Client ID: {client_id}")
@@ -66,15 +72,23 @@ class StarlinkUsageAPIView(APIView):
                 
                 if access_token:
                     # Mettre en cache le token (avec une marge de sécurité de 5 minutes)
-                    cache.set('starlink_access_token', access_token, expires_in - 300)
-                    logger.info("Token Starlink obtenu avec succès")
+                    # S'assurer que le timeout est positif (minimum 60 secondes)
+                    cache_timeout = max(60, expires_in - 300)
+                    cache.set('starlink_access_token', access_token, cache_timeout)
+                    logger.info(f"Token Starlink obtenu avec succès (expire dans {cache_timeout}s)")
                     return access_token
                 else:
                     logger.error("Token d'accès manquant dans la réponse")
+                    logger.error(f"Réponse complète: {auth_response.text}")
                     return None
             else:
                 logger.error(f"Erreur d'authentification Starlink: {auth_response.status_code}")
-                logger.error(f"Réponse d'erreur: {auth_response.text}")
+                logger.error(f"Réponse d'erreur complète: {auth_response.text}")
+                try:
+                    error_json = auth_response.json()
+                    logger.error(f"Détails de l'erreur: {json.dumps(error_json, indent=2)}")
+                except:
+                    pass
                 return None
                 
         except requests.exceptions.Timeout:
