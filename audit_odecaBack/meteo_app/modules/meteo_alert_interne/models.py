@@ -1,7 +1,7 @@
 # models_meteo_alert_interne.py
 
 from django.db import models
-from meteo_app.modules.meteo_weather_stationmeteo.models import meteo_weather_stationmeteo
+from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.provinces.models import syst_provinces
 from localisation_app.modules.zones.models import syst_zones
@@ -36,7 +36,7 @@ class MeteoAlertInterne(models.Model):
     )
 
     station_id = models.ForeignKey(
-      meteo_weather_stationmeteo,
+      MeteoWeatherStationMeteo,
       null=True,
       blank=True,
       db_column='station_id',

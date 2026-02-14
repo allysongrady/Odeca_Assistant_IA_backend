@@ -40,10 +40,10 @@ ALLOWED_HOSTS = ["*"]
 
 # PARAMETRAGE DES ENVOIS D'EMAIL
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "vps.mediabox.bi"
 EMAIL_PORT = 587
-EMAIL_HOST_USER = "magel@mediabox.bi"
-EMAIL_HOST_PASSWORD = "Magel@2520"
+EMAIL_HOST = os.getenv("EMAIL_HOST")
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = True
 
 
@@ -72,7 +72,7 @@ INSTALLED_APPS = [
     'vison_app',
     'starlink_app',
     'meteo_app',
-    
+
 ]
 
 

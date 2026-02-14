@@ -5,15 +5,22 @@
 """
 from django.db import models
 from django.utils import timezone
+from meteo_app.modules.meteo_station.models import MeteoStation
 from meteo_app.modules.meteo_statut.models import MeteoStatut
 
 class MeteoQualityDaily(models.Model):
     id = models.BigAutoField(primary_key=True)
     station = models.ForeignKey(
-        MeteoStatut,
+        MeteoStation,
         on_delete=models.CASCADE,
         db_column='station_id',
         related_name='quality_records'
+    )
+    statut = models.ForeignKey(
+        MeteoStatut,
+        on_delete=models.CASCADE,
+        db_column='statut_id',
+        related_name='quality_records_statut'
     )
     day_date = models.DateField()
     expected_slots = models.IntegerField(default=288)
@@ -48,7 +55,7 @@ class MeteoQualityDaily(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.station.label} - {self.day_date}"
+        return f"{self.station.id} - {self.day_date}"
 
     @property
     def completeness_percentage(self):

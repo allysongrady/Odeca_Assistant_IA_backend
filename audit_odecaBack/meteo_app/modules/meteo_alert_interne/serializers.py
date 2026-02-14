@@ -1,6 +1,4 @@
-# serializers_meteo_alert_interne.py
-
-from meteo_app.modules.meteo_weather_stationmeteo.serialisers import meteo_weather_stationmeteo_serializer
+from meteo_app.modules.meteo_weather_stationmeteo.serializers import MeteoWeatherStationMeteoSerializer
 from localisation_app.modules.collines.serialisers import collinesSerializers
 from localisation_app.modules.communes.serialisers import communesSerializers
 from localisation_app.modules.provinces.serialisers import provincesSerializers
@@ -18,7 +16,7 @@ class MeteoAlertInterneSerializer(FlexFieldsModelSerializer):
             'commune_id': communesSerializers,
             'zone_id': zonesSerializers,
             'colline_id': collinesSerializers,
-            'station_id': meteo_weather_stationmeteo_serializer,
+            'station_id': MeteoWeatherStationMeteoSerializer,
         }
 
 

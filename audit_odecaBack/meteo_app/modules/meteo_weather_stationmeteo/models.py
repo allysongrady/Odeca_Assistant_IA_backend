@@ -1,25 +1,111 @@
 from django.db import models
-from meteo_app.modules.syst_provinces.models import syst_provinces
-class meteo_weather_stationmeteo(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    station_id = models.CharField(max_length=50)
-    description = models.CharField(max_length=20, null=True, blank=True)
-    nom = models.CharField(max_length=50)
-    persone_nom = models.CharField(max_length=20, null=True, blank=True)
-    personne_prenom = models.CharField(max_length=20, null=True, blank=True)
-    personne_email = models.CharField(max_length=50, null=True, blank=True)
-    personne_tel = models.CharField(max_length=20, null=True, blank=True)
-    latitude = models.FloatField()
-    longitude = models.FloatField()
-    timezone = models.CharField(max_length=50)
-    province_id = models.ForeignKey(syst_provinces,on_delete=models.CASCADE,db_column="province_id")
-    commune_id = models.IntegerField()
-    zone_id = models.IntegerField()
-    colline_id = models.IntegerField()
-    etat_station = models.SmallIntegerField()
+
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.provinces.models import syst_provinces
+from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.collines.models import syst_collines
+
+
+class MeteoWeatherStationMeteo(models.Model):
+
+    id = models.BigAutoField(
+        primary_key=True,
+        db_column='id'
+    )
+
+    station_id = models.CharField(
+        max_length=50,
+        db_column='station_id'
+    )
+
+    description = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+        db_column='description'
+    )
+
+    nom = models.CharField(
+        max_length=50,
+        db_column='nom'
+    )
+
+    persone_nom = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+        db_column='persone_nom'
+    )
+
+    personne_prenom = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+        db_column='personne_prenom'
+    )
+
+    personne_email = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        db_column='personne_email'
+    )
+
+    personne_tel = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+        db_column='personne_tel'
+    )
+
+    latitude = models.FloatField(
+        db_column='latitude'
+    )
+
+    longitude = models.FloatField(
+        db_column='longitude'
+    )
+
+    timezone = models.CharField(
+        max_length=50,
+        db_column='timezone'
+    )
+
+    province_id = models.ForeignKey(
+        syst_provinces,
+        db_column='province_id',
+        on_delete=models.CASCADE,
+        related_name='meteo_weather_station_provinces'
+    )
+
+    commune_id = models.ForeignKey(
+        syst_communes,
+        db_column='commune_id',
+        on_delete=models.CASCADE,
+        related_name='meteo_weather_station_communes'
+    )
+
+    zone_id = models.ForeignKey(
+        syst_zones,
+        db_column='zone_id',
+        on_delete=models.CASCADE,
+        related_name='meteo_weather_station_zones'
+    )
+
+    colline_id = models.ForeignKey(
+        syst_collines,
+        db_column='colline_id',
+        on_delete=models.CASCADE,
+        related_name='meteo_weather_station_collines'
+    )
+
+    etat_station = models.SmallIntegerField(
+        db_column='etat_station'
+    )
 
     class Meta:
-        db_table = "meteo_weather_stationmeteo"
+        db_table = 'meteo_weather_stationmeteo'
+        verbose_name = "Station Météo"
 
     def __str__(self):
-        return self.nom
+        return f"{self.nom} - {self.description}"

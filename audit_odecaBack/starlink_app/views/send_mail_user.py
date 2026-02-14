@@ -14,8 +14,9 @@ class SendEmailView(APIView):
 
         if test_mode:
             clients = [
-                {"nom": "raphael", "email": "mushota09@gmail.com"},
-                {"nom": "martin", "email": "martin@mediabox.bi"}
+                {"nom": "rapha", "email": "mushota09@gmail.com"},
+                {"nom": "Martin", "email": "martin@mediabox.bi"},
+                # {"nom": "Ecole belge", "email": "chef.etablissement@ecolebelgeburundi.org"}
             ]
         else:
             clients = list(
@@ -28,7 +29,7 @@ class SendEmailView(APIView):
                     status=status.HTTP_404_NOT_FOUND
                 )
 
-        subject = "Informations de Connexion"
+        subject = "Vos identifiants d’accès à votre espace personnel"
 
         for client in clients:
             context = {
