@@ -4,13 +4,15 @@ from .models import MeteoWeatherStationMeteo
 from .serializers import InsertMeteoWeatherStationSerializer, MeteoWeatherStationMeteoSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 class MeteoWeatherStationMeteoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = MeteoWeatherStationMeteo.objects.all().order_by('id')
     serializer_class_read=MeteoWeatherStationMeteoSerializer
     serializer_class_write = InsertMeteoWeatherStationSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter]
-    pagination_class=CustomPagination 
+    pagination_class=CustomPagination
 
     filterset_fields = [
       'province_id',
@@ -57,3 +59,14 @@ class MeteoWeatherStationMeteoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet)
         'statut',
         'derniere_mesure',
     ]
+
+    @action(detail=False, methods=['get'], url_path='by-province/(?P<province_id>[^/.]+)')
+    def by_province(self, request, province_id=None):
+        """Get weather stations by province with nested province data"""
+        queryset = self.get_queryset().filter(province_id=province_id)
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
