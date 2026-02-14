@@ -1,5 +1,3 @@
-# serializers_meteo_ecoles.py
-
 from localisation_app.modules.collines.serialisers import collinesSerializers
 from localisation_app.modules.communes.serialisers import communesSerializers
 from localisation_app.modules.provinces.serialisers import provincesSerializers
