@@ -15,7 +15,7 @@ class ProvinceNestedSerializer(serializers.ModelSerializer):
 class CommuneNestedSerializer(serializers.ModelSerializer):
     class Meta:
         model = syst_communes
-        fields = ['COMMUNE_ID', 'COMMUNE_NAME', 'PROVINCE_ID', 'LATITUDE', 'LONGITUDE']
+        fields = ['COMMUNE_ID', 'COMMUNE_NAME', 'PROVINCE_ID', 'COMMUNE_LATITUDE', 'COMMUNE_LONGITUDE', 'POLYGON']
 
 
 class ZoneNestedSerializer(serializers.ModelSerializer):
