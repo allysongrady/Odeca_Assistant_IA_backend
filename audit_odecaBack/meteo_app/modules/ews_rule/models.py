@@ -3,7 +3,8 @@ from django.db import models
 from meteo_app.modules.ews_parameter.models import ews_parameter
 from meteo_app.modules.ews_severity.models import ews_severity
 
-from meteo_app.modules.syst_provinces.models import syst_provinces
+from localisation_app.modules.provinces.models import syst_provinces
+
 from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 
 
