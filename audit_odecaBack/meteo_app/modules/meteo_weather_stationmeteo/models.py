@@ -103,6 +103,62 @@ class MeteoWeatherStationMeteo(models.Model):
         db_column='etat_station'
     )
 
+    altitude = models.FloatField(
+        null=True,
+        blank=True,
+        db_column='altitude'
+    )
+
+    temperature = models.FloatField(
+        null=True,
+        blank=True,
+        db_column='temperature'
+    )
+
+    humidite = models.FloatField(
+        null=True,
+        blank=True,
+        db_column='humidite'
+    )
+
+    precipitation_24h = models.FloatField(
+        null=True,
+        blank=True,
+        db_column='precipitation_24h'
+    )
+
+    vitesse_vent = models.FloatField(
+        null=True,
+        blank=True,
+        db_column='vitesse_vent'
+    )
+
+    direction_vent = models.CharField(
+        max_length=10,
+        null=True,
+        blank=True,
+        db_column='direction_vent'
+    )
+
+    pression = models.FloatField(
+        null=True,
+        blank=True,
+        db_column='pression'
+    )
+
+    statut = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        db_column='statut'
+    )
+
+    derniere_mesure = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_column='derniere_mesure'
+    )
+
     class Meta:
         db_table = 'meteo_weather_stationmeteo'
         verbose_name = "Station Météo"
