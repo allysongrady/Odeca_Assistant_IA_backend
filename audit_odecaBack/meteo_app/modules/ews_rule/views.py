@@ -266,7 +266,7 @@ class EwsRuleViewSet(DynamicExpandMixin, FlexFieldsModelViewSet):
         province_stats = ews_rule.objects.filter(
             province_id__isnull=False
         ).values(
-            'province_id__province_name'
+            'province_id__PROVINCE_NAME'
         ).annotate(
             count=Count('rule_id')
         ).order_by('-count')
