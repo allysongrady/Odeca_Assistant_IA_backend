@@ -5,6 +5,8 @@ from meteo_app.modules.ews_severity.models import ews_severity
 
 from meteo_app.modules.syst_provinces.models import syst_provinces
 from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
+
+
 class ews_rule(models.Model):
     rule_id = models.AutoField(primary_key=True, db_column="rule_id")
 
