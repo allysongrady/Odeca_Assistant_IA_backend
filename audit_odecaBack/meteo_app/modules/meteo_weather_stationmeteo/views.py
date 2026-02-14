@@ -60,13 +60,40 @@ class MeteoWeatherStationMeteoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet)
         'derniere_mesure',
     ]
 
-    @action(detail=False, methods=['get'], url_path='by-province/(?P<province_id>[^/.]+)')
+    @action(detail=False, methods=['get'], url_path='by-province')
     def by_province(self, request, province_id=None):
-        """Get weather stations by province with nested province data"""
-        queryset = self.get_queryset().filter(province_id=province_id)
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        """Get weather stations by province or all provinces grouped"""
+        if province_id:
+            # Return stations for specific province
+            queryset = self.get_queryset().filter(province_id=province_id)
+            page = self.paginate_queryset(queryset)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        else:
+            # Return all provinces with their stations
+            from localisation_app.modules.provinces.models import syst_provinces
+            from django.db.models import Prefetch
+            
+            provinces = syst_provinces.objects.all()
+            result = []
+            
+            for province in provinces:
+                stations = self.get_queryset().filter(province_id=province.PROVINCE_ID)
+                serializer = self.get_serializer(stations, many=True)
+                
+                result.append({
+                    'province_id': province.PROVINCE_ID,
+                    'province_name': province.PROVINCE_NAME,
+                    'province_objectif': province.OBJECTIF,
+                    'stations_count': len(stations),
+                    'stations': serializer.data
+                })
+            
+            return Response({
+                'status': 'success',
+                'count': len(result),
+                'data': result
+            })
