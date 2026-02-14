@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 import audit_odecaBack.db_patch
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc")
 
 DEBUG = True
 CORS_ORIGIN_ALLOW_ALL = True
