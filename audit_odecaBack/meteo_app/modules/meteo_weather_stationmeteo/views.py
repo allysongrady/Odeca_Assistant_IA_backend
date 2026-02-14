@@ -46,5 +46,14 @@ class MeteoWeatherStationMeteoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet)
         'personne_prenom',
         'personne_email',
         'personne_tel',
-        'timezone'
+        'timezone',
+        'altitude',
+        'temperature',
+        'humidite',
+        'precipitation_24h',
+        'vitesse_vent',
+        'direction_vent',
+        'pression',
+        'statut',
+        'derniere_mesure',
     ]
