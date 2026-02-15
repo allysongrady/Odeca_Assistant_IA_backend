@@ -1,205 +1,165 @@
 """
-    Author: Generated
-    description: Serializers pour les mesures d'indicateurs météo
-    Date: 2026-02-15
+Author: Fixed
+description: Serializers pour les mesures d'indicateurs météo + historique alertes
+Date: 2026-02-15
 """
+
 from rest_framework import serializers
+
 from .models import MeteoIndicatorMeasure
 from .history_models import MeteoAlertHistory
+from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
+from meteo_app.modules.status_action.models import MeteoStatusAction
+from meteo_app.modules.alert.models import MeteoAlert
+from localisation_app.modules.provinces.serialisers import provincesSerializers
+from localisation_app.modules.communes.serialisers import communesSerializers
+from localisation_app.modules.zones.serialisers import zonesSerializers
+from localisation_app.modules.collines.serialisers import collinesSerializers
 
 
+# ==========================================================
+# 1) ALERT HISTORY (FIX FK: utiliser *_id_id)
+# ==========================================================
 class MeteoAlertHistorySerializer(serializers.ModelSerializer):
-    """Serializer pour l'historique des alertes"""
-    
+    province = serializers.SerializerMethodField()
+    commune = serializers.SerializerMethodField()
+    zone = serializers.SerializerMethodField()
+    colline = serializers.SerializerMethodField()
+    alert = serializers.SerializerMethodField()
+    meteo_status_action = serializers.SerializerMethodField()
+    indicator_type_source = serializers.SerializerMethodField()
+    indicator_measure = serializers.SerializerMethodField()
+
     class Meta:
         model = MeteoAlertHistory
         fields = '__all__'
         read_only_fields = ['id', 'created_at']
 
+    def _expand_has(self, request, *names: str) -> bool:
+        if not request:
+            return False
+        expand_param = request.query_params.get('expand', '') or ''
+        expand_fields = {x.strip() for x in expand_param.split(',') if x.strip()}
+        return any(n in expand_fields for n in names)
 
+    def get_province(self, obj):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'province', 'province_id'):
+            return None
+        if not obj.province:
+            return None
+        return provincesSerializers(obj.province).data
+
+    def get_commune(self, obj):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'commune', 'commune_id'):
+            return None
+        if not obj.commune:
+            return None
+        return communesSerializers(obj.commune).data
+
+    def get_zone(self, obj):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'zone', 'zone_id'):
+            return None
+        if not obj.zone:
+            return None
+        return zonesSerializers(obj.zone).data
+
+    def get_colline(self, obj):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'colline', 'colline_id'):
+            return None
+        if not obj.colline:
+            return None
+        return collinesSerializers(obj.colline).data
+
+    def get_alert(self, obj):
+        request = self.context.get('request')
+        if not self._expand_has(request, 'alert', 'alert_id'):
+            return None
+        pk = getattr(obj, 'alert_id_id', None)
+        if not pk:
+            return None
+
+        try:
+            alert = MeteoAlert.objects.get(id=pk)
+            return {'id': alert.id, 'code': alert.code, 'label': alert.label, 'description': alert.description}
+        except MeteoAlert.DoesNotExist:
+            return None
+
+    def get_meteo_status_action(self, obj):
+        request = self.context.get('request')
+        if not self._expand_has(request, 'meteo_status_action', 'meteo_status_action_id'):
+            return None
+        pk = getattr(obj, 'meteo_status_action_id_id', None)
+        if not pk:
+            return None
+
+        try:
+            st = MeteoStatusAction.objects.get(id=pk)
+            return {'id': st.id, 'label': st.label}
+        except MeteoStatusAction.DoesNotExist:
+            return None
+
+    def get_indicator_type_source(self, obj):
+        request = self.context.get('request')
+        if not self._expand_has(request, 'indicator_type_source', 'indicator_type_source_id'):
+            return None
+        pk = getattr(obj, 'indicator_type_source_id_id', None)
+        if not pk:
+            return None
+
+        try:
+            src = MeteoIndicatorTypeSource.objects.get(id=pk)
+            return {'id': src.id, 'label': src.label}
+        except MeteoIndicatorTypeSource.DoesNotExist:
+            return None
+
+    def get_indicator_measure(self, obj):
+        request = self.context.get('request')
+        if not self._expand_has(request, 'indicator_measure', 'indicator_measure_id'):
+            return None
+        pk = getattr(obj, 'indicator_measure_id_id', None)
+        if not pk:
+            return None
+        try:
+            measure = MeteoIndicatorMeasure.objects.get(id=pk)
+            return {
+                'id': measure.id,
+                'measured_at': getattr(measure, 'measured_at', None),
+                'Rain1hMm': getattr(measure, 'Rain1hMm', None),
+                'Rain3hMm': getattr(measure, 'Rain3hMm', None),
+                'HouseholdsAffected': getattr(measure, 'HouseholdsAffected', None),
+            }
+        except MeteoIndicatorMeasure.DoesNotExist:
+            return None
+
+
+# ==========================================================
+# 2) INDICATOR MEASURE (les 3 serializers attendus par views.py)
+# ==========================================================
 class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
-    """Serializer pour la lecture des mesures avec expand"""
-    
-    # Champs calculés
-    alert_level = serializers.SerializerMethodField()
-    impact_severity = serializers.SerializerMethodField()
-    has_media = serializers.SerializerMethodField()
-    has_impact = serializers.SerializerMethodField()
-    
-    # Champs expand via SerializerMethodField
-    province = serializers.SerializerMethodField()
-    commune = serializers.SerializerMethodField()
-    zone = serializers.SerializerMethodField()
-    colline = serializers.SerializerMethodField()
-    alert_history = serializers.SerializerMethodField()
-    
+    """Lecture"""
+
     class Meta:
         model = MeteoIndicatorMeasure
         fields = '__all__'
         read_only_fields = ['id', 'created_at']
-    
-    def get_alert_level(self, obj):
-        """Calcule le niveau d'alerte"""
-        from .utils import get_alert_level
-        return get_alert_level(obj)
-    
-    def get_impact_severity(self, obj):
-        """Calcule la sévérité de l'impact"""
-        from .utils import calculate_impact_severity
-        return calculate_impact_severity(obj)
-    
-    def get_has_media(self, obj):
-        """Vérifie si la mesure a des médias"""
-        return bool(obj.photo1 or obj.photo2 or obj.audionote or obj.videoclip)
-    
-    def get_has_impact(self, obj):
-        """Vérifie si la mesure a un impact"""
-        return bool(
-            obj.householdsaffected or 
-            obj.peopledisplaced or 
-            obj.injured or 
-            obj.deaths
-        )
-    
-    def get_province(self, obj):
-        """Retourne les détails de la province si expand=province"""
-        expand = self.context.get('request', None)
-        if expand and 'province' in expand.query_params.get('expand', ''):
-            if obj.province_id:
-                from .reference_models import SystProvince
-                from .reference_serializers import SystProvinceSerializer
-                try:
-                    province = SystProvince.objects.get(province_id=obj.province_id)
-                    return SystProvinceSerializer(province).data
-                except SystProvince.DoesNotExist:
-                    return None
-        return None
-    
-    def get_commune(self, obj):
-        """Retourne les détails de la commune si expand=commune"""
-        expand = self.context.get('request', None)
-        if expand and 'commune' in expand.query_params.get('expand', ''):
-            if obj.commune_id:
-                from .reference_models import SystCommune
-                from .reference_serializers import SystCommuneSerializer
-                try:
-                    commune = SystCommune.objects.get(commune_id=obj.commune_id)
-                    return SystCommuneSerializer(commune).data
-                except SystCommune.DoesNotExist:
-                    return None
-        return None
-    
-    def get_zone(self, obj):
-        """Retourne les détails de la zone si expand=zone"""
-        expand = self.context.get('request', None)
-        if expand and 'zone' in expand.query_params.get('expand', ''):
-            if obj.zone_id:
-                from .reference_models import SystZone
-                from .reference_serializers import SystZoneSerializer
-                try:
-                    zone = SystZone.objects.get(zone_id=obj.zone_id)
-                    return SystZoneSerializer(zone).data
-                except SystZone.DoesNotExist:
-                    return None
-        return None
-    
-    def get_colline(self, obj):
-        """Retourne les détails de la colline si expand=colline"""
-        expand = self.context.get('request', None)
-        if expand and 'colline' in expand.query_params.get('expand', ''):
-            if obj.colline_id:
-                from .reference_models import SystColline
-                from .reference_serializers import SystCollineSerializer
-                try:
-                    colline = SystColline.objects.get(colline_id=obj.colline_id)
-                    return SystCollineSerializer(colline).data
-                except SystColline.DoesNotExist:
-                    return None
-        return None
-    
-    def get_alert_history(self, obj):
-        """Retourne l'historique des alertes si expand=alert_history"""
-        expand = self.context.get('request', None)
-        if expand and 'alert_history' in expand.query_params.get('expand', ''):
-            from .history_models import MeteoAlertHistory
-            history = MeteoAlertHistory.objects.filter(indicator_measure_id=obj.id)
-            return MeteoAlertHistorySerializer(history, many=True).data
-        return None
-    
-    def to_representation(self, instance):
-        """Supprimer les champs None des expand non demandés"""
-        data = super().to_representation(instance)
-        expand = self.context.get('request', None)
-        expand_fields = []
-        if expand:
-            expand_param = expand.query_params.get('expand', '')
-            if expand_param:
-                expand_fields = [f.strip() for f in expand_param.split(',')]
-        
-        # Supprimer les champs expand qui ne sont pas demandés
-        if 'province' not in expand_fields:
-            data.pop('province', None)
-        
-        if 'commune' not in expand_fields:
-            data.pop('commune', None)
-        
-        if 'zone' not in expand_fields:
-            data.pop('zone', None)
-        
-        if 'colline' not in expand_fields:
-            data.pop('colline', None)
-        
-        if 'alert_history' not in expand_fields:
-            data.pop('alert_history', None)
-        
-        return data
 
 
 class InsertMeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
-    """Serializer pour la création et modification des mesures"""
-    
+    """Création / modification"""
+
     class Meta:
         model = MeteoIndicatorMeasure
         fields = '__all__'
         read_only_fields = ['id', 'created_at']
-    
-    def validate(self, data):
-        """Validation personnalisée"""
-        # Validation des coordonnées GPS
-        if data.get('latitude') is not None:
-            if not -90 <= data['latitude'] <= 90:
-                raise serializers.ValidationError({
-                    'latitude': 'La latitude doit être entre -90 et 90'
-                })
-        
-        if data.get('longitude') is not None:
-            if not -180 <= data['longitude'] <= 180:
-                raise serializers.ValidationError({
-                    'longitude': 'La longitude doit être entre -180 et 180'
-                })
-        
-        # Validation des valeurs de pluie (ne peuvent pas être négatives)
-        rain_fields = ['rain1hmm', 'rain1hvaluemm', 'rain3hmm', 'rain3hvaluemm']
-        for field in rain_fields:
-            if data.get(field) is not None and data[field] < 0:
-                raise serializers.ValidationError({
-                    field: f'{field} ne peut pas être négatif'
-                })
-        
-        # Validation des impacts (ne peuvent pas être négatifs)
-        impact_fields = ['householdsaffected', 'peopledisplaced', 'injured', 'deaths', 'watermarkcm']
-        for field in impact_fields:
-            if data.get(field) is not None and data[field] < 0:
-                raise serializers.ValidationError({
-                    field: f'{field} ne peut pas être négatif'
-                })
-        
-        return data
 
 
 class MeteoIndicatorMeasureSummarySerializer(serializers.ModelSerializer):
-    """Serializer pour un résumé des mesures"""
-    
+    """Résumé (si utilisé dans tes endpoints summary)"""
+
     class Meta:
         model = MeteoIndicatorMeasure
         fields = [
@@ -229,4 +189,22 @@ class ProcessRawKoboToMeasureSerializer(serializers.Serializer):
     commune_id = serializers.IntegerField(required=False, allow_null=True)
     zone_id = serializers.IntegerField(required=False, allow_null=True)
     colline_id = serializers.IntegerField(required=False, allow_null=True)
+
+
+        #     'id',
+        #     'indicator_id',
+        #     'measured_at',
+        #     'quality',
+        #     'PROVINCE_ID',
+        #     'COMMUNE_ID',
+        #     'ZONE_ID',
+        #     'COLLINE_ID',
+        #     'latitude',
+        #     'longitude',
+        #     'Rain1hMm',
+        #     'Rain3hMm',
+        #     'Wind',
+        #     'WaterLevelClass',
+        #     'created_at',
+        # ]
 

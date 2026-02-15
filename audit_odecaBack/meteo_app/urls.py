@@ -32,6 +32,7 @@ from meteo_app.modules.ews_alert.views import EwsAlertViewSet
 from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasureAPIView
 from meteo_app.modules.meteo_indicator_measure.history_views import MeteoAlertHistoryAPIView
 from meteo_app.modules.ews_odk.views import kobo_observation_ingest
+from meteo_app.modules.meteo_indicator_measure.rule_views import MeteoRuleResultAPIView
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -54,7 +55,9 @@ router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
 router.register('ews_alerts', EwsAlertViewSet)
 router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
+
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
+router.register("meteo_rule_result", MeteoRuleResultAPIView)
 router.register(r'assessments', alerte_precoce_ai_views.RiskAssessmentViewSet, basename='risk-assessment')
 router.register(r'alerts', alerte_precoce_ai_views.AlertDecisionViewSet, basename='alert-decision')
 router.register(r'diffusions', alerte_precoce_ai_views.AlertDiffusionViewSet, basename='alert-diffusion')

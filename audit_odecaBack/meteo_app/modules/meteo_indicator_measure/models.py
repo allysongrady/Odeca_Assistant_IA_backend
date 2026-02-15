@@ -13,7 +13,7 @@ class MeteoIndicatorMeasure(models.Model):
     # Relations
     indicator_id = models.IntegerField(null=True, blank=True)
     indicator_type_source_id = models.IntegerField(null=True, blank=True)
-    meteo_status_action_id = models.IntegerField(default=1)
+    meteo_status_action_id = models.IntegerField(null=True, blank=True, default=1)
     
     # Localisation
     quality = models.CharField(max_length=30, null=True, blank=True)
@@ -78,6 +78,11 @@ class MeteoIndicatorMeasure(models.Model):
     localauthorityvalidated = models.BooleanField(null=True, blank=True)
     authorityname = models.TextField(null=True, blank=True)
     proposedindicatorlevel = models.TextField(null=True, blank=True)
+    
+    # Références supplémentaires
+    priority_needs_id = models.IntegerField(null=True, blank=True)
+    admin_id = models.BigIntegerField(null=True, blank=True)
+    est_diffuse = models.IntegerField(default=0)
 
     class Meta:
         db_table = 'meteo_indicator_measure'

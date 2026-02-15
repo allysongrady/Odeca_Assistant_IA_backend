@@ -20,6 +20,22 @@ from .serialisers import (
 from .filters import MeteoIndicatorMeasureFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from .services import MeteoMeasureService
+
+
+def get_user_id(request):
+    """
+    Récupère l'ID de l'utilisateur de manière sécurisée
+    Compatible avec différents types de modèles utilisateur
+    """
+    if not hasattr(request, 'user') or not request.user.is_authenticated:
+        return None
+    
+    # Essayer différents attributs pour l'ID utilisateur
+    return getattr(request.user, 'id', None) or \
+           getattr(request.user, 'pk', None) or \
+           getattr(request.user, 'user_id', None) or \
+           getattr(request.user, 'admin_id', None)
 
 # ==========================
 # AJOUT IMPORTS (ne supprime rien d'existant)
@@ -124,6 +140,72 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoIndicatorMeasureSerializer
         return MeteoIndicatorMeasureSerializer
+    
+    def perform_create(self, serializer):
+        """Créer une mesure et gérer les dépendances"""
+        measure = serializer.save()
+        
+        # Créer l'historique d'alerte initial
+        user_id = get_user_id(self.request)
+        
+        MeteoMeasureService.create_alert_history(
+            measure=measure,
+            comment="Création initiale de la mesure",
+            admin_id=user_id
+        )
+        
+        # Évaluer les règles
+        MeteoMeasureService.evaluate_rules_for_measure(measure)
+    
+    def perform_update(self, serializer):
+        """Mettre à jour une mesure et gérer les dépendances"""
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # Récupérer l'instance avant modification pour comparer
+        instance = self.get_object()
+        old_level = MeteoMeasureService.determine_alert_level(instance)
+        old_status = instance.meteo_status_action_id
+        
+        logger.info(f"[UPDATE] Mesure ID={instance.id}, ancien statut={old_status}")
+        
+        # Sauvegarder les modifications
+        measure = serializer.save()
+        
+        # Calculer le nouveau niveau après modification
+        new_level = MeteoMeasureService.determine_alert_level(measure)
+        new_status = measure.meteo_status_action_id
+        
+        logger.info(f"[UPDATE] Nouveau statut={new_status}")
+        
+        # Récupérer l'ID utilisateur
+        user_id = get_user_id(self.request)
+        
+        # Créer l'historique si le niveau a changé
+        if old_level != new_level:
+            logger.info(f"[UPDATE] Niveau changé: {old_level} → {new_level}")
+            MeteoMeasureService.create_alert_history(
+                measure=measure,
+                comment=f"Mise à jour: niveau d'alerte changé de {old_level} à {new_level}",
+                admin_id=user_id
+            )
+        
+        # Si le statut passe à 2 (validé), créer l'historique et évaluer les règles
+        if new_status == 2 and old_status != 2:
+            logger.info(f"[UPDATE] Statut passe à 2 → Évaluation des règles")
+            # Créer l'historique pour la validation
+            MeteoMeasureService.create_alert_history(
+                measure=measure,
+                comment="Mesure validée - Statut changé à 2",
+                admin_id=user_id
+            )
+            
+            # Évaluer les règles (insère dans meteo_rule_result)
+            MeteoMeasureService.evaluate_rules_for_measure(measure)
+        elif new_status == 2:
+            # Si déjà validé mais mis à jour, réévaluer les règles
+            logger.info(f"[UPDATE] Statut déjà à 2 → Réévaluation des règles")
+            MeteoMeasureService.evaluate_rules_for_measure(measure)
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
@@ -460,7 +542,9 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                     "indicator_id": 1,
                     "indicator_type_source_id": 1,
                     "meteo_status_action_id": 1,
-
+                    "priority_needs_id" : 1,
+                    "admin_id"  : 1,
+                    "est_diffuse"  : 1,
                     "province_id": province_id,
                     "commune_id": commune_id,
                     "zone_id": zone_id,
@@ -543,3 +627,44 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
             },
             status=status.HTTP_200_OK
         )
+    
+    @action(detail=True, methods=['get'])
+    def with_history(self, request, pk=None):
+        """Récupérer une mesure avec son historique d'alertes"""
+        result = MeteoMeasureService.get_measure_with_history(pk)
+        
+        if not result:
+            return Response(
+                {'error': 'Mesure non trouvée'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        from .history_models import MeteoAlertHistory
+        from .serialisers import MeteoAlertHistorySerializer
+        
+        measure_serializer = self.get_serializer(result['measure'])
+        history_serializer = MeteoAlertHistorySerializer(result['alert_history'], many=True)
+        
+        return Response({
+            'measure': measure_serializer.data,
+            'alert_history': history_serializer.data,
+            'current_alert_level': result['current_level']
+        })
+    
+    @action(detail=True, methods=['post'])
+    def close_alerts(self, request, pk=None):
+        """Fermer les alertes actives pour une mesure"""
+        comment = request.data.get('comment', 'Alertes fermées manuellement')
+        user_id = get_user_id(request)
+        
+        closed_count = MeteoMeasureService.close_alert_history(
+            measure_id=pk,
+            admin_id=user_id,
+            comment=comment
+        )
+        
+        return Response({
+            'measure_id': pk,
+            'closed_alerts': closed_count,
+            'message': f'{closed_count} alerte(s) fermée(s) avec succès'
+        })
