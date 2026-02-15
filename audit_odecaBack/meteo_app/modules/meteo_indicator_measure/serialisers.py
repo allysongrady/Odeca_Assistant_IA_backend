@@ -32,6 +32,9 @@ class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
     zone = serializers.SerializerMethodField()
     colline = serializers.SerializerMethodField()
     alert_history = serializers.SerializerMethodField()
+    indicator = serializers.SerializerMethodField()
+    indicator_type_source = serializers.SerializerMethodField()
+    meteo_status_action = serializers.SerializerMethodField()
     
     class Meta:
         model = MeteoIndicatorMeasure
@@ -126,6 +129,58 @@ class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
             return MeteoAlertHistorySerializer(history, many=True).data
         return None
     
+    def get_indicator(self, obj):
+        """Retourne les détails de l'indicateur si expand=indicator ou expand=indicator_id"""
+        expand = self.context.get('request', None)
+        if expand and ('indicator' in expand.query_params.get('expand', '') or 'indicator_id' in expand.query_params.get('expand', '')):
+            if obj.indicator_id:
+                from meteo_app.modules.indicateur.models import MeteoIndicator
+                try:
+                    indicator = MeteoIndicator.objects.get(id=obj.indicator_id)
+                    return {
+                        'id': indicator.id,
+                        'code': indicator.code,
+                        'label': getattr(indicator, 'label', None),
+                        'description': getattr(indicator, 'description', None)
+                    }
+                except MeteoIndicator.DoesNotExist:
+                    return None
+        return None
+    
+    def get_indicator_type_source(self, obj):
+        """Retourne les détails du type de source si expand=indicator_type_source ou expand=indicator_type_source_id"""
+        expand = self.context.get('request', None)
+        if expand and ('indicator_type_source' in expand.query_params.get('expand', '') or 'indicator_type_source_id' in expand.query_params.get('expand', '')):
+            if obj.indicator_type_source_id:
+                from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
+                try:
+                    type_source = MeteoIndicatorTypeSource.objects.get(id=obj.indicator_type_source_id)
+                    return {
+                        'id': type_source.id,
+                        'label': type_source.label,
+                        'description': getattr(type_source, 'description', None)
+                    }
+                except MeteoIndicatorTypeSource.DoesNotExist:
+                    return None
+        return None
+    
+    def get_meteo_status_action(self, obj):
+        """Retourne les détails du statut d'action si expand=meteo_status_action ou expand=meteo_status_action_id"""
+        expand = self.context.get('request', None)
+        if expand and ('meteo_status_action' in expand.query_params.get('expand', '') or 'meteo_status_action_id' in expand.query_params.get('expand', '')):
+            if obj.meteo_status_action_id:
+                from meteo_app.modules.status_action.models import MeteoStatusAction
+                try:
+                    status_action = MeteoStatusAction.objects.get(id=obj.meteo_status_action_id)
+                    return {
+                        'id': status_action.id,
+                        'label': status_action.label,
+                        'description': getattr(status_action, 'description', None)
+                    }
+                except MeteoStatusAction.DoesNotExist:
+                    return None
+        return None
+    
     def to_representation(self, instance):
         """Supprimer les champs None des expand non demandés"""
         data = super().to_representation(instance)
@@ -151,6 +206,15 @@ class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
         
         if 'alert_history' not in expand_fields:
             data.pop('alert_history', None)
+        
+        if 'indicator' not in expand_fields and 'indicator_id' not in expand_fields:
+            data.pop('indicator', None)
+        
+        if 'indicator_type_source' not in expand_fields and 'indicator_type_source_id' not in expand_fields:
+            data.pop('indicator_type_source', None)
+        
+        if 'meteo_status_action' not in expand_fields and 'meteo_status_action_id' not in expand_fields:
+            data.pop('meteo_status_action', None)
         
         return data
 

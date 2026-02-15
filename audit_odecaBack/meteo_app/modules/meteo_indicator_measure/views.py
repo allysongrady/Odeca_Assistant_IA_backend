@@ -76,26 +76,28 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     
     def perform_update(self, serializer):
         """Mettre à jour une mesure et gérer les dépendances"""
+        # Récupérer l'instance avant modification pour comparer
+        instance = self.get_object()
+        old_level = MeteoMeasureService.determine_alert_level(instance)
+        
+        # Sauvegarder les modifications
         measure = serializer.save()
         
-        # Utiliser le service pour gérer les mises à jour des dépendances
+        # Calculer le nouveau niveau après modification
+        new_level = MeteoMeasureService.determine_alert_level(measure)
+        
+        # Créer l'historique si le niveau a changé
         user_id = self.request.user.id if hasattr(self.request, 'user') and self.request.user.is_authenticated else None
         
-        # Le service gère automatiquement l'historique et les règles
-        # Note: La mesure est déjà sauvegardée par serializer.save()
-        # On crée juste l'historique si nécessaire
-        old_level = MeteoMeasureService.determine_alert_level(measure)
-        
-        # Réévaluer après la sauvegarde
-        MeteoMeasureService.evaluate_rules_for_measure(measure)
-        
-        new_level = MeteoMeasureService.determine_alert_level(measure)
         if old_level != new_level:
             MeteoMeasureService.create_alert_history(
                 measure=measure,
                 comment=f"Mise à jour: niveau d'alerte changé de {old_level} à {new_level}",
                 admin_id=user_id
             )
+        
+        # Réévaluer les règles
+        MeteoMeasureService.evaluate_rules_for_measure(measure)
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
