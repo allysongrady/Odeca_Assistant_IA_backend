@@ -7,7 +7,7 @@
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from .models import MeteoPriorityNeeds, MeteoPriorityNeeds
-from .serializers import InsertMeteoPriorityNeedsSerializer, InsertMeteoPriorityNeedsSerializer, InsertMeteoWeatherStationSerializer, MeteoPriorityNeedsSerializer, MeteoPriorityNeedsSerializer, MeteoWeatherStationMeteoSerializer
+from .serializers import InsertMeteoPriorityNeedsSerializer, InsertMeteoPriorityNeedsSerializer,MeteoPriorityNeedsSerializer, MeteoPriorityNeedsSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from rest_framework.filters import SearchFilter, OrderingFilter
