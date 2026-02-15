@@ -3,6 +3,8 @@ from django.urls import path, include
 from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.alert.views import MeteoAlertAPIView
+from meteo_app.modules.priority_needs.views import MeteoPriorityNeedsAPIView
 from meteo_app.modules.status_action.views import MeteoStatusActionAPIView
 from meteo_app.modules.type_source.views import MeteoIndicatorTypeSourceAPIView
 from meteo_app.modules.indicateur.views import MeteoIndicatorAPIView
@@ -59,6 +61,8 @@ router.register(r'recipients', alerte_precoce_ai_views.AlertRecipientViewSet, ba
 router.register(r'meteo/indicator-type-sources', MeteoIndicatorTypeSourceAPIView, basename='meteo-indicator-type-sources')
 router.register(r'meteo/status-actions', MeteoStatusActionAPIView, basename='meteo-status-actions')
 router.register(r'meteo/indicators', MeteoIndicatorAPIView, basename='meteo-indicators')
+router.register(r'meteo/priority-needs', MeteoPriorityNeedsAPIView, basename='meteo-priority-needs')
+router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
 
 
 urlpatterns = [
