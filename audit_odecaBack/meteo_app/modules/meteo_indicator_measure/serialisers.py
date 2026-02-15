@@ -17,7 +17,6 @@ from localisation_app.modules.zones.serialisers import zonesSerializers
 from localisation_app.modules.collines.serialisers import collinesSerializers
 
 
-
 # ==========================================================
 # 1) ALERT HISTORY (FIX FK: utiliser *_id_id)
 # ==========================================================
