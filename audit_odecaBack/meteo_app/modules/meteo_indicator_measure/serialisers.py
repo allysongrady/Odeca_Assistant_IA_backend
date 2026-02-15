@@ -8,6 +8,14 @@ from rest_framework import serializers
 
 from .models import MeteoIndicatorMeasure
 from .history_models import MeteoAlertHistory
+from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
+from meteo_app.modules.status_action.models import MeteoStatusAction
+from meteo_app.modules.alert.models import MeteoAlert
+from localisation_app.modules.provinces.serialisers import provincesSerializers
+from localisation_app.modules.communes.serialisers import communesSerializers
+from localisation_app.modules.zones.serialisers import zonesSerializers
+from localisation_app.modules.collines.serialisers import collinesSerializers
+
 
 
 # ==========================================================
@@ -36,60 +44,36 @@ class MeteoAlertHistorySerializer(serializers.ModelSerializer):
         return any(n in expand_fields for n in names)
 
     def get_province(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'province', 'province_id'):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'province', 'province_id'):
             return None
-        pk = getattr(obj, 'province_id_id', None)
-        if not pk:
+        if not obj.province:
             return None
-        from localisation_app.modules.provinces.models import syst_provinces
-        try:
-            province = syst_provinces.objects.get(PROVINCE_ID=pk)
-            return {'PROVINCE_ID': province.PROVINCE_ID, 'PROVINCE_NAME': province.PROVINCE_NAME}
-        except syst_provinces.DoesNotExist:
-            return None
+        return provincesSerializers(obj.province).data
 
     def get_commune(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'commune', 'commune_id'):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'commune', 'commune_id'):
             return None
-        pk = getattr(obj, 'commune_id_id', None)
-        if not pk:
+        if not obj.commune:
             return None
-        from localisation_app.modules.communes.models import syst_communes
-        try:
-            commune = syst_communes.objects.get(COMMUNE_ID=pk)
-            return {'COMMUNE_ID': commune.COMMUNE_ID, 'COMMUNE_NAME': commune.COMMUNE_NAME}
-        except syst_communes.DoesNotExist:
-            return None
+        return communesSerializers(obj.commune).data
 
     def get_zone(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'zone', 'zone_id'):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'zone', 'zone_id'):
             return None
-        pk = getattr(obj, 'zone_id_id', None)
-        if not pk:
+        if not obj.zone:
             return None
-        from localisation_app.modules.zones.models import syst_zones
-        try:
-            zone = syst_zones.objects.get(ZONE_ID=pk)
-            return {'ZONE_ID': zone.ZONE_ID, 'ZONE_NAME': zone.ZONE_NAME}
-        except syst_zones.DoesNotExist:
-            return None
+        return zonesSerializers(obj.zone).data
 
     def get_colline(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'colline', 'colline_id'):
+        req = self.context.get('request')
+        if not self._expand_has(req, 'colline', 'colline_id'):
             return None
-        pk = getattr(obj, 'colline_id_id', None)
-        if not pk:
+        if not obj.colline:
             return None
-        from localisation_app.modules.collines.models import syst_collines
-        try:
-            colline = syst_collines.objects.get(COLLINE_ID=pk)
-            return {'COLLINE_ID': colline.COLLINE_ID, 'COLLINE_NAME': colline.COLLINE_NAME}
-        except syst_collines.DoesNotExist:
-            return None
+        return collinesSerializers(obj.colline).data
 
     def get_alert(self, obj):
         request = self.context.get('request')
@@ -98,7 +82,7 @@ class MeteoAlertHistorySerializer(serializers.ModelSerializer):
         pk = getattr(obj, 'alert_id_id', None)
         if not pk:
             return None
-        from meteo_app.modules.alert.models import MeteoAlert
+
         try:
             alert = MeteoAlert.objects.get(id=pk)
             return {'id': alert.id, 'code': alert.code, 'label': alert.label, 'description': alert.description}
@@ -112,7 +96,7 @@ class MeteoAlertHistorySerializer(serializers.ModelSerializer):
         pk = getattr(obj, 'meteo_status_action_id_id', None)
         if not pk:
             return None
-        from meteo_app.modules.status_action.models import MeteoStatusAction
+
         try:
             st = MeteoStatusAction.objects.get(id=pk)
             return {'id': st.id, 'label': st.label}
@@ -126,7 +110,7 @@ class MeteoAlertHistorySerializer(serializers.ModelSerializer):
         pk = getattr(obj, 'indicator_type_source_id_id', None)
         if not pk:
             return None
-        from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
+
         try:
             src = MeteoIndicatorTypeSource.objects.get(id=pk)
             return {'id': src.id, 'label': src.label}
