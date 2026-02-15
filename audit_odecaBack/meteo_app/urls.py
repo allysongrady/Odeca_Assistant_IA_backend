@@ -23,6 +23,8 @@ from meteo_app.modules.meteo_ponts.views import MeteoPontsAPIView
 from meteo_app.modules.meteo_universite.views import MeteoUniversiteAPIView
 from meteo_app.modules.meteo_electricite.views import MeteoElectriciteAPIView
 from meteo_app.modules.meteo_district.views import MeteoDistrictAPIView
+from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasureAPIView
+from meteo_app.modules.meteo_indicator_measure.history_views import MeteoAlertHistoryAPIView
 
 
 router=routers.DefaultRouter()
@@ -44,6 +46,8 @@ router.register("meteo_ponts", MeteoPontsAPIView)
 router.register("meteo_universite", MeteoUniversiteAPIView)
 router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
+router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
+router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register(r'assessments', alerte_precoce_ai_views.RiskAssessmentViewSet, basename='risk-assessment')
 router.register(r'alerts', alerte_precoce_ai_views.AlertDecisionViewSet, basename='alert-decision')
 router.register(r'diffusions', alerte_precoce_ai_views.AlertDiffusionViewSet, basename='alert-diffusion')
