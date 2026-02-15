@@ -13,8 +13,9 @@ from django.db.models import Count
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
-
 from .models import MeteoIndicator
+
+
 from .serializers import (
     MeteoIndicatorSerializer,
     InsertMeteoIndicatorSerializer,

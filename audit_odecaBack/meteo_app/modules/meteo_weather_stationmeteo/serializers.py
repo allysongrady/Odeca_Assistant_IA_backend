@@ -1,3 +1,4 @@
+from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
 from localisation_app.modules.collines.models import syst_collines
 from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.provinces.models import syst_provinces
@@ -35,6 +36,7 @@ class MeteoWeatherStationMeteoSerializer(serializers.ModelSerializer):
     commune_id = CommuneNestedSerializer()
     zone_id = ZoneNestedSerializer()
     colline_id = CollineNestedSerializer()
+    indicator_type_source_id = MeteoIndicatorTypeSource
 
     class Meta:
         model = MeteoWeatherStationMeteo

@@ -1,4 +1,3 @@
-
 from rest_framework import viewsets
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -9,16 +8,14 @@ from .serializers import (
 )
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
-from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from         rest_framework import status
+from rest_framework import status
 from django.db.models import Count
 from meteo_app.modules.ews_parameter.models import ews_parameter
 from meteo_app.modules.ews_severity.models import ews_severity
 from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 from localisation_app.modules.provinces.models import syst_provinces
-
 
 
 class EwsRuleViewSet(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -31,7 +28,7 @@ class EwsRuleViewSet(DynamicExpandMixin, FlexFieldsModelViewSet):
         "severity_id",
         "province_id",
         "station"
-    ).prefetch_related("actions").all().order_by("rule_id")  # ← AJOUTÉ prefetch_related
+    ).all().order_by("rule_id")
 
     serializer_class_read = EwsRuleSerializer
     serializer_class_write = InsertEwsRuleSerializer
@@ -60,10 +57,16 @@ class EwsRuleViewSet(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
 
     ordering = ['-created_at']
+    
+    def get_queryset(self):
+        """
+        Surcharge pour ajouter prefetch_related dynamiquement
+        """
+        queryset = super().get_queryset()
+        # Précharger les actions uniquement quand on accède aux données
+        return queryset.prefetch_related("actions")
 
-    # =====================================================
-    #  SURVEILLANCE EN TEMPS RÉEL
-    # =====================================================
+    # ... reste du code inchangé ...
 
     @action(detail=False, methods=['get'], url_path='surveillance')
     def surveillance(self, request):
@@ -72,7 +75,7 @@ class EwsRuleViewSet(DynamicExpandMixin, FlexFieldsModelViewSet):
         Retourne les règles actives avec leurs statuts
         """
         active_rules = ews_rule.objects.filter(enabled=True).select_related(
-            'parameter_id', 'severity_id', 'province_id', 'station'
+            'parameter_id', 'severity_id', 'station'
         )
 
         surveillance_data = []

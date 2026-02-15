@@ -25,6 +25,7 @@ class MeteoWeatherStationMeteoAPIView(DynamicExpandMixin,FlexFieldsModelViewSet)
       'colline_id__ZONE_ID',
       'colline_id__ZONE_ID__COMMUNE_ID',
       'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+      'indicator_type_source_id',
     ]
 
     permit_list_expands = [
