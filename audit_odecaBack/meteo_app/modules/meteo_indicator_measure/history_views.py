@@ -1,6 +1,6 @@
 """
-Author: Generated + Fixed (compat)
-description: ViewSet pour l'historique des alertes météo (compatible avec FK nommées *_id)
+Author: Fixed (final)
+description: ViewSet pour l'historique des alertes météo (compat FK nommées *_id)
 Date: 2026-02-15
 """
 
@@ -57,6 +57,7 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'meteo_status_action_id',
         'indicator_type_source_id',
     ]
+
     search_fields = [
         'level',
         'comment',
@@ -80,6 +81,41 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ordering_fields = ['id', 'created_at', 'effective_from', 'effective_to', 'level']
     ordering = ['-created_at']
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+
+        expand_param = (self.request.query_params.get('expand', '') or '').strip()
+        if not expand_param:
+            return qs
+
+        expand_fields = {x.strip() for x in expand_param.split(',') if x.strip()}
+
+        # Ton serializer supporte expand=zone_id, province_id etc.
+        # On select_related uniquement sur les relations réellement présentes dans le model.
+        fk_fields = {
+            'indicator_measure_id',
+            'province_id',
+            'commune_id',
+            'zone_id',
+            'colline_id',
+            'admin_id',
+            'alert_id',
+            'meteo_status_action_id',
+            'indicator_type_source_id',
+        }
+
+        to_select = [f for f in expand_fields if f in fk_fields]
+        if to_select:
+            qs = qs.select_related(*to_select)
+
+        # Cas expand imbriqué admin_id.profil_id etc. => select_related admin_id suffit déjà
+        return qs
+
     @action(detail=False, methods=['get'])
     def by_level(self, request):
         stats_qs = self.get_queryset().values('level').annotate(count=Count('id')).order_by('-count')
@@ -92,26 +128,31 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         zone_id = request.query_params.get('zone_id')
         colline_id = request.query_params.get('colline_id')
 
-        queryset = self.get_queryset()
+        qs = self.get_queryset()
 
         if province_id:
-            queryset = queryset.filter(province_id_id=province_id)
+            qs = qs.filter(province_id_id=province_id)
         if commune_id:
-            queryset = queryset.filter(commune_id_id=commune_id)
+            qs = qs.filter(commune_id_id=commune_id)
         if zone_id:
-            queryset = queryset.filter(zone_id_id=zone_id)
+            qs = qs.filter(zone_id_id=zone_id)
         if colline_id:
-            queryset = queryset.filter(colline_id_id=colline_id)
+            qs = qs.filter(colline_id_id=colline_id)
 
-        location_stats = queryset.values(
-            'province_id_id', 'commune_id_id', 'zone_id_id', 'colline_id_id', 'level'
+        stats = qs.values(
+            'province_id_id',
+            'commune_id_id',
+            'zone_id_id',
+            'colline_id_id',
+            'level'
         ).annotate(count=Count('id')).order_by('-count')
 
-        return Response({'status': 'success', 'data': list(location_stats)})
+        return Response({'status': 'success', 'data': list(stats)})
 
     @action(detail=False, methods=['get'])
     def active_alerts(self, request):
         qs = self.get_queryset().filter(effective_to__isnull=True)
+
         page = self.paginate_queryset(qs)
         if page is not None:
             ser = self.get_serializer(page, many=True)
@@ -129,7 +170,9 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        # indicator_measure_id est FK => id brut = indicator_measure_id_id
         qs = self.get_queryset().filter(indicator_measure_id_id=measure_id)
+
         page = self.paginate_queryset(qs)
         if page is not None:
             ser = self.get_serializer(page, many=True)
