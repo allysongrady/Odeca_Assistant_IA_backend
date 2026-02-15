@@ -80,7 +80,7 @@ class MeteoIndicatorMeasure(models.Model):
     proposedindicatorlevel = models.TextField(null=True, blank=True)
 
     class Meta:
-        db_table = 'meteo"."meteo_indicator_measure'
+        db_table = 'meteo_indicator_measure'
         verbose_name = 'Mesure Indicateur Météo'
         verbose_name_plural = 'Mesures Indicateurs Météo'
         indexes = [

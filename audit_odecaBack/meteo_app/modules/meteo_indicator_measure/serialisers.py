@@ -208,3 +208,25 @@ class MeteoIndicatorMeasureSummarySerializer(serializers.ModelSerializer):
             'rain1hmm', 'rain3hmm', 'wind', 'waterlevelclass',
             'created_at'
         ]
+
+# ==========================
+# AJOUT: Serializer de commande pour traiter un RAW Kobo
+# ==========================
+class ProcessRawKoboToMeasureSerializer(serializers.Serializer):
+    """
+    Serializer d'entrée pour déclencher le traitement d'un enregistrement brut
+    stocké dans meteo_json_observation.
+    """
+    id_json = serializers.IntegerField()
+
+    # Optionnels: si tu veux fixer ces valeurs au moment du traitement
+    indicator_id = serializers.IntegerField(required=False, allow_null=True)
+    indicator_type_source_id = serializers.IntegerField(required=False, allow_null=True)
+    meteo_status_action_id = serializers.IntegerField(required=False, allow_null=True)
+
+    # Optionnel: si tu as déjà des IDs admin (sinon on mappe par code plus bas)
+    province_id = serializers.IntegerField(required=False, allow_null=True)
+    commune_id = serializers.IntegerField(required=False, allow_null=True)
+    zone_id = serializers.IntegerField(required=False, allow_null=True)
+    colline_id = serializers.IntegerField(required=False, allow_null=True)
+

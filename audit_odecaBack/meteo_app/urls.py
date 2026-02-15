@@ -29,9 +29,9 @@ from meteo_app.modules.meteo_universite.views import MeteoUniversiteAPIView
 from meteo_app.modules.meteo_electricite.views import MeteoElectriciteAPIView
 from meteo_app.modules.meteo_district.views import MeteoDistrictAPIView
 from meteo_app.modules.ews_alert.views import EwsAlertViewSet
-from meteo_app.modules.ews_odk_observation.views import kobo_observation_ingest
 from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasureAPIView
 from meteo_app.modules.meteo_indicator_measure.history_views import MeteoAlertHistoryAPIView
+from meteo_app.modules.ews_odk.views import kobo_observation_ingest
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -68,29 +68,32 @@ router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
 
 
 urlpatterns = [
-    path('', include(router.urls)),
+    # Kobo webhook
     path("kobo/observation/", kobo_observation_ingest, name="kobo_observation_ingest"),
+
+    # Router DRF (tous tes ViewSets + action process_raw_kobo incluse)
     path('', include(router.urls)),
+
     # API info
     path('health/', alerte_precoce_ai_views.health_check, name='health-check'),
     path('', alerte_precoce_ai_views.api_info, name='api-info'),
-    
+
     # Surveillance endpoints
     path('surveillance/start/', alerte_precoce_ai_views.start_surveillance, name='start-surveillance'),
     path('surveillance/stop/', alerte_precoce_ai_views.stop_surveillance, name='stop-surveillance'),
     path('surveillance/status/', alerte_precoce_ai_views.surveillance_status, name='surveillance-status'),
-    
+
     # Analysis endpoints
     path('analyze/', alerte_precoce_ai_views.analyze_now, name='analyze-now'),
     path('fetch-mediabox/', alerte_precoce_ai_views.fetch_mediabox, name='fetch-mediabox'),
     path('recent-alerts/', alerte_precoce_ai_views.recent_alerts, name='recent-alerts'),
     path('dashboard/', alerte_precoce_ai_views.dashboard_summary, name='dashboard-summary'),
-    
+
     # Sending endpoints
     path('send/', alerte_precoce_ai_views.send_pending_alerts, name='send-alerts'),
     path('sending/status/', alerte_precoce_ai_views.sending_status, name='sending-status'),
     path('send/<int:diffusion_id>/', alerte_precoce_ai_views.send_single_diffusion, name='send-single'),
-    
+
     # Logs endpoint
     path('logs/', alerte_precoce_ai_views.system_logs, name='system-logs'),
 ]
