@@ -20,6 +20,7 @@ from .serialisers import (
 from .filters import MeteoIndicatorMeasureFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from .services import MeteoMeasureService
 
 
 class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
@@ -57,6 +58,44 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoIndicatorMeasureSerializer
         return MeteoIndicatorMeasureSerializer
+    
+    def perform_create(self, serializer):
+        """Créer une mesure et gérer les dépendances"""
+        measure = serializer.save()
+        
+        # Créer l'historique d'alerte initial
+        user_id = self.request.user.id if hasattr(self.request, 'user') and self.request.user.is_authenticated else None
+        MeteoMeasureService.create_alert_history(
+            measure=measure,
+            comment="Création initiale de la mesure",
+            admin_id=user_id
+        )
+        
+        # Évaluer les règles
+        MeteoMeasureService.evaluate_rules_for_measure(measure)
+    
+    def perform_update(self, serializer):
+        """Mettre à jour une mesure et gérer les dépendances"""
+        measure = serializer.save()
+        
+        # Utiliser le service pour gérer les mises à jour des dépendances
+        user_id = self.request.user.id if hasattr(self.request, 'user') and self.request.user.is_authenticated else None
+        
+        # Le service gère automatiquement l'historique et les règles
+        # Note: La mesure est déjà sauvegardée par serializer.save()
+        # On crée juste l'historique si nécessaire
+        old_level = MeteoMeasureService.determine_alert_level(measure)
+        
+        # Réévaluer après la sauvegarde
+        MeteoMeasureService.evaluate_rules_for_measure(measure)
+        
+        new_level = MeteoMeasureService.determine_alert_level(measure)
+        if old_level != new_level:
+            MeteoMeasureService.create_alert_history(
+                measure=measure,
+                comment=f"Mise à jour: niveau d'alerte changé de {old_level} à {new_level}",
+                admin_id=user_id
+            )
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
@@ -292,4 +331,45 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
             'validated': True,
             'authority_name': authority_name,
             'message': 'Mesure validée avec succès'
+        })
+    
+    @action(detail=True, methods=['get'])
+    def with_history(self, request, pk=None):
+        """Récupérer une mesure avec son historique d'alertes"""
+        result = MeteoMeasureService.get_measure_with_history(pk)
+        
+        if not result:
+            return Response(
+                {'error': 'Mesure non trouvée'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        from .history_models import MeteoAlertHistory
+        from .serialisers import MeteoAlertHistorySerializer
+        
+        measure_serializer = self.get_serializer(result['measure'])
+        history_serializer = MeteoAlertHistorySerializer(result['alert_history'], many=True)
+        
+        return Response({
+            'measure': measure_serializer.data,
+            'alert_history': history_serializer.data,
+            'current_alert_level': result['current_level']
+        })
+    
+    @action(detail=True, methods=['post'])
+    def close_alerts(self, request, pk=None):
+        """Fermer les alertes actives pour une mesure"""
+        comment = request.data.get('comment', 'Alertes fermées manuellement')
+        user_id = request.user.id if hasattr(request, 'user') and request.user.is_authenticated else None
+        
+        closed_count = MeteoMeasureService.close_alert_history(
+            measure_id=pk,
+            admin_id=user_id,
+            comment=comment
+        )
+        
+        return Response({
+            'measure_id': pk,
+            'closed_alerts': closed_count,
+            'message': f'{closed_count} alerte(s) fermée(s) avec succès'
         })

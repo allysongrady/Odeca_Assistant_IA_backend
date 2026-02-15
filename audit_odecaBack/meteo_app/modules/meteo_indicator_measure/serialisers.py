@@ -165,6 +165,21 @@ class InsertMeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
     
     def validate(self, data):
         """Validation personnalisée"""
+        # Validation du meteo_status_action_id
+        if data.get('meteo_status_action_id') is not None:
+            # Vérifier que l'ID existe dans la table meteo_status_action
+            from django.db import connection
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    'SELECT COUNT(*) FROM meteo.meteo_status_action WHERE id = %s',
+                    [data['meteo_status_action_id']]
+                )
+                count = cursor.fetchone()[0]
+                if count == 0:
+                    raise serializers.ValidationError({
+                        'meteo_status_action_id': f"Le statut d'action {data['meteo_status_action_id']} n'existe pas. Veuillez utiliser un ID valide ou omettre ce champ pour utiliser la valeur par défaut."
+                    })
+        
         # Validation des coordonnées GPS
         if data.get('latitude') is not None:
             if not -90 <= data['latitude'] <= 90:
