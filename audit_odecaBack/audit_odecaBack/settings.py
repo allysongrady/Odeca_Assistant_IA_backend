@@ -144,7 +144,9 @@ DATABASES = {
         'PORT': DB_PORT,
         'OPTIONS': {
             'options': '-c search_path=starlink,vision,meteo,public'
-        }
+        },
+        'CONN_MAX_AGE': 600,  # Réutiliser les connexions pendant 10 minutes
+        'CONN_HEALTH_CHECKS': True,  # Vérifier la santé des connexions
     }
 }
 

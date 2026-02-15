@@ -82,6 +82,7 @@ class MeteoIndicatorMeasure(models.Model):
     # Références supplémentaires
     priority_needs_id = models.IntegerField(null=True, blank=True)
     admin_id = models.BigIntegerField(null=True, blank=True)
+    est_diffuse = models.IntegerField(default=0)
 
     class Meta:
         db_table = 'meteo"."meteo_indicator_measure'
