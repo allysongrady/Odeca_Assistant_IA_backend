@@ -1,7 +1,9 @@
+# meteo_app/modules/ews_alert/models.py
 from django.db import models
-from ews_severity.models import ews_severity
-from ews_rule.models import ews_rule
-from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo    
+from meteo_app.modules.ews_severity.models import ews_severity
+from meteo_app.modules.ews_rule.models import ews_rule
+from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
+
 
 class ews_alert(models.Model):
     alert_id = models.AutoField(primary_key=True, db_column="alert_id")

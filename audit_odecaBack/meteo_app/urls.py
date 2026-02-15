@@ -21,6 +21,8 @@ from meteo_app.modules.meteo_ponts.views import MeteoPontsAPIView
 from meteo_app.modules.meteo_universite.views import MeteoUniversiteAPIView
 from meteo_app.modules.meteo_electricite.views import MeteoElectriciteAPIView
 from meteo_app.modules.meteo_district.views import MeteoDistrictAPIView
+from meteo_app.modules.ews_alert.views import EwsAlertViewSet
+from meteo_app.modules.ews_odk_observation.views import kobo_observation_ingest
 
 
 router=routers.DefaultRouter()
@@ -42,7 +44,9 @@ router.register("meteo_ponts", MeteoPontsAPIView)
 router.register("meteo_universite", MeteoUniversiteAPIView)
 router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
+router.register('ews_alerts', EwsAlertViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),
+    path("kobo/observation/", kobo_observation_ingest, name="kobo_observation_ingest"),
 ]

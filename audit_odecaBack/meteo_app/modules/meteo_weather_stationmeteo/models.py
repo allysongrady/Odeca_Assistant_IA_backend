@@ -1,5 +1,4 @@
 from django.db import models
-
 from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.provinces.models import syst_provinces
 from localisation_app.modules.zones.models import syst_zones
@@ -103,64 +102,68 @@ class MeteoWeatherStationMeteo(models.Model):
         db_column='etat_station'
     )
 
-    altitude = models.FloatField(
-        null=True,
-        blank=True,
-        db_column='altitude'
-    )
+    # ⚠️ Ajoutez UNIQUEMENT les champs suivants SI ils existent dans votre BDD
+    # Sinon, commentez-les ou supprimez-les
+    
+    # altitude = models.FloatField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='altitude'
+    # )
 
-    temperature = models.FloatField(
-        null=True,
-        blank=True,
-        db_column='temperature'
-    )
+    # temperature = models.FloatField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='temperature'
+    # )
 
-    humidite = models.FloatField(
-        null=True,
-        blank=True,
-        db_column='humidite'
-    )
+    # humidite = models.FloatField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='humidite'
+    # )
 
-    precipitation_24h = models.FloatField(
-        null=True,
-        blank=True,
-        db_column='precipitation_24h'
-    )
+    # precipitation_24h = models.FloatField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='precipitation_24h'
+    # )
 
-    vitesse_vent = models.FloatField(
-        null=True,
-        blank=True,
-        db_column='vitesse_vent'
-    )
+    # vitesse_vent = models.FloatField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='vitesse_vent'
+    # )
 
-    direction_vent = models.CharField(
-        max_length=10,
-        null=True,
-        blank=True,
-        db_column='direction_vent'
-    )
+    # direction_vent = models.CharField(
+    #     max_length=10,
+    #     null=True,
+    #     blank=True,
+    #     db_column='direction_vent'
+    # )
 
-    pression = models.FloatField(
-        null=True,
-        blank=True,
-        db_column='pression'
-    )
+    # pression = models.FloatField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='pression'
+    # )
 
-    statut = models.CharField(
-        max_length=50,
-        null=True,
-        blank=True,
-        db_column='statut'
-    )
+    # statut = models.CharField(
+    #     max_length=50,
+    #     null=True,
+    #     blank=True,
+    #     db_column='statut'
+    # )
 
-    derniere_mesure = models.DateTimeField(
-        null=True,
-        blank=True,
-        db_column='derniere_mesure'
-    )
+    # derniere_mesure = models.DateTimeField(
+    #     null=True,
+    #     blank=True,
+    #     db_column='derniere_mesure'
+    # )
 
     class Meta:
         db_table = 'meteo_weather_stationmeteo'
+        managed = False  # ← Important : Django ne touche pas à cette table
         verbose_name = "Station Météo"
 
     def __str__(self):

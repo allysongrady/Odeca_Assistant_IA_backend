@@ -10,5 +10,3 @@ class syst_provinces(models.Model):
         db_table = 'syst_provinces'
     def __str__(self):
         return self.PROVINCE_NAME
-     
-
