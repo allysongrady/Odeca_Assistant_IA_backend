@@ -16,7 +16,6 @@ from .serialisers import MeteoAlertHistorySerializer
 
 class MeteoAlertHistoryAPIView(viewsets.ModelViewSet):
     
-    
     queryset = MeteoAlertHistory.objects.all().order_by('-created_at')
     serializer_class = MeteoAlertHistorySerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
@@ -39,6 +38,12 @@ class MeteoAlertHistoryAPIView(viewsets.ModelViewSet):
     ordering_fields = ['id', 'created_at', 'effective_from', 'effective_to', 'level']
     
     ordering = ['-created_at']
+    
+    def get_serializer_context(self):
+        """Ajouter le contexte de la requête au serializer"""
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
     
     @action(detail=False, methods=['get'])
     def by_level(self, request):

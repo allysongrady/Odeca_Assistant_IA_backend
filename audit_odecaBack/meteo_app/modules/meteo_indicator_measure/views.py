@@ -95,16 +95,19 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         # Récupérer l'instance avant modification pour comparer
         instance = self.get_object()
         old_level = MeteoMeasureService.determine_alert_level(instance)
+        old_status = instance.meteo_status_action_id
         
         # Sauvegarder les modifications
         measure = serializer.save()
         
         # Calculer le nouveau niveau après modification
         new_level = MeteoMeasureService.determine_alert_level(measure)
+        new_status = measure.meteo_status_action_id
         
-        # Créer l'historique si le niveau a changé
+        # Récupérer l'ID utilisateur
         user_id = get_user_id(self.request)
         
+        # Créer l'historique si le niveau a changé
         if old_level != new_level:
             MeteoMeasureService.create_alert_history(
                 measure=measure,
@@ -112,8 +115,20 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 admin_id=user_id
             )
         
-        # Réévaluer les règles
-        MeteoMeasureService.evaluate_rules_for_measure(measure)
+        # Si le statut passe à 2 (validé), créer l'historique et évaluer les règles
+        if new_status == 2 and old_status != 2:
+            # Créer l'historique pour la validation
+            MeteoMeasureService.create_alert_history(
+                measure=measure,
+                comment="Mesure validée - Statut changé à 2",
+                admin_id=user_id
+            )
+            
+            # Évaluer les règles (insère dans meteo_rule_result)
+            MeteoMeasureService.evaluate_rules_for_measure(measure)
+        elif new_status == 2:
+            # Si déjà validé mais mis à jour, réévaluer les règles
+            MeteoMeasureService.evaluate_rules_for_measure(measure)
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
