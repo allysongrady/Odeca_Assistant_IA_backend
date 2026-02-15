@@ -92,10 +92,15 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     
     def perform_update(self, serializer):
         """Mettre à jour une mesure et gérer les dépendances"""
+        import logging
+        logger = logging.getLogger(__name__)
+        
         # Récupérer l'instance avant modification pour comparer
         instance = self.get_object()
         old_level = MeteoMeasureService.determine_alert_level(instance)
         old_status = instance.meteo_status_action_id
+        
+        logger.info(f"[UPDATE] Mesure ID={instance.id}, ancien statut={old_status}")
         
         # Sauvegarder les modifications
         measure = serializer.save()
@@ -104,11 +109,14 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         new_level = MeteoMeasureService.determine_alert_level(measure)
         new_status = measure.meteo_status_action_id
         
+        logger.info(f"[UPDATE] Nouveau statut={new_status}")
+        
         # Récupérer l'ID utilisateur
         user_id = get_user_id(self.request)
         
         # Créer l'historique si le niveau a changé
         if old_level != new_level:
+            logger.info(f"[UPDATE] Niveau changé: {old_level} → {new_level}")
             MeteoMeasureService.create_alert_history(
                 measure=measure,
                 comment=f"Mise à jour: niveau d'alerte changé de {old_level} à {new_level}",
@@ -117,6 +125,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         
         # Si le statut passe à 2 (validé), créer l'historique et évaluer les règles
         if new_status == 2 and old_status != 2:
+            logger.info(f"[UPDATE] Statut passe à 2 → Évaluation des règles")
             # Créer l'historique pour la validation
             MeteoMeasureService.create_alert_history(
                 measure=measure,
@@ -128,6 +137,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
             MeteoMeasureService.evaluate_rules_for_measure(measure)
         elif new_status == 2:
             # Si déjà validé mais mis à jour, réévaluer les règles
+            logger.info(f"[UPDATE] Statut déjà à 2 → Réévaluation des règles")
             MeteoMeasureService.evaluate_rules_for_measure(measure)
 
     @action(detail=False, methods=['get'])

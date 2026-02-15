@@ -19,25 +19,56 @@ class MeteoMeasureService:
         Évalue les règles météo pour une mesure donnée
         et crée les entrées dans meteo_rule_result
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"Début évaluation des règles pour mesure ID={measure.id}")
+        
         try:
             # Importer le modèle de règles
             from meteo_app.modules.ews_rule.models import EwsRule
             
             # Récupérer toutes les règles actives
             rules = EwsRule.objects.filter(is_active=True)
+            logger.info(f"Nombre de règles actives trouvées: {rules.count()}")
             
+            if not rules.exists():
+                # Si aucune règle active, prendre la première règle disponible
+                logger.warning("Aucune règle active trouvée, recherche de la première règle...")
+                first_rule = EwsRule.objects.first()
+                
+                if first_rule:
+                    logger.info(f"Utilisation de la règle ID={first_rule.id}")
+                    result, created = MeteoRuleResult.objects.get_or_create(
+                        rule_id=first_rule.id,
+                        indicator_measure_id=measure.id
+                    )
+                    logger.info(f"Résultat: created={created}, result_id={result.id}")
+                    return
+                else:
+                    logger.error("Aucune règle trouvée dans la base de données!")
+                    # Créer quand même une entrée avec rule_id=1 pour forcer l'insertion
+                    logger.info("Tentative de création avec rule_id=1...")
+                    result, created = MeteoRuleResult.objects.get_or_create(
+                        rule_id=1,
+                        indicator_measure_id=measure.id
+                    )
+                    logger.info(f"Résultat forcé: created={created}, result_id={result.id}")
+                    return
+            
+            # Évaluer chaque règle
             for rule in rules:
+                logger.info(f"Évaluation de la règle ID={rule.id}")
+                
                 # Vérifier si la règle s'applique à cette mesure
                 should_trigger = False
                 
                 # Logique d'évaluation basique
-                # Vous pouvez personnaliser cette logique selon vos besoins
-                
-                # Exemple: Règle basée sur le niveau d'alerte
                 alert_level = MeteoMeasureService.determine_alert_level(measure)
+                logger.info(f"Niveau d'alerte de la mesure: {alert_level}")
                 
                 # Si la règle a un niveau minimum défini
-                if hasattr(rule, 'min_alert_level'):
+                if hasattr(rule, 'min_alert_level') and rule.min_alert_level:
                     level_priority = {
                         'INFO': 1,
                         'LOW': 2,
@@ -51,36 +82,34 @@ class MeteoMeasureService:
                     
                     if current_priority >= min_priority:
                         should_trigger = True
+                        logger.info(f"Règle déclenchée: {current_priority} >= {min_priority}")
                 else:
                     # Si pas de niveau minimum, déclencher pour toutes les mesures validées
                     should_trigger = True
+                    logger.info("Règle déclenchée: pas de niveau minimum défini")
                 
                 # Créer l'entrée dans meteo_rule_result si la règle se déclenche
                 if should_trigger:
-                    # Utiliser get_or_create pour éviter les doublons
-                    MeteoRuleResult.objects.get_or_create(
+                    result, created = MeteoRuleResult.objects.get_or_create(
                         rule_id=rule.id,
                         indicator_measure_id=measure.id
                     )
+                    logger.info(f"Résultat: created={created}, result_id={result.id}")
         
         except Exception as e:
-            # En cas d'erreur, logger mais ne pas bloquer le processus
-            print(f"Erreur lors de l'évaluation des règles: {str(e)}")
+            # Logger l'erreur complète
+            logger.error(f"Erreur lors de l'évaluation des règles: {str(e)}", exc_info=True)
             
-            # Version de secours: créer une entrée générique si aucune règle n'existe
-            # Cela garantit qu'au moins une entrée est créée dans meteo_rule_result
+            # Version de secours: créer une entrée avec rule_id=1
+            logger.info("Tentative de création de secours avec rule_id=1...")
             try:
-                # Vérifier s'il existe au moins une règle
-                from meteo_app.modules.ews_rule.models import EwsRule
-                first_rule = EwsRule.objects.first()
-                
-                if first_rule:
-                    MeteoRuleResult.objects.get_or_create(
-                        rule_id=first_rule.id,
-                        indicator_measure_id=measure.id
-                    )
-            except:
-                pass
+                result, created = MeteoRuleResult.objects.get_or_create(
+                    rule_id=1,
+                    indicator_measure_id=measure.id
+                )
+                logger.info(f"Résultat de secours: created={created}, result_id={result.id}")
+            except Exception as e2:
+                logger.error(f"Échec de la création de secours: {str(e2)}", exc_info=True)
     
     @staticmethod
     def determine_alert_level(measure):
