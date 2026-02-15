@@ -12,7 +12,7 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework import status
+from         rest_framework import status
 from django.db.models import Count
 from meteo_app.modules.ews_parameter.models import ews_parameter
 from meteo_app.modules.ews_severity.models import ews_severity

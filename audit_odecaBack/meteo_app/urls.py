@@ -3,6 +3,11 @@ from django.urls import path, include
 from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.alert.views import MeteoAlertAPIView
+from meteo_app.modules.priority_needs.views import MeteoPriorityNeedsAPIView
+from meteo_app.modules.status_action.views import MeteoStatusActionAPIView
+from meteo_app.modules.type_source.views import MeteoIndicatorTypeSourceAPIView
+from meteo_app.modules.indicateur.views import MeteoIndicatorAPIView
 from meteo_app.modules.alerte_precoce_ia import views as alerte_precoce_ai_views
 from meteo_app.modules.meteo_weather_observationmeteo.views import MeteoWeatherStationObservationAPIView
 from meteo_app.modules.meteo_weather_stationmeteo.views import MeteoWeatherStationMeteoAPIView
@@ -53,6 +58,12 @@ router.register(r'alerts', alerte_precoce_ai_views.AlertDecisionViewSet, basenam
 router.register(r'diffusions', alerte_precoce_ai_views.AlertDiffusionViewSet, basename='alert-diffusion')
 router.register(r'feedback', alerte_precoce_ai_views.FeedbackEventViewSet, basename='feedback-event')
 router.register(r'recipients', alerte_precoce_ai_views.AlertRecipientViewSet, basename='alert-recipient')
+router.register(r'meteo/indicator-type-sources', MeteoIndicatorTypeSourceAPIView, basename='meteo-indicator-type-sources')
+router.register(r'meteo/status-actions', MeteoStatusActionAPIView, basename='meteo-status-actions')
+router.register(r'meteo/indicators', MeteoIndicatorAPIView, basename='meteo-indicators')
+router.register(r'meteo/priority-needs', MeteoPriorityNeedsAPIView, basename='meteo-priority-needs')
+router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
+
 
 urlpatterns = [
     path('', include(router.urls)),
