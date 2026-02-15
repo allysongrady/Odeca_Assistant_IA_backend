@@ -1,6 +1,6 @@
 """
-Author: Fixed (final)
-description: ViewSet pour l'historique des alertes météo (compat FK nommées *_id)
+Author: Fixed (final v2)
+description: ViewSet MeteoAlertHistory (model fields: zone/province/commune/...)
 Date: 2026-02-15
 """
 
@@ -27,17 +27,17 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     filterset_fields = [
         'id',
-        'indicator_measure_id',
-        'province_id',
-        'commune_id',
-        'zone_id',
-        'colline_id',
-        'admin_id',
-        'admin_id__profil_id',
-        'admin_id__fonction_id',
-        'alert_id',
-        'meteo_status_action_id',
-        'indicator_type_source_id',
+        'indicator_measure',
+        'province',
+        'commune',
+        'zone',
+        'colline',
+        'admin',
+        'admin__profil_id',
+        'admin__fonction_id',
+        'alert',
+        'meteo_status_action',
+        'indicator_type_source',
         'level',
         'effective_from',
         'effective_to',
@@ -45,37 +45,37 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
 
     permit_list_expands = [
-        'indicator_measure_id',
-        'province_id',
-        'commune_id',
-        'zone_id',
-        'colline_id',
-        'admin_id',
-        'admin_id.profil_id',
-        'admin_id.fonction_id',
-        'alert_id',
-        'meteo_status_action_id',
-        'indicator_type_source_id',
+        'indicator_measure',
+        'province',
+        'commune',
+        'zone',
+        'colline',
+        'admin',
+        'admin.profil_id',
+        'admin.fonction_id',
+        'alert',
+        'meteo_status_action',
+        'indicator_type_source',
     ]
 
     search_fields = [
         'level',
         'comment',
-        'province_id__PROVINCE_NAME',
-        'commune_id__COMMUNE_NAME',
-        'zone_id__ZONE_NAME',
-        'colline_id__COLLINE_NAME',
-        'admin_id__log_in',
-        'admin_id__prenom',
-        'admin_id__telephone',
-        'admin_id__email_pro',
-        'admin_id__profil_id__profil_descr',
-        'admin_id__fonction_id__description',
-        'alert_id__code',
-        'alert_id__label',
-        'meteo_status_action_id__label',
-        'indicator_type_source_id__label',
-        'indicator_measure_id__quality',
+        'province__PROVINCE_NAME',
+        'commune__COMMUNE_NAME',
+        'zone__ZONE_NAME',
+        'colline__COLLINE_NAME',
+        'admin__log_in',
+        'admin__prenom',
+        'admin__telephone',
+        'admin__email_pro',
+        'admin__profil_id__profil_descr',
+        'admin__fonction_id__description',
+        'alert__code',
+        'alert__label',
+        'meteo_status_action__label',
+        'indicator_type_source__label',
+        'indicator_measure__quality',
     ]
 
     ordering_fields = ['id', 'created_at', 'effective_from', 'effective_to', 'level']
@@ -86,6 +86,28 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         context['request'] = self.request
         return context
 
+    def initial(self, request, *args, **kwargs):
+        qd = request._request.GET.copy()
+        expand = (qd.get('expand', '') or '').strip()
+        if expand:
+            mapping = {
+                'indicator_measure_id': 'indicator_measure',
+                'province_id': 'province',
+                'commune_id': 'commune',
+                'zone_id': 'zone',
+                'colline_id': 'colline',
+                'admin_id': 'admin',
+                'alert_id': 'alert',
+                'meteo_status_action_id': 'meteo_status_action',
+                'indicator_type_source_id': 'indicator_type_source',
+            }
+            parts = [p.strip() for p in expand.split(',') if p.strip()]
+            parts = [mapping.get(p, p) for p in parts]
+            qd['expand'] = ','.join(parts)
+            request._request.GET = qd
+
+        super().initial(request, *args, **kwargs)
+
     def get_queryset(self):
         qs = super().get_queryset()
 
@@ -95,25 +117,22 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         expand_fields = {x.strip() for x in expand_param.split(',') if x.strip()}
 
-        # Ton serializer supporte expand=zone_id, province_id etc.
-        # On select_related uniquement sur les relations réellement présentes dans le model.
         fk_fields = {
-            'indicator_measure_id',
-            'province_id',
-            'commune_id',
-            'zone_id',
-            'colline_id',
-            'admin_id',
-            'alert_id',
-            'meteo_status_action_id',
-            'indicator_type_source_id',
+            'indicator_measure',
+            'province',
+            'commune',
+            'zone',
+            'colline',
+            'admin',
+            'alert',
+            'meteo_status_action',
+            'indicator_type_source',
         }
 
         to_select = [f for f in expand_fields if f in fk_fields]
         if to_select:
-            qs = qs.select_related(*to_select)
+            qs = qs.select_related(*set(to_select))
 
-        # Cas expand imbriqué admin_id.profil_id etc. => select_related admin_id suffit déjà
         return qs
 
     @action(detail=False, methods=['get'])
@@ -123,6 +142,7 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     @action(detail=False, methods=['get'])
     def by_location(self, request):
+        # On reçoit des ids numériques via query params
         province_id = request.query_params.get('province_id')
         commune_id = request.query_params.get('commune_id')
         zone_id = request.query_params.get('zone_id')
@@ -131,28 +151,22 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         qs = self.get_queryset()
 
         if province_id:
-            qs = qs.filter(province_id_id=province_id)
+            qs = qs.filter(province_id=province_id)
         if commune_id:
-            qs = qs.filter(commune_id_id=commune_id)
+            qs = qs.filter(commune_id=commune_id)
         if zone_id:
-            qs = qs.filter(zone_id_id=zone_id)
+            qs = qs.filter(zone_id=zone_id)
         if colline_id:
-            qs = qs.filter(colline_id_id=colline_id)
+            qs = qs.filter(colline_id=colline_id)
 
-        stats = qs.values(
-            'province_id_id',
-            'commune_id_id',
-            'zone_id_id',
-            'colline_id_id',
-            'level'
-        ).annotate(count=Count('id')).order_by('-count')
+        stats = qs.values('province_id', 'commune_id', 'zone_id', 'colline_id', 'level') \
+                  .annotate(count=Count('id')).order_by('-count')
 
         return Response({'status': 'success', 'data': list(stats)})
 
     @action(detail=False, methods=['get'])
     def active_alerts(self, request):
         qs = self.get_queryset().filter(effective_to__isnull=True)
-
         page = self.paginate_queryset(qs)
         if page is not None:
             ser = self.get_serializer(page, many=True)
@@ -170,8 +184,8 @@ class MeteoAlertHistoryAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # indicator_measure_id est FK => id brut = indicator_measure_id_id
-        qs = self.get_queryset().filter(indicator_measure_id_id=measure_id)
+        # champ relationnel: indicator_measure => id brut: indicator_measure_id
+        qs = self.get_queryset().filter(indicator_measure_id=measure_id)
 
         page = self.paginate_queryset(qs)
         if page is not None:
