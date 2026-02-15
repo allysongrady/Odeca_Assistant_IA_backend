@@ -1,4 +1,6 @@
 from django.db import models
+
+from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
 from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.provinces.models import syst_provinces
 from localisation_app.modules.zones.models import syst_zones
@@ -75,6 +77,12 @@ class MeteoWeatherStationMeteo(models.Model):
         db_column='province_id',
         on_delete=models.CASCADE,
         related_name='meteo_weather_station_provinces'
+    )
+    indicator_type_source_id = models.ForeignKey(
+        MeteoIndicatorTypeSource,
+        db_column='indicator_type_source_id',
+        on_delete=models.CASCADE,
+        related_name='meteo_weather_station_indicator_type_sources'
     )
 
     commune_id = models.ForeignKey(

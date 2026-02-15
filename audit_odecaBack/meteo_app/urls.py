@@ -54,6 +54,7 @@ router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
 router.register('ews_alerts', EwsAlertViewSet)
 router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
+
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register(r'assessments', alerte_precoce_ai_views.RiskAssessmentViewSet, basename='risk-assessment')
 router.register(r'alerts', alerte_precoce_ai_views.AlertDecisionViewSet, basename='alert-decision')
