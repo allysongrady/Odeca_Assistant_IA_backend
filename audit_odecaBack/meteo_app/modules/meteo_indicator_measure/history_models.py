@@ -15,11 +15,11 @@ class MeteoAlertHistory(models.Model):
     # Référence à la mesure
     indicator_measure_id = models.IntegerField(null=True, blank=True)
     
-    # Localisation
-    province_id = models.IntegerField(null=True, blank=True, db_column='PROVINCE_ID')
-    commune_id = models.IntegerField(null=True, blank=True, db_column='COMMUNE_ID')
-    zone_id = models.IntegerField(null=True, blank=True, db_column='ZONE_ID')
-    colline_id = models.IntegerField(null=True, blank=True, db_column='COLLINE_ID')
+    # Localisation (noms de colonnes en MAJUSCULES dans la base)
+    province_id = models.IntegerField(null=True, blank=True, db_column='province_id')
+    commune_id = models.IntegerField(null=True, blank=True, db_column='commune_id')
+    zone_id = models.IntegerField(null=True, blank=True, db_column='zone_id')
+    colline_id = models.IntegerField(null=True, blank=True, db_column='colline_id')
     
     # Références
     admin_id = models.IntegerField(null=True, blank=True)

@@ -94,9 +94,3 @@ class MeteoIndicatorMeasure(models.Model):
 
     def __str__(self):
         return f"Mesure {self.id} - {self.measured_at}"
-    
-    @property
-    def meteoalerthistory_set(self):
-        """Relation inverse avec l'historique des alertes"""
-        from .history_models import MeteoAlertHistory
-        return MeteoAlertHistory.objects.filter(indicator_measure_id=self.id)

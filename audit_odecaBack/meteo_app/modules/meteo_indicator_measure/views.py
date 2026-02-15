@@ -3,14 +3,14 @@
     description: Viewset pour les mesures d'indicateurs météo
     Date: 2026-02-15
 """
-from rest_flex_fields.views import FlexFieldsModelViewSet
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 from django.db.models import Count, Avg, Sum, Q, Max, Min
 from django.utils import timezone
 from datetime import timedelta
-from cafe_app.utils import CustomPagination, DynamicExpandMixin
+from cafe_app.utils import CustomPagination
 from .models import MeteoIndicatorMeasure
 from .serialisers import (
     MeteoIndicatorMeasureSerializer,
@@ -22,18 +22,13 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
 
-class MeteoIndicatorMeasureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     
     queryset = MeteoIndicatorMeasure.objects.all().order_by('-measured_at')
-    serializer_class_read = MeteoIndicatorMeasureSerializer
-    serializer_class_write = InsertMeteoIndicatorMeasureSerializer
+    serializer_class = MeteoIndicatorMeasureSerializer
     filterset_class = MeteoIndicatorMeasureFilter
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     pagination_class = CustomPagination
-    
-    # Configuration des expand fields
-    permit_list_expands = ['alert_history']
-    max_expand_depth = 2
 
     search_fields = [
         'observername',
@@ -60,8 +55,8 @@ class MeteoIndicatorMeasureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def get_serializer_class(self):
         """Sélectionner le serializer approprié selon l'action"""
         if self.action in ['create', 'update', 'partial_update']:
-            return self.serializer_class_write
-        return self.serializer_class_read
+            return InsertMeteoIndicatorMeasureSerializer
+        return MeteoIndicatorMeasureSerializer
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
