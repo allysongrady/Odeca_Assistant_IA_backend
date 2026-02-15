@@ -23,6 +23,21 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from .services import MeteoMeasureService
 
 
+def get_user_id(request):
+    """
+    Récupère l'ID de l'utilisateur de manière sécurisée
+    Compatible avec différents types de modèles utilisateur
+    """
+    if not hasattr(request, 'user') or not request.user.is_authenticated:
+        return None
+    
+    # Essayer différents attributs pour l'ID utilisateur
+    return getattr(request.user, 'id', None) or \
+           getattr(request.user, 'pk', None) or \
+           getattr(request.user, 'user_id', None) or \
+           getattr(request.user, 'admin_id', None)
+
+
 class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     
     queryset = MeteoIndicatorMeasure.objects.all().order_by('-measured_at')
@@ -64,7 +79,8 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         measure = serializer.save()
         
         # Créer l'historique d'alerte initial
-        user_id = self.request.user.id if hasattr(self.request, 'user') and self.request.user.is_authenticated else None
+        user_id = get_user_id(self.request)
+        
         MeteoMeasureService.create_alert_history(
             measure=measure,
             comment="Création initiale de la mesure",
@@ -87,7 +103,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         new_level = MeteoMeasureService.determine_alert_level(measure)
         
         # Créer l'historique si le niveau a changé
-        user_id = self.request.user.id if hasattr(self.request, 'user') and self.request.user.is_authenticated else None
+        user_id = get_user_id(self.request)
         
         if old_level != new_level:
             MeteoMeasureService.create_alert_history(
@@ -362,7 +378,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     def close_alerts(self, request, pk=None):
         """Fermer les alertes actives pour une mesure"""
         comment = request.data.get('comment', 'Alertes fermées manuellement')
-        user_id = request.user.id if hasattr(request, 'user') and request.user.is_authenticated else None
+        user_id = get_user_id(request)
         
         closed_count = MeteoMeasureService.close_alert_history(
             measure_id=pk,
