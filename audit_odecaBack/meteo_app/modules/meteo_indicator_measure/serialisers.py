@@ -132,28 +132,25 @@ class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
         expand = self.context.get('request', None)
         expand_fields = []
         if expand:
-            expand_fields = expand.query_params.get('expand', '').split(',')
+            expand_param = expand.query_params.get('expand', '')
+            if expand_param:
+                expand_fields = [f.strip() for f in expand_param.split(',')]
         
         # Supprimer les champs expand qui ne sont pas demandés
-        if 'province' not in expand_fields and 'province' in data:
-            if data['province'] is None:
-                del data['province']
+        if 'province' not in expand_fields:
+            data.pop('province', None)
         
-        if 'commune' not in expand_fields and 'commune' in data:
-            if data['commune'] is None:
-                del data['commune']
+        if 'commune' not in expand_fields:
+            data.pop('commune', None)
         
-        if 'zone' not in expand_fields and 'zone' in data:
-            if data['zone'] is None:
-                del data['zone']
+        if 'zone' not in expand_fields:
+            data.pop('zone', None)
         
-        if 'colline' not in expand_fields and 'colline' in data:
-            if data['colline'] is None:
-                del data['colline']
+        if 'colline' not in expand_fields:
+            data.pop('colline', None)
         
-        if 'alert_history' not in expand_fields and 'alert_history' in data:
-            if data['alert_history'] is None:
-                del data['alert_history']
+        if 'alert_history' not in expand_fields:
+            data.pop('alert_history', None)
         
         return data
 
