@@ -3,6 +3,7 @@ from django.urls import path, include
 from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.meteo_acteur.views import MeteoActeurAPIView
 from meteo_app.modules.meteo_diffusion_canal.views import MeteoDiffusionCanalAPIView
 from meteo_app.modules.meteo_type_acteur.views import MeteoTypeActeurAPIView
 from meteo_app.modules.meteo_infra_category.views import MeteoInfraCategorieAPIView
@@ -66,6 +67,7 @@ router.register("meteo_infra_categorie", MeteoInfraCategorieAPIView)
 router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
 router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
 router.register("meteo_type_acteur", MeteoTypeActeurAPIView)
+router.register("meteo_acteur", MeteoActeurAPIView)
 
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register("meteo_rule_result", MeteoRuleResultAPIView)
