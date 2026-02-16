@@ -639,8 +639,8 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        from .history_models import MeteoAlertHistory
-        from .serialisers import MeteoAlertHistorySerializer
+        from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
+        from meteo_app.modules.meteo_alert_history.serialisers import MeteoAlertHistorySerializer
         
         measure_serializer = self.get_serializer(result['measure'])
         history_serializer = MeteoAlertHistorySerializer(result['alert_history'], many=True)

@@ -1,151 +1,247 @@
 """
-Author: Fixed
-description: Serializers pour les mesures d'indicateurs météo + historique alertes
-Date: 2026-02-15
+    Author: Generated
+    description: Serializers pour les mesures d'indicateurs météo
+    Date: 2026-02-15
 """
-
 from rest_framework import serializers
-
 from .models import MeteoIndicatorMeasure
-from .history_models import MeteoAlertHistory
-from meteo_app.modules.type_source.models import MeteoIndicatorTypeSource
-from meteo_app.modules.status_action.models import MeteoStatusAction
-from meteo_app.modules.alert.models import MeteoAlert
-from localisation_app.modules.provinces.serialisers import provincesSerializers
-from localisation_app.modules.communes.serialisers import communesSerializers
-from localisation_app.modules.zones.serialisers import zonesSerializers
-from localisation_app.modules.collines.serialisers import collinesSerializers
 
 
-# ==========================================================
-# 1) ALERT HISTORY (FIX FK: utiliser *_id_id)
-# ==========================================================
-class MeteoAlertHistorySerializer(serializers.ModelSerializer):
+class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
+    """Serializer pour la lecture des mesures avec expand"""
+    
+    # Champs calculés
+    alert_level = serializers.SerializerMethodField()
+    has_media = serializers.SerializerMethodField()
+    has_impact = serializers.SerializerMethodField()
+    
+    # Champs expand via SerializerMethodField
     province = serializers.SerializerMethodField()
     commune = serializers.SerializerMethodField()
     zone = serializers.SerializerMethodField()
     colline = serializers.SerializerMethodField()
-    alert = serializers.SerializerMethodField()
-    meteo_status_action = serializers.SerializerMethodField()
+    indicator = serializers.SerializerMethodField()
     indicator_type_source = serializers.SerializerMethodField()
-    indicator_measure = serializers.SerializerMethodField()
-
-    class Meta:
-        model = MeteoAlertHistory
-        fields = '__all__'
-        read_only_fields = ['id', 'created_at']
-
-    def _expand_has(self, request, *names: str) -> bool:
-        if not request:
-            return False
-        expand_param = request.query_params.get('expand', '') or ''
-        expand_fields = {x.strip() for x in expand_param.split(',') if x.strip()}
-        return any(n in expand_fields for n in names)
-
-    def get_province(self, obj):
-        req = self.context.get('request')
-        if not self._expand_has(req, 'province', 'province_id'):
-            return None
-        if not obj.province:
-            return None
-        return provincesSerializers(obj.province).data
-
-    def get_commune(self, obj):
-        req = self.context.get('request')
-        if not self._expand_has(req, 'commune', 'commune_id'):
-            return None
-        if not obj.commune:
-            return None
-        return communesSerializers(obj.commune).data
-
-    def get_zone(self, obj):
-        req = self.context.get('request')
-        if not self._expand_has(req, 'zone', 'zone_id'):
-            return None
-        if not obj.zone:
-            return None
-        return zonesSerializers(obj.zone).data
-
-    def get_colline(self, obj):
-        req = self.context.get('request')
-        if not self._expand_has(req, 'colline', 'colline_id'):
-            return None
-        if not obj.colline:
-            return None
-        return collinesSerializers(obj.colline).data
-
-    def get_alert(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'alert', 'alert_id'):
-            return None
-        pk = getattr(obj, 'alert_id_id', None)
-        if not pk:
-            return None
-
-        try:
-            alert = MeteoAlert.objects.get(id=pk)
-            return {'id': alert.id, 'code': alert.code, 'label': alert.label, 'description': alert.description}
-        except MeteoAlert.DoesNotExist:
-            return None
-
-    def get_meteo_status_action(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'meteo_status_action', 'meteo_status_action_id'):
-            return None
-        pk = getattr(obj, 'meteo_status_action_id_id', None)
-        if not pk:
-            return None
-
-        try:
-            st = MeteoStatusAction.objects.get(id=pk)
-            return {'id': st.id, 'label': st.label}
-        except MeteoStatusAction.DoesNotExist:
-            return None
-
-    def get_indicator_type_source(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'indicator_type_source', 'indicator_type_source_id'):
-            return None
-        pk = getattr(obj, 'indicator_type_source_id_id', None)
-        if not pk:
-            return None
-
-        try:
-            src = MeteoIndicatorTypeSource.objects.get(id=pk)
-            return {'id': src.id, 'label': src.label}
-        except MeteoIndicatorTypeSource.DoesNotExist:
-            return None
-
-    def get_indicator_measure(self, obj):
-        request = self.context.get('request')
-        if not self._expand_has(request, 'indicator_measure', 'indicator_measure_id'):
-            return None
-        pk = getattr(obj, 'indicator_measure_id_id', None)
-        if not pk:
-            return None
-        try:
-            measure = MeteoIndicatorMeasure.objects.get(id=pk)
-            return {
-                'id': measure.id,
-                'measured_at': getattr(measure, 'measured_at', None),
-                'Rain1hMm': getattr(measure, 'Rain1hMm', None),
-                'Rain3hMm': getattr(measure, 'Rain3hMm', None),
-                'HouseholdsAffected': getattr(measure, 'HouseholdsAffected', None),
-            }
-        except MeteoIndicatorMeasure.DoesNotExist:
-            return None
-
-
-# ==========================================================
-# 2) INDICATOR MEASURE (les 3 serializers attendus par views.py)
-# ==========================================================
-class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
-    """Lecture"""
+    meteo_status_action = serializers.SerializerMethodField()
+    admin = serializers.SerializerMethodField()
+    priority_needs = serializers.SerializerMethodField()
 
     class Meta:
         model = MeteoIndicatorMeasure
         fields = '__all__'
         read_only_fields = ['id', 'created_at']
+    
+    def get_alert_level(self, obj):
+        """Calcule le niveau d'alerte"""
+        try:
+            from .services import MeteoMeasureService
+            return MeteoMeasureService.determine_alert_level(obj)
+        except:
+            return None
+    
+    def get_has_media(self, obj):
+        """Vérifie si la mesure a des médias"""
+        return bool(obj.photo1 or obj.photo2 or obj.audionote or obj.videoclip)
+    
+    def get_has_impact(self, obj):
+        """Vérifie si la mesure a un impact"""
+        return bool(
+            obj.householdsaffected or 
+            obj.peopledisplaced or 
+            obj.injured or 
+            obj.deaths
+        )
+    
+    def get_province(self, obj):
+        """Retourne les détails de la province si expand=province_id"""
+        expand = self.context.get('request', None)
+        if expand and 'province_id' in expand.query_params.get('expand', ''):
+            if obj.province_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT "PROVINCE_ID", "PROVINCE_NAME" FROM public.syst_provinces WHERE "PROVINCE_ID" = %s',
+                        [obj.province_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'PROVINCE_ID': row[0], 'PROVINCE_NAME': row[1]}
+        return None
+    
+    def get_commune(self, obj):
+        """Retourne les détails de la commune si expand=commune_id"""
+        expand = self.context.get('request', None)
+        if expand and 'commune_id' in expand.query_params.get('expand', ''):
+            if obj.commune_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT "COMMUNE_ID", "COMMUNE_NAME" FROM public.syst_communes WHERE "COMMUNE_ID" = %s',
+                        [obj.commune_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'COMMUNE_ID': row[0], 'COMMUNE_NAME': row[1]}
+        return None
+    
+    def get_zone(self, obj):
+        """Retourne les détails de la zone si expand=zone_id"""
+        expand = self.context.get('request', None)
+        if expand and 'zone_id' in expand.query_params.get('expand', ''):
+            if obj.zone_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT "ZONE_ID", "ZONE_NAME" FROM public.syst_zones WHERE "ZONE_ID" = %s',
+                        [obj.zone_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'ZONE_ID': row[0], 'ZONE_NAME': row[1]}
+        return None
+    
+    def get_colline(self, obj):
+        """Retourne les détails de la colline si expand=colline_id"""
+        expand = self.context.get('request', None)
+        if expand and 'colline_id' in expand.query_params.get('expand', ''):
+            if obj.colline_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT "COLLINE_ID", "COLLINE_NAME" FROM public.syst_collines WHERE "COLLINE_ID" = %s',
+                        [obj.colline_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'COLLINE_ID': row[0], 'COLLINE_NAME': row[1]}
+        return None
+    
+    def get_indicator(self, obj):
+        """Retourne les détails de l'indicateur si expand=indicator_id"""
+        expand = self.context.get('request', None)
+        if expand and 'indicator_id' in expand.query_params.get('expand', ''):
+            if obj.indicator_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT id, code, label FROM meteo.meteo_indicator WHERE id = %s',
+                        [obj.indicator_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'id': row[0], 'code': row[1], 'label': row[2]}
+        return None
+    
+    def get_indicator_type_source(self, obj):
+        """Retourne les détails du type de source si expand=indicator_type_source_id"""
+        expand = self.context.get('request', None)
+        if expand and 'indicator_type_source_id' in expand.query_params.get('expand', ''):
+            if obj.indicator_type_source_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT id, label FROM meteo.meteo_indicator_type_source WHERE id = %s',
+                        [obj.indicator_type_source_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'id': row[0], 'label': row[1]}
+        return None
+    
+    def get_meteo_status_action(self, obj):
+        """Retourne les détails du statut d'action si expand=meteo_status_action_id"""
+        expand = self.context.get('request', None)
+        if expand and 'meteo_status_action_id' in expand.query_params.get('expand', ''):
+            if obj.meteo_status_action_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT id, label FROM meteo.meteo_status_action WHERE id = %s',
+                        [obj.meteo_status_action_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {'id': row[0], 'label': row[1]}
+        return None
+    
+    def get_admin(self, obj):
+        """Retourne les détails de l'admin si expand=admin_id"""
+        expand = self.context.get('request', None)
+        if expand and 'admin_id' in expand.query_params.get('expand', ''):
+            if obj.admin_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT admin_id, log_in, prenom, telephone FROM public.admin_user WHERE admin_id = %s',
+                        [obj.admin_id]
+                    )
+                    row = cursor.fetchone()
+                    if row:
+                        return {
+                            'admin_id': row[0],
+                            'log_in': row[1],
+                            'prenom': row[2],
+                            'telephone': row[3]
+                        }
+        return None
+    
+    def get_priority_needs(self, obj):
+        """Retourne les détails des besoins prioritaires si expand=priority_needs_id"""
+        expand = self.context.get('request', None)
+        if expand and 'priority_needs_id' in expand.query_params.get('expand', ''):
+            if obj.priority_needs_id:
+                from django.db import connection
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'SELECT * FROM meteo.meteo_priority_needs WHERE id = %s',
+                        [obj.priority_needs_id]
+                    )
+                    row = cursor.fetchone()
+                    if row and cursor.description:
+                        # Créer un dictionnaire avec les noms de colonnes
+                        columns = [col[0] for col in cursor.description]
+                        return dict(zip(columns, row))
+        return None
+    
+    def to_representation(self, instance):
+        """Supprimer les champs None des expand non demandés"""
+        data = super().to_representation(instance)
+        expand = self.context.get('request', None)
+        expand_fields = []
+        if expand:
+            expand_param = expand.query_params.get('expand', '')
+            if expand_param:
+                expand_fields = [f.strip() for f in expand_param.split(',')]
+        
+        # Supprimer les champs expand qui ne sont pas demandés
+        if 'province_id' not in expand_fields:
+            data.pop('province', None)
+        
+        if 'commune_id' not in expand_fields:
+            data.pop('commune', None)
+        
+        if 'zone_id' not in expand_fields:
+            data.pop('zone', None)
+        
+        if 'colline_id' not in expand_fields:
+            data.pop('colline', None)
+        
+        if 'indicator_id' not in expand_fields:
+            data.pop('indicator', None)
+        
+        if 'indicator_type_source_id' not in expand_fields:
+            data.pop('indicator_type_source', None)
+        
+        if 'meteo_status_action_id' not in expand_fields:
+            data.pop('meteo_status_action', None)
+        
+        if 'admin_id' not in expand_fields:
+            data.pop('admin', None)
+        
+        if 'priority_needs_id' not in expand_fields:
+            data.pop('priority_needs', None)
+        
+        return data
 
 
 class InsertMeteoIndicatorMeasureSerializer(serializers.ModelSerializer):

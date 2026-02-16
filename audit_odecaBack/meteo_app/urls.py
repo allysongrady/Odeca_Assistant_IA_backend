@@ -29,10 +29,10 @@ from meteo_app.modules.meteo_universite.views import MeteoUniversiteAPIView
 from meteo_app.modules.meteo_electricite.views import MeteoElectriciteAPIView
 from meteo_app.modules.meteo_district.views import MeteoDistrictAPIView
 from meteo_app.modules.ews_alert.views import EwsAlertViewSet
-from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasureAPIView
-from meteo_app.modules.meteo_indicator_measure.history_views import MeteoAlertHistoryAPIView
 from meteo_app.modules.ews_odk.views import kobo_observation_ingest
+from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasureAPIView
 from meteo_app.modules.meteo_indicator_measure.rule_views import MeteoRuleResultAPIView
+from meteo_app.modules.meteo_alert_history.views import MeteoAlertHistoryAPIView
 from meteo_app.modules.meteo_rule.views import MeteoRuleAPIView
 
 router=routers.DefaultRouter()
