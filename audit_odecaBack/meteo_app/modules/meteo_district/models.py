@@ -5,6 +5,8 @@
 """
 from django.db import models
 
+from meteo_app.modules.syst_provinces.models import syst_provinces
+
 
 class MeteoDistrict(models.Model):
     district_id = models.AutoField(primary_key=True)
@@ -18,7 +20,8 @@ class MeteoDistrict(models.Model):
     tel2 = models.CharField(max_length=20, null=False)
     is_beneficiaire = models.SmallIntegerField(default=0, null=False)
     comment = models.TextField(null=False)
-    province_id = models.IntegerField(null=False)
+    province_id = models.ForeignKey(syst_provinces, on_delete=models.SET_NULL, null=True, blank=True, db_column='province_id')
+
     is_covid = models.IntegerField(default=0, null=False)
 
     class Meta:

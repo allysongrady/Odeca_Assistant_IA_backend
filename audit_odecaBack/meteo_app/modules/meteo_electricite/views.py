@@ -27,23 +27,64 @@ class MeteoElectriciteAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     pagination_class = CustomPagination
 
     filterset_fields = [
-        'id_infrastructure',
+        'province_id',
+        'commune_id',
+        'commune_id__PROVINCE_ID',
+        'zone_id',
+        'zone_id__COMMUNE_ID',
+        'zone_id__COMMUNE_ID__PROVINCE_ID',
+        'colline_id',
+        'colline_id__ZONE_ID',
+        'colline_id__ZONE_ID__COMMUNE_ID',
+        'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+    ]
+
+    permit_list_expands = [
+        'province_id',
+        'commune_id',
+        'commune_id.PROVINCE_ID',
+        'zone_id',
+        'zone_id.COMMUNE_ID',
+        'zone_id.COMMUNE_ID.PROVINCE_ID',
+        'colline_id',
+        'colline_id.ZONE_ID',
+        'colline_id.ZONE_ID.COMMUNE_ID',
+        'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
+    ]
+
+    search_fields = [
         'code_infrastructure',
+        'nom_infrastructure',
         'type_infrastructure',
         'source_energie',
         'etat_infrastructure',
-        'status',
-        'province_id',
-        'commune_id',
-    ]
-
-    permit_list_expands = []
-
-    search_fields = [
-        'nom_infrastructure',
-        'code_infrastructure',
         'operateur',
-        'observations',
+        'province_id__PROVINCE_NAME',
+        'province_id__OBJECTIF',
+        'province_id__PROVINCE_LONGITUDE',
+        'commune_id__COMMUNE_NAME',
+        'commune_id__PROVINCE_ID__PROVINCE_NAME',
+        'commune_id__PROVINCE_ID__OBJECTIF',
+        'commune_id__PROVINCE_ID__PROVINCE_LONGITUDE',
+        'zone_id__ZONE_NAME',
+        'zone_id__COMMUNE_ID__COMMUNE_NAME',
+        'zone_id__COMMUNE_ID__PROVINCE_ID__PROVINCE_NAME',
+        'zone_id__COMMUNE_ID__PROVINCE_ID__OBJECTIF',
+        'zone_id__COMMUNE_ID__PROVINCE_ID__PROVINCE_LONGITUDE',
+        'zone_id__LATITUDE',
+        'zone_id__LONGITUDE',
+        'colline_id__COLLINE_NAME',
+        'colline_id__ZONE_ID__ZONE_NAME',
+        'colline_id__ZONE_ID__COMMUNE_ID__COMMUNE_NAME',
+        'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID__PROVINCE_NAME',
+        'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID__OBJECTIF',
+        'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID__PROVINCE_LONGITUDE',
+        'colline_id__ZONE_ID__LATITUDE',
+        'colline_id__ZONE_ID__LONGITUDE',
+        'colline_id__LATITUDE',
+        'colline_id__LONGITUDE',
+        'latitude',
+        'longitude',
     ]
 
     ordering_fields = [

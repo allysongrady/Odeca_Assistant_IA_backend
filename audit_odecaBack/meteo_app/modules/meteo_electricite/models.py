@@ -5,6 +5,11 @@
 """
 from django.db import models
 
+from localisation_app.modules.collines.models import syst_collines
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.provinces.models import syst_provinces
+
 
 class MeteoElectricite(models.Model):
     id_infrastructure = models.AutoField(primary_key=True)
@@ -18,10 +23,10 @@ class MeteoElectricite(models.Model):
     date_mise_en_service = models.DateField(null=True, blank=True)
     etat_infrastructure = models.CharField(max_length=50, null=True, blank=True)
     operateur = models.CharField(max_length=100, null=True, blank=True)
-    province_id = models.IntegerField(null=True, blank=True)
-    commune_id = models.IntegerField(null=True, blank=True)
-    zone_id = models.IntegerField(null=True, blank=True)
-    colline_id = models.IntegerField(null=True, blank=True)
+    province_id = models.ForeignKey(syst_provinces, on_delete=models.SET_NULL, null=True, blank=True, db_column='province_id')
+    commune_id = models.ForeignKey(syst_communes, on_delete=models.SET_NULL, null=True, blank=True, db_column='commune_id')
+    zone_id = models.ForeignKey(syst_zones, on_delete=models.SET_NULL, null=True, blank=True, db_column='zone_id')
+    colline_id = models.ForeignKey(syst_collines, on_delete=models.SET_NULL, null=True, blank=True, db_column='colline_id')
     latitude = models.CharField(max_length=19, null=True, blank=True)
     longitude = models.CharField(max_length=18, null=True, blank=True)
     status = models.BooleanField(default=True, null=False)
