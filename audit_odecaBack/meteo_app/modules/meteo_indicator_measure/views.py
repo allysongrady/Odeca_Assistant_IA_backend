@@ -486,7 +486,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     # ==========================
     # AJOUT: Traitement RAW Kobo -> meteo_indicator_measure
     # ==========================
-    @action(detail=False, methods=['post'], url_path='process_raw_kobo_auto')
+    @action(detail=False, methods=['get'], url_path='process_raw_kobo_auto')
     def process_raw_kobo_auto(self, request):
         """
         POST /meteo_indicator_measure/process_raw_kobo_auto/
