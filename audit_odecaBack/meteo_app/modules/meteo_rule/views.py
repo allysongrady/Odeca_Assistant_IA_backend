@@ -4,21 +4,20 @@ description : Viewset pour les règles météo (meteo_rule)
 date : 2026-02-16
 """
 
-from rest_flex_fields.views import FlexFieldsModelViewSet
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
-from cafe_app.utils import CustomPagination, DynamicExpandMixin
+from cafe_app.utils import CustomPagination
 from .models import MeteoRule
 from .serialisers import MeteoRuleSerializer, InsertMeteoRuleSerializer
 
-class MeteoRuleAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+class MeteoRuleAPIView(viewsets.ModelViewSet):
     queryset = MeteoRule.objects.all()
-    serializer_class_read = MeteoRuleSerializer
-    serializer_class_write = InsertMeteoRuleSerializer
+    serializer_class = MeteoRuleSerializer
 
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     pagination_class = CustomPagination
@@ -45,8 +44,8 @@ class MeteoRuleAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
-            return self.serializer_class_write
-        return self.serializer_class_read
+            return InsertMeteoRuleSerializer
+        return MeteoRuleSerializer
 
     @action(detail=False, methods=["get"], url_path="by-indicator")
     def by_indicator(self, request):
