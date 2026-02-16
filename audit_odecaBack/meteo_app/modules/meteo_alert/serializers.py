@@ -4,8 +4,7 @@
     Description: Serializer for meteo_alert table
 """
 from rest_framework import serializers
-from meteo_app.modules.alert.models import MeteoAlert
-
+from .models import MeteoAlert
 
 class MeteoAlertSerializer(serializers.ModelSerializer):
     """Serializer pour la lecture avec détails de la mesure"""
