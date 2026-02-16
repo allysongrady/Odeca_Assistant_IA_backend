@@ -76,7 +76,7 @@ class MeteoWeatherStationObservationAPIView(DynamicExpandMixin, FlexFieldsModelV
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            last_3 = observations[-35:]
+            last_3 = observations[-3:]
             saved_data = []
 
             for obs in last_3:
