@@ -3,7 +3,15 @@ from django.urls import path, include
 from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
-from meteo_app.modules.alert.views import MeteoAlertAPIView
+from meteo_app.modules.meteo_alert_decisions.views import MeteoAlertDecisionAPIView
+from meteo_app.modules.meteo_acteur.views import MeteoActeurAPIView
+from meteo_app.modules.meteo_diffusion_alert.views import MeteoDiffusionAlertAPIView
+from meteo_app.modules.meteo_diffusion_canal.views import MeteoDiffusionCanalAPIView
+from meteo_app.modules.meteo_type_acteur.views import MeteoTypeActeurAPIView
+from meteo_app.modules.meteo_infra_category.views import MeteoInfraCategorieAPIView
+from meteo_app.modules.meteo_infrastructure.views import MeteoInfrastructureAPIView
+from meteo_app.modules.meteo_infrastructure_type.views import MeteoInfrastructureTypeAPIView
+from meteo_app.modules.meteo_alert.views import MeteoAlertAPIView
 from meteo_app.modules.priority_needs.views import MeteoPriorityNeedsAPIView
 from meteo_app.modules.status_action.views import MeteoStatusActionAPIView
 from meteo_app.modules.type_source.views import MeteoIndicatorTypeSourceAPIView
@@ -57,6 +65,10 @@ router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
 router.register('ews_alerts', EwsAlertViewSet)
 router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
+router.register("meteo_infra_categorie", MeteoInfraCategorieAPIView)
+router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
+router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
+router.register("meteo_acteur", MeteoActeurAPIView)
 
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register("meteo_rule_result", MeteoRuleResultAPIView)
@@ -71,6 +83,12 @@ router.register(r'meteo/indicators', MeteoIndicatorAPIView, basename='meteo-indi
 router.register(r'meteo/priority-needs', MeteoPriorityNeedsAPIView, basename='meteo-priority-needs')
 router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
 router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
+router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_type_acteur")
+router.register(r"meteo-alert-decisions", MeteoAlertDecisionAPIView, basename="meteo-alert-decisions")
+    
+
+router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
+router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 
 
 
