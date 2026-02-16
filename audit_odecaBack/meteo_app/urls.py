@@ -4,6 +4,9 @@ from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
 from meteo_app.modules.meteo_diffusion_canal.views import MeteoDiffusionCanalAPIView
+from meteo_app.modules.meteo_infra_category.views import MeteoInfraCategorieAPIView
+from meteo_app.modules.meteo_infrastructure.views import MeteoInfrastructureAPIView
+from meteo_app.modules.meteo_infrastructure_type.views import MeteoInfrastructureTypeAPIView
 from meteo_app.modules.alert.views import MeteoAlertAPIView
 from meteo_app.modules.priority_needs.views import MeteoPriorityNeedsAPIView
 from meteo_app.modules.status_action.views import MeteoStatusActionAPIView
@@ -58,6 +61,9 @@ router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
 router.register('ews_alerts', EwsAlertViewSet)
 router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
+router.register("meteo_infra_categorie", MeteoInfraCategorieAPIView)
+router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
+router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
 
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register("meteo_rule_result", MeteoRuleResultAPIView)
