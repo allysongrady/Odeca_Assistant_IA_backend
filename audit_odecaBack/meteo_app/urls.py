@@ -10,7 +10,7 @@ from meteo_app.modules.meteo_type_acteur.views import MeteoTypeActeurAPIView
 from meteo_app.modules.meteo_infra_category.views import MeteoInfraCategorieAPIView
 from meteo_app.modules.meteo_infrastructure.views import MeteoInfrastructureAPIView
 from meteo_app.modules.meteo_infrastructure_type.views import MeteoInfrastructureTypeAPIView
-from meteo_app.modules.alert.views import MeteoAlertAPIView
+from meteo_app.modules.meteo_alert.views import MeteoAlertAPIView
 from meteo_app.modules.priority_needs.views import MeteoPriorityNeedsAPIView
 from meteo_app.modules.status_action.views import MeteoStatusActionAPIView
 from meteo_app.modules.type_source.views import MeteoIndicatorTypeSourceAPIView
