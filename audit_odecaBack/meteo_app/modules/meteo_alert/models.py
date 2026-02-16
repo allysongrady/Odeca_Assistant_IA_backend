@@ -16,7 +16,7 @@ class MeteoAlert(models.Model):
     statut = models.IntegerField(default=0)  # 0=nouvelle, 1=en cours, 2=résolue
 
     class Meta:
-        db_table = 'meteo"."meteo_alert'
+        db_table = 'meteo_alert'
         managed = False
         verbose_name = "Meteo Alert"
         verbose_name_plural = "Meteo Alerts"

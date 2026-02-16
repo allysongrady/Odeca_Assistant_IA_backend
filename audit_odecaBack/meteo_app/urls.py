@@ -4,12 +4,13 @@ from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
 from meteo_app.modules.meteo_acteur.views import MeteoActeurAPIView
+from meteo_app.modules.meteo_diffusion_alert.views import MeteoDiffusionAlertAPIView
 from meteo_app.modules.meteo_diffusion_canal.views import MeteoDiffusionCanalAPIView
 from meteo_app.modules.meteo_type_acteur.views import MeteoTypeActeurAPIView
 from meteo_app.modules.meteo_infra_category.views import MeteoInfraCategorieAPIView
 from meteo_app.modules.meteo_infrastructure.views import MeteoInfrastructureAPIView
 from meteo_app.modules.meteo_infrastructure_type.views import MeteoInfrastructureTypeAPIView
-from meteo_app.modules.alert.views import MeteoAlertAPIView
+from meteo_app.modules.meteo_alert.views import MeteoAlertAPIView
 from meteo_app.modules.priority_needs.views import MeteoPriorityNeedsAPIView
 from meteo_app.modules.status_action.views import MeteoStatusActionAPIView
 from meteo_app.modules.type_source.views import MeteoIndicatorTypeSourceAPIView
@@ -84,6 +85,7 @@ router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
 router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_type_acteur")
 
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
+router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 
 
 
