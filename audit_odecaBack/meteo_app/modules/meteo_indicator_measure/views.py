@@ -41,11 +41,16 @@ def get_user_id(request):
 # AJOUT IMPORTS (ne supprime rien d'existant)
 # ==========================
 import json as pyjson
+import re  # ✅ AJOUT pour parser multiselect
 from django.db import transaction
 from django.utils.dateparse import parse_datetime, parse_date  # parse_date utilisé via _d()
 
 from meteo_app.modules.ews_odk.models import MeteoJsonObservation
 from .serialisers import ProcessRawKoboToMeasureSerializer
+
+# ✅ AJOUT: model relationnel (adapte l'import au bon module chez toi)
+# Si ton modèle est dans .models, remplace par: from .models import MeteoObservationPriorityNeeds
+from meteo_app.modules.meteo_observation_priority_needs.models import MeteoObservationPriorityNeeds
 
 
 # ==========================
@@ -103,6 +108,45 @@ def _d(v):
     if not v:
         return None
     return parse_date(v)
+
+# ✅ AJOUT: parsing multiselect Kobo ("1 3 7" -> [1,3,7])
+def _parse_kobo_multiselect_ids(value):
+    """
+    Kobo select_multiple: renvoie souvent une string "1 3 7" (séparée par espaces)
+    parfois une liste ["1","3"] selon pipeline.
+    """
+    if value is None:
+        return []
+    if isinstance(value, list):
+        out = []
+        for x in value:
+            try:
+                out.append(int(x))
+            except Exception:
+                pass
+        # unique preserve order
+        return [i for i in dict.fromkeys(out) if i > 0]
+
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return []
+        parts = re.split(r"[,\s;]+", s)
+        out = []
+        for p in parts:
+            if not p:
+                continue
+            try:
+                out.append(int(p))
+            except Exception:
+                pass
+        return [i for i in dict.fromkeys(out) if i > 0]
+
+    try:
+        i = int(value)
+        return [i] if i > 0 else []
+    except Exception:
+        return []
 
 
 class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
@@ -457,6 +501,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         - extrait le JSON
         - insère dans meteo_indicator_measure avec defaults
         - met traiter=1
+        - ✅ enregistre le multiselect priority_needs dans meteo_observation_priority_needs
         """
 
         LIMIT = 50  # tu peux changer ici, sans body
@@ -522,6 +567,10 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 deaths = _to_int(payload.get("grp_impact/deaths"))
                 impactcomment = payload.get("grp_impact/impact_comment")
 
+                # ✅ MULTISELECT priority_needs (Kobo XLSForm: grp_impact/priority_needs)
+                priority_needs_raw = payload.get("grp_impact/priority_needs")
+                priority_need_ids = _parse_kobo_multiselect_ids(priority_needs_raw)
+
                 # Médias
                 photo1 = payload.get("grp_evidence/photo_1")
                 photo2 = payload.get("grp_evidence/photo_2")
@@ -538,11 +587,11 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 proposedindicatorlevel = payload.get("grp_system/proposed_indicator_level")
 
                 # ===== Defaults demandés =====
+                # ⚠️ NE RIEN CHANGER D'AUTRE ICI, juste retirer priority_needs_id (car multiselect)
                 data_b = {
                     "indicator_id": 1,
                     "indicator_type_source_id": 1,
                     "meteo_status_action_id": 1,
-                    "priority_needs_id" : 1,
                     "admin_id"  : 1,
                     "est_diffuse"  : 1,
                     "province_id": province_id,
@@ -607,11 +656,32 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
 
                 with transaction.atomic():
                     measure = serializer.save()
+
+                    # ✅ Insert dans meteo.meteo_observation_priority_needs
+                    now_ts = timezone.now()
+                    if priority_need_ids:
+                        rows = [
+                            MeteoObservationPriorityNeeds(
+                                indicator_measure_id=measure.id,
+                                priority_needs_id=pid,
+                                created_at=now_ts
+                            )
+                            for pid in priority_need_ids
+                        ]
+                        # si tu ajoutes une contrainte unique en DB, tu peux activer ignore_conflicts=True
+                        MeteoObservationPriorityNeeds.objects.bulk_create(rows)
+
                     raw.traiter = 1
                     raw.save(update_fields=["traiter"])
 
                 processed += 1
-                details.append({"id_json": raw.id_json, "measure_id": measure.id, "status": "ok"})
+                details.append({
+                    "id_json": raw.id_json,
+                    "measure_id": measure.id,
+                    "priority_needs_raw": priority_needs_raw,
+                    "priority_need_ids": priority_need_ids,
+                    "status": "ok"
+                })
 
             except Exception as e:
                 failed += 1
