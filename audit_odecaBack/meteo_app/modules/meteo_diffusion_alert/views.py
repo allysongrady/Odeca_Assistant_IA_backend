@@ -155,7 +155,7 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 MeteoDiffusionAlert.objects.bulk_create(rows_to_create, batch_size=1000)
 
                 # 🚨 5. Update statut de l'alerte (diffusée = 3)
-                updated_alert = MeteoAlert.objects.filter(alert_id=alert_id).update(statut=3)
+                updated_alert = MeteoAlert.objects.filter(id=alert_id).update(statut=3)
                 if updated_alert == 0:
                     raise Exception("alert_id introuvable dans meteo_alert")
 
