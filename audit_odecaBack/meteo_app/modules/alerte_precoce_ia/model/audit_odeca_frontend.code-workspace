@@ -1,0 +1,15 @@
+{
+	"folders": [
+		{
+			"path": "../../../../Videos/audit_odeca_frontend"
+		},
+		{
+			"path": "../../../../Videos/agents"
+		},
+		{
+			"name": "audit_odeca_backend",
+			"path": "../../../../Videos/audit_odeca_backend"
+		}
+	],
+	"settings": {}
+}

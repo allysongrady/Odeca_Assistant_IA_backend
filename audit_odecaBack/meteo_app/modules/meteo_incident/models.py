@@ -1,6 +1,5 @@
 from django.db import models
 from meteo_app.modules.meteo_alert_interne.models import MeteoAlertInterne
-from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class MeteoIncident(models.Model):

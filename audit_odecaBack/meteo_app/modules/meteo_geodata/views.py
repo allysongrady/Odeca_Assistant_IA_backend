@@ -3,6 +3,7 @@
     description: Views pour les données géographiques météo
     Date: 2026-02-13
 """
+
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.decorators import action
 from rest_framework.response import Response
