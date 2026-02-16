@@ -39,12 +39,20 @@ DB_PORT = os.getenv("POSTGRES_PORT")
 ALLOWED_HOSTS = ["*"]
 
 # PARAMETRAGE DES ENVOIS D'EMAIL
+# EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# EMAIL_PORT = 587
+# EMAIL_HOST = os.getenv("EMAIL_HOST")
+# EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
+# EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD") 
+# EMAIL_USE_TLS = True
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_PORT = 587
-EMAIL_HOST = os.getenv("EMAIL_HOST")
-EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+EMAIL_HOST = "vps.mediabox.bi"
+EMAIL_HOST_USER = "starlink@mediabox.bi"
+EMAIL_HOST_PASSWORD = "STARLINKMediabox@2025"
 EMAIL_USE_TLS = True
+
+
 
 
 
@@ -278,3 +286,5 @@ STARLINK_AUTH_URL = os.getenv("STARLINK_AUTH_URL")
 STARLINK_API_BASE = os.getenv("STARLINK_API_BASE")
 STARLINK_CLIENT_ID = os.getenv("STARLINK_CLIENT_ID")
 STARLINK_CLIENT_SECRET = os.getenv("STARLINK_CLIENT_SECRET")
+
+.
