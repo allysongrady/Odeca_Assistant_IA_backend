@@ -1,13 +1,29 @@
 # serializers_meteo_observation.py
 
-from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from rest_framework import serializers
 from .models import MeteoWeatherStationObservation
 from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 
 
+def _expand_fk(value):
+    """Si value est un objet relation chargé (select_related), renvoyer un dict id + name."""
+    if value is None:
+        return None
+    if not hasattr(value, '__class__') or not hasattr(value, 'pk'):
+        return value
+    name = (
+        getattr(value, 'PROVINCE_NAME', None)
+        or getattr(value, 'COMMUNE_NAME', None)
+        or getattr(value, 'ZONE_NAME', None)
+        or getattr(value, 'COLLINE_NAME', None)
+        or getattr(value, 'label', None)
+        or getattr(value, 'nom', None)
+    )
+    return {'id': value.pk, 'name': name}
+
+
 class MeteoWeatherStationMeteoNestedSerializer(serializers.ModelSerializer):
-    """Serializer pour les détails de la station (format exact attendu)"""
+    """Détails de la station ; province_id, commune_id, zone_id, colline_id en objet si expand."""
     class Meta:
         model = MeteoWeatherStationMeteo
         fields = [
@@ -27,11 +43,20 @@ class MeteoWeatherStationMeteoNestedSerializer(serializers.ModelSerializer):
             'commune_id',
             'zone_id',
             'colline_id',
+            'indicator_type_source_id',
         ]
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        for key in ('province_id', 'commune_id', 'zone_id', 'colline_id', 'indicator_type_source_id'):
+            val = getattr(instance, key, None)
+            if val is not None and hasattr(val, 'pk'):
+                ret[key] = _expand_fk(val)
+        return ret
 
 
 class J_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
-    """Serializer de lecture avec station nested"""
+    """Lecture avec station en objet (expand=station, station.colline_id, etc.)."""
     class Meta:
         model = MeteoWeatherStationObservation
         fields = [
@@ -76,39 +101,63 @@ class J_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
         ]
 
     def to_representation(self, instance):
-        """Personnaliser la représentation pour inclure la station comme objet"""
+        """Station en objet (utilise la relation station si select_related, sinon lookup par station_id)."""
         ret = super().to_representation(instance)
-        
-        # Récupérer la station par son station_id (code)
-        try:
-            station = MeteoWeatherStationMeteo.objects.get(station_id=instance.station_id)
+        station = getattr(instance, 'station', None)
+        if station is not None:
             ret['station_id'] = MeteoWeatherStationMeteoNestedSerializer(station).data
-        except MeteoWeatherStationMeteo.DoesNotExist:
-            # Si la station n'existe pas, garder la valeur originale
-            ret['station_id'] = {
-                'id': None,
-                'station_id': instance.station_id,
-                'description': None,
-                'nom': None,
-                'persone_nom': None,
-                'personne_prenom': None,
-                'personne_email': None,
-                'personne_tel': None,
-                'latitude': None,
-                'longitude': None,
-                'timezone': None,
-                'etat_station': None,
-                'province_id': None,
-                'commune_id': None,
-                'zone_id': None,
-                'colline_id': None,
-            }
-        
+        else:
+            code = getattr(instance, 'station_id', None)
+            if code:
+                try:
+                    station = MeteoWeatherStationMeteo.objects.get(station_id=code)
+                    ret['station_id'] = MeteoWeatherStationMeteoNestedSerializer(station).data
+                except MeteoWeatherStationMeteo.DoesNotExist:
+                    pass
+            if 'station_id' not in ret or ret['station_id'] is None:
+                ret['station_id'] = {
+                    'id': None, 'station_id': code, 'description': None, 'nom': None,
+                    'persone_nom': None, 'personne_prenom': None, 'personne_email': None,
+                    'personne_tel': None, 'latitude': None, 'longitude': None, 'timezone': None,
+                    'etat_station': None, 'province_id': None, 'commune_id': None,
+                    'zone_id': None, 'colline_id': None, 'indicator_type_source_id': None,
+                }
         return ret
 
 
 class I_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
-    """Serializer pour l'insertion (création)"""
+    """Écriture : accepter station_id (code) au lieu de station."""
+    station_id = serializers.CharField(required=False, allow_null=True, write_only=True)
+
     class Meta:
         model = MeteoWeatherStationObservation
-        fields = "__all__"
+        fields = [
+            'id', 'obs_time_utc', 'obs_time_local', 'epoch',
+            'solar_radiation_high', 'uv_high', 'winddir_avg',
+            'humidity_high', 'humidity_low', 'humidity_avg',
+            'temp_high', 'temp_low', 'temp_avg',
+            'windspeed_high', 'windspeed_low', 'windspeed_avg',
+            'windgust_high', 'windgust_low', 'windgust_avg',
+            'dewpt_high', 'dewpt_low', 'dewpt_avg',
+            'windchill_high', 'windchill_low', 'windchill_avg',
+            'heatindex_high', 'heatindex_low', 'heatindex_avg',
+            'pressure_max', 'pressure_min', 'pressure_trend',
+            'precip_rate', 'precip_total', 'qc_status',
+            'created_at', 'updated_at', 'station_id', 'alert_processed',
+        ]
+
+    def create(self, validated_data):
+        sid = validated_data.pop('station_id', None)
+        instance = super().create(validated_data)
+        if sid is not None:
+            instance.station_id = sid
+            instance.save(update_fields=['station_id'])
+        return instance
+
+    def update(self, instance, validated_data):
+        sid = validated_data.pop('station_id', None)
+        instance = super().update(instance, validated_data)
+        if sid is not None:
+            instance.station_id = sid
+            instance.save(update_fields=['station_id'])
+        return instance

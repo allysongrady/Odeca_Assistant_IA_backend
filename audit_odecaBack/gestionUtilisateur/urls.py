@@ -1,5 +1,6 @@
 from rest_framework_simplejwt.views import TokenRefreshView
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView ,SpectacularRedocView
+from drf_spectacular.views import SpectacularSwaggerView, SpectacularRedocView
+from audit_odecaBack.schema_views import SchemaRedirectToSwaggerView
 
 from gestionUtilisateur.modules.droit_access.views import droit_accessAPIView, get_droit_et_acceer_aux_modules,ModulesWithRoutesView,ModulesWithRoutesView2
 from gestionUtilisateur.modules.admin_user.views import AdminUserViewSet,insert_admin_user,admin_user_delete_update,change_password_admin,CustomTokenObtainPairView
@@ -22,7 +23,7 @@ router.register("droit_access", droit_accessAPIView)
 
 
 urlpatterns = [
-    path('audit_odeca/api/V2/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('audit_odeca/api/V2/schema/', SchemaRedirectToSwaggerView.as_view(), name='schema'),
     path('audit_odeca/api/V2/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('audit_odeca/api/V2/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     path('api/login/fa2a3293-533b-4788-a2f0-0b04f7fdf260', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),

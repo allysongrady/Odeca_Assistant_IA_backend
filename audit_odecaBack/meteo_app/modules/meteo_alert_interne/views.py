@@ -16,27 +16,11 @@ class MeteoAlertInterneAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     filterset_fields = [
       'colline_id',
-      'colline_id__ZONE_ID',
-      'colline_id__ZONE_ID__COMMUNE_ID',
-      'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
       'station_id',
-      'station_id__province_id',
-      'station_id__commune_id',
-      'station_id__commune_id__PROVINCE_ID',
-      'station_id__zone_id',
-      'station_id__zone_id__COMMUNE_ID',
-      'station_id__zone_id__COMMUNE_ID__PROVINCE_ID',
-      'station_id__colline_id',
-      'station_id__colline_id__ZONE_ID',
-      'station_id__colline_id__ZONE_ID__COMMUNE_ID',
-      'station_id__colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
       'province_id',
       'commune_id',
-      'commune_id__PROVINCE_ID',
       'zone_id',
-      'zone_id__COMMUNE_ID',
-      'zone_id__COMMUNE_ID__PROVINCE_ID',
-  ]
+    ]
 
     permit_list_expands = [
         'colline_id',

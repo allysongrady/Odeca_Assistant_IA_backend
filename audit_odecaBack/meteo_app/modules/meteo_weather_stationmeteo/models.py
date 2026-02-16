@@ -16,6 +16,7 @@ class MeteoWeatherStationMeteo(models.Model):
 
     station_id = models.CharField(
         max_length=50,
+        unique=True,
         db_column='station_id'
     )
 

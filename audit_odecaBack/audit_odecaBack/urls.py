@@ -11,7 +11,12 @@ from starlink_app.urls import router as starlink_app_router
 from meteo_app.urls import router as meteo_app_router
 
 from rest_framework import routers
-from .schema_views import CustomSpectacularAPIView, CustomSpectacularSwaggerView, CustomSpectacularRedocView
+from .schema_views import (
+    CustomSpectacularAPIView,
+    CustomSpectacularSwaggerView,
+    CustomSpectacularRedocView,
+    SchemaRedirectToSwaggerView,
+)
 
 router=routers.DefaultRouter()
 router.registry.extend(user_router.registry)
@@ -39,5 +44,10 @@ urlpatterns = [
     path('api/schema/', CustomSpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', CustomSpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', CustomSpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+
+    # Documentation API V2 : /schema/ en navigateur → Swagger UI, sinon schéma JSON
+    path('audit_odeca/api/V2/schema/', SchemaRedirectToSwaggerView.as_view(), name='schema-v2'),
+    path('audit_odeca/api/V2/swagger/', CustomSpectacularSwaggerView.as_view(url_name='schema-v2'), name='swagger-ui-v2'),
+    path('audit_odeca/api/V2/redoc/', CustomSpectacularRedocView.as_view(url_name='schema-v2'), name='redoc-v2'),
 
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

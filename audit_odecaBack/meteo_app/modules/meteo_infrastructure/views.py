@@ -32,17 +32,10 @@ class MeteoInfrastructureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     filterset_fields = [
         'infrastructure_type_id',
-        'infrastructure_type_id__infra_categorie_id',
         'province_id',
         'commune_id',
-        'commune_id__PROVINCE_ID',
         'zone_id',
-        'zone_id__COMMUNE_ID',
-        'zone_id__COMMUNE_ID__PROVINCE_ID',
         'colline_id',
-        'colline_id__ZONE_ID',
-        'colline_id__ZONE_ID__COMMUNE_ID',
-        'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
     ]
 
     permit_list_expands = [
