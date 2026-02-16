@@ -12,6 +12,7 @@ class MeteoAlert(models.Model):
     label = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(null=True, blank=True)
+    meteo_indicator_measure_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
         db_table = 'meteo"."meteo_alert'
