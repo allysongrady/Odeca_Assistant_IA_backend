@@ -6,7 +6,7 @@
 from django.utils import timezone
 from django.db import transaction
 from .models import MeteoIndicatorMeasure
-from .history_models import MeteoAlertHistory
+from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
 from .rule_models import MeteoRuleResult
 
 

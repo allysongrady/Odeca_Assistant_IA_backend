@@ -5,7 +5,7 @@
 """
 from django.contrib import admin
 from .models import MeteoIndicatorMeasure
-from .history_models import MeteoAlertHistory
+from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
 
 
 @admin.register(MeteoIndicatorMeasure)

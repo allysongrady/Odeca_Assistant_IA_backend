@@ -24,6 +24,7 @@ class MeteoRule(models.Model):
     weight = models.DecimalField(max_digits=20, decimal_places=6, default=1)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
+    description = models.CharField(max_length=255, null=True, blank=True)
 
     class Meta:
         db_table = 'meteo"."meteo_rule'
@@ -38,4 +39,5 @@ class MeteoRule(models.Model):
 
     def __str__(self):
         code = getattr(self.indicator, 'code', None)
-        return f"Rule({self.id}) - {code or 'indicator'}"
+        desc = self.description or ''
+        return f"Rule({self.id}) - {code or 'indicator'} - {desc}"

@@ -1,8 +1,4 @@
-"""
-    Author: Generated
-    description: Viewset pour les mesures d'indicateurs météo
-    Date: 2026-02-15
-"""
+
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -709,8 +705,8 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        from .history_models import MeteoAlertHistory
-        from .serialisers import MeteoAlertHistorySerializer
+        from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
+        from meteo_app.modules.meteo_alert_history.serialisers import MeteoAlertHistorySerializer
         
         measure_serializer = self.get_serializer(result['measure'])
         history_serializer = MeteoAlertHistorySerializer(result['alert_history'], many=True)
@@ -737,4 +733,100 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
             'measure_id': pk,
             'closed_alerts': closed_count,
             'message': f'{closed_count} alerte(s) fermée(s) avec succès'
+        })
+
+    @action(detail=True, methods=['post'])
+    def mark_as_diffused(self, request, pk=None):
+        """Marquer une mesure comme diffusée (est_diffuse = 1)"""
+        measure = self.get_object()
+        
+        if measure.est_diffuse == 1:
+            return Response({
+                'measure_id': pk,
+                'est_diffuse': 1,
+                'message': 'Cette mesure est déjà marquée comme diffusée'
+            }, status=status.HTTP_200_OK)
+        
+        measure.est_diffuse = 1
+        measure.save(update_fields=['est_diffuse'])
+        
+        return Response({
+            'measure_id': pk,
+            'est_diffuse': 1,
+            'message': 'Mesure marquée comme diffusée avec succès'
+        })
+    
+    @action(detail=True, methods=['post'])
+    def unmark_as_diffused(self, request, pk=None):
+        """Démarquer une mesure comme non diffusée (est_diffuse = 0)"""
+        measure = self.get_object()
+        
+        if measure.est_diffuse == 0:
+            return Response({
+                'measure_id': pk,
+                'est_diffuse': 0,
+                'message': 'Cette mesure est déjà marquée comme non diffusée'
+            }, status=status.HTTP_200_OK)
+        
+        measure.est_diffuse = 0
+        measure.save(update_fields=['est_diffuse'])
+        
+        return Response({
+            'measure_id': pk,
+            'est_diffuse': 0,
+            'message': 'Mesure marquée comme non diffusée avec succès'
+        })
+    
+    @action(detail=False, methods=['post'])
+    def bulk_mark_as_diffused(self, request):
+        """Marquer plusieurs mesures comme diffusées en masse"""
+        measure_ids = request.data.get('measure_ids', [])
+        
+        if not measure_ids:
+            return Response(
+                {'status': 'error', 'message': 'measure_ids est requis'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        updated_count = MeteoIndicatorMeasure.objects.filter(
+            id__in=measure_ids,
+            est_diffuse=0
+        ).update(est_diffuse=1)
+        
+        return Response({
+            'status': 'success',
+            'updated_count': updated_count,
+            'message': f'{updated_count} mesure(s) marquée(s) comme diffusée(s) avec succès'
+        })
+    
+    @action(detail=False, methods=['get'])
+    def not_diffused(self, request):
+        """Liste des mesures non diffusées (est_diffuse = 0)"""
+        queryset = self.get_queryset().filter(est_diffuse=0).order_by('-measured_at')
+        
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response({
+            'count': queryset.count(),
+            'results': serializer.data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def diffused(self, request):
+        """Liste des mesures diffusées (est_diffuse = 1)"""
+        queryset = self.get_queryset().filter(est_diffuse=1).order_by('-measured_at')
+        
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response({
+            'count': queryset.count(),
+            'results': serializer.data
         })
