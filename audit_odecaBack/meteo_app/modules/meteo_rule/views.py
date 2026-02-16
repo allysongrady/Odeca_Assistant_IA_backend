@@ -30,7 +30,7 @@ class MeteoRuleAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     search_fields = [
         "indicator__code",
-        "indicator__name",
+        "indicator__label",
     ]
 
     ordering_fields = [
