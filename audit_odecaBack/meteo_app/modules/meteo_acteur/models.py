@@ -61,7 +61,7 @@ class MeteoActeur(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        db_table = "meteo.meteo_acteur"
+        db_table = "meteo_acteur"
         managed = False
         ordering = ["-acteur_id"]
 

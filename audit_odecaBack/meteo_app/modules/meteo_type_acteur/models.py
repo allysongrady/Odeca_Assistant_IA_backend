@@ -14,7 +14,8 @@ class MeteoTypeActeur(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        db_table = "meteo.meteo_type_acteur"
+        db_table = "meteo_type_acteur"
+
         managed = False
         ordering = ["-type_acteur_id"]
 
