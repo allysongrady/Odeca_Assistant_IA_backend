@@ -6,8 +6,17 @@
 
 from django.db import models
 
+from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
+
 class MeteoAlert(models.Model):
     id = models.AutoField(primary_key=True)
+    # meteo_indicator_measure_id = models.ForeignKey(
+    #     MeteoIndicatorMeasure,
+    #     on_delete=models.SET_NULL,
+    #     null=True,
+    #     db_column="meteo_indicator_measure_id",
+    #     related_name="alerts",
+    # )
     code = models.CharField(max_length=50, unique=True)
     label = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
