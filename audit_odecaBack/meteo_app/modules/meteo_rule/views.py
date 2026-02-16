@@ -30,6 +30,7 @@ class MeteoRuleAPIView(viewsets.ModelViewSet):
     search_fields = [
         "indicator__code",
         "indicator__label",
+        "description",
     ]
 
     ordering_fields = [
@@ -46,6 +47,31 @@ class MeteoRuleAPIView(viewsets.ModelViewSet):
         if self.action in ["create", "update", "partial_update"]:
             return InsertMeteoRuleSerializer
         return MeteoRuleSerializer
+    
+    @action(detail=False, methods=["get"], url_path="available-indicators")
+    def available_indicators(self, request):
+        """
+        Retourne la liste des indicateurs disponibles pour créer une règle.
+        GET /meteo/meteo_rule/available-indicators/
+        """
+        from meteo_app.modules.indicateur.models import MeteoIndicator
+        
+        indicators = MeteoIndicator.objects.all().order_by('code')
+        
+        data = [
+            {
+                'id': ind.id,
+                'code': ind.code,
+                'label': ind.label,
+                'unit': getattr(ind, 'unit', None)
+            }
+            for ind in indicators
+        ]
+        
+        return Response({
+            'count': len(data),
+            'indicators': data
+        })
 
     @action(detail=False, methods=["get"], url_path="by-indicator")
     def by_indicator(self, request):
