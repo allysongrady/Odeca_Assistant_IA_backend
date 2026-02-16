@@ -6,7 +6,7 @@ class MeteoDiffusionCanal(models.Model):
     canal_nom = models.CharField(max_length=50, null=False, db_column="canal_nom")
 
     class Meta:
-        db_table = "meteo.meteo_diffusion_canal"  # schema.table
+        db_table = "meteo_diffusion_canal"  # schema.table
         app_label = "meteo_app"
         managed = False
 
