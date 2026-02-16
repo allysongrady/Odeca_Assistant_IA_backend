@@ -15,7 +15,7 @@ class MeteoAlert(models.Model):
     meteo_indicator_measure_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
-        db_table = 'meteo"."meteo_alert'
+        db_table = 'meteo_alert'
         managed = False
         verbose_name = "Meteo Alert"
         verbose_name_plural = "Meteo Alerts"
