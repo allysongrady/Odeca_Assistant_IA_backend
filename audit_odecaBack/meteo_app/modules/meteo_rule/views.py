@@ -192,3 +192,48 @@ class MeteoRuleAPIView(viewsets.ModelViewSet):
             "indicator_id": rule.indicator_id,
             "best_rule": serializer.data
         })
+
+    @action(detail=False, methods=["post"], url_path="evaluate-measure")
+    def evaluate_measure(self, request):
+        """
+        Évalue une mesure contre toutes les règles actives et crée des alertes si nécessaire.
+        POST /meteo/meteo_rule/evaluate-measure/
+        Body: {"measure_id": 123}
+        """
+        from .services import MeteoRuleEvaluationService
+        from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
+        
+        measure_id = request.data.get('measure_id')
+        if not measure_id:
+            return Response(
+                {'status': 'error', 'message': 'measure_id est requis'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            measure = MeteoIndicatorMeasure.objects.get(id=measure_id)
+        except MeteoIndicatorMeasure.DoesNotExist:
+            return Response(
+                {'status': 'error', 'message': f'Mesure {measure_id} non trouvée'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        result = MeteoRuleEvaluationService.evaluate_measure_against_rules(measure)
+        
+        return Response(result)
+    
+    @action(detail=False, methods=["get"], url_path="active-rules-summary")
+    def active_rules_summary(self, request):
+        """
+        Retourne un résumé des règles actives groupées par indicateur.
+        GET /meteo/meteo_rule/active-rules-summary/
+        """
+        from .services import MeteoRuleEvaluationService
+        
+        summary = MeteoRuleEvaluationService.get_active_rules_summary()
+        
+        return Response({
+            'status': 'success',
+            'count': len(summary),
+            'rules_by_indicator': summary
+        })

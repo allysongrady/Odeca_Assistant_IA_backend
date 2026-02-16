@@ -13,6 +13,7 @@ class MeteoAlert(models.Model):
     description = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(null=True, blank=True)
     meteo_indicator_measure_id = models.IntegerField(null=True, blank=True)
+    statut = models.IntegerField(default=0)  # 0=nouvelle, 1=en cours, 2=résolue
 
     class Meta:
         db_table = 'meteo"."meteo_alert'
