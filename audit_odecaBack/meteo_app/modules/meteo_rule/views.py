@@ -1,0 +1,108 @@
+"""
+Author : franssen <franssen@mediabox.bi>
+description : Viewset pour les règles météo (meteo_rule)
+date : 2026-02-16
+"""
+
+from rest_flex_fields.views import FlexFieldsModelViewSet
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter, OrderingFilter
+
+from cafe_app.utils import CustomPagination, DynamicExpandMixin
+from .models import MeteoRule
+from .serialisers import MeteoRuleSerializer, InsertMeteoRuleSerializer
+
+class MeteoRuleAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    queryset = MeteoRule.objects.all()
+    serializer_class_read = MeteoRuleSerializer
+    serializer_class_write = InsertMeteoRuleSerializer
+
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    pagination_class = CustomPagination
+
+    filterset_fields = [
+        "indicator",
+        "active",
+    ]
+
+    search_fields = [
+        "indicator__code",
+        "indicator__name",
+    ]
+
+    ordering_fields = [
+        "id",
+        "weight",
+        "active",
+        "created_at",
+        "indicator",
+    ]
+
+    ordering = ["-id"]
+
+    def get_serializer_class(self):
+        if self.action in ["create", "update", "partial_update"]:
+            return self.serializer_class_write
+        return self.serializer_class_read
+
+    @action(detail=False, methods=["get"], url_path="by-indicator")
+    def by_indicator(self, request):
+        """
+        Retourne les règles par indicateur.
+        GET /api/meteo-rules/by-indicator/?indicator_id=12&active=true
+        """
+        indicator_id = request.query_params.get("indicator_id")
+        if not indicator_id:
+            return Response(
+                {"detail": "Le paramètre 'indicator_id' est requis."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        qs = self.get_queryset().filter(indicator_id=indicator_id)
+
+        active = request.query_params.get("active")
+        if active is not None:
+            active_bool = str(active).lower() in ["1", "true", "t", "yes", "y"]
+            qs = qs.filter(active=active_bool)
+
+        page = self.paginate_queryset(qs)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(qs, many=True)
+        return Response({
+            "indicator_id": int(indicator_id),
+            "count": qs.count(),
+            "results": serializer.data
+        })
+
+    @action(detail=False, methods=["get"], url_path="grouped-by-indicator")
+    def grouped_by_indicator(self, request):
+        """
+        Optionnel (très utile): retourne toutes les rules groupées par indicator.
+        GET /api/meteo-rules/grouped-by-indicator/?active=true
+        """
+        qs = self.get_queryset().select_related("indicator")
+
+        active = request.query_params.get("active")
+        if active is not None:
+            active_bool = str(active).lower() in ["1", "true", "t", "yes", "y"]
+            qs = qs.filter(active=active_bool)
+
+        data = {}
+        for rule in qs:
+            key = rule.indicator_id or 0
+            if key not in data:
+                data[key] = {
+                    "indicator_id": rule.indicator_id,
+                    "indicator": rule.indicator.code if rule.indicator else None,
+                    "rules": []
+                }
+            data[key]["rules"].append(MeteoRuleSerializer(rule).data)
+
+        # retourne une liste (plus pratique côté frontend)
+        return Response(list(data.values()))

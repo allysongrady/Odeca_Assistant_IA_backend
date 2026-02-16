@@ -33,6 +33,7 @@ from meteo_app.modules.ews_odk_observation.views import kobo_observation_ingest
 from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasureAPIView
 from meteo_app.modules.meteo_indicator_measure.history_views import MeteoAlertHistoryAPIView
 from meteo_app.modules.meteo_indicator_measure.rule_views import MeteoRuleResultAPIView
+from meteo_app.modules.meteo_rule.views import MeteoRuleAPIView
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -68,6 +69,8 @@ router.register(r'meteo/status-actions', MeteoStatusActionAPIView, basename='met
 router.register(r'meteo/indicators', MeteoIndicatorAPIView, basename='meteo-indicators')
 router.register(r'meteo/priority-needs', MeteoPriorityNeedsAPIView, basename='meteo-priority-needs')
 router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
+router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
+
 
 
 urlpatterns = [
