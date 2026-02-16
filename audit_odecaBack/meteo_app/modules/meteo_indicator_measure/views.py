@@ -586,7 +586,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 # ⚠️ NE RIEN CHANGER D'AUTRE ICI, juste retirer priority_needs_id (car multiselect)
                 data_b = {
                     "indicator_id": 1,
-                    "indicator_type_source_id": 1,
+                    "indicator_type_source_id": 4,
                     "meteo_status_action_id": 1,
                     "admin_id"  : 1,
                     "est_diffuse"  : 1,
