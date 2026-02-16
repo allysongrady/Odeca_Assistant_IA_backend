@@ -106,3 +106,64 @@ class MeteoRuleAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         # retourne une liste (plus pratique côté frontend)
         return Response(list(data.values()))
+
+
+    @action(detail=False, methods=["get"], url_path=r"best-by-indicator/(?P<indicator_id>\d+)")
+    def best_by_indicator(self, request, indicator_id=None):
+        """
+        Retourne la règle principale pour un indicateur.
+        GET /api/meteo-rules/best-by-indicator/12/?active=true
+        """
+        qs = self.get_queryset().filter(indicator_id=indicator_id)
+
+        # Par défaut: active=true (tu peux changer si tu veux)
+        active_param = request.query_params.get("active", "true")
+        if active_param is not None:
+            active_bool = str(active_param).lower() in ["1", "true", "t", "yes", "y"]
+            qs = qs.filter(active=active_bool)
+
+        # Best rule: weight DESC, id DESC
+        rule = qs.order_by("-weight", "-id").first()
+
+        if not rule:
+            return Response(
+                {
+                    "indicator_id": int(indicator_id),
+                    "detail": "Aucune règle trouvée pour cet indicateur (selon le filtre)."
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        serializer = self.get_serializer(rule)  # serializer READ
+        return Response({
+            "indicator_id": int(indicator_id),
+            "best_rule": serializer.data
+        })
+
+    @action(detail=False, methods=["get"], url_path=r"best-by-indicator-code/(?P<code>[^/]+)")
+    def best_by_indicator_code(self, request, code=None):
+        """
+        Variante: chercher l'indicateur via son code.
+        GET /api/meteo-rules/best-by-indicator-code/RAIN/?active=true
+        """
+        qs = self.get_queryset().filter(indicator__code=code)
+
+        active_param = request.query_params.get("active", "true")
+        if active_param is not None:
+            active_bool = str(active_param).lower() in ["1", "true", "t", "yes", "y"]
+            qs = qs.filter(active=active_bool)
+
+        rule = qs.order_by("-weight", "-id").first()
+
+        if not rule:
+            return Response(
+                {"indicator_code": code, "detail": "Aucune règle trouvée pour ce code indicateur."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        serializer = self.get_serializer(rule)
+        return Response({
+            "indicator_code": code,
+            "indicator_id": rule.indicator_id,
+            "best_rule": serializer.data
+        })
