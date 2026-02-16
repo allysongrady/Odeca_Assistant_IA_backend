@@ -66,7 +66,6 @@ router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
 router.register("meteo_infra_categorie", MeteoInfraCategorieAPIView)
 router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
 router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
-router.register("meteo_type_acteur", MeteoTypeActeurAPIView)
 router.register("meteo_acteur", MeteoActeurAPIView)
 
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
@@ -82,6 +81,7 @@ router.register(r'meteo/indicators', MeteoIndicatorAPIView, basename='meteo-indi
 router.register(r'meteo/priority-needs', MeteoPriorityNeedsAPIView, basename='meteo-priority-needs')
 router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
 router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
+router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_type_acteur")
 
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 
