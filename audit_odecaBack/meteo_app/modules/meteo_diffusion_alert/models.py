@@ -3,7 +3,7 @@ from django.db import models
 
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from meteo_app.modules.meteo_diffusion_canal.models import MeteoDiffusionCanal
-from meteo_app.modules.alert.models import MeteoAlert
+from meteo_app.modules.meteo_alert.models import MeteoAlert
 
 
 class MeteoDiffusionAlert(models.Model):

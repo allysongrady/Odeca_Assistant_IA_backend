@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 
-from meteo_app.modules.alert.serializers import MeteoAlertSerializer
+from meteo_app.modules.meteo_alert.serializers import MeteoAlertSerializer
 from meteo_app.modules.meteo_diffusion_canal.serializers import MeteoDiffusionCanalSerializer
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 
