@@ -22,19 +22,7 @@ from .filters import RemontePilierFilter
 
 
 class RemontePilierAPIView(viewsets.ModelViewSet):
-    """
-    API ViewSet pour les remontées pilier
     
-    Endpoints:
-    - GET /meteo/remonte-pilier/ - Liste toutes les remontées
-    - POST /meteo/remonte-pilier/ - Créer une remontée
-    - GET /meteo/remonte-pilier/{id}/ - Détails d'une remontée
-    - PUT /meteo/remonte-pilier/{id}/ - Modifier une remontée
-    - DELETE /meteo/remonte-pilier/{id}/ - Supprimer une remontée
-    - GET /meteo/remonte-pilier/statistics/ - Statistiques
-    - GET /meteo/remonte-pilier/by_alert/ - Remontées par alerte
-    - GET /meteo/remonte-pilier/by_acteur/ - Remontées par acteur
-    """
     
     queryset = RemontePilier.objects.all().order_by('-created_at')
     serializer_class = RemontePilierSerializer
