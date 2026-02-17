@@ -14,6 +14,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.db import transaction
 
+from django.conf import settings
+from django.core.mail import send_mail
+
 
 class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MeteoDiffusionAlert.objects.all().order_by("-date_created")
@@ -29,6 +32,8 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id',
         'user_id__profil_id',
         'user_id__fonction_id',
+        'cible_id',
+        'cible_id__type_acteur_id',
     ]
     permit_list_expands = [
         'alert_id',
@@ -36,6 +41,8 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id',
         'user_id.profil_id',
         'user_id.fonction_id',
+        'cible_id',
+        'cible_id.type_acteur_id',
     ]
     search_fields = [
         'alert_id__code',
@@ -52,6 +59,8 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__fonction_id__code_societe',
         'user_id__code_societe',
         'user_id__color',
+        'cible_id__nom',
+        'cible_id__prenom',
     ]
 
     @action(detail=False, methods=["post"])
@@ -76,7 +85,7 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         data = request.data
 
-        # 🔎 1. Validation minimale (sans serializer comme demandé)
+        # 🔎 1. Validation minimale
         required_fields = [
             "alert_id",
             "indicator_measure_id",
@@ -89,10 +98,7 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         missing_fields = [f for f in required_fields if f not in data]
         if missing_fields:
             return Response(
-                {
-                    "status": "error",
-                    "message": f"Champs manquants: {missing_fields}"
-                },
+                {"status": "error", "message": f"Champs manquants: {missing_fields}"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -117,7 +123,7 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # 🎯 2. Récupérer automatiquement les acteurs actifs de la zone ciblée
+        # 🎯 2. Récupérer automatiquement les acteurs de la zone ciblée
         acteurs_qs = MeteoDiffusionActeurs.objects.filter(
             zone_id=zone_id,
             type_acteur_id__in=type_acteur_ids
@@ -140,18 +146,32 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             for canal_id in canal_ids:
                 rows_to_create.append(
                     MeteoDiffusionAlert(
-                        alert_id_id=alert_id,      # FK alert
-                        cible_id=acteur_id,        # on stocke l'acteur notifié
+                        alert_id_id=alert_id,
+                        cible_id_id=acteur_id,
                         message=message,
-                        canal_id_id=canal_id,      # FK canal
-                        statut=1,                  # 1 = en attente (logique CAP)
-                        user_id_id=user_id         # utilisateur déclencheur
+                        canal_id_id=canal_id,
+                        statut=1,          # 1 = en attente (logique diffusion)
+                        user_id_id=user_id
                     )
                 )
 
+        # ✉️ Préparer envoi emails (si canal mail=3)
+        EMAIL_CANAL_ID = 3
+        email_requested = EMAIL_CANAL_ID in canal_ids
+
+        # destinataires = emails des acteurs sélectionnés
+        recipients = list(
+            acteurs_qs.exclude(email__isnull=True).exclude(email="").values_list("email", flat=True)
+        )
+        # nettoyage + dédoublonnage
+        recipients = list(dict.fromkeys([str(e).strip() for e in recipients if e and str(e).strip()]))
+
+        emails_sent = 0
+        emails_skipped_no_email = max(0, len(acteurs_ids) - len(recipients))
+
         try:
             with transaction.atomic():
-                # 🚀 4. Insert massif (optimisé performance)
+                # 🚀 4. Insert massif
                 MeteoDiffusionAlert.objects.bulk_create(rows_to_create, batch_size=1000)
 
                 # 🚨 5. Update statut de l'alerte (diffusée = 3)
@@ -167,12 +187,31 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 if updated_measure == 0:
                     raise Exception("indicator_measure_id introuvable dans meteo_indicator_measure")
 
+                # ✉️ 7. Envoi email APRÈS COMMIT (important)
+                if email_requested and recipients:
+                    subject = f"⚠️ Alerte météo #{alert_id}"
+                    from_email = getattr(settings, "DEFAULT_FROM_EMAIL", None) or None
+
+                    def _send_emails_one_by_one():
+                        nonlocal emails_sent
+                        count = 0
+                        for r in recipients:
+                            # 1 mail par destinataire => confidentialité
+                            send_mail(
+                                subject=subject,
+                                message=message,
+                                from_email=from_email,
+                                recipient_list=[r],
+                                fail_silently=False
+                            )
+                            count += 1
+                        emails_sent = count
+
+                    transaction.on_commit(_send_emails_one_by_one)
+
         except Exception as e:
             return Response(
-                {
-                    "status": "error",
-                    "message": f"Erreur lors de la diffusion: {str(e)}"
-                },
+                {"status": "error", "message": f"Erreur lors de la diffusion: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
@@ -186,7 +225,14 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 "canaux_utilises": canal_ids,
                 "lignes_diffusion_creees": len(rows_to_create),
                 "alert_statut": 3,
-                "indicator_est_diffuse": 1
+                "indicator_est_diffuse": 1,
+
+                # email stats
+                "email_requested": email_requested,
+                "email_recipients": len(recipients),
+                "emails_skipped_no_email": emails_skipped_no_email,
+                "emails_sent": emails_sent,
+                "email_canal_id": EMAIL_CANAL_ID,
             },
             status=status.HTTP_201_CREATED
         )

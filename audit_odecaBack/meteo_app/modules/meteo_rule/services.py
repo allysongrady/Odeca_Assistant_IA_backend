@@ -85,6 +85,24 @@ class MeteoRuleEvaluationService:
         if not alert_level:
             return None
         
+        # Vérifier si une alerte existe déjà pour cette mesure et cette règle
+        existing_alert = MeteoAlert.objects.filter(
+            meteo_indicator_measure_id=measure.id,
+            code__contains=f"{rule.indicator.code if rule.indicator else 'UNKNOWN'}_{alert_level}"
+        ).first()
+        
+        if existing_alert:
+            # Alerte existe déjà, ne pas créer de doublon
+            return {
+                'alert_id': existing_alert.id,
+                'alert_code': existing_alert.code,
+                'alert_level': alert_level,
+                'rule_id': rule.id,
+                'value': value,
+                'threshold': float(threshold_value),
+                'already_exists': True
+            }
+        
         # Créer l'alerte
         indicator_code = rule.indicator.code if rule.indicator else 'UNKNOWN'
         alert_code = f"{indicator_code}_{alert_level}_{measure.id}_{int(timezone.now().timestamp())}"
