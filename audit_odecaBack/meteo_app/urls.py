@@ -46,6 +46,7 @@ from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasur
 from meteo_app.modules.meteo_indicator_measure.rule_views import MeteoRuleResultAPIView
 from meteo_app.modules.meteo_alert_history.views import MeteoAlertHistoryAPIView
 from meteo_app.modules.meteo_rule.views import MeteoRuleAPIView
+from meteo_app.modules.remonte_pilier.views import RemontePilierAPIView
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -96,6 +97,7 @@ router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 router.register("meteo_diffusion_acteurs", MeteoDiffusionActeursAPIView)
 router.register("meteo_communautaire_roles", MeteoCommunautaireRoleAPIView)
+router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
 
 urlpatterns = [
     # Kobo webhook
