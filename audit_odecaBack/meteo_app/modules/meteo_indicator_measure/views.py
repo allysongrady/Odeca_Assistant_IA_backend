@@ -180,6 +180,14 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoIndicatorMeasureSerializer
         return MeteoIndicatorMeasureSerializer
+
+    def update(self, request, *args, **kwargs):
+        """Override pour ajouter rule_evaluation dans la réponse (diagnostic alertes)."""
+        self._last_rule_evaluation = None
+        response = super().update(request, *args, **kwargs)
+        if getattr(self, '_last_rule_evaluation', None) is not None:
+            response.data['rule_evaluation'] = self._last_rule_evaluation
+        return response
     
     def perform_create(self, serializer):
         """Créer une mesure et gérer les dépendances"""
@@ -230,22 +238,22 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 admin_id=user_id
             )
         
-        # Si le statut passe à 2 (validé), créer l'historique et évaluer les règles
+        # Si le statut passe à 2 (validé), créer l'historique
         if new_status == 2 and old_status != 2:
-            logger.info(f"[UPDATE] Statut passe à 2 → Évaluation des règles")
-            # Créer l'historique pour la validation
+            logger.info(f"[UPDATE] Statut passe à 2 → Historique de validation")
             MeteoMeasureService.create_alert_history(
                 measure=measure,
                 comment="Mesure validée - Statut changé à 2",
                 admin_id=user_id
             )
-            
-            # Évaluer les règles (insère dans meteo_rule_result)
-            MeteoMeasureService.evaluate_rules_for_measure(measure)
-        elif new_status == 2:
-            # Si déjà validé mais mis à jour, réévaluer les règles
-            logger.info(f"[UPDATE] Statut déjà à 2 → Réévaluation des règles")
-            MeteoMeasureService.evaluate_rules_for_measure(measure)
+
+        # Après chaque update : consulter les règles (meteo_rule) et déclencher une alerte
+        # (meteo_alert) si les valeurs de la mesure dépassent vigilance_threshold ou alert_threshold
+        logger.info(f"[UPDATE] Évaluation des règles pour mesure ID={measure.id}")
+        result = MeteoMeasureService.evaluate_rules_for_measure(measure)
+        self._last_rule_evaluation = result  # pour l'inclure dans la réponse API
+        if result.get('alerts_created', 0) > 0:
+            logger.info(f"[UPDATE] {result['alerts_created']} alerte(s) créée(s) pour mesure {measure.id}")
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):

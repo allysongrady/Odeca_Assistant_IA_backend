@@ -13,25 +13,6 @@ class starlink_surveyAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read = J_starlink_surveySerializer
     serializer_class_write = I_starlink_surveySerializer
     filterset_class = starlink_surveyFilter
-    filterset_fields = [
-    'province_id',
-    'commune_id',
-    'commune_id__PROVINCE_ID',
-    'zone_id',
-    'zone_id__COMMUNE_ID',
-    'zone_id__COMMUNE_ID__PROVINCE_ID',
-    'colline_id',
-    'colline_id__ZONE_ID',
-    'colline_id__ZONE_ID__COMMUNE_ID',
-    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
-    'emplacement_id',
-    'id_json',
-    'obtacle_trouve_id',
-    'travaux_id',
-    'raison_migration_starlink_id',
-    'fournisseur_id',
-    'technologie_utilise_id',
-]
     permit_list_expands = [
     'province_id',
     'commune_id',
