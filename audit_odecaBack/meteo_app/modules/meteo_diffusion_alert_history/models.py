@@ -11,18 +11,27 @@ class MeteoDiffusionAlertHistory(models.Model):
     Table: meteo.meteo_diffusion_alert_history
     """
 
-    # class Statut(models.IntegerChoices):
-    #     PENDING = 0, "Pending"
-    #     SENT = 1, "Envoyé"
-    #     FAILED = 2, "Échec"
-    #     DELIVERED = 3, "Livré"
-    #     ACKED = 4, "Accusé reçu"
-
     history_id = models.BigAutoField(primary_key=True)
 
-    diffusion_alert_id = province_id = models.ForeignKey(MeteoDiffusionAlert, on_delete=models.CASCADE, null=False, db_column="diffusion_alert_id", related_name="history_entries")
-    statut = models.IntegerField(null=True,blank=True,db_column='statut')
-    user_id = models.ForeignKey(admin_user_new,null=True,blank=True,db_column='user_id',on_delete=models.CASCADE,related_name='admin_users')
+    diffusion_alert_id = models.ForeignKey(
+        MeteoDiffusionAlert,
+        on_delete=models.CASCADE,
+        null=False,
+        db_column="diffusion_alert_id",
+        related_name="history_entries",
+    )
+
+    statut = models.IntegerField(null=True, blank=True, db_column='statut')
+
+    user_id = models.ForeignKey(
+        admin_user_new,
+        null=True,
+        blank=True,
+        db_column='user_id',
+        on_delete=models.CASCADE,
+        related_name='diffusion_alert_histories',  # ✅ CHANGÉ
+    )
+
     date_insertion = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
@@ -31,4 +40,4 @@ class MeteoDiffusionAlertHistory(models.Model):
         ordering = ["-date_insertion"]
 
     def __str__(self) -> str:
-        return f"History#{self.history_id} diffusion={self.diffusion_alert_id} statut={self.statut}"
+        return f"History#{self.history_id} diffusion={self.diffusion_alert_id_id} statut={self.statut}"

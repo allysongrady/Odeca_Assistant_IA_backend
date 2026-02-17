@@ -1,17 +1,16 @@
-# views.py
+# meteo_app/modules/ews_odk_confirmation_terrain_traite/views.py
 import json as pyjson
 
 from django.db import transaction
-from django.utils import timezone
-
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
-from django.db.models import Q
+
 from meteo_app.modules.ews_odk_confirmation_terrain.models import OdkConfirmationJson
 from .models import OdkConfirmationTerrainTraite
 from .serializers import OdkConfirmationTerrainTraiteSerializer
+
 
 def _to_int(v):
     if v is None:
@@ -54,6 +53,40 @@ def _parse_geopoint(value):
     return (None, None)
 
 
+def _get_path(payload: dict, path: str, default=None):
+    """
+    Supporte 2 formats Kobo :
+    1) Clé plate avec slash: "confirmation_info/code_declaration"
+    2) Objet imbriqué: payload["confirmation_info"]["code_declaration"]
+    """
+    if not isinstance(payload, dict):
+        return default
+
+    # 1) clé directe (format "slash")
+    if path in payload:
+        v = payload.get(path)
+        if v not in (None, ""):
+            return v
+
+    # 2) dict imbriqué
+    cur = payload
+    for part in path.split("/"):
+        if isinstance(cur, dict) and part in cur:
+            cur = cur.get(part)
+        else:
+            return default
+
+    return cur if cur not in (None, "") else default
+
+
+def _get_first_path(payload: dict, paths, default=None):
+    for p in paths:
+        v = _get_path(payload, p, None)
+        if v not in (None, ""):
+            return v
+    return default
+
+
 class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
     """
     CRUD sur les données propres + endpoint de traitement automatique.
@@ -61,18 +94,14 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
     queryset = OdkConfirmationTerrainTraite.objects.all().order_by("-date_insertion")
     serializer_class = OdkConfirmationTerrainTraiteSerializer
 
-    # =========================================================
-    # TRAITEMENT AUTO : OdkConfirmationJson (raw) -> Traite (clean)
-    # =========================================================
     @action(detail=False, methods=["get"], url_path="process_raw_confirmation_auto")
     def process_raw_confirmation_auto(self, request):
         """
-        GET /odk_confirmation_terrain_traite/process_raw_confirmation_auto/
+        GET /meteo/odk_confirmation_terrain_traite/process_raw_confirmation_auto/
 
         - prend les N premiers OdkConfirmationJson où traiter=0 et json non null
         - parse le JSON
-        - extrait les champs du formulaire:
-            code_declaration, constat, matricule, point, image, observations, deviceid
+        - extrait les champs (supporte slash keys et dict imbriqué)
         - insère dans OdkConfirmationTerrainTraite (id_json = raw)
         - met raw.traiter=1 UNIQUEMENT si insertion OK
         """
@@ -103,19 +132,60 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                 if not isinstance(payload, dict):
                     raise ValueError("Le champ json n'est pas un objet JSON (dict)")
 
-                # 2) Extraire champs Kobo (selon ton XLSX)
-                code_declaration = (payload.get("code_declaration") or "").strip()
-                constat = _to_int(payload.get("constat"))  # 1=Confirmer, 2=Rejeter
-                matricule = (payload.get("matricule") or "").strip()
+                # Si tes données sont enveloppées (ex: {"data": {...}}), on tente de descendre
+                if "data" in payload and isinstance(payload.get("data"), dict):
+                    payload = payload["data"]
 
-                lat, lon = _parse_geopoint(payload.get("point"))
+                # 2) Extraire champs Kobo (plusieurs chemins possibles)
+                code_declaration = (_get_first_path(payload, [
+                    "code_declaration",
+                    "confirmation_info/code_declaration",
+                    "confirmation/code_declaration",
+                    "grp_confirmation/code_declaration",
+                ], "") or "").strip()
 
-                image = payload.get("image")  # peut être null/absent
-                observations = (payload.get("observations") or "").strip()
+                constat = _to_int(_get_first_path(payload, [
+                    "constat",
+                    "confirmation_info/constat",
+                    "confirmation/constat",
+                    "grp_confirmation/constat",
+                ]))
 
-                deviceid = payload.get("deviceid") or payload.get("DeviceID") or None
+                matricule = (_get_first_path(payload, [
+                    "matricule",
+                    "confirmation_info/matricule",
+                    "confirmation/matricule",
+                    "grp_confirmation/matricule",
+                ], "") or "").strip()
 
-                # 3) Valider minimum côté backend (avant serializer)
+                point_raw = _get_first_path(payload, [
+                    "point",
+                    "confirmation_info/point",
+                    "confirmation/point",
+                    "grp_confirmation/point",
+                ])
+                lat, lon = _parse_geopoint(point_raw)
+
+                observations = (_get_first_path(payload, [
+                    "observations",
+                    "confirmation_info/observations",
+                    "confirmation/observations",
+                    "grp_confirmation/observations",
+                ], "") or "").strip()
+
+                image = _get_first_path(payload, [
+                    "image",
+                    "confirmation_info/image",
+                    "confirmation/image",
+                    "grp_confirmation/image",
+                ])
+
+                deviceid = _get_first_path(payload, [
+                    "deviceid",
+                    "DeviceID",
+                ], None)
+
+                # 3) Valider minimum côté backend
                 if not code_declaration:
                     raise ValueError("code_declaration vide")
                 if constat is None:
@@ -126,7 +196,7 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                     raise ValueError("observations vide")
 
                 data_clean = {
-                    "id_json": raw.id,  # FK via PK (DRF accepte l'id)
+                    "id_json": raw.pk,  # ✅ robuste
                     "code_declaration": code_declaration,
                     "constat": constat,
                     "matricule": matricule,
@@ -140,7 +210,7 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                 serializer = OdkConfirmationTerrainTraiteSerializer(data=data_clean)
                 serializer.is_valid(raise_exception=True)
 
-                # 4) Sauver en transaction + marquer raw traité seulement si OK
+                # 4) Sauver + marquer raw traité uniquement si OK
                 with transaction.atomic():
                     obj = serializer.save()
                     raw.traiter = 1
@@ -148,8 +218,8 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
 
                 processed += 1
                 details.append({
-                    "raw_id": raw.id,
-                    "traite_id": obj.id,
+                    "raw_id": raw.pk,
+                    "traite_id": obj.pk,
                     "code_declaration": code_declaration,
                     "status": "ok",
                 })
@@ -157,7 +227,7 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
             except Exception as e:
                 failed += 1
                 details.append({
-                    "raw_id": getattr(raw, "id", None),
+                    "raw_id": getattr(raw, "pk", None),
                     "status": "error",
                     "error": str(e),
                 })
