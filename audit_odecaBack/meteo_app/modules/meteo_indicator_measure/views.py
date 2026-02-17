@@ -180,6 +180,14 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoIndicatorMeasureSerializer
         return MeteoIndicatorMeasureSerializer
+
+    def update(self, request, *args, **kwargs):
+        """Override pour ajouter rule_evaluation dans la réponse (diagnostic alertes)."""
+        self._last_rule_evaluation = None
+        response = super().update(request, *args, **kwargs)
+        if getattr(self, '_last_rule_evaluation', None) is not None:
+            response.data['rule_evaluation'] = self._last_rule_evaluation
+        return response
     
     def perform_create(self, serializer):
         """Créer une mesure et gérer les dépendances"""
@@ -243,6 +251,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         # (meteo_alert) si les valeurs de la mesure dépassent vigilance_threshold ou alert_threshold
         logger.info(f"[UPDATE] Évaluation des règles pour mesure ID={measure.id}")
         result = MeteoMeasureService.evaluate_rules_for_measure(measure)
+        self._last_rule_evaluation = result  # pour l'inclure dans la réponse API
         if result.get('alerts_created', 0) > 0:
             logger.info(f"[UPDATE] {result['alerts_created']} alerte(s) créée(s) pour mesure {measure.id}")
 

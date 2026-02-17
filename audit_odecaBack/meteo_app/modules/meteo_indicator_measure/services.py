@@ -119,14 +119,19 @@ class MeteoMeasureService:
         if not rule.indicator:
             return None
         
-        indicator_code = rule.indicator.code.upper()
+        code_raw = (rule.indicator.code or "").strip()
+        indicator_code = code_raw.upper().replace(" ", "_")
         
         # Mapper les codes d'indicateurs aux champs de mesure
         field_mapping = {
             'RAIN': 'rain1hmm',
             'RAIN_1H': 'rain1hmm',
             'RAIN_3H': 'rain3hmm',
+            'PLUIE': 'rain1hmm',
+            'PLUIE_1H': 'rain1hmm',
+            'PLUIE_3H': 'rain3hmm',
             'WATER_LEVEL': 'watermarkcm',
+            'WATERMARKCM': 'watermarkcm',
             'HOUSEHOLDS_AFFECTED': 'householdsaffected',
             'PEOPLE_DISPLACED': 'peopledisplaced',
             'INJURED': 'injured',
@@ -136,8 +141,13 @@ class MeteoMeasureService:
         field_name = field_mapping.get(indicator_code)
         
         if not field_name:
-            # Essayer de trouver un champ correspondant
-            field_name = indicator_code.lower()
+            # Fallback: codes contenant 1H/3H/RAIN/PLUIE
+            if '3H' in indicator_code or '3_H' in indicator_code:
+                field_name = 'rain3hmm'
+            elif '1H' in indicator_code or '1_H' in indicator_code or 'RAIN' in indicator_code or 'PLUIE' in indicator_code:
+                field_name = 'rain1hmm'
+            else:
+                field_name = indicator_code.lower().replace(" ", "_")
         
         value = getattr(measure, field_name, None)
         
