@@ -23,7 +23,6 @@ from .filters import RemontePilierFilter
 
 class RemontePilierAPIView(viewsets.ModelViewSet):
     
-    
     queryset = RemontePilier.objects.all().order_by('-created_at')
     serializer_class = RemontePilierSerializer
     filterset_class = RemontePilierFilter
