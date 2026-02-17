@@ -13,6 +13,9 @@ class MeteoDiffusionAlertHistory(models.Model):
 
     history_id = models.BigAutoField(primary_key=True)
 
+    diffusion_alert_id = models.ForeignKey(MeteoDiffusionAlert, on_delete=models.CASCADE, null=False, db_column="diffusion_alert_id", related_name="history_entries")
+    statut = models.IntegerField(null=True,blank=True,db_column='statut')
+    user_id = models.ForeignKey(admin_user_new,null=True,blank=True,db_column='user_id',on_delete=models.CASCADE,related_name='diffusion_alert_history_users')
     diffusion_alert_id = models.ForeignKey(
         MeteoDiffusionAlert,
         on_delete=models.CASCADE,
