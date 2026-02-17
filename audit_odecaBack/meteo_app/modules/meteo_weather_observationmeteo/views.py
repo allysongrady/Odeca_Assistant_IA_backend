@@ -5,36 +5,88 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.filters import SearchFilter
+from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from .models import MeteoWeatherStationObservation
 from .serializers import I_MeteoWeatherStationObservationSerializer, J_MeteoWeatherStationObservationSerializer
-
+from .filters import MeteoWeatherObservationFilter
 
 
 class MeteoWeatherStationObservationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-
-    queryset = MeteoWeatherStationObservation.objects.all().order_by('-id')
+   
+    # =====================================================
+    #  Récupérer les observations météo
+    # =====================================================
+    queryset = MeteoWeatherStationObservation.objects.all().order_by('-obs_time_utc')
     serializer_class = J_MeteoWeatherStationObservationSerializer
-    filter_backends = [DjangoFilterBackend, SearchFilter]
+    serializer_class_read = J_MeteoWeatherStationObservationSerializer
+    serializer_class_write = I_MeteoWeatherStationObservationSerializer
+
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_class = MeteoWeatherObservationFilter
     pagination_class = CustomPagination
 
-    filterset_fields = [
-        'station_id',
-        'qc_status',
-        'alert_processed'
-    ]
-
+    # Expand autorisés : station + relations de la station (province, commune, zone, colline, type source)
     permit_list_expands = [
-        'station_id',
+        'station',
+        'station__province_id',
+        'station__commune_id',
+        'station__zone_id',
+        'station__colline_id',
+        'station__indicator_type_source_id',
     ]
 
     search_fields = [
         'station_id',
     ]
+
+    def get_queryset(self):
+        # Ne passer à select_related que les expands autorisés ; accepter colline_id -> station__colline_id, etc.
+        allowed = getattr(self, 'permit_list_expands', ())
+        expand_param = self.request.query_params.get('expand', '')
+        if expand_param and allowed:
+            raw = [e.strip() for e in expand_param.split(',') if e.strip()]
+            orm_paths = []
+            station_relations = {'province_id', 'commune_id', 'zone_id', 'colline_id', 'indicator_type_source_id'}
+            for e in raw:
+                orm = e.replace('.', '__')
+                if orm in allowed:
+                    orm_paths.append(orm)
+                elif orm in station_relations and f'station__{orm}' in allowed:
+                    orm_paths.append(f'station__{orm}')
+            filtered = list(dict.fromkeys(orm_paths))
+            if filtered:
+                try:
+                    qp = self.request.query_params
+                    if getattr(qp, '_mutable', None) is not None:
+                        qp._mutable = True
+                    qp['expand'] = ','.join(filtered)
+                except (TypeError, AttributeError):
+                    pass
+        return super().get_queryset()
+
+    ordering_fields = [
+        'id',
+        'obs_time_utc',
+        'obs_time_local',
+        'epoch',
+        'created_at',
+        'updated_at',
+        'temp_high',
+        'temp_low',
+        'temp_avg',
+        'humidity_avg',
+        'windspeed_high',
+        'pressure_max',
+        'pressure_min',
+        'precip_total',
+        'qc_status',
+        'alert_processed',
+    ]
+    ordering = ['-obs_time_utc']
     
     # =====================================================
     #  SYNC WEATHER API - Récupérer 3 dernières observations

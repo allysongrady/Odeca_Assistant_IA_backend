@@ -86,7 +86,7 @@ router.register(r'meteo/alerts', MeteoAlertAPIView, basename='meteo-alerts')
 router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
 router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_type_acteur")
 router.register(r"meteo-alert-decisions", MeteoAlertDecisionAPIView, basename="meteo-alert-decisions")
-    
+
 
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)

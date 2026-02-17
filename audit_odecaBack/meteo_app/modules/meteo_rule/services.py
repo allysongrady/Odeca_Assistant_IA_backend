@@ -6,7 +6,7 @@ Date: 2026-02-16
 from django.db import transaction
 from django.utils import timezone
 from .models import MeteoRule
-from meteo_app.modules.alert.models import MeteoAlert
+from meteo_app.modules.meteo_alert.models import MeteoAlert
 
 
 class MeteoRuleEvaluationService:

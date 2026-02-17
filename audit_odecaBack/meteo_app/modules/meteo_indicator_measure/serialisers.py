@@ -208,38 +208,31 @@ class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         expand = self.context.get('request', None)
         expand_fields = []
+        
         if expand:
             expand_param = expand.query_params.get('expand', '')
             if expand_param:
+                # Support pour expand=* (tous les champs)
+                if expand_param.strip() == '*':
+                    return data
                 expand_fields = [f.strip() for f in expand_param.split(',')]
         
         # Supprimer les champs expand qui ne sont pas demandés
-        if 'province_id' not in expand_fields:
-            data.pop('province', None)
+        expand_map = {
+            'province_id': 'province',
+            'commune_id': 'commune',
+            'zone_id': 'zone',
+            'colline_id': 'colline',
+            'indicator_id': 'indicator',
+            'indicator_type_source_id': 'indicator_type_source',
+            'meteo_status_action_id': 'meteo_status_action',
+            'admin_id': 'admin',
+            'priority_needs_id': 'priority_needs',
+        }
         
-        if 'commune_id' not in expand_fields:
-            data.pop('commune', None)
-        
-        if 'zone_id' not in expand_fields:
-            data.pop('zone', None)
-        
-        if 'colline_id' not in expand_fields:
-            data.pop('colline', None)
-        
-        if 'indicator_id' not in expand_fields:
-            data.pop('indicator', None)
-        
-        if 'indicator_type_source_id' not in expand_fields:
-            data.pop('indicator_type_source', None)
-        
-        if 'meteo_status_action_id' not in expand_fields:
-            data.pop('meteo_status_action', None)
-        
-        if 'admin_id' not in expand_fields:
-            data.pop('admin', None)
-        
-        if 'priority_needs_id' not in expand_fields:
-            data.pop('priority_needs', None)
+        for field_id, field_name in expand_map.items():
+            if field_id not in expand_fields:
+                data.pop(field_name, None)
         
         return data
 
