@@ -7,33 +7,33 @@ class OdkConfirmationTerrainTraite(models.Model):
 
     id_json = models.ForeignKey(
         OdkConfirmationJson,
-        null=True,
-        blank=True,
+        null=True, blank=True,
         on_delete=models.SET_NULL,
         db_column="id_json",
         related_name="traitements",
     )
 
-    code_declaration = models.CharField(max_length=50)  # NOT NULL
-    constat = models.SmallIntegerField()  # NOT NULL  (Postgres: SMALLINT)
-    matricule = models.CharField(max_length=50)  # NOT NULL
+    code_declaration = models.CharField(max_length=50)
+    constat = models.SmallIntegerField()
+    matricule = models.CharField(max_length=50)
 
-    latitude = models.FloatField(null=True, blank=True)   # DOUBLE PRECISION
-    longitude = models.FloatField(null=True, blank=True)  # DOUBLE PRECISION
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
 
-    image = models.TextField(null=True, blank=True)  # TEXT NULL
-    observations = models.TextField()  # NOT NULL
+    image = models.TextField(null=True, blank=True)
 
-    deviceid = models.TextField(null=True, blank=True)  # TEXT NULL
-    date_insertion = models.DateTimeField(auto_now_add=True)  # DEFAULT NOW()
+    audio_note = models.CharField(max_length=1000, null=True, blank=True)
+    video_clip = models.CharField(max_length=1000, null=True, blank=True)
+    image_drone = models.CharField(max_length=1000, null=True, blank=True)
+
+    observations = models.TextField()
+    deviceid = models.TextField(null=True, blank=True)
+    date_insertion = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        # -> "meteo"."odk_confirmation_terrain_traite"
-        db_table = 'meteo"."odk_confirmation_terrain_traite'
+        db_table = "odk_confirmation_terrain_traite"
+        managed = False
         indexes = [
             models.Index(fields=["code_declaration"], name="idx_odk_confirm_code"),
             models.Index(fields=["date_insertion"], name="idx_odk_confirm_created"),
         ]
-
-    def __str__(self):
-        return f"ODK traite #{self.id} code={self.code_declaration} constat={self.constat}"

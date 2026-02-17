@@ -87,6 +87,65 @@ def _get_first_path(payload: dict, paths, default=None):
     return default
 
 
+def _build_attachments_index(payload: dict):
+    """
+    Retourne un dict: {question_xpath: attachment_obj}
+    Si plusieurs attachments pour le même champ, on garde le premier non supprimé.
+    """
+    idx = {}
+    atts = payload.get("_attachments") or []
+    if not isinstance(atts, list):
+        return idx
+
+    for a in atts:
+        if not isinstance(a, dict):
+            continue
+        if a.get("is_deleted") is True:
+            continue
+        qx = a.get("question_xpath")
+        if not qx:
+            continue
+        idx.setdefault(qx, a)
+    return idx
+
+
+def _media_url_for_attachment(att: dict, prefer="medium"):
+    """
+    Renvoie une URL adaptée :
+    - image : prefer medium/small/large si disponible
+    - audio/video : download_url
+    """
+    if not isinstance(att, dict):
+        return None
+
+    mimetype = (att.get("mimetype") or "").lower()
+
+    if mimetype.startswith("image/"):
+        if prefer == "small" and att.get("download_small_url"):
+            return att["download_small_url"]
+        if prefer == "large" and att.get("download_large_url"):
+            return att["download_large_url"]
+        if prefer == "medium" and att.get("download_medium_url"):
+            return att["download_medium_url"]
+        return att.get("download_url")
+
+    return att.get("download_url")
+
+
+def _get_media(payload: dict, field_xpath: str, prefer_img="medium"):
+    """
+    Cherche le média via _attachments (source fiable), sinon retourne le filename simple.
+    field_xpath ex: 'confirmation_info/image_drone'
+    """
+    idx = _build_attachments_index(payload)
+    att = idx.get(field_xpath)
+    if att:
+        return _media_url_for_attachment(att, prefer=prefer_img) or att.get("media_file_basename")
+
+    # fallback: nom de fichier dans le payload
+    return _get_path(payload, field_xpath, None)
+
+
 class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
     """
     CRUD sur les données propres + endpoint de traitement automatique.
@@ -132,11 +191,11 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                 if not isinstance(payload, dict):
                     raise ValueError("Le champ json n'est pas un objet JSON (dict)")
 
-                # Si tes données sont enveloppées (ex: {"data": {...}}), on tente de descendre
+                # Si enveloppé (ex: {"data": {...}})
                 if "data" in payload and isinstance(payload.get("data"), dict):
                     payload = payload["data"]
 
-                # 2) Extraire champs Kobo (plusieurs chemins possibles)
+                # 2) Extraire champs
                 code_declaration = (_get_first_path(payload, [
                     "code_declaration",
                     "confirmation_info/code_declaration",
@@ -173,19 +232,18 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                     "grp_confirmation/observations",
                 ], "") or "").strip()
 
-                image = _get_first_path(payload, [
-                    "image",
-                    "confirmation_info/image",
-                    "confirmation/image",
-                    "grp_confirmation/image",
-                ])
+                # 3) Médias (on prend URL depuis _attachments si possible)
+                image = _get_media(payload, "confirmation_info/image", prefer_img="medium")
+                audio_note = _get_media(payload, "confirmation_info/audio_note")
+                video_clip = _get_media(payload, "confirmation_info/video_clip")  # si champ existe
+                image_drone = _get_media(payload, "confirmation_info/image_drone", prefer_img="medium")
 
                 deviceid = _get_first_path(payload, [
                     "deviceid",
                     "DeviceID",
                 ], None)
 
-                # 3) Valider minimum côté backend
+                # 4) Validations minimum
                 if not code_declaration:
                     raise ValueError("code_declaration vide")
                 if constat is None:
@@ -196,13 +254,16 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                     raise ValueError("observations vide")
 
                 data_clean = {
-                    "id_json": raw.pk,  # ✅ robuste
+                    "id_json": raw.pk,  # DRF accepte PK pour FK
                     "code_declaration": code_declaration,
                     "constat": constat,
                     "matricule": matricule,
                     "latitude": lat,
                     "longitude": lon,
                     "image": image,
+                    "audio_note": audio_note,
+                    "video_clip": video_clip,
+                    "image_drone": image_drone,
                     "observations": observations,
                     "deviceid": deviceid,
                 }
@@ -210,7 +271,6 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                 serializer = OdkConfirmationTerrainTraiteSerializer(data=data_clean)
                 serializer.is_valid(raise_exception=True)
 
-                # 4) Sauver + marquer raw traité uniquement si OK
                 with transaction.atomic():
                     obj = serializer.save()
                     raw.traiter = 1
