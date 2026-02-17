@@ -13,7 +13,7 @@ class MeteoInfraCategorie(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        db_table = 'meteo.meteo_infra_categorie'
+        db_table = 'meteo_infra_categorie'
         managed = False
         ordering = ['-infra_categorie_id']
 

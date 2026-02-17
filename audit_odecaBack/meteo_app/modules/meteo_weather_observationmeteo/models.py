@@ -1,5 +1,6 @@
 from django.db import models
 
+from meteo_app.modules.meteo_weather_stationmeteo.models import MeteoWeatherStationMeteo
 
 
 class MeteoWeatherStationObservation(models.Model):
@@ -211,11 +212,14 @@ class MeteoWeatherStationObservation(models.Model):
         db_column='updated_at'
     )
 
-    station_id = models.CharField(
-        max_length=50,
+    station = models.ForeignKey(
+        MeteoWeatherStationMeteo,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        db_column='station_id'
+        related_name='observations',
+        db_column='station_id',
+        to_field='station_id',
     )
 
     alert_processed = models.BooleanField(

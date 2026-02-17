@@ -86,6 +86,7 @@ AUTH_USER_MODEL = "gestionUtilisateur.admin_user"
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "audit_odecaBack.middleware.NormalizePathMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
