@@ -6,6 +6,7 @@ Date: 2026-02-16
 from django.db import models
 from django.utils import timezone
 
+from audit_odecaBack.gestionUtilisateur.models import admin_user
 from meteo_app.modules.meteo_acteur.models import MeteoActeur
 from meteo_app.modules.meteo_alert.models import MeteoAlert
 from meteo_app.modules.status_action.models import MeteoStatusAction
@@ -24,7 +25,7 @@ class MeteoAlertDecision(models.Model):
     )
 
     user_id = models.ForeignKey(
-        admin_user_new,
+        admin_user,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
