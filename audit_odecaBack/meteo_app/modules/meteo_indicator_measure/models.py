@@ -14,6 +14,7 @@ class MeteoIndicatorMeasure(models.Model):
     indicator_id = models.IntegerField(null=True, blank=True)
     indicator_type_source_id = models.IntegerField(null=True, blank=True)
     meteo_status_action_id = models.IntegerField(null=True, blank=True, default=1)
+    meteo_rule_id = models.IntegerField(null=True, blank=True)  # Règle qui a déclenché l'alerte
     
     # Localisation
     quality = models.CharField(max_length=30, null=True, blank=True)
