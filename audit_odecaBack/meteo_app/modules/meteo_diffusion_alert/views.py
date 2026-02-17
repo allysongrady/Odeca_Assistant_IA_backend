@@ -147,7 +147,7 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 rows_to_create.append(
                     MeteoDiffusionAlert(
                         alert_id_id=alert_id,
-                        cible_id=acteur_id,
+                        cible_id_id=acteur_id,
                         message=message,
                         canal_id_id=canal_id,
                         statut=1,          # 1 = en attente (logique diffusion)
