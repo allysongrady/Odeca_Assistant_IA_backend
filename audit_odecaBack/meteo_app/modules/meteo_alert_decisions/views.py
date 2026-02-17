@@ -10,6 +10,7 @@ from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.db import transaction
+from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
 
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 
@@ -102,9 +103,18 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 comment=comment,
             ))
 
+            
+# si envoyer dans le body meteo_status_action_id == 2 mettre ajour statut a 1 dans MeteoAlert
+# si envoyer dans le body meteo_status_action_id == 4 on ne met pas a jour le statut = 1 dans MeteoAlert
+# si c'est valiser meteo_status_action_id =3
+
         with transaction.atomic():
             created = MeteoAlertDecision.objects.bulk_create(to_create)
-            MeteoAlert.objects.filter(**{alert_pk_field: alert_id}).update(statut=2)
+            if action_id == 2:
+                MeteoAlert.objects.filter(**{alert_pk_field: alert_id}).update(statut=1)
+                MeteoIndicatorMeasure.objects.filter(id=MeteoAlert.objects.get(**{alert_pk_field: alert_id}).meteo_indicator_measure_id).update(meteo_status_action_id=3)
+            if action_id == 4:
+                MeteoAlert.objects.filter(**{alert_pk_field: alert_id}).update(statut=0)
 
         out = MeteoAlertDecisionSerializer(created, many=True).data
         return Response(
