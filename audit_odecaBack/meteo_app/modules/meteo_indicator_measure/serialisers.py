@@ -7,13 +7,17 @@ from rest_framework import serializers
 from .models import MeteoIndicatorMeasure
 
 
+class MeteoIndicatorMeasureRawSerializer(serializers.ModelSerializer):
+    """Serializer qui retourne uniquement les colonnes brutes de la table"""
+    
+    class Meta:
+        model = MeteoIndicatorMeasure
+        fields = '__all__'
+        read_only_fields = ['id', 'created_at']
+
+
 class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
     """Serializer pour la lecture des mesures avec expand"""
-    
-    # Champs calculés
-    alert_level = serializers.SerializerMethodField()
-    has_media = serializers.SerializerMethodField()
-    has_impact = serializers.SerializerMethodField()
     
     # Champs expand via SerializerMethodField
     province = serializers.SerializerMethodField()
@@ -30,27 +34,6 @@ class MeteoIndicatorMeasureSerializer(serializers.ModelSerializer):
         model = MeteoIndicatorMeasure
         fields = '__all__'
         read_only_fields = ['id', 'created_at']
-    
-    def get_alert_level(self, obj):
-        """Calcule le niveau d'alerte"""
-        try:
-            from .services import MeteoMeasureService
-            return MeteoMeasureService.determine_alert_level(obj)
-        except:
-            return None
-    
-    def get_has_media(self, obj):
-        """Vérifie si la mesure a des médias"""
-        return bool(obj.photo1 or obj.photo2 or obj.audionote or obj.videoclip)
-    
-    def get_has_impact(self, obj):
-        """Vérifie si la mesure a un impact"""
-        return bool(
-            obj.householdsaffected or 
-            obj.peopledisplaced or 
-            obj.injured or 
-            obj.deaths
-        )
     
     def get_province(self, obj):
         """Retourne les détails de la province si expand=province_id"""

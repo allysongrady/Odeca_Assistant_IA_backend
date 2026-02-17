@@ -10,6 +10,7 @@ from cafe_app.utils import CustomPagination
 from .models import MeteoIndicatorMeasure
 from .serialisers import (
     MeteoIndicatorMeasureSerializer,
+    MeteoIndicatorMeasureRawSerializer,
     InsertMeteoIndicatorMeasureSerializer,
     MeteoIndicatorMeasureSummarySerializer
 )
@@ -179,6 +180,8 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         """Sélectionner le serializer approprié selon l'action"""
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoIndicatorMeasureSerializer
+        elif self.action == 'raw_data':
+            return MeteoIndicatorMeasureRawSerializer
         return MeteoIndicatorMeasureSerializer
 
     def update(self, request, *args, **kwargs):
@@ -294,6 +297,19 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 'last_measure': queryset.aggregate(Max('measured_at'))['measured_at__max'],
             }
         })
+
+    @action(detail=False, methods=['get'])
+    def raw_data(self, request):
+        """Retourne uniquement les données brutes des colonnes de la table sans analyse"""
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        
+        if page is not None:
+            serializer = MeteoIndicatorMeasureRawSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        
+        serializer = MeteoIndicatorMeasureRawSerializer(queryset, many=True)
+        return Response(serializer.data)
 
     @action(detail=False, methods=['get'])
     def by_location(self, request):
