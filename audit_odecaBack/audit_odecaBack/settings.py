@@ -256,7 +256,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # USE_I18N = True
 
 # USE_TZ = True
-
+auto_now_add=True
 LANGUAGE_CODE = "fr-FR"
 TIME_ZONE = 'Africa/Bujumbura'
 USE_I18N = True
