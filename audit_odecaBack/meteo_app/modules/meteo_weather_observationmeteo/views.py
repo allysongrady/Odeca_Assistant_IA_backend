@@ -44,6 +44,8 @@ class MeteoWeatherStationObservationAPIView(DynamicExpandMixin, FlexFieldsModelV
     def sync_weather(self, request):
 
         station_code = request.data.get("station_code", "IBUJUM4")
+        # station_code = request.query_params.get("station_code", "IBUJUM4")
+
 
         api_key = "25b75fde1f594040b75fde1f594040bc"
         # os.getenv("WEATHER_API_KEY")

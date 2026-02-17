@@ -107,8 +107,14 @@ class J_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
         return ret
 
 
+# class I_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
+#     """Serializer pour l'insertion (création)"""
+#     class Meta:
+#         model = MeteoWeatherStationObservation
+#         fields = "__all__"
+
 class I_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
-    """Serializer pour l'insertion (création)"""
     class Meta:
         model = MeteoWeatherStationObservation
         fields = "__all__"
+        read_only_fields = ("id", "code", "created_at", "updated_at")
