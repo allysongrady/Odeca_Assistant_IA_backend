@@ -35,7 +35,7 @@ class MeteoActeurAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "commune_id",
         "zone_id",
         "colline_id",
-        "statut",
+        "is_active",
     ]
 
     search_fields = ["nom", "email", "organisation"]

@@ -7,6 +7,9 @@ from django.db import transaction
 from django.utils import timezone
 from .models import MeteoRule
 from meteo_app.modules.meteo_alert.models import MeteoAlert
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class MeteoRuleEvaluationService:
@@ -15,7 +18,7 @@ class MeteoRuleEvaluationService:
     @staticmethod
     def evaluate_measure_against_rules(measure):
         """
-        Évalue une mesure contre toutes les règles actives
+        Évalue une mesure contre toutes les règles actives ET les règles combinées
         et crée des alertes si nécessaire
         
         Args:
@@ -24,39 +27,191 @@ class MeteoRuleEvaluationService:
         Returns:
             dict: Résumé des alertes créées
         """
-        if not measure.indicator_id:
-            return {'status': 'skipped', 'reason': 'Pas d\'indicateur défini'}
-        
-        # Récupérer les règles actives pour cet indicateur
-        rules = MeteoRule.objects.filter(
-            indicator_id=measure.indicator_id,
-            active=True
-        ).order_by('-weight')
-        
-        if not rules.exists():
-            return {'status': 'no_rules', 'indicator_id': measure.indicator_id}
-        
         alerts_created = []
         
-        for rule in rules:
-            alert_info = MeteoRuleEvaluationService._evaluate_single_rule(measure, rule)
-            if alert_info:
-                alerts_created.append(alert_info)
+        # 1. Évaluer les règles combinées (prioritaires)
+        combined_alerts = MeteoRuleEvaluationService._evaluate_combined_rules(measure)
+        alerts_created.extend(combined_alerts)
+        
+        # 2. Si pas d'alerte combinée, évaluer les règles simples de la table meteo_rule
+        if not combined_alerts and measure.indicator_id:
+            rules = MeteoRule.objects.filter(
+                indicator_id=measure.indicator_id,
+                active=True
+            ).order_by('-weight')
+            
+            for rule in rules:
+                alert_info = MeteoRuleEvaluationService._evaluate_single_rule(measure, rule)
+                if alert_info:
+                    alerts_created.append(alert_info)
         
         return {
             'status': 'success',
             'measure_id': measure.id,
             'indicator_id': measure.indicator_id,
-            'rules_evaluated': rules.count(),
             'alerts_created': len(alerts_created),
             'alerts': alerts_created
         }
     
     @staticmethod
     @transaction.atomic
+    def _evaluate_combined_rules(measure):
+        """
+        Évalue les règles combinées complexes
+        
+        Règles:
+        1. SI (pluie1h ≥ 35 mm OU pluie3h ≥ 70 mm) ET (montée rivière ≥ 40 cm/30min) → ALERTE
+        2. SI (pluie1h ≥ 20 mm OU pluie3h ≥ 40 mm OU rivière ≥ 20 cm) → VIGILANCE
+        3. SI (waterreacheshouses = true) OU (ménages affectés ≥ 20) → ALERTE
+        
+        Args:
+            measure: Instance de MeteoIndicatorMeasure
+            
+        Returns:
+            list: Liste des alertes créées
+        """
+        alerts = []
+        
+        # Extraire les valeurs
+        rain1h = float(measure.rain1hmm or 0)
+        rain3h = float(measure.rain3hmm or 0)
+        watermark = int(measure.watermarkcm or 0)
+        households = int(measure.householdsaffected or 0)
+        water_reaches_houses = measure.waterreacheshouses or False
+        riverrise = measure.riverrise30m  # "yes" ou autre valeur
+        
+        # Convertir riverrise30m en cm si possible
+        riverrise_cm = 0
+        if riverrise and isinstance(riverrise, str):
+            if riverrise.lower() in ['yes', 'oui', 'true']:
+                riverrise_cm = 40  # Considérer comme dépassement si "yes"
+        
+        # RÈGLE 1: ALERTE COMBINÉE PLUIE + RIVIÈRE
+        # (pluie1h ≥ 35 OU pluie3h ≥ 70) ET (montée rivière ≥ 40 cm/30min)
+        if (rain1h >= 35 or rain3h >= 70) and riverrise_cm >= 40:
+            alert = MeteoRuleEvaluationService._create_alert(
+                measure=measure,
+                alert_type='ALERTE',
+                code_suffix='PLUIE_RIVIERE',
+                label='ALERTE: Pluie intense + Montée rapide de la rivière',
+                description=f'Pluie 1h: {rain1h}mm, Pluie 3h: {rain3h}mm, Montée rivière: {riverrise_cm}cm/30min. '
+                           f'Risque d\'inondation majeure.',
+                statut=0
+            )
+            if alert:
+                alerts.append(alert)
+                logger.info(f"Mesure #{measure.id}: ALERTE PLUIE+RIVIÈRE créée")
+        
+        # RÈGLE 3: ALERTE IMPACT HUMAIN
+        # (waterreacheshouses = true) OU (ménages affectés ≥ 20)
+        elif water_reaches_houses or households >= 20:
+            alert = MeteoRuleEvaluationService._create_alert(
+                measure=measure,
+                alert_type='ALERTE',
+                code_suffix='IMPACT_HUMAIN',
+                label='ALERTE: Impact sur les populations',
+                description=f'Eau atteint les maisons: {water_reaches_houses}, '
+                           f'Ménages affectés: {households}. Action immédiate requise.',
+                statut=0
+            )
+            if alert:
+                alerts.append(alert)
+                logger.info(f"Mesure #{measure.id}: ALERTE IMPACT HUMAIN créée")
+        
+        # RÈGLE 2: VIGILANCE
+        # (pluie1h ≥ 20 OU pluie3h ≥ 40 OU rivière ≥ 20 cm)
+        elif rain1h >= 20 or rain3h >= 40 or watermark >= 20:
+            alert = MeteoRuleEvaluationService._create_alert(
+                measure=measure,
+                alert_type='VIGILANCE',
+                code_suffix='METEO',
+                label='VIGILANCE: Conditions météorologiques à surveiller',
+                description=f'Pluie 1h: {rain1h}mm, Pluie 3h: {rain3h}mm, '
+                           f'Niveau d\'eau: {watermark}cm. Surveillance renforcée.',
+                statut=0
+            )
+            if alert:
+                alerts.append(alert)
+                logger.info(f"Mesure #{measure.id}: VIGILANCE créée")
+        
+        return alerts
+    
+    @staticmethod
+    @transaction.atomic
+    def _create_alert(measure, alert_type, code_suffix, label, description, statut=0):
+        """
+        Crée une alerte dans meteo_alert
+        
+        Args:
+            measure: Instance de MeteoIndicatorMeasure
+            alert_type: Type d'alerte (ALERTE, VIGILANCE, etc.)
+            code_suffix: Suffixe pour le code unique
+            label: Libellé de l'alerte
+            description: Description détaillée
+            statut: Statut initial (0: en attente)
+            
+        Returns:
+            dict ou None: Informations sur l'alerte créée
+        """
+        # Générer un code unique
+        timestamp = int(timezone.now().timestamp())
+        alert_code = f"{alert_type}_{code_suffix}_{measure.id}_{timestamp}"
+        
+        # Vérifier si une alerte similaire existe déjà (même mesure, même type)
+        existing = MeteoAlert.objects.filter(
+            meteo_indicator_measure_id=measure.id,
+            type=alert_type
+        ).first()
+        
+        if existing:
+            logger.debug(f"Alerte {alert_type} existe déjà pour mesure #{measure.id}")
+            return {
+                'alert_id': existing.id,
+                'alert_code': existing.code,
+                'alert_type': alert_type,
+                'already_exists': True
+            }
+        
+        # Créer l'alerte
+        try:
+            alert = MeteoAlert.objects.create(
+                code=alert_code,
+                label=label,
+                description=description,
+                type=alert_type,
+                meteo_indicator_measure_id=measure.id,
+                statut=statut,
+                created_at=timezone.now()
+            )
+            
+            # Mettre à jour la mesure avec la règle qui a déclenché l'alerte
+            if not measure.meteo_rule_id:
+                # Chercher une règle correspondante si elle existe
+                rule = MeteoRule.objects.filter(
+                    indicator_id=measure.indicator_id,
+                    active=True
+                ).first()
+                if rule:
+                    measure.meteo_rule_id = rule.id
+                    measure.save(update_fields=['meteo_rule_id'])
+            
+            return {
+                'alert_id': alert.id,
+                'alert_code': alert.code,
+                'alert_type': alert_type,
+                'label': label,
+                'statut': statut,
+                'created': True
+            }
+        except Exception as e:
+            logger.error(f"Erreur création alerte pour mesure #{measure.id}: {str(e)}")
+            return None
+    
+    @staticmethod
+    @transaction.atomic
     def _evaluate_single_rule(measure, rule):
         """
-        Évalue une mesure contre une règle spécifique
+        Évalue une mesure contre une règle spécifique de la table meteo_rule
         
         Args:
             measure: Instance de MeteoIndicatorMeasure
@@ -76,7 +231,7 @@ class MeteoRuleEvaluationService:
         threshold_value = None
         
         if rule.alert_threshold and value >= float(rule.alert_threshold):
-            alert_level = 'ALERT'
+            alert_level = 'ALERTE'
             threshold_value = rule.alert_threshold
         elif rule.vigilance_threshold and value >= float(rule.vigilance_threshold):
             alert_level = 'VIGILANCE'
@@ -85,47 +240,19 @@ class MeteoRuleEvaluationService:
         if not alert_level:
             return None
         
-        # Vérifier si une alerte existe déjà pour cette mesure et cette règle
-        existing_alert = MeteoAlert.objects.filter(
-            meteo_indicator_measure_id=measure.id,
-            code__contains=f"{rule.indicator.code if rule.indicator else 'UNKNOWN'}_{alert_level}"
-        ).first()
-        
-        if existing_alert:
-            # Alerte existe déjà, ne pas créer de doublon
-            return {
-                'alert_id': existing_alert.id,
-                'alert_code': existing_alert.code,
-                'alert_level': alert_level,
-                'rule_id': rule.id,
-                'value': value,
-                'threshold': float(threshold_value),
-                'already_exists': True
-            }
-        
-        # Créer l'alerte
+        # Créer l'alerte via la méthode centralisée
         indicator_code = rule.indicator.code if rule.indicator else 'UNKNOWN'
-        alert_code = f"{indicator_code}_{alert_level}_{measure.id}_{int(timezone.now().timestamp())}"
         
-        alert = MeteoAlert.objects.create(
-            code=alert_code,
+        return MeteoRuleEvaluationService._create_alert(
+            measure=measure,
+            alert_type=alert_level,
+            code_suffix=f"{indicator_code}_RULE{rule.id}",
             label=f"{alert_level}: {indicator_code} - Seuil dépassé",
             description=f"Règle #{rule.id}: {rule.description or 'Pas de description'}. "
                        f"Valeur mesurée: {value}, Seuil: {threshold_value}. "
                        f"Mesure #{measure.id} du {measure.measured_at}",
-            meteo_indicator_measure_id=measure.id,
-            statut=0,  # Nouvelle alerte
-            created_at=timezone.now()
+            statut=0
         )
-        
-        return {
-            'alert_id': alert.id,
-            'alert_code': alert.code,
-            'alert_level': alert_level,
-            'rule_id': rule.id,
-            'value': value,
-            'threshold': float(threshold_value)
-        }
     
     @staticmethod
     def _get_measure_value(measure, rule):

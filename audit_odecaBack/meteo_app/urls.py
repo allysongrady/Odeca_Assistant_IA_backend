@@ -3,6 +3,8 @@ from django.urls import path, include
 from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
+from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
 from meteo_app.modules.type_rapport.views import MeteoReportTypeAPIView
 from meteo_app.modules.meteo_diffusion_acteurs.views import MeteoDiffusionActeursAPIView
 from meteo_app.modules.meteo_alert_decisions.views import MeteoAlertDecisionAPIView
@@ -47,6 +49,9 @@ from meteo_app.modules.meteo_alert_history.views import MeteoAlertHistoryAPIView
 from meteo_app.modules.meteo_rule.views import MeteoRuleAPIView
 from meteo_app.modules.ews_odk_confirmation_terrain.views import kobo_confirmation_terrain
 from meteo_app.modules.ews_odk_confirmation_terrain_traite.views import OdkConfirmationTerrainTraiteViewSet
+from meteo_app.modules.remonte_pilier.views import RemontePilierAPIView
+from meteo_app.modules.reponse_besoin.views import ReponseBesoinAPIView
+
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
 router.register("meteo_ecoles", MeteoEcolesAPIView)
@@ -100,6 +105,10 @@ router.register(r"meteo-report-types", MeteoReportTypeAPIView, basename="meteo-r
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 router.register("meteo_diffusion_acteurs", MeteoDiffusionActeursAPIView)
+router.register("meteo_communautaire_roles", MeteoCommunautaireRoleAPIView)
+router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
+router.register(r"reponse-besoin", ReponseBesoinAPIView, basename="reponse-besoin")
+router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
 
 urlpatterns = [
     # Kobo webhook
