@@ -131,8 +131,54 @@ class J_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
 #         model = MeteoWeatherStationObservation
 #         fields = "__all__"
 
+# class I_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
+
+#     class Meta:
+#         model = MeteoWeatherStationObservation
+#         fields = "__all__"
+#         read_only_fields = ("id", "code", "created_at", "updated_at")
+
+#     """Écriture : accepter station_id (code) au lieu de station."""
+#     station_id = serializers.CharField(required=False, allow_null=True, write_only=True)
+
+#     class Meta:
+#         model = MeteoWeatherStationObservation
+#         fields = [
+#             'id', 'obs_time_utc', 'obs_time_local', 'epoch',
+#             'solar_radiation_high', 'uv_high', 'winddir_avg',
+#             'humidity_high', 'humidity_low', 'humidity_avg',
+#             'temp_high', 'temp_low', 'temp_avg',
+#             'windspeed_high', 'windspeed_low', 'windspeed_avg',
+#             'windgust_high', 'windgust_low', 'windgust_avg',
+#             'dewpt_high', 'dewpt_low', 'dewpt_avg',
+#             'windchill_high', 'windchill_low', 'windchill_avg',
+#             'heatindex_high', 'heatindex_low', 'heatindex_avg',
+#             'pressure_max', 'pressure_min', 'pressure_trend',
+#             'precip_rate', 'precip_total', 'qc_status',
+#             'created_at', 'updated_at', 'station_id', 'alert_processed',
+#         ]
+
+#     def create(self, validated_data):
+#         sid = validated_data.pop('station_id', None)
+#         instance = super().create(validated_data)
+#         if sid is not None:
+#             instance.station_id = sid
+#             instance.save(update_fields=['station_id'])
+#         return instance
+
+#     def update(self, instance, validated_data):
+#         sid = validated_data.pop('station_id', None)
+#         instance = super().update(instance, validated_data)
+#         if sid is not None:
+#             instance.station_id = sid
+#             instance.save(update_fields=['station_id'])
+#         return instance
+
 class I_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
     """Écriture : accepter station_id (code) au lieu de station."""
+    """Serializer pour l'insertion (création)"""
+
+    # Accepter station_id (code) au lieu de relation FK
     station_id = serializers.CharField(required=False, allow_null=True, write_only=True)
 
     class Meta:
@@ -156,15 +202,19 @@ class I_MeteoWeatherStationObservationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         sid = validated_data.pop('station_id', None)
         instance = super().create(validated_data)
+
         if sid is not None:
             instance.station_id = sid
             instance.save(update_fields=['station_id'])
+
         return instance
 
     def update(self, instance, validated_data):
         sid = validated_data.pop('station_id', None)
         instance = super().update(instance, validated_data)
+
         if sid is not None:
             instance.station_id = sid
             instance.save(update_fields=['station_id'])
+
         return instance
