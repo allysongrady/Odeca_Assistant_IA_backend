@@ -29,7 +29,7 @@ class MeteoRule(models.Model):
     class Meta:
         db_table = 'meteo"."meteo_rule'
         managed = False
-        ordering = ['-id']
+        ordering = ['id']
         verbose_name = "Meteo Rule"
         verbose_name_plural = "Meteo Rules"
         indexes = [

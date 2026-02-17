@@ -15,7 +15,7 @@ class MeteoDiffusionAlert(models.Model):
     canal_id = models.ForeignKey(MeteoDiffusionCanal,null=True,blank=True,db_column='canal_id',on_delete=models.CASCADE,related_name='diffusion_canal')
     statut = models.IntegerField(null=False, default=1, db_column="statut")  # 1=en attente, 2=reçu
 
-    user_id = models.ForeignKey(admin_user_new,null=True,blank=True,db_column='user_id',on_delete=models.CASCADE,related_name='admin_users')
+    user_id = models.ForeignKey(admin_user_new,null=True,blank=True,db_column='user_id',on_delete=models.CASCADE,related_name='diffusion_alert_users')
 
     date_created = models.DateTimeField(null=True, blank=True, db_column="date_created")
 

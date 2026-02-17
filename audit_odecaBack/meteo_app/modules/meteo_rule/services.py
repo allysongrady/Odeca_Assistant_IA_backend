@@ -16,17 +16,7 @@ class MeteoRuleEvaluationService:
     """Service pour évaluer les règles et créer des alertes"""
     
     @staticmethod
-    def evaluate_measure_against_rules(measure):
-        """
-        Évalue une mesure contre toutes les règles actives ET les règles combinées
-        et crée des alertes si nécessaire
-        
-        Args:
-            measure: Instance de MeteoIndicatorMeasure
-            
-        Returns:
-            dict: Résumé des alertes créées
-        """
+    def evaluate_measure_against_rules(measure):       
         alerts_created = []
         
         # 1. Évaluer les règles combinées (prioritaires)
