@@ -55,65 +55,59 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     @action(detail=False, methods=["post"], url_path="bulk-create")
     def bulk_create(self, request):
-        """
-        Body:
-        {
-          "acteur_id": [1,2,3],
-          "alert_id": 1,
-          "meteo_status_action_id": 1,
-          "comment": "test"
-        }
-        """
         payload_ser = BulkMeteoAlertDecisionSerializer(data=request.data)
         payload_ser.is_valid(raise_exception=True)
         data = payload_ser.validated_data
 
-        acteur_ids = sorted(set(data["acteur_id"]))
         alert_id = data["alert_id"]
         action_id = data["meteo_status_action_id"]
         comment = data["comment"]
+        user_id = data.get("user_id")
+        acteur_ids = data.get("acteur_id", [])
 
         alert_pk_field = MeteoAlert._meta.pk.name
 
-        # Valider l'alerte
         if not MeteoAlert.objects.filter(**{alert_pk_field: alert_id}).exists():
             return Response({"detail": f"alert_id={alert_id} introuvable."}, status=400)
 
-        # Valider action
         if not MeteoStatusAction.objects.filter(id=action_id).exists():
             return Response({"detail": f"meteo_status_action_id={action_id} introuvable."}, status=400)
 
-        # Valider acteurs
-        existing_acteurs = set(
-            MeteoActeur.objects.filter(acteur_id__in=acteur_ids).values_list("acteur_id", flat=True)
-        )
-        missing = [aid for aid in acteur_ids if aid not in existing_acteurs]
-        if missing:
-            return Response({"detail": f"acteur_id introuvables: {missing}"}, status=400)
+        to_create = []
 
-        # Création de la ligne par acteur
-        to_create = [
-            MeteoAlertDecision(
-                acteur_id_id=aid,
+        if action_id == 4:
+            # valider acteurs
+            existing_acteurs = set(
+                MeteoActeur.objects.filter(acteur_id__in=acteur_ids).values_list("acteur_id", flat=True)
+            )
+            missing = [aid for aid in acteur_ids if aid not in existing_acteurs]
+            if missing:
+                return Response({"detail": f"acteur_id introuvables: {missing}"}, status=400)
+
+            for aid in acteur_ids:
+                to_create.append(MeteoAlertDecision(
+                    acteur_id_id=aid,
+                    user_id_id=None,
+                    alert_id_id=alert_id,
+                    meteo_status_action_id_id=action_id,
+                    comment=comment,
+                ))
+        else:
+            # ici décision par user
+            to_create.append(MeteoAlertDecision(
+                acteur_id_id=None,
+                user_id_id=user_id,
                 alert_id_id=alert_id,
                 meteo_status_action_id_id=action_id,
                 comment=comment,
-            )
-            for aid in acteur_ids
-        ]
+            ))
 
         with transaction.atomic():
             created = MeteoAlertDecision.objects.bulk_create(to_create)
-
             MeteoAlert.objects.filter(**{alert_pk_field: alert_id}).update(statut=2)
 
         out = MeteoAlertDecisionSerializer(created, many=True).data
         return Response(
-            {
-                "created_count": len(created),
-                "alert_id": alert_id,
-                "alert_new_status": 2,
-                "results": out
-            },
+            {"created_count": len(created), "alert_id": alert_id, "alert_new_status": 2, "results": out},
             status=status.HTTP_201_CREATED
         )

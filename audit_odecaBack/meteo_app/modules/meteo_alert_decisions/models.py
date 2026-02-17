@@ -9,7 +9,7 @@ from django.utils import timezone
 from meteo_app.modules.meteo_acteur.models import MeteoActeur
 from meteo_app.modules.meteo_alert.models import MeteoAlert
 from meteo_app.modules.status_action.models import MeteoStatusAction
-
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class MeteoAlertDecision(models.Model):
     id = models.AutoField(primary_key=True)
@@ -18,7 +18,17 @@ class MeteoAlertDecision(models.Model):
         MeteoActeur,
         on_delete=models.SET_NULL,
         null=True,
+        blank=True,
         db_column="acteur_id",
+        related_name="alert_decisions",
+    )
+
+    user_id = models.ForeignKey(
+        admin_user_new,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="user_id",
         related_name="alert_decisions",
     )
 
@@ -48,8 +58,9 @@ class MeteoAlertDecision(models.Model):
         indexes = [
             models.Index(fields=["alert_id"]),
             models.Index(fields=["acteur_id"]),
+            models.Index(fields=["user_id"]),
             models.Index(fields=["meteo_status_action_id"]),
         ]
 
     def __str__(self):
-        return f"Decision({self.id}) alert={self.alert_id_id} acteur={self.acteur_id_id}"
+        return f"Decision({self.id}) alert={self.alert_id_id} acteur={self.acteur_id_id} user={self.user_id_id}"
