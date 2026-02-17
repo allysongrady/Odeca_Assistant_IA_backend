@@ -10,13 +10,6 @@ from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasu
 
 class MeteoAlert(models.Model):
     id = models.AutoField(primary_key=True)
-    # meteo_indicator_measure_id = models.ForeignKey(
-    #     MeteoIndicatorMeasure,
-    #     on_delete=models.SET_NULL,
-    #     null=True,
-    #     db_column="meteo_indicator_measure_id",
-    #     related_name="alerts",
-    # )
     code = models.CharField(max_length=50, unique=True)
     label = models.CharField(max_length=100)
     description = models.TextField(null=True, blank=True)
@@ -24,6 +17,8 @@ class MeteoAlert(models.Model):
     meteo_indicator_measure_id = models.IntegerField(null=True, blank=True)
     statut = models.IntegerField(default=0)  # 0: en attente, 1: analysé, 2: validé, 3: diffusé, 4: response
     type = models.CharField(max_length=255, null=True, blank=True)  # ALERTE, VIGILANCE, etc.
+    multi_source = models.CharField(max_length=255, null=True, blank=True)  # Sources multiples
+    confiance = models.CharField(max_length=255, null=True, blank=True, db_column='Confiance')  # Niveau de confiance
 
     class Meta:
         db_table = 'meteo"."meteo_alert'

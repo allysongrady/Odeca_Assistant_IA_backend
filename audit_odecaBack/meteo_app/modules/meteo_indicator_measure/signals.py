@@ -87,51 +87,10 @@ def update_previous_alert_history(sender, instance, created, **kwargs):
 
 
 
-@receiver(post_save, sender=MeteoIndicatorMeasure)
-def evaluate_rules_and_create_alerts(sender, instance, created, **kwargs):
-    """
-    Évalue automatiquement les règles météo et crée des alertes
-    lorsqu'une mesure est créée OU modifiée
-    """
-    # Éviter les imports circulaires et les problèmes de signal
-    import sys
-    
-    # Évaluer pour INSERT ET UPDATE
-    try:
-        # Import absolu pour éviter les problèmes
-        from meteo_app.modules.meteo_rule.services import MeteoRuleEvaluationService
-        
-        action = "créée" if created else "mise à jour"
-        print(f"🔔 [SIGNAL] Mesure #{instance.id} {action}")
-        logger.info(f"🔔 Signal déclenché pour mesure #{instance.id} ({action})")
-        
-        # Évaluer la mesure contre toutes les règles actives
-        result = MeteoRuleEvaluationService.evaluate_measure_against_rules(instance)
-        
-        print(f"📊 [SIGNAL] Résultat: {result}")
-        logger.info(f"📊 Résultat évaluation: {result}")
-        
-        # Logger le résultat
-        if result.get('status') == 'success' and result.get('alerts_created', 0) > 0:
-            print(f"✅ [SIGNAL] {result['alerts_created']} alerte(s) créée(s)")
-            logger.info(
-                f"✅ Mesure #{instance.id} {action}: {result['alerts_created']} alerte(s) créée(s) "
-                f"pour l'indicateur {instance.indicator_id}"
-            )
-        elif result.get('status') == 'no_rules':
-            print(f"⚠️ [SIGNAL] Aucune règle active")
-            logger.info(
-                f"⚠️ Mesure #{instance.id} {action}: Aucune règle active pour l'indicateur {instance.indicator_id}"
-            )
-        else:
-            print(f"ℹ️ [SIGNAL] Status={result.get('status')}")
-            logger.info(f"ℹ️ Mesure #{instance.id} {action}: Status={result.get('status')}")
-        
-    except Exception as e:
-        print(f"❌ [SIGNAL] Erreur: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        logger.error(
-            f"❌ Erreur lors de l'évaluation des règles pour la mesure #{instance.id}: {str(e)}",
-            exc_info=True
-        )
+# @receiver(post_save, sender=MeteoIndicatorMeasure)
+# def evaluate_rules_and_create_alerts(sender, instance, created, **kwargs):
+#     """
+#     DÉSACTIVÉ: Évalue automatiquement les règles météo et crée des alertes
+#     lorsqu'une mesure est créée OU modifiée
+#     """
+#     pass

@@ -18,9 +18,9 @@ class MeteoActeur(models.Model):
     acteur_id = models.AutoField(primary_key=True)
 
     nom = models.CharField(max_length=150)
+    prenom = models.CharField(max_length=150, null=True, blank=True)
     email = models.CharField(max_length=100, null=True, blank=True)
     telephone = models.CharField(max_length=30, null=True, blank=True)
-    organisation = models.CharField(max_length=150, null=True, blank=True)
 
     type_acteur_id = models.ForeignKey(
         MeteoTypeActeur,
@@ -57,8 +57,11 @@ class MeteoActeur(models.Model):
         db_column="colline_id"
     )
 
-    statut = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
+    canal_id = models.SmallIntegerField(null=True, blank=True)
+    langage_code = models.CharField(max_length=10, null=True, blank=True)
+    role_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "meteo_acteur"
@@ -66,4 +69,4 @@ class MeteoActeur(models.Model):
         ordering = ["-acteur_id"]
 
     def __str__(self):
-        return self.nom
+        return f"{self.nom} {self.prenom or ''}".strip()
