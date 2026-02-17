@@ -1,3 +1,10 @@
+# views.py (MeteoIndicatorMeasureAPIView) — FICHIER COMPLET PRÊT À COPIER/COLLER
+# ✅ Corrige l’indentation
+# ✅ Sépare le traitement ODK vs Station météo
+# ✅ Filtre par source + champs (json / json_meteo)
+# ✅ indicator_type_source_id : Station=1, ODK=4
+# ✅ Enregistre priority_needs (multiselect) si présent
+# ✅ Ne met traiter=1 que si l’insertion est OK
 
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -19,6 +26,17 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from .services import MeteoMeasureService
 
+# ==========================
+# AJOUT IMPORTS
+# ==========================
+import json as pyjson
+import re
+from django.db import transaction
+from django.utils.dateparse import parse_datetime, parse_date
+
+from meteo_app.modules.ews_odk.models import MeteoJsonObservation
+from meteo_app.modules.meteo_observation_priority_needs.models import MeteoObservationPriorityNeeds
+
 
 def get_user_id(request):
     """
@@ -27,31 +45,15 @@ def get_user_id(request):
     """
     if not hasattr(request, 'user') or not request.user.is_authenticated:
         return None
-    
-    # Essayer différents attributs pour l'ID utilisateur
+
     return getattr(request.user, 'id', None) or \
            getattr(request.user, 'pk', None) or \
            getattr(request.user, 'user_id', None) or \
            getattr(request.user, 'admin_id', None)
 
-# ==========================
-# AJOUT IMPORTS (ne supprime rien d'existant)
-# ==========================
-import json as pyjson
-import re  # ✅ AJOUT pour parser multiselect
-from django.db import transaction
-from django.utils.dateparse import parse_datetime, parse_date  # parse_date utilisé via _d()
-
-from meteo_app.modules.ews_odk.models import MeteoJsonObservation
-from .serialisers import ProcessRawKoboToMeasureSerializer
-
-# ✅ AJOUT: model relationnel (adapte l'import au bon module chez toi)
-# Si ton modèle est dans .models, remplace par: from .models import MeteoObservationPriorityNeeds
-from meteo_app.modules.meteo_observation_priority_needs.models import MeteoObservationPriorityNeeds
-
 
 # ==========================
-# AJOUT HELPERS (safe) - EN DEHORS DE LA CLASSE
+# HELPERS (safe)
 # ==========================
 def _to_float(v):
     if v in (None, ""):
@@ -95,9 +97,9 @@ def _parse_geopoint(gps_str):
 
 
 def _dt(v):
-    # parse "2026-02-15T11:40:06.864+02:00" ou "2026-02-15T14:31:09"
     if not v:
         return None
+    # parse "2026-02-15T18:35:04.501+02:00"
     return parse_datetime(v)
 
 
@@ -106,14 +108,15 @@ def _d(v):
         return None
     return parse_date(v)
 
-# ✅ AJOUT: parsing multiselect Kobo ("1 3 7" -> [1,3,7])
+
 def _parse_kobo_multiselect_ids(value):
     """
-    Kobo select_multiple: renvoie souvent une string "1 3 7" (séparée par espaces)
+    Kobo select_multiple: souvent une string "1 3 7" (séparée par espaces)
     parfois une liste ["1","3"] selon pipeline.
     """
     if value is None:
         return []
+
     if isinstance(value, list):
         out = []
         for x in value:
@@ -121,7 +124,6 @@ def _parse_kobo_multiselect_ids(value):
                 out.append(int(x))
             except Exception:
                 pass
-        # unique preserve order
         return [i for i in dict.fromkeys(out) if i > 0]
 
     if isinstance(value, str):
@@ -147,7 +149,6 @@ def _parse_kobo_multiselect_ids(value):
 
 
 class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
-
     queryset = MeteoIndicatorMeasure.objects.all().order_by('-measured_at')
     serializer_class = MeteoIndicatorMeasureSerializer
     filterset_class = MeteoIndicatorMeasureFilter
@@ -177,7 +178,6 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     ordering = ['-measured_at']
 
     def get_serializer_class(self):
-        """Sélectionner le serializer approprié selon l'action"""
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoIndicatorMeasureSerializer
         elif self.action == 'raw_data':
@@ -185,54 +185,43 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
         return MeteoIndicatorMeasureSerializer
 
     def update(self, request, *args, **kwargs):
-        """Override pour ajouter rule_evaluation dans la réponse (diagnostic alertes)."""
         self._last_rule_evaluation = None
         response = super().update(request, *args, **kwargs)
         if getattr(self, '_last_rule_evaluation', None) is not None:
             response.data['rule_evaluation'] = self._last_rule_evaluation
         return response
-    
+
     def perform_create(self, serializer):
-        """Créer une mesure et gérer les dépendances"""
         measure = serializer.save()
-        
-        # Créer l'historique d'alerte initial
         user_id = get_user_id(self.request)
-        
+
         MeteoMeasureService.create_alert_history(
             measure=measure,
             comment="Création initiale de la mesure",
             admin_id=user_id
         )
-        
-        # Évaluer les règles
+
         MeteoMeasureService.evaluate_rules_for_measure(measure)
-    
+
     def perform_update(self, serializer):
-        """Mettre à jour une mesure et gérer les dépendances"""
         import logging
         logger = logging.getLogger(__name__)
-        
-        # Récupérer l'instance avant modification pour comparer
+
         instance = self.get_object()
         old_level = MeteoMeasureService.determine_alert_level(instance)
         old_status = instance.meteo_status_action_id
-        
+
         logger.info(f"[UPDATE] Mesure ID={instance.id}, ancien statut={old_status}")
-        
-        # Sauvegarder les modifications
+
         measure = serializer.save()
-        
-        # Calculer le nouveau niveau après modification
+
         new_level = MeteoMeasureService.determine_alert_level(measure)
         new_status = measure.meteo_status_action_id
-        
+
         logger.info(f"[UPDATE] Nouveau statut={new_status}")
-        
-        # Récupérer l'ID utilisateur
+
         user_id = get_user_id(self.request)
-        
-        # Créer l'historique si le niveau a changé
+
         if old_level != new_level:
             logger.info(f"[UPDATE] Niveau changé: {old_level} → {new_level}")
             MeteoMeasureService.create_alert_history(
@@ -240,8 +229,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 comment=f"Mise à jour: niveau d'alerte changé de {old_level} à {new_level}",
                 admin_id=user_id
             )
-        
-        # Si le statut passe à 2 (validé), créer l'historique
+
         if new_status == 2 and old_status != 2:
             logger.info(f"[UPDATE] Statut passe à 2 → Historique de validation")
             MeteoMeasureService.create_alert_history(
@@ -250,11 +238,9 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 admin_id=user_id
             )
 
-        # Après chaque update : consulter les règles (meteo_rule) et déclencher une alerte
-        # (meteo_alert) si les valeurs de la mesure dépassent vigilance_threshold ou alert_threshold
         logger.info(f"[UPDATE] Évaluation des règles pour mesure ID={measure.id}")
         result = MeteoMeasureService.evaluate_rules_for_measure(measure)
-        self._last_rule_evaluation = result  # pour l'inclure dans la réponse API
+        self._last_rule_evaluation = result
         if result.get('alerts_created', 0) > 0:
             logger.info(f"[UPDATE] {result['alerts_created']} alerte(s) créée(s) pour mesure {measure.id}")
 
@@ -510,25 +496,32 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     # ==========================
     # AJOUT: Traitement RAW Kobo -> meteo_indicator_measure
     # ==========================
+    # =========================================================
+    # 1) TRAITEMENT ODK/KOBO -> meteo_indicator_measure
+    # =========================================================
     @action(detail=False, methods=['get'], url_path='process_raw_kobo_auto')
     def process_raw_kobo_auto(self, request):
         """
-        POST /meteo_indicator_measure/process_raw_kobo_auto/
+        GET /meteo_indicator_measure/process_raw_kobo_auto/
 
-        Ne lit rien dans le body.
-        Traite automatiquement les enregistrements bruts:
-        - prend les N premiers meteo_json_observation où traiter=0 (ordre date_insertion)
-        - extrait le JSON
-        - insère dans meteo_indicator_measure avec defaults
-        - met traiter=1
-        - ✅ enregistre le multiselect priority_needs dans meteo_observation_priority_needs
+        ODK/Kobo:
+        - prend les N premiers meteo_json_observation où traiter=0 ET (source='kobo' OU json NOT NULL)
+        - lit raw.json
+        - insère meteo_indicator_measure avec indicator_type_source_id=4
+        - met raw.traiter=1
+        - enregistre multiselect priority_needs
         """
+        LIMIT = 50
 
-        LIMIT = 50  # tu peux changer ici, sans body
+        raws = MeteoJsonObservation.objects.filter(
+            traiter=0,
+            json__isnull=False
+        ).filter(
+            Q(source__iexact="kobo") | Q(source__isnull=True) | Q(source__exact="odk")
+        ).order_by("date_insertion")[:LIMIT]
 
-        raws = MeteoJsonObservation.objects.filter(traiter=0).order_by("date_insertion")[:LIMIT]
         if not raws:
-            return Response({"message": "Aucune donnée brute à traiter", "processed": 0}, status=status.HTTP_200_OK)
+            return Response({"message": "Aucune donnée brute ODK à traiter", "processed": 0}, status=status.HTTP_200_OK)
 
         processed = 0
         failed = 0
@@ -538,29 +531,23 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
             try:
                 payload = pyjson.loads(raw.json)
 
-                # GPS
                 lat, lon = _parse_geopoint(payload.get("grp_id/gps"))
 
-                # IDs admin depuis JSON Kobo
                 province_id = _to_int(payload.get("grp_id/province"))
-                commune_id  = _to_int(payload.get("grp_id/commune"))
-                zone_id     = _to_int(payload.get("grp_id/zone"))
-                colline_id  = _to_int(payload.get("grp_id/colline"))
+                commune_id = _to_int(payload.get("grp_id/commune"))
+                zone_id = _to_int(payload.get("grp_id/zone"))
+                colline_id = _to_int(payload.get("grp_id/colline"))
 
-                # Observateur
                 observer_name = payload.get("grp_id/observer_name")
-                observer_org  = payload.get("grp_id/observer_org")
+                observer_org = payload.get("grp_id/observer_org")
 
-                # Dates
                 start = _dt(payload.get("start"))
                 end = _dt(payload.get("end"))
                 today = _d(payload.get("today"))
                 measured_at = _dt(payload.get("_submission_time")) or start or end or timezone.now()
 
-                # Device
                 deviceid = payload.get("deviceid")
 
-                # Meteo
                 rain1hmode = payload.get("grp_meteo/rain1h_mode")
                 rain1hmm = _to_float(payload.get("grp_meteo/rain1h_mm"))
                 rain1hintensity = payload.get("grp_meteo/rain1h_intensity")
@@ -572,7 +559,6 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 wind = payload.get("grp_meteo/wind")
                 meteocomment = payload.get("grp_meteo/meteo_comment")
 
-                # Hydro
                 waterlevelclass = payload.get("grp_hydro/water_level_class")
                 watermarkcm = _to_int(payload.get("grp_hydro/water_mark_cm"))
                 riverrise30m = payload.get("grp_hydro/river_rise_30m")
@@ -580,44 +566,37 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 roadcut = _to_bool(payload.get("grp_hydro/road_cut"))
                 hydrocomment = payload.get("grp_hydro/hydro_comment")
 
-                # Impact
                 householdsaffected = _to_int(payload.get("grp_impact/households_affected"))
                 peopledisplaced = _to_int(payload.get("grp_impact/people_displaced"))
                 injured = _to_int(payload.get("grp_impact/injured"))
                 deaths = _to_int(payload.get("grp_impact/deaths"))
                 impactcomment = payload.get("grp_impact/impact_comment")
 
-                # ✅ MULTISELECT priority_needs (Kobo XLSForm: grp_impact/priority_needs)
                 priority_needs_raw = payload.get("grp_impact/priority_needs")
                 priority_need_ids = _parse_kobo_multiselect_ids(priority_needs_raw)
 
-                # Médias
                 photo1 = payload.get("grp_evidence/photo_1")
                 photo2 = payload.get("grp_evidence/photo_2")
                 audionote = payload.get("grp_evidence/audio_note")
                 videoclip = payload.get("grp_evidence/video_clip")
 
-                # Validation
                 localauthorityvalidated = _to_bool(payload.get("grp_evidence/local_authority_validated"))
                 authorityname = payload.get("grp_evidence/authority_name")
 
-                # Champs calculés
                 rain1hvaluemm = _to_float(payload.get("grp_system/rain1h_value_mm"))
                 rain3hvaluemm = _to_float(payload.get("grp_system/rain3h_value_mm"))
                 proposedindicatorlevel = payload.get("grp_system/proposed_indicator_level")
 
-                # ===== Defaults demandés =====
-                # ⚠️ NE RIEN CHANGER D'AUTRE ICI, juste retirer priority_needs_id (car multiselect)
                 data_b = {
                     "indicator_id": 8,
-                    "indicator_type_source_id": 4,
+                    "indicator_type_source_id": 4,  # ✅ ODK/Kobo = 4
                     "meteo_status_action_id": 1,
-                    "admin_id"  : None,
+
+                    "admin_id": None,
                     "province_id": province_id,
                     "commune_id": commune_id,
                     "zone_id": zone_id,
                     "colline_id": colline_id,
-
                     "latitude": lat,
                     "longitude": lon,
 
@@ -676,7 +655,6 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                 with transaction.atomic():
                     measure = serializer.save()
 
-                    # ✅ Insert dans meteo.meteo_observation_priority_needs
                     now_ts = timezone.now()
                     if priority_need_ids:
                         rows = [
@@ -687,7 +665,6 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
                             )
                             for pid in priority_need_ids
                         ]
-                        # si tu ajoutes une contrainte unique en DB, tu peux activer ignore_conflicts=True
                         MeteoObservationPriorityNeeds.objects.bulk_create(rows)
 
                     raw.traiter = 1
@@ -708,7 +685,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
 
         return Response(
             {
-                "message": "Traitement automatique terminé",
+                "message": "Traitement automatique ODK terminé",
                 "limit": LIMIT,
                 "processed": processed,
                 "failed": failed,
@@ -716,42 +693,227 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
             },
             status=status.HTTP_200_OK
         )
-    
+
+    # =========================================================
+    # 2) TRAITEMENT STATION METEO -> meteo_indicator_measure
+    # =========================================================
+    @action(detail=False, methods=['get'], url_path='process_raw_meteo_auto')
+    def process_raw_meteo_auto(self, request):
+        """
+        GET /meteo_indicator_measure/process_raw_meteo_auto/
+
+        Station météo:
+        - prend les N premiers meteo_json_observation où traiter=0 ET (source='meteo' OU json_meteo NOT NULL)
+        - lit raw.json_meteo
+        - insère meteo_indicator_measure avec indicator_type_source_id=1
+        - met raw.traiter=1
+        """
+        LIMIT = 50
+
+        raws = MeteoJsonObservation.objects.filter(
+            traiter=0,
+            json_meteo__isnull=False
+        ).filter(
+            Q(source__iexact="meteo") | Q(source__iexact="station") | Q(source__iexact="meteo_station") |
+            Q(source__isnull=True) | Q(source__exact="")
+        ).order_by("date_insertion")[:LIMIT]
+
+        if not raws:
+            return Response({"message": "Aucune donnée brute Station météo à traiter", "processed": 0}, status=status.HTTP_200_OK)
+
+        processed = 0
+        failed = 0
+        details = []
+
+        for raw in raws:
+            try:
+                payload = pyjson.loads(raw.json_meteo)
+
+                # ----------------------------
+                # Mapping robuste (payload météo varie)
+                # ----------------------------
+                lat = None
+                lon = None
+
+                if payload.get("latitude") is not None and payload.get("longitude") is not None:
+                    lat = _to_float(payload.get("latitude"))
+                    lon = _to_float(payload.get("longitude"))
+
+                if (lat is None or lon is None) and payload.get("gps"):
+                    lat, lon = _parse_geopoint(payload.get("gps"))
+
+                province_id = _to_int(payload.get("province_id") or payload.get("province"))
+                commune_id = _to_int(payload.get("commune_id") or payload.get("commune"))
+                zone_id = _to_int(payload.get("zone_id") or payload.get("zone"))
+                colline_id = _to_int(payload.get("colline_id") or payload.get("colline"))
+
+                measured_at = (
+                    _dt(payload.get("measured_at"))
+                    or _dt(payload.get("obsTimeLocal"))
+                    or _dt(payload.get("obs_time_local"))
+                    or timezone.now()
+                )
+
+                # pluie: plusieurs noms possibles
+                rain1hmm = _to_float(
+                    payload.get("rain1hmm")
+                    or payload.get("rain_1h")
+                    or payload.get("precip_1h")
+                    or payload.get("imperial", {}).get("precipRate")
+                    or payload.get("precipRate")
+                )
+
+                rain3hmm = _to_float(
+                    payload.get("rain3hmm")
+                    or payload.get("rain_3h")
+                    or payload.get("precip_3h")
+                )
+
+                rain1hmode = payload.get("rain1hmode") or payload.get("rain1h_mode")
+                rain1hintensity = payload.get("rain1hintensity") or payload.get("rain1h_intensity")
+
+                rain3hmode = payload.get("rain3hmode") or payload.get("rain3h_mode")
+                rain3hintensity = payload.get("rain3hintensity") or payload.get("rain3h_intensity")
+
+                wind = payload.get("wind") or payload.get("winddir_avg") or payload.get("windDir") or payload.get("winddirAvg")
+                meteocomment = payload.get("meteocomment") or payload.get("meteo_comment")
+
+                rain1hvaluemm = _to_float(payload.get("rain1hvaluemm") or payload.get("rain1h_value_mm"))
+                rain3hvaluemm = _to_float(payload.get("rain3hvaluemm") or payload.get("rain3h_value_mm"))
+                proposedindicatorlevel = payload.get("proposedindicatorlevel") or payload.get("proposed_indicator_level")
+
+                observer_name = payload.get("observername") or payload.get("observer_name") or "STATION"
+                observer_org = payload.get("observerorg") or payload.get("observer_org") or "METEO"
+                deviceid = payload.get("deviceid") or payload.get("device_id") or payload.get("station_id")
+
+                # support needs si jamais présent
+                priority_needs_raw = payload.get("priority_needs") or payload.get("grp_impact/priority_needs")
+                priority_need_ids = _parse_kobo_multiselect_ids(priority_needs_raw) if priority_needs_raw else []
+
+                today = _d(payload.get("today"))
+                observeddate = today
+
+                data_b = {
+                    "indicator_id": 8,
+                    "indicator_type_source_id": 1,  # ✅ STATION = 1
+                    "meteo_status_action_id": 1,
+
+                    "admin_id": None,
+                    "province_id": province_id,
+                    "commune_id": commune_id,
+                    "zone_id": zone_id,
+                    "colline_id": colline_id,
+                    "latitude": lat,
+                    "longitude": lon,
+
+                    "measured_at": measured_at,
+                    "today": today,
+                    "observeddate": observeddate,
+
+                    "deviceid": deviceid,
+                    "observername": observer_name,
+                    "observerorg": observer_org,
+
+                    "rain1hmode": rain1hmode,
+                    "rain1hmm": rain1hmm,
+                    "rain1hintensity": rain1hintensity,
+                    "rain1hvaluemm": rain1hvaluemm,
+
+                    "rain3hmode": rain3hmode,
+                    "rain3hmm": rain3hmm,
+                    "rain3hintensity": rain3hintensity,
+                    "rain3hvaluemm": rain3hvaluemm,
+
+                    "wind": wind,
+                    "meteocomment": meteocomment,
+
+                    "proposedindicatorlevel": proposedindicatorlevel,
+                }
+
+                data_b = {k: v for k, v in data_b.items() if v is not None}
+
+                serializer = InsertMeteoIndicatorMeasureSerializer(data=data_b)
+                serializer.is_valid(raise_exception=True)
+
+                with transaction.atomic():
+                    measure = serializer.save()
+
+                    now_ts = timezone.now()
+                    if priority_need_ids:
+                        rows = [
+                            MeteoObservationPriorityNeeds(
+                                indicator_measure_id=measure.id,
+                                priority_needs_id=pid,
+                                created_at=now_ts
+                            )
+                            for pid in priority_need_ids
+                        ]
+                        MeteoObservationPriorityNeeds.objects.bulk_create(rows)
+
+                    raw.traiter = 1
+                    raw.save(update_fields=["traiter"])
+
+                processed += 1
+                details.append({
+                    "id_json": raw.id_json,
+                    "measure_id": measure.id,
+                    "status": "ok"
+                })
+
+            except Exception as e:
+                failed += 1
+                details.append({"id_json": raw.id_json, "status": "error", "error": str(e)})
+
+        return Response(
+            {
+                "message": "Traitement automatique Station météo terminé",
+                "limit": LIMIT,
+                "processed": processed,
+                "failed": failed,
+                "details": details,
+            },
+            status=status.HTTP_200_OK
+        )
+
+    # =========================================================
+    # HISTORIQUE (au bon niveau d'indentation)
+    # =========================================================
     @action(detail=True, methods=['get'])
     def with_history(self, request, pk=None):
         """Récupérer une mesure avec son historique d'alertes"""
         result = MeteoMeasureService.get_measure_with_history(pk)
-        
+
         if not result:
             return Response(
                 {'error': 'Mesure non trouvée'},
                 status=status.HTTP_404_NOT_FOUND
             )
-        
-        from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
+
         from meteo_app.modules.meteo_alert_history.serialisers import MeteoAlertHistorySerializer
-        
+
         measure_serializer = self.get_serializer(result['measure'])
         history_serializer = MeteoAlertHistorySerializer(result['alert_history'], many=True)
-        
+
         return Response({
             'measure': measure_serializer.data,
             'alert_history': history_serializer.data,
             'current_alert_level': result['current_level']
         })
-    
+
+    # =========================================================
+    # Le reste de tes actions (close_alerts, mark diffused, etc.)
+    # =========================================================
     @action(detail=True, methods=['post'])
     def close_alerts(self, request, pk=None):
-        """Fermer les alertes actives pour une mesure"""
         comment = request.data.get('comment', 'Alertes fermées manuellement')
         user_id = get_user_id(request)
-        
+
         closed_count = MeteoMeasureService.close_alert_history(
             measure_id=pk,
             admin_id=user_id,
             comment=comment
         )
-        
+
         return Response({
             'measure_id': pk,
             'closed_alerts': closed_count,
@@ -760,94 +922,89 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'])
     def mark_as_diffused(self, request, pk=None):
-        """Marquer une mesure comme diffusée (est_diffuse = 1)"""
         measure = self.get_object()
-        
-        if measure.est_diffuse == 1:
+
+        if getattr(measure, "est_diffuse", 0) == 1:
             return Response({
                 'measure_id': pk,
                 'est_diffuse': 1,
                 'message': 'Cette mesure est déjà marquée comme diffusée'
             }, status=status.HTTP_200_OK)
-        
+
         measure.est_diffuse = 1
         measure.save(update_fields=['est_diffuse'])
-        
+
         return Response({
             'measure_id': pk,
             'est_diffuse': 1,
             'message': 'Mesure marquée comme diffusée avec succès'
         })
-    
+
     @action(detail=True, methods=['post'])
     def unmark_as_diffused(self, request, pk=None):
-        """Démarquer une mesure comme non diffusée (est_diffuse = 0)"""
         measure = self.get_object()
-        
-        if measure.est_diffuse == 0:
+
+        if getattr(measure, "est_diffuse", 0) == 0:
             return Response({
                 'measure_id': pk,
                 'est_diffuse': 0,
                 'message': 'Cette mesure est déjà marquée comme non diffusée'
             }, status=status.HTTP_200_OK)
-        
+
         measure.est_diffuse = 0
         measure.save(update_fields=['est_diffuse'])
-        
+
         return Response({
             'measure_id': pk,
             'est_diffuse': 0,
             'message': 'Mesure marquée comme non diffusée avec succès'
         })
-    
+
     @action(detail=False, methods=['post'])
     def bulk_mark_as_diffused(self, request):
-        """Marquer plusieurs mesures comme diffusées en masse"""
         measure_ids = request.data.get('measure_ids', [])
-        
+
         if not measure_ids:
             return Response(
                 {'status': 'error', 'message': 'measure_ids est requis'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         updated_count = MeteoIndicatorMeasure.objects.filter(
             id__in=measure_ids,
             est_diffuse=0
         ).update(est_diffuse=1)
-        
+
         return Response({
             'status': 'success',
             'updated_count': updated_count,
             'message': f'{updated_count} mesure(s) marquée(s) comme diffusée(s) avec succès'
         })
-    
+
     @action(detail=False, methods=['get'])
     def not_diffused(self, request):
-        """Liste des mesures non diffusées (est_diffuse = 0)"""
         queryset = self.get_queryset().filter(est_diffuse=0).order_by('-measured_at')
-        
+
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
-        
+
         serializer = self.get_serializer(queryset, many=True)
         return Response({
             'count': queryset.count(),
             'results': serializer.data
         })
-    
+
     @action(detail=False, methods=['get'])
     def diffused(self, request):
-        """Liste des mesures diffusées (est_diffuse = 1)"""
         queryset = self.get_queryset().filter(est_diffuse=1).order_by('-measured_at')
-        
+
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
-        
+
         serializer = self.get_serializer(queryset, many=True)
         return Response({
             'count': queryset.count(),
