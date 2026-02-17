@@ -45,7 +45,8 @@ from meteo_app.modules.meteo_indicator_measure.views import MeteoIndicatorMeasur
 from meteo_app.modules.meteo_indicator_measure.rule_views import MeteoRuleResultAPIView
 from meteo_app.modules.meteo_alert_history.views import MeteoAlertHistoryAPIView
 from meteo_app.modules.meteo_rule.views import MeteoRuleAPIView
-
+from meteo_app.modules.ews_odk_confirmation_terrain.views import kobo_confirmation_terrain
+from meteo_app.modules.ews_odk_confirmation_terrain_traite.views import OdkConfirmationTerrainTraiteViewSet
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
 router.register("meteo_ecoles", MeteoEcolesAPIView)
@@ -68,6 +69,11 @@ router.register("meteo_electricite", MeteoElectriciteAPIView)
 router.register("meteo_district", MeteoDistrictAPIView)
 router.register('ews_alerts', EwsAlertViewSet)
 router.register("meteo_indicator_measure", MeteoIndicatorMeasureAPIView)
+router.register(
+    "odk_confirmation_terrain_traite",
+    OdkConfirmationTerrainTraiteViewSet,
+    basename="odk_confirmation_terrain_traite"
+)
 router.register("meteo_infra_categorie", MeteoInfraCategorieAPIView)
 router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
 router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
@@ -99,6 +105,8 @@ urlpatterns = [
     # Kobo webhook
     path("kobo/observation/", kobo_observation_ingest, name="kobo_observation_ingest"),
     path("kobo/observation-meteo/", kobo_observation_meteo, name="kobo_observation_meteo"),
+    path("kobo/confirmation-terrain/", kobo_confirmation_terrain, name="kobo_observation_meteo"),
+
 
     # Router DRF (tous tes ViewSets + action process_raw_kobo incluse)
     path('', include(router.urls)),
