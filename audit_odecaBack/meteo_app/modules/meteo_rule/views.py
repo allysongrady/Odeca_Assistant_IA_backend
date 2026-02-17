@@ -41,7 +41,7 @@ class MeteoRuleAPIView(viewsets.ModelViewSet):
         "indicator",
     ]
 
-    ordering = ["-id"]
+    ordering = ["id"]
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
