@@ -338,10 +338,21 @@ class MeteoAlertSerializer(serializers.ModelSerializer):
 class InsertMeteoAlertSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoAlert
-        fields = ['code', 'label', 'description', 'meteo_indicator_measure_id', 'statut']
+        fields = [
+            'code', 
+            'label', 
+            'description', 
+            'meteo_indicator_measure_id', 
+            'statut', 
+            'type',
+            'multi_source',
+            'confiance'
+        ]
         
     def validate_statut(self, value):
         """Valide que le statut est dans les valeurs acceptées"""
-        if value not in [0, 1, 2]:
-            raise serializers.ValidationError("Le statut doit être 0 (nouvelle), 1 (en cours) ou 2 (résolue)")
+        if value not in [0, 1, 2, 3, 4]:
+            raise serializers.ValidationError(
+                "Le statut doit être 0 (en attente), 1 (analysé), 2 (validé), 3 (diffusé) ou 4 (response)"
+            )
         return value
