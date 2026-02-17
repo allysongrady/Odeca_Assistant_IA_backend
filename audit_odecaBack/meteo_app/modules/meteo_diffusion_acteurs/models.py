@@ -17,7 +17,6 @@ class MeteoDiffusionActeurs(models.Model):
     acteur_id = models.BigAutoField(primary_key=True, db_column="acteur_id")
 
     type_acteur_id = models.ForeignKey(MeteoTypeActeur, null=False, blank=False, db_column="type_acteur_id", on_delete=models.CASCADE, related_name="diffusion_acteurs_type")
-    canal_id = models.ForeignKey(MeteoDiffusionCanal, null=True, blank=True, db_column="canal_id", on_delete=models.SET_NULL, related_name="diffusion_acteurs_canal")
 
     nom = models.CharField(max_length=255, null=False, db_column="nom")
     prenom = models.CharField(max_length=255, null=False, db_column="prenom")

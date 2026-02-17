@@ -1,6 +1,6 @@
 """
     Author: Generated
-    description: Signals pour l'enregistrement automatique dans l'historique
+    description: Signals pour l'enregistrement automatique dans l'historique et évaluation des règles
     Date: 2026-02-15
 """
 from django.db.models.signals import post_save
@@ -8,6 +8,9 @@ from django.dispatch import receiver
 from .models import MeteoIndicatorMeasure
 from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
 from .utils import get_alert_level, calculate_impact_severity
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @receiver(post_save, sender=MeteoIndicatorMeasure)
@@ -80,4 +83,36 @@ def update_previous_alert_history(sender, instance, created, **kwargs):
             indicator_measure_id=instance.id
         ).update(
             effective_to=timezone.now()
+        )
+
+
+
+@receiver(post_save, sender=MeteoIndicatorMeasure)
+def evaluate_rules_and_create_alerts(sender, instance, created, **kwargs):
+    """
+    Évalue automatiquement les règles météo et crée des alertes
+    lorsqu'une mesure est créée OU modifiée
+    """
+    # Évaluer pour INSERT ET UPDATE
+    try:
+        from meteo_app.modules.meteo_rule.services import MeteoRuleEvaluationService
+        
+        # Évaluer la mesure contre toutes les règles actives
+        result = MeteoRuleEvaluationService.evaluate_measure_against_rules(instance)
+        
+        # Logger le résultat
+        action = "créée" if created else "mise à jour"
+        if result.get('status') == 'success' and result.get('alerts_created', 0) > 0:
+            logger.info(
+                f"Mesure #{instance.id} {action}: {result['alerts_created']} alerte(s) créée(s) "
+                f"pour l'indicateur {instance.indicator_id}"
+            )
+        elif result.get('status') == 'no_rules':
+            logger.debug(
+                f"Mesure #{instance.id} {action}: Aucune règle active pour l'indicateur {instance.indicator_id}"
+            )
+        
+    except Exception as e:
+        logger.error(
+            f"Erreur lors de l'évaluation des règles pour la mesure #{instance.id}: {str(e)}"
         )
