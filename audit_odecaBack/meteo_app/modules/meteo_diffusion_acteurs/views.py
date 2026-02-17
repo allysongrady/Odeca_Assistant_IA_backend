@@ -19,7 +19,6 @@ class MeteoDiffusionActeursAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     filterset_fields = [
       'type_acteur_id',
-      'canal_id',
       'province_id',
       'commune_id',
       'zone_id',
@@ -27,7 +26,6 @@ class MeteoDiffusionActeursAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
     permit_list_expands = [
       'type_acteur_id',
-      'canal_id',
       'province_id',
       'commune_id',
       'commune_id.PROVINCE_ID',
@@ -41,7 +39,6 @@ class MeteoDiffusionActeursAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
     search_fields = [
       'type_acteur_id__label',
-      'canal_id__canal_nom',
       'nom',
       'prenom',
       'email',

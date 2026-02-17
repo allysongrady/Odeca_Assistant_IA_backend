@@ -16,7 +16,6 @@ from meteo_app.modules.meteo_diffusion_canal.serializers import MeteoDiffusionCa
 class MeteoDiffusionActeursSerializer(FlexFieldsModelSerializer):
     # FK en lecture seule (comme ton modèle ContactClient)
     type_acteur_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    canal_id = serializers.PrimaryKeyRelatedField(read_only=True)
     province_id = serializers.PrimaryKeyRelatedField(read_only=True)
     commune_id = serializers.PrimaryKeyRelatedField(read_only=True)
     zone_id = serializers.PrimaryKeyRelatedField(read_only=True)

@@ -29,6 +29,8 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id',
         'user_id__profil_id',
         'user_id__fonction_id',
+        'cible_id',
+        'cible_id__type_acteur_id',
     ]
     permit_list_expands = [
         'alert_id',
@@ -36,6 +38,8 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id',
         'user_id.profil_id',
         'user_id.fonction_id',
+        'cible_id',
+        'cible_id.type_acteur_id',
     ]
     search_fields = [
         'alert_id__code',
@@ -52,6 +56,9 @@ class MeteoDiffusionAlertAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__fonction_id__code_societe',
         'user_id__code_societe',
         'user_id__color',
+        'cible_id__nom',
+        'cible_id__prenom',
+        
     ]
 
     @action(detail=False, methods=["post"])
