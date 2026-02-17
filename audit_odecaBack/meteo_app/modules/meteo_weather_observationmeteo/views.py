@@ -16,16 +16,10 @@ from .filters import MeteoWeatherObservationFilter
 
 
 class MeteoWeatherStationObservationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-    """
-    CRUD complet sur meteo.meteo_weather_observationmeteo.
-    Liste: GET /meteo_weather_observation/
-    Détail: GET /meteo_weather_observation/<id>/
-    Créer: POST /meteo_weather_observation/
-    Modifier: PUT/PATCH /meteo_weather_observation/<id>/
-    Supprimer: DELETE /meteo_weather_observation/<id>/
-    Filtres: voir MeteoWeatherObservationFilter (dates, station_id, qc_status, alert_processed, plages numériques).
-    """
-
+   
+    # =====================================================
+    #  Récupérer les observations météo
+    # =====================================================
     queryset = MeteoWeatherStationObservation.objects.all().order_by('-obs_time_utc')
     serializer_class = J_MeteoWeatherStationObservationSerializer
     serializer_class_read = J_MeteoWeatherStationObservationSerializer

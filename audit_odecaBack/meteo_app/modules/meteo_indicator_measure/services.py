@@ -18,7 +18,7 @@ class MeteoMeasureService:
         
         try:
             from meteo_app.modules.meteo_rule.models import MeteoRule
-            from meteo_app.modules.alert.models import MeteoAlert
+            from meteo_app.modules.meteo_alert.models import MeteoAlert
             from .rule_models import MeteoRuleResult
             import logging
             
