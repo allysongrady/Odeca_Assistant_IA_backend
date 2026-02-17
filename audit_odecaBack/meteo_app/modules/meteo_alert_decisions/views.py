@@ -62,7 +62,7 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         alert_id = data["alert_id"]
         action_id = data["meteo_status_action_id"]
         comment = data["comment"]
-        user_id = data.get("user_id")
+        user_id = data.get("user_id", None)
         acteur_ids = data.get("acteur_id", [])
 
         alert_pk_field = MeteoAlert._meta.pk.name

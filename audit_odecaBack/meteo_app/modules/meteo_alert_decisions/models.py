@@ -52,7 +52,7 @@ class MeteoAlertDecision(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        db_table = 'meteo"."meteo_alert_decisions'
+        db_table = 'meteo_alert_decisions'
         managed = False
         ordering = ["-id"]
         indexes = [
