@@ -1,6 +1,7 @@
 # serializers.py
 from rest_framework import serializers
 
+from meteo_app.modules.meteo_diffusion_acteurs.serializers import MeteoDiffusionActeursSerializer
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 
 from meteo_app.modules.meteo_alert.serializers import MeteoAlertSerializer
@@ -22,6 +23,7 @@ class MeteoDiffusionAlertSerializer(FlexFieldsModelSerializer):
             'alert_id': MeteoAlertSerializer,
             'canal_id': MeteoDiffusionCanalSerializer,
             'user_id': I_AdminUserSerializer2,
+            'cible_id': MeteoDiffusionActeursSerializer,
         }
 
 
