@@ -3,6 +3,7 @@ from django.urls import path, include
 from adrf import routers
 
 # from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
 from meteo_app.modules.type_rapport.views import MeteoReportTypeAPIView
 from meteo_app.modules.meteo_diffusion_acteurs.views import MeteoDiffusionActeursAPIView
 from meteo_app.modules.meteo_alert_decisions.views import MeteoAlertDecisionAPIView
@@ -94,6 +95,7 @@ router.register(r"meteo-report-types", MeteoReportTypeAPIView, basename="meteo-r
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 router.register("meteo_diffusion_acteurs", MeteoDiffusionActeursAPIView)
+router.register("meteo_communautaire_roles", MeteoCommunautaireRoleAPIView)
 
 urlpatterns = [
     # Kobo webhook
