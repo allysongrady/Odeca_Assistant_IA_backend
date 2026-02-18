@@ -11,8 +11,7 @@ from localisation_app.modules.provinces.models import syst_provinces
 from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.zones.models import syst_zones
 from localisation_app.modules.collines.models import syst_collines
-from gestionUtilisateur.modules.admin_user.models import admin_user_new
-from meteo_app.modules.meteo_communautaire_role.models import MeteoCommunautaireRole
+from meteo_app.modules.meteo_communautaire_roles.models import MeteoCommunautaireRole
 from meteo_app.modules.meteo_type_acteur.models import MeteoTypeActeur
 from meteo_app.modules.meteo_diffusion_canal.models import MeteoDiffusionCanal
 
@@ -84,7 +83,6 @@ class MeteoActeur(models.Model):
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(default=timezone.now)
-    canal_id = models.SmallIntegerField(null=True, blank=True)
     langage_code = models.CharField(max_length=10, null=True, blank=True)
     role_id = models.IntegerField(null=True, blank=True)
     canal_id = models.ForeignKey(

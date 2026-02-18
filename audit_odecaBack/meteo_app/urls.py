@@ -2,7 +2,6 @@
 from django.urls import path, include
 from adrf import routers
 
-# from audit_odecaBack.meteo_app.modules.meteo_station import views
 from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
 from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
 from meteo_app.modules.type_rapport.views import MeteoReportTypeAPIView

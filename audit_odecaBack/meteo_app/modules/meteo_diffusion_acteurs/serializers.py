@@ -1,4 +1,10 @@
-# serializers.py
+"""
+Author: franssen <franssen@mediabox.bi>
+description: Serializers for MeteoDiffusionActeurs
+Date: 2026-02-16
+"""
+
+
 from rest_framework import serializers
 from localisation_app.modules.collines.serialisers import collinesSerializers
 from localisation_app.modules.communes.serialisers import communesSerializers

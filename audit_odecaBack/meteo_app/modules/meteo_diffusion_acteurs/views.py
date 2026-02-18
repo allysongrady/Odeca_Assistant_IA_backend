@@ -1,4 +1,10 @@
-# views.py
+"""
+Author: franssen <franssen@mediabox.bi>
+description: Views for MeteoDiffusionActeurs
+Date: 2026-02-16
+"""
+
+
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from .models import MeteoDiffusionActeurs
