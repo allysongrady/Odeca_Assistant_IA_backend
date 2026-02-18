@@ -355,13 +355,11 @@ class InsertMeteoAlertSerializer(serializers.ModelSerializer):
             'level',
             'data'
         ]
-        
+    
     def validate_statut(self, value):
-        """Valide que le statut est dans les valeurs acceptées"""
-        if value not in [0, 1, 2, 3, 4]:
-            raise serializers.ValidationError(
-                "Le statut doit être 0 (en attente), 1 (analysé), 2 (validé), 3 (diffusé) ou 4 (response)"
-            )
+        """Valide que le statut est un entier valide"""
+        if not isinstance(value, int):
+            raise serializers.ValidationError("Le statut doit être un nombre entier")
         return value
     
     def create(self, validated_data):
