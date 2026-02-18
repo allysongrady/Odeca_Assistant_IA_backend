@@ -16,27 +16,14 @@ SMS_URL = os.getenv("SMS_API_URL", "https://prodev.mediabox.bi:22629/sms")
 
 
 def send_sms_notification(phone: str, txt_message: str, timeout: int = 10) -> Dict[str, Any]:
-    """
-    Envoie un SMS via l'API SMS.
+    # Normalize phone: keep only digits
+    digits_only = "".join(c for c in str(phone) if c.isdigit()).strip()
     
-    Args:
-        phone: Numéro de téléphone (sera normalisé)
-        txt_message: Message à envoyer
-        timeout: Timeout de la requête en secondes
-    
-    Returns:
-        Dict avec clés: success (bool), status_code (int|None), error (str|None), response (str|None)
-        
-    Example:
-        result = send_sms_notification("+25767123456", "Hello")
-        if result.get("success"):
-            print("SMS envoyé!")
-        else:
-            print(f"Erreur: {result.get('error')}")
-    """
-
-    # Normalize phone: keep only digits and +
-    normalized_phone = "".join(c for c in str(phone) if c.isdigit() or c == "+").strip()
+    # Remove +257 prefix if present, keep only local number (last 8 digits)
+    if digits_only.startswith("257"):
+        normalized_phone = digits_only[3:]  # Remove "257" prefix
+    else:
+        normalized_phone = digits_only
 
     payload = {
         "phone": normalized_phone,
