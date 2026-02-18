@@ -36,7 +36,7 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         """
         Met à jour le statut de la mesure selon le champ 'data':
         - Si data = "new alert": met pilier=2 et meteo_status_action_id=2
-        - Si data = "rejeter": met pilier=1 et meteo_status_action_id=4
+        - Si data = "rejeter": met pilier=1 et meteo_status_action_id=3
         """
         if alert.meteo_indicator_measure_id:
             from django.db import connection
@@ -61,11 +61,11 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                     with connection.cursor() as cursor:
                         cursor.execute(
                             'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
-                            [1, 4, measure_id]
+                            [1, 3, measure_id]
                         )
                         updated_count = cursor.rowcount
                     
-                    print(f"Alerte rejetée: Mesure {measure_id} mise à jour avec pilier=1, meteo_status_action_id=4")
+                    print(f"Alerte rejetée: Mesure {measure_id} mise à jour avec pilier=1, meteo_status_action_id=3")
                     print(f"Nombre de mesures mises à jour: {updated_count}")
                     return
                 
