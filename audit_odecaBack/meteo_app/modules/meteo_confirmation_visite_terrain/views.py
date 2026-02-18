@@ -12,13 +12,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.db import transaction
 import logging
-
 from .models import MeteoFieldRequest
-from .serializers import (
-    MeteoFieldRequestSerializer,
-    InsertMeteoFieldRequestSerializer,
-    BulkMeteoFieldRequestSerializer
-)
+from .serializers import MeteoFieldRequestSerializer, InsertMeteoFieldRequestSerializer,BulkMeteoFieldRequestSerializer
+
 
 from meteo_app.modules.meteo_acteur.models import MeteoActeur
 from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
@@ -95,7 +91,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
             # Préparer envois
             for acteur in notifs_acteurs:
-                canal_id = getattr(acteur, "canal_id_id", None)
+                canal_id = getattr(acteur, "canal_id", None)
                 phone = getattr(acteur, "telephone", None)
                 email = getattr(acteur, "email", None)
 
