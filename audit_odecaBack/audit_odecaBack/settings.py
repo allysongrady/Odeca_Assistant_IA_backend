@@ -36,6 +36,8 @@ DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 DB_HOST = os.getenv("POSTGRES_HOST")
 DB_PORT = os.getenv("POSTGRES_PORT")
 
+
+
 ALLOWED_HOSTS = ["*"]
 
 # PARAMETRAGE DES ENVOIS D'EMAIL
@@ -281,7 +283,11 @@ CACHES = {
 }
 
 # ************************* CONFIGURATION STARLINK API *********************************
-STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
-STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v1/account"
-STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
-STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
+    
+STARLINK_AUTH_URL = os.getenv("STARLINK_AUTH_URL")
+STARLINK_API_BASE = os.getenv("STARLINK_API_BASE")
+STARLINK_CLIENT_ID = os.getenv("STARLINK_CLIENT_ID")
+STARLINK_CLIENT_SECRET = os.getenv("STARLINK_CLIENT_SECRET")
+# ************************* CONFIGURATION KOBO ODK *********************************
+KOBO_API_TOKEN = os.getenv("KOBO_API_TOKEN", "")
+KOBO_DOWNLOAD_TIMEOUT = 30  # secondes avant timeout lors du téléchargement des médias

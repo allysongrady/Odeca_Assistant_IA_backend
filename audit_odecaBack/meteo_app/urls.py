@@ -1,7 +1,10 @@
-
 from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
 from adrf import routers
 
+from meteo_app.modules.meteo_acteur_categorie.views import MeteoActeurCategorieAPIView
+from meteo_app.modules.meteo_confirmation_visite_terrain.views import MeteoFieldRequestAPIView
 from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
 from meteo_app.modules.meteo_notif_acteur_decision.views import MeteoNotifActeurDecisionAPIView
 from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
@@ -108,16 +111,17 @@ router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 router.register("meteo_diffusion_acteurs", MeteoDiffusionActeursAPIView)
 router.register("meteo_communautaire_roles", MeteoCommunautaireRoleAPIView)
+router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
 router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
 router.register(r"reponse-besoin", ReponseBesoinAPIView, basename="reponse-besoin")
-router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
+router.register(r"meteo_confir_visite_terrain_actor", MeteoFieldRequestAPIView, basename="meteo_confir_visite_terrain_actor")
+router.register("meteo_acteur_categorie", MeteoActeurCategorieAPIView)
 
 urlpatterns = [
     # Kobo webhook
     path("kobo/observation/", kobo_observation_ingest, name="kobo_observation_ingest"),
     path("kobo/observation-meteo/", kobo_observation_meteo, name="kobo_observation_meteo"),
-    path("kobo/confirmation-terrain/", kobo_confirmation_terrain, name="kobo_observation_meteo"),
-
+    path("kobo/confirmation-terrain/", kobo_confirmation_terrain, name="kobo_confirmation_terrain"),  # ← nom corrigé (était en doublon)
 
     # Router DRF (tous tes ViewSets + action process_raw_kobo incluse)
     path('', include(router.urls)),
@@ -145,3 +149,9 @@ urlpatterns = [
     # Logs endpoint
     path('logs/', alerte_precoce_ai_views.system_logs, name='system-logs'),
 ]
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Servir les fichiers média en développement (DEBUG=True)
+# En production : laisser Nginx/Apache servir MEDIA_ROOT directement
+# ──────────────────────────────────────────────────────────────────────────────
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,7 +1,11 @@
 # meteo_app/modules/ews_odk_confirmation_terrain_traite/views.py
 import json as pyjson
+import os
+import uuid
+import requests
 
 from django.db import transaction
+from django.conf import settings
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -11,6 +15,24 @@ from meteo_app.modules.ews_odk_confirmation_terrain.models import OdkConfirmatio
 from .models import OdkConfirmationTerrainTraite
 from .serializers import OdkConfirmationTerrainTraiteSerializer
 
+
+# ---------------------------------------------------------------------------
+# Configuration Kobo (à mettre dans settings.py si possible)
+# ---------------------------------------------------------------------------
+# Dans settings.py, ajoutez :
+#   KOBO_API_TOKEN = "votre_token_kobo"
+#   KOBO_DOWNLOAD_TIMEOUT = 30   # secondes
+KOBO_API_TOKEN = getattr(settings, "KOBO_API_TOKEN", None)
+KOBO_DOWNLOAD_TIMEOUT = getattr(settings, "KOBO_DOWNLOAD_TIMEOUT", 30)
+
+# Dossier de stockage local des médias (relatif à MEDIA_ROOT)
+# Résultat final sur disque : settings.MEDIA_ROOT / odk_confirmation_terrain / {type} / fichier
+MEDIA_SUBDIR = "odk_confirmation_terrain"
+
+
+# ---------------------------------------------------------------------------
+# Helpers utilitaires (inchangés)
+# ---------------------------------------------------------------------------
 
 def _to_int(v):
     if v is None:
@@ -62,13 +84,11 @@ def _get_path(payload: dict, path: str, default=None):
     if not isinstance(payload, dict):
         return default
 
-    # 1) clé directe (format "slash")
     if path in payload:
         v = payload.get(path)
         if v not in (None, ""):
             return v
 
-    # 2) dict imbriqué
     cur = payload
     for part in path.split("/"):
         if isinstance(cur, dict) and part in cur:
@@ -135,16 +155,171 @@ def _media_url_for_attachment(att: dict, prefer="medium"):
 def _get_media(payload: dict, field_xpath: str, prefer_img="medium"):
     """
     Cherche le média via _attachments (source fiable), sinon retourne le filename simple.
-    field_xpath ex: 'confirmation_info/image_drone'
     """
     idx = _build_attachments_index(payload)
     att = idx.get(field_xpath)
     if att:
         return _media_url_for_attachment(att, prefer=prefer_img) or att.get("media_file_basename")
 
-    # fallback: nom de fichier dans le payload
     return _get_path(payload, field_xpath, None)
 
+
+# ---------------------------------------------------------------------------
+# NOUVEAU : téléchargement et sauvegarde locale des médias
+# ---------------------------------------------------------------------------
+
+# Extensions autorisées par type de média (sécurité basique)
+_ALLOWED_EXTENSIONS = {
+    "image":  {".jpg", ".jpeg", ".png", ".gif", ".webp", ".tiff", ".bmp"},
+    "audio":  {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac"},
+    "video":  {".mp4", ".avi", ".mov", ".mkv", ".webm", ".3gp"},
+}
+
+
+def _safe_extension(filename: str, media_type: str) -> str:
+    """
+    Retourne l'extension du fichier si elle est autorisée pour ce type,
+    sinon retourne une extension par défaut.
+    """
+    defaults = {"image": ".jpg", "audio": ".mp3", "video": ".mp4"}
+    if not filename:
+        return defaults.get(media_type, ".bin")
+
+    _, ext = os.path.splitext(filename.lower())
+    allowed = _ALLOWED_EXTENSIONS.get(media_type, set())
+    if ext in allowed:
+        return ext
+    return defaults.get(media_type, ".bin")
+
+
+def _local_save_dir(media_type: str) -> str:
+    """
+    Construit et crée si nécessaire le dossier de destination.
+    Chemin absolu : settings.MEDIA_ROOT/odk_confirmation_terrain/<media_type>/
+    """
+    media_root = getattr(settings, "MEDIA_ROOT", "media")
+    folder = os.path.join(media_root, MEDIA_SUBDIR, media_type)
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+def _relative_path(abs_path: str) -> str:
+    media_root = getattr(settings, "MEDIA_ROOT", "media")
+    try:
+        rel = os.path.relpath(abs_path, media_root)
+        # Normaliser les séparateurs en slash (compatible Linux/Windows/URL)
+        return rel.replace("\\", "/")
+    except ValueError:
+        return abs_path.replace("\\", "/")
+
+
+def download_media_from_kobo(url: str, media_type: str, original_filename: str = None) -> str | None:
+    """
+    Télécharge un fichier média depuis une URL Kobo et le sauvegarde localement.
+
+    Paramètres :
+        url              : URL de téléchargement Kobo
+        media_type       : "image", "audio" ou "video"
+        original_filename: nom original du fichier (pour déduire l'extension)
+
+    Retourne :
+        Le chemin RELATIF (par rapport à MEDIA_ROOT) du fichier sauvegardé,
+        à stocker en base de données.
+        Retourne None en cas d'échec.
+    """
+    if not url:
+        return None
+
+    # -- Préparer les headers d'authentification Kobo --
+    headers = {}
+    if KOBO_API_TOKEN:
+        # Kobo accepte "Token <token>" ou "Bearer <token>" selon la version
+        headers["Authorization"] = f"Token {KOBO_API_TOKEN}"
+
+    try:
+        # stream=True pour ne pas charger tout en mémoire d'un coup
+        response = requests.get(
+            url,
+            headers=headers,
+            timeout=KOBO_DOWNLOAD_TIMEOUT,
+            stream=True,
+        )
+        response.raise_for_status()  # lève une exception si 4xx/5xx
+
+        # -- Déduire l'extension --
+        # Priorité : nom du fichier original > Content-Disposition > défaut
+        filename_hint = original_filename or ""
+        if not filename_hint:
+            content_disposition = response.headers.get("Content-Disposition", "")
+            if "filename=" in content_disposition:
+                filename_hint = content_disposition.split("filename=")[-1].strip().strip('"')
+
+        ext = _safe_extension(filename_hint, media_type)
+
+        # -- Générer un nom de fichier unique --
+        unique_name = f"{uuid.uuid4().hex}{ext}"
+
+        # -- Dossier de destination --
+        save_dir = _local_save_dir(media_type)
+        abs_path = os.path.join(save_dir, unique_name)
+
+        # -- Écrire le fichier par blocs de 8 Ko --
+        with open(abs_path, "wb") as f:
+            for chunk in response.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
+
+        # -- Retourner le chemin relatif à stocker en base --
+        return _relative_path(abs_path)
+
+    except requests.exceptions.RequestException as e:
+        # On log l'erreur mais on ne bloque pas le traitement global
+        print(f"[download_media_from_kobo] Erreur téléchargement {url}: {e}")
+        return None
+    except OSError as e:
+        print(f"[download_media_from_kobo] Erreur écriture fichier: {e}")
+        return None
+
+
+def _resolve_media(payload: dict, field_xpath: str, media_type: str, prefer_img: str = "medium") -> str | None:
+    """
+    Version améliorée de _get_media :
+    1. Récupère l'URL Kobo via les attachments
+    2. Télécharge le fichier localement
+    3. Retourne le chemin local (relatif)
+
+    Si le téléchargement échoue, retourne l'URL Kobo brute en fallback
+    (ou le nom de fichier simple) pour ne pas perdre la référence.
+    """
+    idx = _build_attachments_index(payload)
+    att = idx.get(field_xpath)
+
+    if att:
+        kobo_url = _media_url_for_attachment(att, prefer=prefer_img)
+        original_filename = att.get("media_file_basename") or att.get("filename")
+
+        if kobo_url:
+            local_path = download_media_from_kobo(kobo_url, media_type, original_filename)
+            if local_path:
+                return local_path
+            # Fallback : on garde l'URL Kobo si le téléchargement a échoué
+            return kobo_url
+
+        return att.get("media_file_basename")
+
+    # Pas d'attachment trouvé : on tente quand même si c'est une URL
+    raw_value = _get_path(payload, field_xpath, None)
+    if raw_value and isinstance(raw_value, str) and raw_value.startswith("http"):
+        local_path = download_media_from_kobo(raw_value, media_type)
+        if local_path:
+            return local_path
+
+    return raw_value
+
+
+# ---------------------------------------------------------------------------
+# ViewSet (inchangé sauf l'appel aux médias)
+# ---------------------------------------------------------------------------
 
 class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
     """
@@ -161,6 +336,7 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
         - prend les N premiers OdkConfirmationJson où traiter=0 et json non null
         - parse le JSON
         - extrait les champs (supporte slash keys et dict imbriqué)
+        - télécharge les médias (image, audio, video) depuis Kobo vers le serveur
         - insère dans OdkConfirmationTerrainTraite (id_json = raw)
         - met raw.traiter=1 UNIQUEMENT si insertion OK
         """
@@ -195,7 +371,7 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                 if "data" in payload and isinstance(payload.get("data"), dict):
                     payload = payload["data"]
 
-                # 2) Extraire champs
+                # 2) Extraire champs textuels (inchangé)
                 code_declaration = (_get_first_path(payload, [
                     "code_declaration",
                     "confirmation_info/code_declaration",
@@ -232,18 +408,38 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                     "grp_confirmation/observations",
                 ], "") or "").strip()
 
-                # 3) Médias (on prend URL depuis _attachments si possible)
-                image = _get_media(payload, "confirmation_info/image", prefer_img="medium")
-                audio_note = _get_media(payload, "confirmation_info/audio_note")
-                video_clip = _get_media(payload, "confirmation_info/video_clip")  # si champ existe
-                image_drone = _get_media(payload, "confirmation_info/image_drone", prefer_img="medium")
-
                 deviceid = _get_first_path(payload, [
                     "deviceid",
                     "DeviceID",
                 ], None)
 
-                # 4) Validations minimum
+                # 3) Médias — NOUVEAU : téléchargement local avant insertion
+                #    _resolve_media remplace _get_media :
+                #    il télécharge le fichier et retourne le chemin local relatif
+                image = _resolve_media(
+                    payload,
+                    field_xpath="confirmation_info/image",
+                    media_type="image",
+                    prefer_img="medium",
+                )
+                audio_note = _resolve_media(
+                    payload,
+                    field_xpath="confirmation_info/audio_note",
+                    media_type="audio",
+                )
+                video_clip = _resolve_media(
+                    payload,
+                    field_xpath="confirmation_info/video_clip",
+                    media_type="video",
+                )
+                image_drone = _resolve_media(
+                    payload,
+                    field_xpath="confirmation_info/image_drone",
+                    media_type="image",
+                    prefer_img="medium",
+                )
+
+                # 4) Validations minimum (inchangé)
                 if not code_declaration:
                     raise ValueError("code_declaration vide")
                 if constat is None:
@@ -254,15 +450,15 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                     raise ValueError("observations vide")
 
                 data_clean = {
-                    "id_json": raw.pk,  # DRF accepte PK pour FK
+                    "id_json": raw.pk,
                     "code_declaration": code_declaration,
                     "constat": constat,
                     "matricule": matricule,
                     "latitude": lat,
                     "longitude": lon,
-                    "image": image,
-                    "audio_note": audio_note,
-                    "video_clip": video_clip,
+                    "image": image,           # chemin local ex: "odk_confirmation_terrain/image/abc123.jpg"
+                    "audio_note": audio_note,  # chemin local ex: "odk_confirmation_terrain/audio/def456.mp3"
+                    "video_clip": video_clip,  # chemin local ex: "odk_confirmation_terrain/video/ghi789.mp4"
                     "image_drone": image_drone,
                     "observations": observations,
                     "deviceid": deviceid,
@@ -282,6 +478,13 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
                     "traite_id": obj.pk,
                     "code_declaration": code_declaration,
                     "status": "ok",
+                    # Indique si les médias ont bien été téléchargés localement
+                    "media": {
+                        "image": image,
+                        "audio_note": audio_note,
+                        "video_clip": video_clip,
+                        "image_drone": image_drone,
+                    },
                 })
 
             except Exception as e:
