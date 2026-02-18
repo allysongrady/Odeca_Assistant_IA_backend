@@ -39,7 +39,6 @@ class MeteoFieldRequest(models.Model):
         related_name="field_requests",
     )
 
-    # PostgreSQL ArrayField
     from django.contrib.postgres.fields import ArrayField
     formats = ArrayField(models.CharField(max_length=20), default=list, blank=True)
 
