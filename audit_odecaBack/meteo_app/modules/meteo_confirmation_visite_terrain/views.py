@@ -58,17 +58,16 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         payload.is_valid(raise_exception=True)
         data = payload.validated_data
 
-        actor_ids = data["actor_ids"]  # ✅ ids métier
+        actor_ids = data["actor_ids"]
         measure_id = data["meteo_indicator_measure_id"]
         formats = data.get("formats", [])
         message = data["message"]
         pilier = data.get("pilier", 0)
 
-        # ✅ MeteoFieldRequest : tout en INTEGER (Option B)
         to_create = [
             MeteoFieldRequest(
                 actor_id=aid,
-                meteo_indicator_measure_id=measure_id,  # int direct
+                meteo_indicator_measure_id=measure_id,
                 # zone_id retiré
                 formats=formats,
                 message=message,
@@ -88,15 +87,11 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         with transaction.atomic():
             created = MeteoFieldRequest.objects.bulk_create(to_create)
 
-            # ✅ Notifications filtrées par actor_ids (id métier)
             notifs_acteurs = MeteoActeur.objects.filter(
                 acteur_id__in=actor_ids,
                 is_active=True,
                 role_id_id=1
             )
-
-            # (Optionnel) créer les décisions : ⚠️ seulement si tu peux fournir un zone_id valide
-            # Ici on ne le fait pas, car tu as demandé "retirer la zone pour le moment".
 
             # Préparer envois
             for acteur in notifs_acteurs:
@@ -125,7 +120,6 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 elif canal_id == 3 and email:
                     notifications_summary["email_to_send"] += 1
 
-            # Envoi après commit
             if send_jobs:
                 def _process_send_jobs(jobs=send_jobs):
                     for job in jobs:

@@ -1,32 +1,45 @@
 """
 Authors: Franssen <franssen@mediabox.bi>
-Description: Utility functions for sending notifications (SMS, WhatsApp, Email)
+Description: Simple SMS sender
 Date: 2026-02-16
 """
 
-import logging
-from typing import Optional, Dict, Any
 import requests
+import logging
 
 LOGGER = logging.getLogger(__name__)
 
-# DEFAULT_SMS_URL = "https://devapi.mediabox.bi/api_ussd_php/Smpp_econet/test_smpp_onamob"
-DEFAULT_SMS_URL = "https://prodev.mediabox.bi:22629/sms"
+SMS_URL = "https://prodev.mediabox.bi:22629/sms"
 
-def send_sms_notification(phone: str, txt_message: str, url: Optional[str] = None,
-                          timeout: int = 10, extra_headers: Optional[Dict[str, str]] = None,
-                          session: Optional[requests.Session] = None) -> Dict[str, Any]:
-    url = url or DEFAULT_SMS_URL
-    payload = {"phone": str(phone), "txt_message": str(txt_message)}
-    headers = {"Content-Type": "application/json"}
-    if extra_headers:
-        headers.update(extra_headers)
 
-    sess = session or requests.Session()
+def send_sms_notification(phone: str, txt_message: str) -> bool:
+    """
+    Envoie un SMS.
+    Retourne True si succès, False sinon.
+    """
+
+    phone = "".join(c for c in str(phone) if c.isdigit() or c == "+").strip()
+
+    payload = {
+        "phone": phone,
+        "txt_message": str(txt_message)
+    }
+
     try:
-        resp = sess.post(url, json=payload, headers=headers, timeout=timeout)
-        LOGGER.debug("send_sms_notification payload=%s url=%s status=%s", payload, url, resp.status_code)
-        return {"success": resp.ok, "status_code": resp.status_code, "response": resp.text, "error": None}
-    except requests.RequestException as exc:
-        LOGGER.exception("Failed to send SMS notification")
-        return {"success": False, "status_code": None, "response": None, "error": str(exc)}
+        response = requests.post(
+            SMS_URL,
+            json=payload,
+            timeout=10,
+            verify=False
+        )
+
+        if response.ok:
+            LOGGER.info(f"SMS envoyé avec succès à {phone}")
+            return True
+        else:
+            LOGGER.warning(f"Echec SMS {phone} - Status: {response.status_code}")
+            return False
+
+    except Exception as e:
+        LOGGER.error(f"Erreur envoi SMS {phone} - {str(e)}")
+        return False
