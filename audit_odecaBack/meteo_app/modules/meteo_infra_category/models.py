@@ -10,6 +10,7 @@ from django.utils import timezone
 class MeteoInfraCategorie(models.Model):
     infra_categorie_id = models.AutoField(primary_key=True)
     description = models.TextField(null=True, blank=True)
+    code = models.CharField(max_length=50, null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
