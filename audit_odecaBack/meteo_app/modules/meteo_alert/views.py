@@ -71,19 +71,17 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         """Surcharge pour mettre à jour la mesure quand le statut change"""
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
-        old_statut = instance.statut
         
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         
-        new_statut = serializer.validated_data.get('statut', old_statut)
+        new_statut = serializer.validated_data.get('statut', instance.statut)
         
         # Sauvegarder l'alerte
         self.perform_update(serializer)
         
-        # Mettre à jour la mesure si le statut a changé
-        if new_statut != old_statut:
-            self._update_measure_status(instance, new_statut)
+        # Mettre à jour la mesure sans condition
+        self._update_measure_status(instance, new_statut)
         
         if getattr(instance, '_prefetched_objects_cache', None):
             instance._prefetched_objects_cache = {}
@@ -149,13 +147,11 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
             return Response({'error': 'Le champ statut est requis'}, status=400)
         
         with transaction.atomic():
-            old_statut = alert.statut
             alert.statut = new_status
             alert.save()
             
-            # Mettre à jour la mesure si nécessaire
-            if new_status != old_statut:
-                self._update_measure_status(alert, new_status)
+            # Mettre à jour la mesure sans condition
+            self._update_measure_status(alert, new_status)
         
         serializer = self.get_serializer(alert)
         return Response({
