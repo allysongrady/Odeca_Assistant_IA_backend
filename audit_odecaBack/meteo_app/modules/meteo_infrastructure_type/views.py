@@ -26,6 +26,7 @@ class MeteoInfrastructureTypeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet)
     search_fields = ["label", "infra_categorie_id__description"]
     ordering_fields = ["infrastructure_type_id", "label", "created_at"]
     ordering = ["-infrastructure_type_id"]
+    permit_list_expands = ["infra_categorie_id"]
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
