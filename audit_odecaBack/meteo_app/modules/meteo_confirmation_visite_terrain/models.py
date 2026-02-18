@@ -7,10 +7,6 @@ from django.db import models
 from django.utils import timezone
 from django.contrib.postgres.fields import ArrayField
 
-from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
-from meteo_app.modules.meteo_acteur.models import MeteoActeur
-from localisation_app.modules.zones.models import syst_zones
-
 
 class MeteoFieldRequest(models.Model):
     id = models.AutoField(primary_key=True)
