@@ -49,4 +49,4 @@ class MeteoFieldRequest(models.Model):
         ordering = ["-id"]
 
     def __str__(self):
-        return f"FieldRequest({self.id}) measure={self.meteo_indicator_measure_id_id} actor={self.actor_id_id}"
+        return f"FieldRequest({self.id}) measure={self.meteo_indicator_measure_id} actor={self.actor_id}"

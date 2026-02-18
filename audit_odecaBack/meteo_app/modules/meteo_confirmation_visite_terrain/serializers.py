@@ -18,15 +18,16 @@ class MeteoFieldRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoFieldRequest
         fields = "__all__"
-        depth = 1
+        depth = 0
 
 
 class InsertMeteoFieldRequestSerializer(serializers.ModelSerializer):
-    actor_id = serializers.PrimaryKeyRelatedField(
-        queryset=MeteoActeur.objects.all(),
-        required=False,
-        allow_null=True
-    )
+    # actor_id = serializers.PrimaryKeyRelatedField(
+    #     queryset=MeteoActeur.objects.all(),
+    #     required=False,
+    #     allow_null=True
+    # )
+    actor_id = serializers.IntegerField(required=False, allow_null=True)
     meteo_indicator_measure_id = serializers.PrimaryKeyRelatedField(
         queryset=MeteoIndicatorMeasure.objects.all(),
         required=False,
