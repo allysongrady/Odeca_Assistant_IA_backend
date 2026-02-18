@@ -11,10 +11,12 @@ from django.utils import timezone
 class MeteoTypeActeur(models.Model):
     type_acteur_id = models.AutoField(primary_key=True)
     label = models.CharField(max_length=100)
+    code = models.CharField(max_length=50, unique=True)
     created_at = models.DateTimeField(default=timezone.now)
+    category_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
-        db_table = "meteo_type_acteur"
+        db_table = "meteo_acteur_type"
 
         managed = False
         ordering = ["-type_acteur_id"]
