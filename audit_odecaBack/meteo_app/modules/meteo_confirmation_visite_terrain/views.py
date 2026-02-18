@@ -86,7 +86,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             notifs_acteurs = MeteoActeur.objects.filter(
                 acteur_id__in=actor_ids,
                 is_active=True,
-                role_id_id=1
+                role_id=1
             )
 
             # Préparer envois

@@ -452,33 +452,27 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
     # -------------------------------------------------------------------------
     @action(detail=False, methods=["get"], url_path="by_code")
     def by_code(self, request):
-        """
-        GET /meteo/odk_confirmation_terrain_traite/by_code/?code=125-vw
-        Retourne la dernière ligne correspondant au code_declaration fourni.
-        """
         code = request.query_params.get("code", "").strip()
-
         if not code:
-            return Response(
-                {"error": "Paramètre 'code' requis. Ex: ?code=125-vw"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": "Paramètre 'code' requis. Ex: ?code=125-vw"},
+                            status=status.HTTP_400_BAD_REQUEST)
 
-        obj = (
+        qs = (
             OdkConfirmationTerrainTraite.objects
             .filter(code_declaration__iexact=code)
             .order_by("-date_insertion")
-            .first()
         )
 
-        if not obj:
-            return Response(
-                {"error": f"Aucune confirmation trouvée pour le code '{code}'"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+        if not qs.exists():
+            return Response({"error": f"Aucune confirmation trouvée pour le code '{code}'"},
+                            status=status.HTTP_404_NOT_FOUND)
 
-        serializer = OdkConfirmationTerrainTraiteSerializer(obj, context={"request": request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        serializer = OdkConfirmationTerrainTraiteSerializer(qs, many=True, context={"request": request})
+        return Response({
+            "count": qs.count(),
+            "results": serializer.data
+        }, status=status.HTTP_200_OK)
+
 
     # -------------------------------------------------------------------------
     # Traitement automatique
