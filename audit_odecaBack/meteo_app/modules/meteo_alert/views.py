@@ -34,15 +34,15 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
     
     def _update_measure_status(self, alert, new_statut):
         """
-        Met à jour le pilier de la mesure avec la même valeur que le statut de l'alerte
-        Le pilier de la mesure prend la valeur du statut de l'alerte
+        Met à jour le pilier et meteo_status_action_id de la mesure avec la même valeur que le statut de l'alerte
+        Le pilier et meteo_status_action_id de la mesure prennent la valeur du statut de l'alerte
         """
         if alert.meteo_indicator_measure_id:
             from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
             try:
                 MeteoIndicatorMeasure.objects.filter(
                     id=alert.meteo_indicator_measure_id
-                ).update(pilier=new_statut)
+                ).update(pilier=new_statut, meteo_status_action_id=new_statut)
             except Exception as e:
                 # Log l'erreur mais ne bloque pas la mise à jour de l'alerte
                 print(f"Erreur lors de la mise à jour de la mesure: {e}")
