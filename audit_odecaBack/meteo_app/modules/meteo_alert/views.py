@@ -75,12 +75,11 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         """Surcharge pour mettre à jour la mesure lors de la création"""
+        # Récupérer le champ 'data' depuis request.data avant validation
+        action_data = request.data.get('data', None)
+        
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
-        # Récupérer le champ 'data' avant de sauvegarder
-        action_data = serializer.validated_data.pop('data', None)
-        level = serializer.validated_data.pop('level', None)
         
         # Sauvegarder l'alerte
         self.perform_create(serializer)
@@ -90,7 +89,10 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         
         # Mettre à jour la mesure selon le champ 'data'
         if action_data:
+            print(f"DEBUG: action_data = {action_data}, measure_id = {instance.meteo_indicator_measure_id}")
             self._update_measure_status(instance, action_data)
+        else:
+            print(f"DEBUG: Aucun champ 'data' trouvé dans le payload")
         
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
@@ -101,19 +103,21 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
         
+        # Récupérer le champ 'data' depuis request.data avant validation
+        action_data = request.data.get('data', None)
+        
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
-        
-        # Récupérer le champ 'data' avant de sauvegarder
-        action_data = serializer.validated_data.pop('data', None)
-        level = serializer.validated_data.pop('level', None)
         
         # Sauvegarder l'alerte
         self.perform_update(serializer)
         
         # Mettre à jour la mesure selon le champ 'data'
         if action_data:
+            print(f"DEBUG: action_data = {action_data}, measure_id = {instance.meteo_indicator_measure_id}")
             self._update_measure_status(instance, action_data)
+        else:
+            print(f"DEBUG: Aucun champ 'data' trouvé dans le payload")
         
         if getattr(instance, '_prefetched_objects_cache', None):
             instance._prefetched_objects_cache = {}
