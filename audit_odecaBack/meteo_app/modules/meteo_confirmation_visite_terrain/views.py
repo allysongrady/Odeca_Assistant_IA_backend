@@ -26,6 +26,9 @@ from localisation_app.modules.zones.models import syst_zones
 # adapte selon ton projet
 from meteo_app.modules.meteo_notif_acteur_decision.models import MeteoNotifActeurDecision
 from notification_utils.notification_sender import send_sms_notification
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 
 class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -114,10 +117,12 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         notifications_summary = {
             "notif_decision_created": 0,
-            "sms_sent": 0,
+            "sms_attempts": 0,
             "whatsapp_to_send": 0,
             "email_to_send": 0,
         }
+
+        send_jobs = []
 
         with transaction.atomic():
             created = MeteoFieldRequest.objects.bulk_create(to_create)
@@ -147,8 +152,13 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 txt_message = f"Décision enregistrée pour {message.upper()} - Acteur: {acteur.nom} {acteur.prenom}"
 
                 if canal_id == 1 and phone:
-                    send_sms_notification(phone, txt_message)
-                    notifications_summary["sms_sent"] += 1
+                    # normalize phone
+                    normalized = ''.join([c for c in str(phone) if c.isdigit() or c == '+']).strip()
+                    if len(normalized) >= 7:
+                        send_jobs.append({"canal": "sms", "phone": normalized, "message": txt_message, "acteur_id": acteur.pk})
+                        notifications_summary["sms_attempts"] += 1
+                    else:
+                        LOGGER.warning("Skipped SMS: invalid phone for acteur=%s phone=%s", acteur.pk, phone)
 
                 elif canal_id == 2 and phone:
                     notifications_summary["whatsapp_to_send"] += 1
@@ -157,10 +167,23 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     notifications_summary["email_to_send"] += 1
 
                 elif canal_id == 4:
-                    pass 
+                    pass
 
                 elif canal_id == 5:
-                    pass 
+                    pass
+
+            # schedule actual sends after DB commit to avoid sending on rollback
+            if send_jobs:
+                def _process_send_jobs(jobs=send_jobs):
+                    for job in jobs:
+                        try:
+                            if job["canal"] == "sms":
+                                res = send_sms_notification(job["phone"], job["message"])
+                                LOGGER.info("SMS send result acteur=%s phone=%s res=%s", job.get("acteur_id"), job.get("phone"), res)
+                        except Exception as exc:
+                            LOGGER.exception("Error sending notification job=%s", job)
+
+                transaction.on_commit(_process_send_jobs)
 
         out = MeteoFieldRequestSerializer(created, many=True).data
 
