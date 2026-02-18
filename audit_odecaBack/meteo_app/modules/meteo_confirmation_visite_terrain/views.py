@@ -58,7 +58,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         payload.is_valid(raise_exception=True)
         data = payload.validated_data
 
-        actor_ids = data["actor_ids"]  # ids métier (aucune vérif)
+        actor_ids = data["actor_ids"] 
         measure_id = data["meteo_indicator_measure_id"]
         zone_id = data["zone_id"]
         formats = data.get("formats", [])
@@ -84,10 +84,9 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # ✅ INSERT SANS VERIF: on assigne directement la colonne actor_id via actor_id_id
         to_create = [
             MeteoFieldRequest(
-                actor_id=aid,                     # ✅ IMPORTANT
+                actor_id=aid,                  
                 meteo_indicator_measure_id=measure,
                 zone_id=zone_obj,
                 formats=formats,
