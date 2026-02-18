@@ -3,8 +3,8 @@ Author : franssen <franssen@mediabox.bi>
 description : CRUD + bulk-create for MeteoFieldRequest
 date : 2026-02-17
 """
-from rest_flex_fields.views import FlexFieldsModelViewSet
-from cafe_app.utils import CustomPagination, DynamicExpandMixin
+from rest_framework import viewsets
+from cafe_app.utils import CustomPagination
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.decorators import action
@@ -26,7 +26,7 @@ from notification_utils.notification_sender import send_sms_notification
 LOGGER = logging.getLogger(__name__)
 
 
-class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+class MeteoFieldRequestAPIView(viewsets.ModelViewSet):
     queryset = MeteoFieldRequest.objects.all().order_by("-id")
     serializer_class_read = MeteoFieldRequestSerializer
     serializer_class_write = InsertMeteoFieldRequestSerializer
@@ -38,8 +38,6 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     search_fields = ["message"]
     ordering_fields = ["id", "created_at", "pilier"]
     ordering = ["-id"]
-
-    permit_list_expands = ["actor_id", "meteo_indicator_measure_id", "zone_id"]
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
@@ -245,8 +243,10 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         qs = self.get_queryset().filter(meteo_indicator_measure_id=measure_id)
         page = self.paginate_queryset(qs)
         if page is not None:
-            ser = self.get_serializer(page, many=True)
+            # Passer le contexte de la requête pour supporter l'expand
+            ser = self.get_serializer(page, many=True, context={'request': request})
             return self.get_paginated_response(ser.data)
 
-        ser = self.get_serializer(qs, many=True)
+        # Passer le contexte de la requête pour supporter l'expand
+        ser = self.get_serializer(qs, many=True, context={'request': request})
         return Response(ser.data, status=status.HTTP_200_OK)
