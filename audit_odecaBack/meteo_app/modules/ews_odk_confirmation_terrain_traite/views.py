@@ -439,3 +439,202 @@ class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_200_OK
         )
+    # ---------------------------------------------------------------------------
+# ViewSet
+# ---------------------------------------------------------------------------
+
+class OdkConfirmationTerrainTraiteViewSet(viewsets.ModelViewSet):
+    queryset = OdkConfirmationTerrainTraite.objects.all().order_by("-date_insertion")
+    serializer_class = OdkConfirmationTerrainTraiteSerializer
+
+    # -------------------------------------------------------------------------
+    # GET par code_declaration
+    # -------------------------------------------------------------------------
+    @action(detail=False, methods=["get"], url_path="by_code")
+    def by_code(self, request):
+        """
+        GET /meteo/odk_confirmation_terrain_traite/by_code/?code=125-vw
+        Retourne la dernière ligne correspondant au code_declaration fourni.
+        """
+        code = request.query_params.get("code", "").strip()
+
+        if not code:
+            return Response(
+                {"error": "Paramètre 'code' requis. Ex: ?code=125-vw"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        obj = (
+            OdkConfirmationTerrainTraite.objects
+            .filter(code_declaration__iexact=code)
+            .order_by("-date_insertion")
+            .first()
+        )
+
+        if not obj:
+            return Response(
+                {"error": f"Aucune confirmation trouvée pour le code '{code}'"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        serializer = OdkConfirmationTerrainTraiteSerializer(obj, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    # -------------------------------------------------------------------------
+    # Traitement automatique
+    # -------------------------------------------------------------------------
+    @action(detail=False, methods=["get"], url_path="process_raw_confirmation_auto")
+    def process_raw_confirmation_auto(self, request):
+        LIMIT = 50
+
+        raws = OdkConfirmationJson.objects.filter(
+            traiter=0,
+            json__isnull=False
+        ).order_by("date_insertion")[:LIMIT]
+
+        if not raws:
+            return Response(
+                {"message": "Aucune confirmation terrain brute à traiter", "processed": 0},
+                status=status.HTTP_200_OK
+            )
+
+        processed = 0
+        failed = 0
+        details = []
+
+        for raw in raws:
+            try:
+                payload = raw.json
+                if isinstance(payload, str):
+                    payload = pyjson.loads(payload)
+                if not isinstance(payload, dict):
+                    raise ValueError("Le champ json n'est pas un objet JSON (dict)")
+                if "data" in payload and isinstance(payload.get("data"), dict):
+                    payload = payload["data"]
+
+                # Récupérer le payload COMPLET depuis l'API Kobo
+                xform_id = payload.get("_xform_id_string")
+                submission_id = payload.get("_id")
+                full_payload = _fetch_full_payload_from_kobo(xform_id, submission_id)
+                if full_payload and isinstance(full_payload, dict):
+                    payload["_attachments"] = full_payload.get("_attachments", payload.get("_attachments", []))
+
+                code_declaration = (_get_first_path(payload, [
+                    "code_declaration",
+                    "confirmation_info/code_declaration",
+                    "confirmation/code_declaration",
+                    "grp_confirmation/code_declaration",
+                ], "") or "").strip()
+
+                constat = _to_int(_get_first_path(payload, [
+                    "constat",
+                    "confirmation_info/constat",
+                    "confirmation/constat",
+                    "grp_confirmation/constat",
+                ]))
+
+                matricule = (_get_first_path(payload, [
+                    "matricule",
+                    "confirmation_info/matricule",
+                    "confirmation/matricule",
+                    "grp_confirmation/matricule",
+                ], "") or "").strip()
+
+                point_raw = _get_first_path(payload, [
+                    "point",
+                    "confirmation_info/point",
+                    "confirmation/point",
+                    "grp_confirmation/point",
+                ])
+                lat, lon = _parse_geopoint(point_raw)
+
+                observations = (_get_first_path(payload, [
+                    "observations",
+                    "confirmation_info/observations",
+                    "confirmation/observations",
+                    "grp_confirmation/observations",
+                ], "") or "").strip()
+
+                deviceid = _get_first_path(payload, ["deviceid", "DeviceID"], None)
+
+                image = _resolve_media(
+                    payload, field_xpath="confirmation_info/image",
+                    media_type="image", prefer_img="medium",
+                )
+                audio_note = _resolve_media(
+                    payload, field_xpath="confirmation_info/audio_note",
+                    media_type="audio",
+                )
+                video_clip = _resolve_media(
+                    payload, field_xpath="confirmation_info/video_clip",
+                    media_type="video",
+                )
+                image_drone = _resolve_media(
+                    payload, field_xpath="confirmation_info/image_drone",
+                    media_type="image", prefer_img="medium",
+                )
+
+                if not code_declaration:
+                    raise ValueError("code_declaration vide")
+                if constat is None:
+                    raise ValueError("constat manquant ou invalide")
+                if not matricule:
+                    raise ValueError("matricule vide")
+                if not observations:
+                    raise ValueError("observations vide")
+
+                data_clean = {
+                    "id_json": raw.pk,
+                    "code_declaration": code_declaration,
+                    "constat": constat,
+                    "matricule": matricule,
+                    "latitude": lat,
+                    "longitude": lon,
+                    "image": image,
+                    "audio_note": audio_note,
+                    "video_clip": video_clip,
+                    "image_drone": image_drone,
+                    "observations": observations,
+                    "deviceid": deviceid,
+                }
+
+                serializer = OdkConfirmationTerrainTraiteSerializer(data=data_clean)
+                serializer.is_valid(raise_exception=True)
+
+                with transaction.atomic():
+                    obj = serializer.save()
+                    raw.traiter = 1
+                    raw.save(update_fields=["traiter"])
+
+                processed += 1
+                details.append({
+                    "raw_id": raw.pk,
+                    "traite_id": obj.pk,
+                    "code_declaration": code_declaration,
+                    "status": "ok",
+                    "media": {
+                        "image": image,
+                        "audio_note": audio_note,
+                        "video_clip": video_clip,
+                        "image_drone": image_drone,
+                    },
+                })
+
+            except Exception as e:
+                failed += 1
+                details.append({
+                    "raw_id": getattr(raw, "pk", None),
+                    "status": "error",
+                    "error": str(e),
+                })
+
+        return Response(
+            {
+                "message": "Traitement automatique confirmation terrain terminé",
+                "limit": LIMIT,
+                "processed": processed,
+                "failed": failed,
+                "details": details,
+            },
+            status=status.HTTP_200_OK
+        )
