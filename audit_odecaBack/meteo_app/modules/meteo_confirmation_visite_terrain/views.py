@@ -51,20 +51,21 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return self.serializer_class_read
 
 
+    
     @action(detail=False, methods=["post"], url_path="bulk-create")
     def bulk_create(self, request):
         payload = BulkMeteoFieldRequestSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         data = payload.validated_data
 
-        actor_ids = data["actor_ids"]  # ✅ ids métier (aucune vérif d'existence)
+        actor_ids = data["actor_ids"]  # ids métier (aucune vérif)
         measure_id = data["meteo_indicator_measure_id"]
         zone_id = data["zone_id"]
         formats = data.get("formats", [])
         message = data["message"]
         pilier = data.get("pilier", 0)
 
-        # --- validate & fetch measure instance ---
+        # measure
         try:
             measure = MeteoIndicatorMeasure.objects.get(id=measure_id)
         except MeteoIndicatorMeasure.DoesNotExist:
@@ -73,7 +74,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # --- validate & fetch zone instance (pk peut ne pas être 'id') ---
+        # zone
         zone_pk = syst_zones._meta.pk.name
         try:
             zone_obj = syst_zones.objects.get(**{zone_pk: zone_id})
@@ -83,10 +84,10 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # ✅ Option B: actor_id est un entier (pas de fetch MeteoActeur)
+        # ✅ INSERT SANS VERIF: on assigne directement la colonne actor_id via actor_id_id
         to_create = [
             MeteoFieldRequest(
-                actor_id=aid,                        # ✅ entier direct
+                actor_id_id=aid,                     # ✅ IMPORTANT
                 meteo_indicator_measure_id=measure,
                 zone_id=zone_obj,
                 formats=formats,
@@ -107,21 +108,17 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         with transaction.atomic():
             created = MeteoFieldRequest.objects.bulk_create(to_create)
 
-            # Acteurs à notifier (role pilier = 1) dans la zone du body
             notifs_acteurs = MeteoActeur.objects.filter(
-                zone_id_id=zone_id,
-                is_active=True,
-                role_id_id=1
+                zone_id_id=zone_id, is_active=True, role_id_id=1
             )
 
-            # 1) Création des décisions
+            # Décisions
             for acteur in notifs_acteurs:
                 canal_id = getattr(acteur, "canal_id_id", None)
                 langage_code = getattr(acteur, "langage_code", "FR")
 
                 MeteoNotifActeurDecision.objects.create(
-                    zone_id=zone_obj,                 # ✅ FIX : instance attendue
-                    # OU zone_id_id=zone_id si tu préfères passer un int
+                    zone_id=zone_obj,                 # ✅ instance
                     acteur_id=acteur.pk,
                     canal_id=canal_id or 0,
                     comment=message,
@@ -130,7 +127,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 )
                 notifications_summary["notif_decision_created"] += 1
 
-            # 2) Préparer envois
+            # Préparer envois
             for acteur in notifs_acteurs:
                 canal_id = getattr(acteur, "canal_id_id", None)
                 phone = getattr(acteur, "telephone", None)
@@ -157,7 +154,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 elif canal_id == 3 and email:
                     notifications_summary["email_to_send"] += 1
 
-            # 3) Envoi après commit
+            # Envoi après commit
             if send_jobs:
                 def _process_send_jobs(jobs=send_jobs):
                     for job in jobs:

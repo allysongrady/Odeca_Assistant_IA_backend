@@ -15,12 +15,18 @@ from localisation_app.modules.zones.models import syst_zones
 class MeteoFieldRequest(models.Model):
     id = models.AutoField(primary_key=True)
 
-    actor_id = models.ForeignKey(
-        MeteoActeur,
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
+    # actor_id = models.ForeignKey(
+    #     MeteoActeur,
+    #     on_delete=models.SET_NULL,
+    #     null=True, blank=True,
+    #     db_column="actor_id",
+    #     related_name="field_requests",
+    # )
+
+    actor_id = models.IntegerField(
         db_column="actor_id",
-        related_name="field_requests",
+        null=True,
+        blank=True
     )
 
     meteo_indicator_measure_id = models.ForeignKey(
