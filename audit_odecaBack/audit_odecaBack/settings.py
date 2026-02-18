@@ -291,3 +291,4 @@ STARLINK_CLIENT_SECRET = os.getenv("STARLINK_CLIENT_SECRET")
 # ************************* CONFIGURATION KOBO ODK *********************************
 KOBO_API_TOKEN = os.getenv("KOBO_API_TOKEN", "")
 KOBO_DOWNLOAD_TIMEOUT = 30  # secondes avant timeout lors du téléchargement des médias
+KOBO_XFORM_ID_ODK = os.getenv("KOBO_XFORM_ID_ODK", "")
