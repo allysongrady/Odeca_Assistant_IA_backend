@@ -48,6 +48,25 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                 print(f"Erreur lors de la mise à jour de la mesure: {e}")
     
     @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        """Surcharge pour mettre à jour la mesure lors de la création"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Sauvegarder l'alerte
+        self.perform_create(serializer)
+        
+        # Récupérer l'instance créée
+        instance = serializer.instance
+        
+        # Mettre à jour la mesure avec le statut de l'alerte
+        if hasattr(instance, 'statut'):
+            self._update_measure_status(instance, instance.statut)
+        
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+    
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
         """Surcharge pour mettre à jour la mesure quand le statut change"""
         partial = kwargs.pop('partial', False)
