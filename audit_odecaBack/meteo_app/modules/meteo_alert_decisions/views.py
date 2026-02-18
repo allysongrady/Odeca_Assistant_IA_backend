@@ -87,7 +87,7 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             if zone_id:
                 acteurs = MeteoActeur.objects.filter(zone_id_id=zone_id, is_active=True, role_id_id=1)
                 for acteur in acteurs:
-                    canal_id = getattr(acteur, 'canal_id_id', None)
+                    canal_id = getattr(acteur, 'canal_id', None)
                     langage_code = getattr(acteur, 'langage_code', 'FR')
                     MeteoNotifActeurDecision.objects.create(
                         alert_id=instance.alert_id_id,
@@ -101,7 +101,7 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
                 # Envoi multi-canal selon canal_id de chaque acteur
                 for acteur in acteurs:
-                    canal_id = getattr(acteur, 'canal_id_id', None)
+                    canal_id = getattr(acteur, 'canal_id', None)
                     phone = getattr(acteur, 'telephone', None)
                     email = getattr(acteur, 'email', None)
                     txt_message = f"Décision enregistrée pour {getattr(instance.comment, 'upper', lambda: instance.comment)()} - Acteur: {acteur.nom} {acteur.prenom}"
