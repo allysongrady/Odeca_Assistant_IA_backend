@@ -32,84 +32,39 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
             return InsertMeteoAlertSerializer
         return MeteoAlertSerializer
     
-    def _update_measure_status(self, alert, action_statut):
+    def _update_measure_status(self, alert, action_data):
         """
-        Met à jour le statut de la mesure selon la logique des piliers:
-        
-        action_statut: le statut reçu dans le payload (2=Approuver, 3=Rejeter)
-        
-        Pilier 1:
-        - Approuver (action_statut=2): si meteo_status_action_id = 2, nouveau statut -> 2
-        - Rejeter (action_statut=3): si meteo_status_action_id = 1, nouveau statut -> 3
-        
-        Pilier 2:
-        - Approuver (action_statut=2): si meteo_status_action_id = 3, nouveau statut -> 2
-        - Rejeter (action_statut=3): si meteo_status_action_id = 2, nouveau statut -> 3
-        
-        Pilier 3:
-        - Approuver (action_statut=2): si meteo_status_action_id = 4, nouveau statut -> 2
-        - Rejeter (action_statut=3): si meteo_status_action_id = 3, nouveau statut -> 3
+        Met à jour le statut de la mesure selon le champ 'data':
+        - Si data = "new alert": met pilier=2 et meteo_status_action_id=2
+        - Si data = "rejeter": met pilier=1 et meteo_status_action_id=4
         """
         if alert.meteo_indicator_measure_id:
             from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
             try:
                 measure_id = alert.meteo_indicator_measure_id
                 
-                # Récupérer la mesure pour obtenir le pilier et meteo_status_action_id actuels
-                measure = MeteoIndicatorMeasure.objects.filter(id=measure_id).first()
-                
-                if not measure:
-                    print(f"Mesure {measure_id} non trouvée!")
-                    return
-                
-                current_pilier = measure.pilier
-                current_status_action = measure.meteo_status_action_id
-                
-                print(f"Mesure {measure_id}: pilier={current_pilier}, meteo_status_action_id={current_status_action}, action={action_statut}")
-                
-                # Déterminer le nouveau statut selon la logique des piliers
-                new_measure_statut = None
-                
-                # Pilier 1
-                if current_pilier == 1:
-                    if action_statut == 2 and current_status_action == 2:  # Approuver
-                        new_measure_statut = 2
-                        print(f"Pilier 1 - Approuvé: nouveau statut = 2")
-                    elif action_statut == 3 and current_status_action == 1:  # Rejeter
-                        new_measure_statut = 3
-                        print(f"Pilier 1 - Rejeté: nouveau statut = 3")
-                
-                # Pilier 2
-                elif current_pilier == 2:
-                    if action_statut == 2 and current_status_action == 3:  # Approuver
-                        new_measure_statut = 2
-                        print(f"Pilier 2 - Approuvé: nouveau statut = 2")
-                    elif action_statut == 3 and current_status_action == 2:  # Rejeter
-                        new_measure_statut = 3
-                        print(f"Pilier 2 - Rejeté: nouveau statut = 3")
-                
-                # Pilier 3
-                elif current_pilier == 3:
-                    if action_statut == 2 and current_status_action == 4:  # Approuver
-                        new_measure_statut = 2
-                        print(f"Pilier 3 - Approuvé: nouveau statut = 2")
-                    elif action_statut == 3 and current_status_action == 3:  # Rejeter
-                        new_measure_statut = 3
-                        print(f"Pilier 3 - Rejeté: nouveau statut = 3")
-                
-                # Mettre à jour la mesure seulement si les conditions sont remplies
-                if new_measure_statut is not None:
+                # Nouvelle alerte validée
+                if action_data == "new alert":
                     updated_count = MeteoIndicatorMeasure.objects.filter(
                         id=measure_id
-                    ).update(meteo_status_action_id=new_measure_statut)
+                    ).update(pilier=2, meteo_status_action_id=2)
                     
+                    print(f"Nouvelle alerte: Mesure {measure_id} mise à jour avec pilier=2, meteo_status_action_id=2")
                     print(f"Nombre de mesures mises à jour: {updated_count}")
+                    return
+                
+                # Alerte rejetée
+                elif action_data == "rejeter":
+                    updated_count = MeteoIndicatorMeasure.objects.filter(
+                        id=measure_id
+                    ).update(pilier=1, meteo_status_action_id=4)
                     
-                    # Vérifier la mise à jour
-                    measure.refresh_from_db()
-                    print(f"Mesure après update: pilier={measure.pilier}, meteo_status_action_id={measure.meteo_status_action_id}")
+                    print(f"Alerte rejetée: Mesure {measure_id} mise à jour avec pilier=1, meteo_status_action_id=4")
+                    print(f"Nombre de mesures mises à jour: {updated_count}")
+                    return
+                
                 else:
-                    print(f"Aucune mise à jour: conditions non remplies pour pilier={current_pilier}, action={action_statut}, meteo_status_action_id={current_status_action}")
+                    print(f"Valeur 'data' non reconnue: {action_data}. Aucune mise à jour effectuée.")
                     
             except Exception as e:
                 # Log l'erreur mais ne bloque pas la mise à jour de l'alerte
@@ -123,15 +78,19 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
+        # Récupérer le champ 'data' avant de sauvegarder
+        action_data = serializer.validated_data.pop('data', None)
+        level = serializer.validated_data.pop('level', None)
+        
         # Sauvegarder l'alerte
         self.perform_create(serializer)
         
         # Récupérer l'instance créée
         instance = serializer.instance
         
-        # Mettre à jour la mesure avec le statut de l'alerte
-        if hasattr(instance, 'statut'):
-            self._update_measure_status(instance, instance.statut)
+        # Mettre à jour la mesure selon le champ 'data'
+        if action_data:
+            self._update_measure_status(instance, action_data)
         
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
@@ -145,13 +104,16 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         
-        new_statut = serializer.validated_data.get('statut', instance.statut)
+        # Récupérer le champ 'data' avant de sauvegarder
+        action_data = serializer.validated_data.pop('data', None)
+        level = serializer.validated_data.pop('level', None)
         
         # Sauvegarder l'alerte
         self.perform_update(serializer)
         
-        # Mettre à jour la mesure sans condition
-        self._update_measure_status(instance, new_statut)
+        # Mettre à jour la mesure selon le champ 'data'
+        if action_data:
+            self._update_measure_status(instance, action_data)
         
         if getattr(instance, '_prefetched_objects_cache', None):
             instance._prefetched_objects_cache = {}
@@ -208,10 +170,11 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         """
         Met à jour le statut d'une alerte
         POST /meteo/alerts/{id}/update-status/
-        Body: {"statut": 1}
+        Body: {"statut": 1, "data": "new alert" | "rejeter"}
         """
         alert = self.get_object()
         new_status = request.data.get('statut')
+        action_data = request.data.get('data')
         
         if new_status is None:
             return Response({'error': 'Le champ statut est requis'}, status=400)
@@ -220,8 +183,9 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
             alert.statut = new_status
             alert.save()
             
-            # Mettre à jour la mesure sans condition
-            self._update_measure_status(alert, new_status)
+            # Mettre à jour la mesure selon le champ 'data'
+            if action_data:
+                self._update_measure_status(alert, action_data)
         
         serializer = self.get_serializer(alert)
         return Response({
@@ -232,7 +196,7 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='reject')
     def reject_alert(self, request):
         """
-        Rejette une alerte en mettant son statut à 3
+        Rejette une alerte
         POST /meteo/alerts/reject/
         Body: {"meteo_indicator_measure_id": 123}
         """
@@ -259,8 +223,8 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                 alert.statut = 3
                 alert.save()
                 
-                # Mettre à jour la mesure selon la logique des piliers
-                self._update_measure_status(alert, 3)
+                # Mettre à jour la mesure avec pilier=1 et meteo_status_action_id=4
+                self._update_measure_status(alert, "rejeter")
                 
                 serializer = self.get_serializer(alert)
                 return Response({

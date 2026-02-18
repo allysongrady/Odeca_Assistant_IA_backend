@@ -338,6 +338,9 @@ class MeteoAlertSerializer(serializers.ModelSerializer):
 
 
 class InsertMeteoAlertSerializer(serializers.ModelSerializer):
+    level = serializers.IntegerField(write_only=True, required=False)
+    data = serializers.CharField(write_only=True, required=False)
+    
     class Meta:
         model = MeteoAlert
         fields = [
@@ -348,7 +351,9 @@ class InsertMeteoAlertSerializer(serializers.ModelSerializer):
             'statut', 
             'type',
             'multi_source',
-            'confiance'
+            'confiance',
+            'level',
+            'data'
         ]
         
     def validate_statut(self, value):
