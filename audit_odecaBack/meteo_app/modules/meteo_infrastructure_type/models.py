@@ -25,7 +25,7 @@ class MeteoInfrastructureType(models.Model):
     is_critical = models.SmallIntegerField(null=True, blank=True, default=0) 
 
     class Meta:
-        db_table = 'meteo.meteo_infrastructure_type'
+        db_table = 'meteo_infrastructure_type'
         managed = False
         ordering = ['-infrastructure_type_id']
         indexes = [
