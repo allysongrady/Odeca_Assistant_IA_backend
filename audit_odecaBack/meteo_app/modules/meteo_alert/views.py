@@ -33,25 +33,78 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         return MeteoAlertSerializer
     
     def _update_measure_status(self, alert, new_statut):
+        """
+        Met à jour le statut de la mesure selon la logique des piliers:
         
+        Pilier 1:
+        - Approuver: si meteo_status_action_id = 2, statut -> 2
+        - Rejeter: si meteo_status_action_id = 1, statut -> 3
+        
+        Pilier 2:
+        - Approuver: si meteo_status_action_id = 3, statut -> 2
+        - Rejeter: si meteo_status_action_id = 2, statut -> 3
+        
+        Pilier 3:
+        - Approuver: si meteo_status_action_id = 4, statut -> 2
+        - Rejeter: si meteo_status_action_id = 3, statut -> 3
+        """
         if alert.meteo_indicator_measure_id:
             from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
             try:
                 measure_id = alert.meteo_indicator_measure_id
-                print(f"Mise à jour de la mesure {measure_id} avec statut={new_statut}")
                 
+                # Récupérer la mesure pour obtenir le pilier et meteo_status_action_id actuels
+                measure = MeteoIndicatorMeasure.objects.filter(id=measure_id).first()
+                
+                if not measure:
+                    print(f"Mesure {measure_id} non trouvée!")
+                    return
+                
+                current_pilier = measure.pilier
+                current_status_action = measure.meteo_status_action_id
+                
+                print(f"Mesure {measure_id}: pilier={current_pilier}, meteo_status_action_id={current_status_action}, nouveau statut alerte={new_statut}")
+                
+                # Déterminer le nouveau meteo_status_action_id selon la logique des piliers
+                new_status_action = current_status_action
+                
+                # Pilier 1
+                if current_pilier == 1:
+                    if new_statut == 2 and current_status_action == 2:  # Approuver
+                        new_status_action = 2
+                        print(f"Pilier 1 - Approuvé: meteo_status_action_id reste à 2")
+                    elif new_statut == 3 and current_status_action == 1:  # Rejeter
+                        new_status_action = 1
+                        print(f"Pilier 1 - Rejeté: meteo_status_action_id reste à 1")
+                
+                # Pilier 2
+                elif current_pilier == 2:
+                    if new_statut == 2 and current_status_action == 3:  # Approuver
+                        new_status_action = 3
+                        print(f"Pilier 2 - Approuvé: meteo_status_action_id reste à 3")
+                    elif new_statut == 3 and current_status_action == 2:  # Rejeter
+                        new_status_action = 2
+                        print(f"Pilier 2 - Rejeté: meteo_status_action_id reste à 2")
+                
+                # Pilier 3
+                elif current_pilier == 3:
+                    if new_statut == 2 and current_status_action == 4:  # Approuver
+                        new_status_action = 4
+                        print(f"Pilier 3 - Approuvé: meteo_status_action_id reste à 4")
+                    elif new_statut == 3 and current_status_action == 3:  # Rejeter
+                        new_status_action = 3
+                        print(f"Pilier 3 - Rejeté: meteo_status_action_id reste à 3")
+                
+                # Mettre à jour la mesure
                 updated_count = MeteoIndicatorMeasure.objects.filter(
                     id=measure_id
-                ).update(pilier=new_statut, meteo_status_action_id=new_statut)
+                ).update(meteo_status_action_id=new_status_action)
                 
                 print(f"Nombre de mesures mises à jour: {updated_count}")
                 
                 # Vérifier la mise à jour
-                measure = MeteoIndicatorMeasure.objects.filter(id=measure_id).first()
-                if measure:
-                    print(f"Mesure après update: pilier={measure.pilier}, meteo_status_action_id={measure.meteo_status_action_id}")
-                else:
-                    print(f"Mesure {measure_id} non trouvée!")
+                measure.refresh_from_db()
+                print(f"Mesure après update: pilier={measure.pilier}, meteo_status_action_id={measure.meteo_status_action_id}")
                     
             except Exception as e:
                 # Log l'erreur mais ne bloque pas la mise à jour de l'alerte
