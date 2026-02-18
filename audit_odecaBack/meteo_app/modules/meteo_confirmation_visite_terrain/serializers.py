@@ -29,7 +29,9 @@ class InsertMeteoFieldRequestSerializer(serializers.ModelSerializer):
     # )
     actor_id = serializers.IntegerField(required=False, allow_null=True)
     meteo_indicator_measure_id = serializers.IntegerField(required=False, allow_null=True)
-    zone_id = serializers.IntegerField(required=False, allow_null=True)
+    # zone_id = serializers.IntegerField(required=False, allow_null=True)
+    zone_id = serializers.IntegerField(required=False, allow_null=True, read_only=True)
+
 
     # meteo_indicator_measure_id = serializers.PrimaryKeyRelatedField(
     #     queryset=MeteoIndicatorMeasure.objects.all(),
@@ -88,7 +90,7 @@ class BulkMeteoFieldRequestSerializer(serializers.Serializer):
         allow_empty=False
     )
     meteo_indicator_measure_id = serializers.IntegerField(min_value=1)
-    zone_id = serializers.IntegerField(min_value=1)
+    # zone_id = serializers.IntegerField(min_value=1)
 
     pilier = serializers.IntegerField(min_value=0, max_value=2, required=False, default=0)
 
