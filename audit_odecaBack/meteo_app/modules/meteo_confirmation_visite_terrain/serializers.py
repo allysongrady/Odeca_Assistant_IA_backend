@@ -28,16 +28,19 @@ class InsertMeteoFieldRequestSerializer(serializers.ModelSerializer):
     #     allow_null=True
     # )
     actor_id = serializers.IntegerField(required=False, allow_null=True)
-    meteo_indicator_measure_id = serializers.PrimaryKeyRelatedField(
-        queryset=MeteoIndicatorMeasure.objects.all(),
-        required=False,
-        allow_null=True
-    )
-    zone_id = serializers.PrimaryKeyRelatedField(
-        queryset=syst_zones.objects.all(),
-        required=False,
-        allow_null=True
-    )
+    meteo_indicator_measure_id = serializers.IntegerField(required=False, allow_null=True)
+    zone_id = serializers.IntegerField(required=False, allow_null=True)
+
+    # meteo_indicator_measure_id = serializers.PrimaryKeyRelatedField(
+    #     queryset=MeteoIndicatorMeasure.objects.all(),
+    #     required=False,
+    #     allow_null=True
+    # )
+    # zone_id = serializers.PrimaryKeyRelatedField(
+    #     queryset=syst_zones.objects.all(),
+    #     required=False,
+    #     allow_null=True
+    # )
 
     formats = serializers.ListField(
         child=serializers.CharField(max_length=20),

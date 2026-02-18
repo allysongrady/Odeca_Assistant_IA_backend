@@ -21,21 +21,18 @@ class MeteoFieldRequest(models.Model):
         blank=True
     )
 
-    meteo_indicator_measure_id = models.ForeignKey(
-        MeteoIndicatorMeasure,
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        db_column="meteo_indicator_measure_id",
-        related_name="field_requests",
+    zone_id = models.IntegerField(
+        db_column="zone_id",
+        null=True,
+        blank=True
     )
 
-    zone_id = models.ForeignKey(
-        syst_zones,
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        db_column="zone_id",
-        related_name="field_requests",
+    meteo_indicator_measure_id = models.IntegerField(
+        db_column="meteo_indicator_measure_id",
+        null=True,
+        blank=True
     )
+
 
     pilier = models.SmallIntegerField(default=0)  # 0: No,1: Pilier,2: Pilier + Notification etc ...
 

@@ -33,7 +33,6 @@ from meteo_app.modules.meteo_alert_interne.views import MeteoAlertInterneAPIView
 from meteo_app.modules.meteo_quality_daily.views import MeteoQualityDailyAPIView
 from meteo_app.modules.meteo_station.views import MeteoStationAPIView
 from meteo_app.modules.meteo_statut.views import MeteoStatutAPIView
-from meteo_app.modules.meteo_statut_alert.views import MeteoStatutAlertAPIView
 from meteo_app.modules.ews_rule.views import EwsRuleViewSet
 from meteo_app.modules.meteo_geodata.views import MeteoGeoDataAPIView
 from meteo_app.modules.meteo_hopital_cds.views import MeteoHopitalCdsAPIView
@@ -54,6 +53,8 @@ from meteo_app.modules.ews_odk_confirmation_terrain.views import kobo_confirmati
 from meteo_app.modules.ews_odk_confirmation_terrain_traite.views import OdkConfirmationTerrainTraiteViewSet
 from meteo_app.modules.remonte_pilier.views import RemontePilierAPIView
 from meteo_app.modules.reponse_besoin.views import ReponseBesoinAPIView
+# from meteo_app.modules.meteo
+
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -65,7 +66,7 @@ router.register("meteo_alert_interne", MeteoAlertInterneAPIView)
 router.register("meteo_quality_daily", MeteoQualityDailyAPIView)
 router.register("meteo_station", MeteoStationAPIView)
 router.register("meteo_statut", MeteoStatutAPIView)
-router.register("meteo_statut_alert", MeteoStatutAlertAPIView)
+# router.register("meteo_statut_alert", MeteoStatutAlertAPIView)
 router.register("meteo_rule", MeteoRuleAPIView)
 router.register("ews_rule", EwsRuleViewSet)
 router.register("meteo_geodata", MeteoGeoDataAPIView)
