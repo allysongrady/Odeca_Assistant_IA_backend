@@ -77,7 +77,6 @@ class MeteoActeur(models.Model):
         related_name="meteo_acteurs",
         db_index=True,
     )
-    canal = models.CharField(max_length=50, null=True, blank=True)  # ex: WhatsApp, SMS, etc.
     langage_code = models.CharField(max_length=10, null=True, blank=True)
  
     is_active = models.BooleanField(default=True)
