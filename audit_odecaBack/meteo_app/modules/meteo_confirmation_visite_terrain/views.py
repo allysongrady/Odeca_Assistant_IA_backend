@@ -209,11 +209,12 @@ class MeteoFieldRequestAPIView(viewsets.ModelViewSet):
                     notifications_summary["email_to_send"] += 1
 
             def _send_all_sms():
+                nonlocal notifications_summary
                 for job in send_jobs:
                     try:
                         result = send_sms_notification(job["phone"], job["message"])
                         success = result.get("success", False)
-                        
+
                         if success:
                             notifications_summary["sms_sent"] += 1
                             LOGGER.info(
