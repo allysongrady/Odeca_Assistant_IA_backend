@@ -132,7 +132,7 @@ class ModulesWithRoutesView(APIView):
 
 class ModulesWithRoutesView2(APIView):
     async def get(self, request):
-        qs = module_route.objects.select_related("module_id").order_by("module_id")
+        qs = module_route.objects.select_related("module_id").order_by("niveau", "module_id")
         route_list = await sync_to_async(list)(qs)
         modules_map = {}
 
@@ -150,7 +150,8 @@ class ModulesWithRoutesView2(APIView):
             modules_map[mod.module_id]["routes"].append({
                 "nom_route": r.nom_route,
                 "path": r.path,
-                "collect": r.collect
+                "collect": r.collect,
+                "niveau": r.niveau
             })
             
         result = list(modules_map.values())
