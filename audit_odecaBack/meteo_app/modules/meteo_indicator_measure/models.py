@@ -87,6 +87,8 @@ class MeteoIndicatorMeasure(models.Model):
     priority_needs_id = models.IntegerField(null=True, blank=True)
     admin_id = models.BigIntegerField(null=True, blank=True)
     est_diffuse = models.IntegerField(default=0)
+    meteo_rule_id = models.IntegerField(null=True, blank=True)
+    pilier = models.SmallIntegerField(default=1)
 
     class Meta:
         db_table = 'meteo_indicator_measure'
@@ -99,6 +101,7 @@ class MeteoIndicatorMeasure(models.Model):
             models.Index(fields=['province_id'], name='idx_meteo_measure_province'),
             models.Index(fields=['indicator_type_source_id'], name='idx_meteo_measure_source'),
             models.Index(fields=['meteo_status_action_id'], name='idx_meteo_measure_status'),
+            models.Index(fields=['meteo_rule_id'], name='idx_meteo_measure_rule'),
         ]
 
     def __str__(self):
