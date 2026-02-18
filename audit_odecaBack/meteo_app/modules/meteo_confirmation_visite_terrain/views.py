@@ -128,14 +128,14 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 canal_id = getattr(acteur, "canal_id_id", None)
                 langage_code = getattr(acteur, "langage_code", "FR")
 
-                MeteoNotifActeurDecision.objects.create(
-                    zone_id=zone_id,
-                    acteur_id=acteur.pk,
-                    canal_id=canal_id or 0,
-                    comment=message,
-                    langage_code=langage_code or "FR",
-                    is_pilier=pilier,
-                )
+                # MeteoFieldRequest.objects.create(
+                #     zone_id=zone_id,
+                #     acteur_id=acteur.pk,
+                #     canal_id=canal_id or 0,
+                #     comment=message,
+                #     langage_code=langage_code or "FR",
+                #     is_pilier=pilier,
+                # )
 
                 notifications_summary["notif_decision_created"] += 1
 
