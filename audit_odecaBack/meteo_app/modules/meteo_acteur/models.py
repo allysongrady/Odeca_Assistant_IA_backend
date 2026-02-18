@@ -11,10 +11,9 @@ from localisation_app.modules.provinces.models import syst_provinces
 from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.zones.models import syst_zones
 from localisation_app.modules.collines.models import syst_collines
-
+from meteo_app.modules.meteo_communautaire_roles.models import MeteoCommunautaireRole
 from meteo_app.modules.meteo_type_acteur.models import MeteoTypeActeur
 from meteo_app.modules.meteo_diffusion_canal.models import MeteoDiffusionCanal
-from meteo_app.modules.meteo_communautaire_roles.models import MeteoCommunautaireRole
 
 
 class MeteoActeur(models.Model):
@@ -25,13 +24,12 @@ class MeteoActeur(models.Model):
     acteur_id = models.AutoField(primary_key=True)
 
     nom = models.CharField(max_length=150)
-    prenom = models.CharField(max_length=150, null=True, blank=True)
+    prenom = models.CharField(max_length=150)
     email = models.CharField(max_length=100, null=True, blank=True)
     prenom = models.CharField(max_length=150)
 
     email = models.EmailField(max_length=100, null=True, blank=True)
     telephone = models.CharField(max_length=30, null=True, blank=True)
-
     type_acteur_id = models.ForeignKey(
         MeteoTypeActeur,
         on_delete=models.CASCADE,
@@ -79,10 +77,11 @@ class MeteoActeur(models.Model):
         related_name="meteo_acteurs",
         db_index=True,
     )
-
+    langage_code = models.CharField(max_length=10, null=True, blank=True)
+ 
     is_active = models.BooleanField(default=True)
+
     created_at = models.DateTimeField(default=timezone.now)
-    canal_id = models.SmallIntegerField(null=True, blank=True)
     langage_code = models.CharField(max_length=10, null=True, blank=True)
     role_id = models.IntegerField(null=True, blank=True)
     canal_id = models.ForeignKey(
@@ -90,7 +89,7 @@ class MeteoActeur(models.Model):
         null=True,
         blank=True,
         db_column="canal_id",
-        on_delete=models.SET_NULL,     # ✅ recommandé
+        on_delete=models.SET_NULL,
         related_name="acteurs",
         db_index=True,
     )
@@ -124,10 +123,4 @@ class MeteoActeur(models.Model):
         
 
     def __str__(self):
-        return f"{self.nom} {self.prenom or ''}".strip()
-    def __str__(self) -> str:
-        return f"{self.nom} {self.prenom}".strip()
-
-    @property
-    def full_name(self) -> str:
-        return f"{self.nom} {self.prenom}".strip()
+        return self.nom

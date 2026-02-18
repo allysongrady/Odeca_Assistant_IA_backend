@@ -3,8 +3,9 @@ from django.conf import settings
 from django.conf.urls.static import static
 from adrf import routers
 
-# from audit_odecaBack.meteo_app.modules.meteo_station import views
+from meteo_app.modules.meteo_confirmation_visite_terrain.views import MeteoFieldRequestAPIView
 from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
+from meteo_app.modules.meteo_notif_acteur_decision.views import MeteoNotifActeurDecisionAPIView
 from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
 from meteo_app.modules.type_rapport.views import MeteoReportTypeAPIView
 from meteo_app.modules.meteo_diffusion_acteurs.views import MeteoDiffusionActeursAPIView
@@ -85,6 +86,7 @@ router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
 router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
 router.register("meteo_acteur", MeteoActeurAPIView)
 
+
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register("meteo_rule_result", MeteoRuleResultAPIView)
 router.register(r'assessments', alerte_precoce_ai_views.RiskAssessmentViewSet, basename='risk-assessment')
@@ -101,15 +103,18 @@ router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
 router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_type_acteur")
 router.register(r"meteo-alert-decisions", MeteoAlertDecisionAPIView, basename="meteo-alert-decisions")
 router.register(r"meteo-report-types", MeteoReportTypeAPIView, basename="meteo-report-types")
-
+router.register(r"notif-acteur-decisions", MeteoNotifActeurDecisionAPIView, basename="notif-acteur-decisions")
+    
 
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 router.register("meteo_diffusion_acteurs", MeteoDiffusionActeursAPIView)
 router.register("meteo_communautaire_roles", MeteoCommunautaireRoleAPIView)
+router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
 router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
 router.register(r"reponse-besoin", ReponseBesoinAPIView, basename="reponse-besoin")
-router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
+router.register(r"meteo_confir_visite_terrain_actor", MeteoFieldRequestAPIView, basename="meteo_confir_visite_terrain_actor")
+    
 
 urlpatterns = [
     # Kobo webhook
