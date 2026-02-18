@@ -34,19 +34,37 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
     
     def _update_measure_status(self, alert, new_statut):
         """
-        Met à jour le pilier de la mesure en fonction du statut de l'alerte
-        Mapping: statut alerte -> pilier
-        - statut 2 (validé) -> pilier = 2
+        Met à jour le pilier de la mesure avec la même valeur que le statut de l'alerte
+        Le pilier de la mesure prend la valeur du statut de l'alerte
         """
-        if new_statut == 2 and alert.meteo_indicator_measure_id:
+        if alert.meteo_indicator_measure_id:
             from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
             try:
                 MeteoIndicatorMeasure.objects.filter(
                     id=alert.meteo_indicator_measure_id
-                ).update(pilier=2)
+                ).update(pilier=new_statut)
             except Exception as e:
                 # Log l'erreur mais ne bloque pas la mise à jour de l'alerte
                 print(f"Erreur lors de la mise à jour de la mesure: {e}")
+    
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        """Surcharge pour mettre à jour la mesure lors de la création"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        # Sauvegarder l'alerte
+        self.perform_create(serializer)
+        
+        # Récupérer l'instance créée
+        instance = serializer.instance
+        
+        # Mettre à jour la mesure avec le statut de l'alerte
+        if hasattr(instance, 'statut'):
+            self._update_measure_status(instance, instance.statut)
+        
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
     
     @transaction.atomic
     def update(self, request, *args, **kwargs):
