@@ -16,7 +16,7 @@ class MeteoFieldRequest(models.Model):
     id = models.AutoField(primary_key=True)
 
     # actor_id = models.ForeignKey(
-    #     MeteoActeur,
+    #     MeteoActeur,  
     #     on_delete=models.SET_NULL,
     #     null=True, blank=True,
     #     db_column="actor_id",
