@@ -3,6 +3,7 @@ from django.urls import path, include
 from adrf import routers
 
 from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
+from meteo_app.modules.meteo_notif_acteur_decision.views import MeteoNotifActeurDecisionAPIView
 from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
 from meteo_app.modules.type_rapport.views import MeteoReportTypeAPIView
 from meteo_app.modules.meteo_diffusion_acteurs.views import MeteoDiffusionActeursAPIView
@@ -83,6 +84,7 @@ router.register("meteo_infrastructure", MeteoInfrastructureAPIView)
 router.register("meteo_infra_type", MeteoInfrastructureTypeAPIView)
 router.register("meteo_acteur", MeteoActeurAPIView)
 
+
 router.register("meteo_alert_history", MeteoAlertHistoryAPIView)
 router.register("meteo_rule_result", MeteoRuleResultAPIView)
 router.register(r'assessments', alerte_precoce_ai_views.RiskAssessmentViewSet, basename='risk-assessment')
@@ -99,7 +101,8 @@ router.register(r"meteo-rules", MeteoRuleAPIView, basename="meteo-rules")
 router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_type_acteur")
 router.register(r"meteo-alert-decisions", MeteoAlertDecisionAPIView, basename="meteo-alert-decisions")
 router.register(r"meteo-report-types", MeteoReportTypeAPIView, basename="meteo-report-types")
-
+router.register(r"notif-acteur-decisions", MeteoNotifActeurDecisionAPIView, basename="notif-acteur-decisions")
+    
 
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)

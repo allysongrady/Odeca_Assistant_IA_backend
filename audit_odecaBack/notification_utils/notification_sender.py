@@ -1,3 +1,9 @@
+"""
+Authors: Franssen <franssen@mediabox.bi>
+Description: Utility functions for sending notifications (SMS, WhatsApp, Email)
+Date: 2026-02-16
+"""
+
 import logging
 from typing import Optional, Dict, Any
 import requests
@@ -9,11 +15,6 @@ DEFAULT_SMS_URL = "https://devapi.mediabox.bi/api_ussd_php/Smpp_econet/test_smpp
 def send_sms_notification(phone: str, txt_message: str, url: Optional[str] = None,
                           timeout: int = 10, extra_headers: Optional[Dict[str, str]] = None,
                           session: Optional[requests.Session] = None) -> Dict[str, Any]:
-    """
-    Envoie un SMS au endpoint SMPP.
-    Payload JSON attendu: {"phone":"<numero>","txt_message":"<texte>"}
-    Retourne: {"success": bool, "status_code": int|None, "response": str|None, "error": str|None}
-    """
     url = url or DEFAULT_SMS_URL
     payload = {"phone": str(phone), "txt_message": str(txt_message)}
     headers = {"Content-Type": "application/json"}

@@ -676,6 +676,7 @@ dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "python-dotenv" },
     { name = "reportlab" },
+    { name = "requests" },
     { name = "rest-framework-simplejwt" },
     { name = "tweepy" },
 ]
@@ -696,6 +697,7 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.13" },
     { name = "python-dotenv", specifier = ">=1.2.1" },
     { name = "reportlab", specifier = ">=4.4.10" },
+    { name = "requests", specifier = ">=2.32.5" },
     { name = "rest-framework-simplejwt", specifier = ">=0.0.2" },
     { name = "tweepy", specifier = ">=4.16.0" },
 ]

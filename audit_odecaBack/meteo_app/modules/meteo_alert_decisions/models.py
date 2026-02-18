@@ -70,7 +70,6 @@ class MeteoAlertDecision(models.Model):
         indexes = [
             models.Index(fields=["alert_id"]),
             models.Index(fields=["acteur_id"]),
-            # models.Index(fields=["user_id"]),
             models.Index(fields=["meteo_status_action_id"]),
         ]
 

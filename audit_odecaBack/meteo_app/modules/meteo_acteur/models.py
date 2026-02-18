@@ -1,6 +1,6 @@
 """
 Author: franssen <franssen@mediabox.bi>
-description: Models for acteurs EWS (community / diffusion)
+description: Models for acteurs EWS météo
 Date: 2026-02-16
 """
 
