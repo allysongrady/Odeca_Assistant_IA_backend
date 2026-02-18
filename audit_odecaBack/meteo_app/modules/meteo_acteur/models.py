@@ -118,7 +118,7 @@ class MeteoActeur(models.Model):
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
-        db_table = "meteo_acteur"
+        db_table = "meteo_communautaire_acteurs"
         managed = False
         verbose_name = "Acteur météo"
         
