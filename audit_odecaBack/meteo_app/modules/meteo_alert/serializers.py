@@ -363,3 +363,21 @@ class InsertMeteoAlertSerializer(serializers.ModelSerializer):
                 "Le statut doit être 0 (en attente), 1 (analysé), 2 (validé), 3 (diffusé) ou 4 (response)"
             )
         return value
+    
+    def create(self, validated_data):
+        """Surcharge pour retirer les champs level et data avant la création"""
+        # Retirer les champs qui ne sont pas dans le modèle
+        validated_data.pop('level', None)
+        validated_data.pop('data', None)
+        
+        # Créer l'instance normalement
+        return super().create(validated_data)
+    
+    def update(self, instance, validated_data):
+        """Surcharge pour retirer les champs level et data avant la mise à jour"""
+        # Retirer les champs qui ne sont pas dans le modèle
+        validated_data.pop('level', None)
+        validated_data.pop('data', None)
+        
+        # Mettre à jour l'instance normalement
+        return super().update(instance, validated_data)
