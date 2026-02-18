@@ -2,6 +2,7 @@
 from django.urls import path, include
 from adrf import routers
 
+from meteo_app.modules.meteo_confirmation_visite_terrain.views import MeteoFieldRequestAPIView
 from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
 from meteo_app.modules.meteo_notif_acteur_decision.views import MeteoNotifActeurDecisionAPIView
 from meteo_app.modules.meteo_communautaire_roles.views import MeteoCommunautaireRoleAPIView
@@ -108,9 +109,11 @@ router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
 router.register("meteo_diffusion_acteurs", MeteoDiffusionActeursAPIView)
 router.register("meteo_communautaire_roles", MeteoCommunautaireRoleAPIView)
+router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
 router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
 router.register(r"reponse-besoin", ReponseBesoinAPIView, basename="reponse-besoin")
-router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIView)
+router.register(r"meteo_confir_visite_terrain_actor", MeteoFieldRequestAPIView, basename="meteo_confir_visite_terrain_actor")
+    
 
 urlpatterns = [
     # Kobo webhook
