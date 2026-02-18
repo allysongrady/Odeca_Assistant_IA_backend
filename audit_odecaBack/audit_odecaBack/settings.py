@@ -285,3 +285,6 @@ STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
 STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v1/account"
 STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
 STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
+# ************************* CONFIGURATION KOBO ODK *********************************
+KOBO_API_TOKEN = os.getenv("KOBO_API_TOKEN", "")
+KOBO_DOWNLOAD_TIMEOUT = 30  # secondes avant timeout lors du téléchargement des médias
