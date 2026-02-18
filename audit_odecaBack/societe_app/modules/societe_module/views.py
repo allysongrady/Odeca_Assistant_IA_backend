@@ -40,7 +40,7 @@ class SocieteModulesWithRoutesView(APIView):
         # 2) Récupérer toutes les routes liées aux modules
         route_qs = module_route.objects.filter(
             module_id__in=module_ids
-        ).select_related("module_id").order_by("module_id")
+        ).select_related("module_id").order_by("niveau", "module_id")
 
         routes = await sync_to_async(list)(route_qs)
 
@@ -62,7 +62,8 @@ class SocieteModulesWithRoutesView(APIView):
             module_map[mid]["routes"].append({
                 "nom_route": route.nom_route,
                 "path": route.path,
-                "collect": route.collect
+                "collect": route.collect,
+                "niveau": route.niveau
             })
 
         # SORTIE LIST
