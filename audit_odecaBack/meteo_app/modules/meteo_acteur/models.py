@@ -1,6 +1,6 @@
 """
 Author: franssen <franssen@mediabox.bi>
-description: Models for acteurs EWS météo
+description: Models for acteurs EWS (community / diffusion)
 Date: 2026-02-16
 """
 
@@ -118,7 +118,7 @@ class MeteoActeur(models.Model):
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
-        db_table = "meteo_communautaire_acteurs"
+        db_table = "meteo_acteur"
         managed = False
         verbose_name = "Acteur météo"
         
