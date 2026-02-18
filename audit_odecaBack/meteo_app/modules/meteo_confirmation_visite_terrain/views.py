@@ -11,8 +11,6 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 from django.db import transaction
-from rest_framework.decorators import action
-
 
 from .models import MeteoFieldRequest
 from .serializers import (
@@ -25,6 +23,10 @@ from meteo_app.modules.meteo_acteur.models import MeteoActeur
 from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
 from localisation_app.modules.zones.models import syst_zones
 
+# adapte selon ton projet
+from meteo_app.modules.meteo_notif_acteur_decision.models import MeteoNotifActeurDecision
+from notification_utils.notification_sender import send_sms_notification
+
 
 class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MeteoFieldRequest.objects.all().order_by("-id")
@@ -34,9 +36,9 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     pagination_class = CustomPagination
 
-    filterset_fields = ["actor_id", "meteo_indicator_measure_id", "zone_id", "created_at"]
+    filterset_fields = ["actor_id", "meteo_indicator_measure_id", "zone_id", "created_at", "pilier"]
     search_fields = ["message"]
-    ordering_fields = ["id", "created_at"]
+    ordering_fields = ["id", "created_at", "pilier"]
     ordering = ["-id"]
 
     permit_list_expands = ["actor_id", "meteo_indicator_measure_id", "zone_id"]
@@ -51,11 +53,12 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         """
         Body:
         {
-          "actor_ids": [2],
+          "actor_ids": [2,5,9],
           "meteo_indicator_measure_id": 65,
           "zone_id": 133,
           "formats": ["VIDEO","AUDIO","PHOTO","DRONE"],
-          "message": "..."
+          "message": "...",
+          "pilier": 1
         }
         """
         payload = BulkMeteoFieldRequestSerializer(data=request.data)
@@ -67,46 +70,117 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         zone_id = data["zone_id"]
         formats = data.get("formats", [])
         message = data["message"]
+        pilier = data.get("pilier", 0)
 
-        # validate FK existence
+        # --- validate measure ---
         if not MeteoIndicatorMeasure.objects.filter(id=measure_id).exists():
-            return Response({"detail": f"meteo_indicator_measure_id={measure_id} introuvable."}, status=400)
+            return Response(
+                {"detail": f"meteo_indicator_measure_id={measure_id} introuvable."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-        if not syst_zones.objects.filter(**{syst_zones._meta.pk.name: zone_id}).exists():
-            return Response({"detail": f"zone_id={zone_id} introuvable."}, status=400)
+        # --- validate zone ---
+        zone_pk = syst_zones._meta.pk.name
+        if not syst_zones.objects.filter(**{zone_pk: zone_id}).exists():
+            return Response(
+                {"detail": f"zone_id={zone_id} introuvable."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-        existing = set(
-            MeteoActeur.objects.filter(acteur_id__in=actor_ids).values_list("acteur_id", flat=True)
+        # --- validate actors ---
+        existing_ids = set(
+            MeteoActeur.objects.filter(acteur_id__in=actor_ids)
+            .values_list("acteur_id", flat=True)
         )
-        missing = [x for x in actor_ids if x not in existing]
+        missing = [aid for aid in actor_ids if aid not in existing_ids]
         if missing:
-            return Response({"detail": f"actor_ids introuvables: {missing}"}, status=400)
+            return Response(
+                {"detail": f"actor_ids introuvables: {missing}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
+        # --- création MeteoFieldRequest ---
         to_create = [
             MeteoFieldRequest(
                 actor_id_id=aid,
                 meteo_indicator_measure_id_id=measure_id,
                 zone_id_id=zone_id,
                 formats=formats,
-                message=message
+                message=message,
+                pilier=pilier
             )
             for aid in actor_ids
         ]
 
+        notifications_summary = {
+            "notif_decision_created": 0,
+            "sms_sent": 0,
+            "whatsapp_to_send": 0,
+            "email_to_send": 0,
+        }
+
         with transaction.atomic():
             created = MeteoFieldRequest.objects.bulk_create(to_create)
 
-        out = MeteoFieldRequestSerializer(created, many=True).data
-        return Response({"created_count": len(created), "results": out}, status=status.HTTP_201_CREATED)
+            acteurs = MeteoActeur.objects.filter(zone_id_id=zone_id, is_active=True, role_id_id=1)
 
+            for acteur in acteurs:
+                canal_id = getattr(acteur, "canal_id_id", None)
+                langage_code = getattr(acteur, "langage_code", "FR")
+
+                MeteoNotifActeurDecision.objects.create(
+                    zone_id=zone_id,
+                    acteur_id=acteur.pk,
+                    canal_id=canal_id or 0,
+                    comment=message,
+                    langage_code=langage_code or "FR",
+                    is_pilier=pilier,
+                )
+
+                notifications_summary["notif_decision_created"] += 1
+
+            for acteur in acteurs:
+                canal_id = getattr(acteur, "canal_id_id", None)
+                phone = getattr(acteur, "telephone", None)
+                email = getattr(acteur, "email", None)
+
+                txt_message = f"Décision enregistrée pour {message.upper()} - Acteur: {acteur.nom} {acteur.prenom}"
+
+                if canal_id == 1 and phone:
+                    send_sms_notification(phone, txt_message)
+                    notifications_summary["sms_sent"] += 1
+
+                elif canal_id == 2 and phone:
+                    notifications_summary["whatsapp_to_send"] += 1
+
+                elif canal_id == 3 and email:
+                    notifications_summary["email_to_send"] += 1
+
+                elif canal_id == 4:
+                    pass 
+
+                elif canal_id == 5:
+                    pass 
+
+        out = MeteoFieldRequestSerializer(created, many=True).data
+
+        return Response(
+            {
+                "created_count": len(created),
+                "results": out,
+                "notifications": notifications_summary,
+                "detail": "Demandes créées et notifications envoyées automatiquement."
+            },
+            status=status.HTTP_201_CREATED
+        )
 
     @action(detail=False, methods=["get"], url_path="by-measure")
     def by_measure(self, request):
-        measure_id = request.query_params.get("meteo_indicator_measure_id", None)
+        measure_id = request.query_params.get("meteo_indicator_measure_id")
 
         if not measure_id:
             return Response(
-                {"detail": "Paramètre 'meteo_indicator_measure_id' est obligatoire. Ex: ?meteo_indicator_measure_id=65"},
+                {"detail": "Paramètre 'meteo_indicator_measure_id' obligatoire"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -117,7 +191,6 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         qs = self.get_queryset().filter(meteo_indicator_measure_id_id=measure_id)
 
-        # Pagination DRF
         page = self.paginate_queryset(qs)
         if page is not None:
             ser = self.get_serializer(page, many=True)

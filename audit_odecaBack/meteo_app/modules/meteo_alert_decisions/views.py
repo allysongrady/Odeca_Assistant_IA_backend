@@ -144,7 +144,7 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         - is_pilier: obligatoire (0,1,2) basé sur MeteoNotifActeurDecision.is_pilier
         - alert_id: optionnel (id de MeteoAlert)
         """
-
+        
         is_pilier = request.query_params.get("is_pilier", None)
         alert_id = request.query_params.get("alert_id", None)
 
