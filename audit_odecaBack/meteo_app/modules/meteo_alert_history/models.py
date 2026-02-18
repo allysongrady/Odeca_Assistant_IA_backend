@@ -9,8 +9,6 @@ from django.utils import timezone
 
 class MeteoAlertHistory(models.Model):
     id = models.AutoField(primary_key=True)
-    
-    # Relations
     indicator_measure_id = models.IntegerField(null=True, blank=True)
     province_id = models.IntegerField(null=True, blank=True)
     commune_id = models.IntegerField(null=True, blank=True)
@@ -20,12 +18,8 @@ class MeteoAlertHistory(models.Model):
     alert_id = models.IntegerField(null=True, blank=True)
     meteo_status_action_id = models.IntegerField(null=True, blank=True, default=1)
     indicator_type_source_id = models.IntegerField(null=True, blank=True)
-    
-    # Données
     level = models.CharField(max_length=20, null=False, blank=False)
     comment = models.TextField(null=True, blank=True)
-    
-    # Dates
     effective_from = models.DateTimeField(null=False, blank=False, default=timezone.now)
     effective_to = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)

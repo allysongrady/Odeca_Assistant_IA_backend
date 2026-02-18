@@ -1,7 +1,7 @@
 """
-Author: franssen <franssen@mediabox.bi>
-description: Indicateur
-Date: 2026-02-15
+    Author: franssen <franssen@mediabox.bi>
+    description: Indicateur
+    Date: 2026-02-15
 """
 
 from rest_flex_fields.views import FlexFieldsModelViewSet
