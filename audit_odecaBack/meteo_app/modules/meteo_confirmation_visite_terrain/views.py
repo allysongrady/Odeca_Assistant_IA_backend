@@ -163,7 +163,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         except ValueError:
             return Response({"detail": "meteo_indicator_measure_id doit être un entier."}, status=400)
 
-        qs = self.get_queryset().filter(meteo_indicator_measure_id_id=measure_id)
+        qs = self.get_queryset().filter(meteo_indicator_measure_id=measure_id)
         page = self.paginate_queryset(qs)
         if page is not None:
             ser = self.get_serializer(page, many=True)
