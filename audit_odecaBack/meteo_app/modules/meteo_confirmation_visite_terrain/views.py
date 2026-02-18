@@ -194,7 +194,12 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 if canal_id == 1 and phone:
                     normalized = "".join(c for c in str(phone) if c.isdigit() or c == "+").strip()
                     if len(normalized) >= 7:
-                        send_jobs.append((normalized, txt_message))
+                        send_jobs.append({
+                            "canal": "sms",
+                            "phone": normalized,
+                            "message": txt_message,
+                            "acteur_id": acteur.acteur_id
+                        })
                         notifications_summary["sms_attempts"] += 1
                     else:
                         LOGGER.warning("Skipped SMS invalid phone acteur=%s phone=%s", acteur.acteur_id, phone)
@@ -206,17 +211,28 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                     notifications_summary["email_to_send"] += 1
 
             def _send_all_sms():
-                for phone, txt in send_jobs:
+                for job in send_jobs:
                     try:
-                        ok = send_sms_notification(phone, txt)
-                        if ok:
+                        result = send_sms_notification(job["phone"], job["message"])
+                        success = result.get("success", False)
+                        
+                        if success:
                             notifications_summary["sms_sent"] += 1
+                            LOGGER.info(
+                                "SMS SENT | acteur=%s phone=%s status=%s",
+                                job.get("acteur_id"), job.get("phone"), result.get("status_code")
+                            )
                         else:
                             notifications_summary["sms_failed"] += 1
-                        LOGGER.info("SMS sent=%s phone=%s", ok, phone)
-                    except Exception:
+                            LOGGER.warning(
+                                "SMS FAILED | acteur=%s phone=%s status=%s error=%s",
+                                job.get("acteur_id"), job.get("phone"), 
+                                result.get("status_code"), result.get("error")
+                            )
+                    except Exception as exc:
                         notifications_summary["sms_failed"] += 1
-                        LOGGER.exception("SMS error phone=%s", phone)
+                        LOGGER.exception("SMS EXCEPTION | acteur=%s phone=%s | exc=%s", 
+                                       job.get("acteur_id"), job.get("phone"), str(exc))
 
             transaction.on_commit(_send_all_sms)
 
