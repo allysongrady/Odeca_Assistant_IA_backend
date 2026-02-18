@@ -3,12 +3,12 @@ Author: Franssen <franssen@mediabox.bi>
 description: Model for MeteoFieldRequest
 Date: 2026-02-17
 """
-
 from django.db import models
 from django.utils import timezone
+from django.contrib.postgres.fields import ArrayField
 
+from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
 from meteo_app.modules.meteo_acteur.models import MeteoActeur
-from meteo_app.modules.meteo_alert.models import MeteoAlert
 from localisation_app.modules.zones.models import syst_zones
 
 
@@ -23,11 +23,11 @@ class MeteoFieldRequest(models.Model):
         related_name="field_requests",
     )
 
-    alert_id = models.ForeignKey(
-        MeteoAlert,
+    meteo_indicator_measure_id = models.ForeignKey(
+        MeteoIndicatorMeasure,
         on_delete=models.SET_NULL,
         null=True, blank=True,
-        db_column="alert_id",
+        db_column="meteo_indicator_measure_id",
         related_name="field_requests",
     )
 
@@ -39,9 +39,7 @@ class MeteoFieldRequest(models.Model):
         related_name="field_requests",
     )
 
-    from django.contrib.postgres.fields import ArrayField
     formats = ArrayField(models.CharField(max_length=20), default=list, blank=True)
-
     message = models.TextField()
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -51,4 +49,4 @@ class MeteoFieldRequest(models.Model):
         ordering = ["-id"]
 
     def __str__(self):
-        return f"FieldRequest({self.id}) alert={self.alert_id_id} actor={self.actor_id_id}"
+        return f"FieldRequest({self.id}) measure={self.meteo_indicator_measure_id_id} actor={self.actor_id_id}"

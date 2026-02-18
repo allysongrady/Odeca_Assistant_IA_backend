@@ -3,7 +3,6 @@ Author : franssen <franssen@mediabox.bi>
 description : CRUD + bulk-create for MeteoFieldRequest
 date : 2026-02-17
 """
-
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from django_filters.rest_framework import DjangoFilterBackend
@@ -21,7 +20,7 @@ from .serializers import (
 )
 
 from meteo_app.modules.meteo_acteur.models import MeteoActeur
-from meteo_app.modules.meteo_alert.models import MeteoAlert
+from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
 from localisation_app.modules.zones.models import syst_zones
 
 
@@ -33,12 +32,12 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     pagination_class = CustomPagination
 
-    filterset_fields = ["actor_id", "alert_id", "zone_id", "created_at"]
+    filterset_fields = ["actor_id", "meteo_indicator_measure_id", "zone_id", "created_at"]
     search_fields = ["message"]
     ordering_fields = ["id", "created_at"]
     ordering = ["-id"]
 
-    permit_list_expands = ["actor_id", "alert_id", "zone_id"]
+    permit_list_expands = ["actor_id", "meteo_indicator_measure_id", "zone_id"]
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
@@ -51,7 +50,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         Body:
         {
           "actor_ids": [2],
-          "alert_id": 65,
+          "meteo_indicator_measure_id": 65,
           "zone_id": 133,
           "formats": ["VIDEO","AUDIO","PHOTO","DRONE"],
           "message": "..."
@@ -62,19 +61,21 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         data = payload.validated_data
 
         actor_ids = data["actor_ids"]
-        alert_id = data["alert_id"]
+        measure_id = data["meteo_indicator_measure_id"]
         zone_id = data["zone_id"]
         formats = data.get("formats", [])
         message = data["message"]
 
         # validate FK existence
-        if not MeteoAlert.objects.filter(id=alert_id).exists():
-            return Response({"detail": f"alert_id={alert_id} introuvable."}, status=400)
+        if not MeteoIndicatorMeasure.objects.filter(id=measure_id).exists():
+            return Response({"detail": f"meteo_indicator_measure_id={measure_id} introuvable."}, status=400)
 
         if not syst_zones.objects.filter(**{syst_zones._meta.pk.name: zone_id}).exists():
             return Response({"detail": f"zone_id={zone_id} introuvable."}, status=400)
 
-        existing = set(MeteoActeur.objects.filter(acteur_id__in=actor_ids).values_list("acteur_id", flat=True))
+        existing = set(
+            MeteoActeur.objects.filter(acteur_id__in=actor_ids).values_list("acteur_id", flat=True)
+        )
         missing = [x for x in actor_ids if x not in existing]
         if missing:
             return Response({"detail": f"actor_ids introuvables: {missing}"}, status=400)
@@ -82,7 +83,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         to_create = [
             MeteoFieldRequest(
                 actor_id_id=aid,
-                alert_id_id=alert_id,
+                meteo_indicator_measure_id_id=measure_id,
                 zone_id_id=zone_id,
                 formats=formats,
                 message=message
