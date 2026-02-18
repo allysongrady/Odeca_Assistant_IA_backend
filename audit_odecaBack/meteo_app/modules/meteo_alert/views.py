@@ -56,7 +56,7 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                         )
                         updated_count = cursor.rowcount
                     
-                    print(f"Level 2 - Rejeter: Mesure {measure_id} mise à jour avec pilier=1, meteo_status_action_id=3")
+                    print(f"Level 2 - Rejeter: Mesure {measure_id} mise à jour avec pilier=1, meteo_status_action_id=5")
                     print(f"Nombre de mesures mises à jour: {updated_count}")
                     return
                 
