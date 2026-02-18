@@ -39,15 +39,18 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         - Si data = "rejeter": met pilier=1 et meteo_status_action_id=4
         """
         if alert.meteo_indicator_measure_id:
-            from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
+            from django.db import connection
             try:
                 measure_id = alert.meteo_indicator_measure_id
                 
                 # Nouvelle alerte validée
                 if action_data == "new alert":
-                    updated_count = MeteoIndicatorMeasure.objects.filter(
-                        id=measure_id
-                    ).update(pilier=2, meteo_status_action_id=2)
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
+                            [2, 2, measure_id]
+                        )
+                        updated_count = cursor.rowcount
                     
                     print(f"Nouvelle alerte: Mesure {measure_id} mise à jour avec pilier=2, meteo_status_action_id=2")
                     print(f"Nombre de mesures mises à jour: {updated_count}")
@@ -55,9 +58,12 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                 
                 # Alerte rejetée
                 elif action_data == "rejeter":
-                    updated_count = MeteoIndicatorMeasure.objects.filter(
-                        id=measure_id
-                    ).update(pilier=1, meteo_status_action_id=4)
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
+                            [1, 4, measure_id]
+                        )
+                        updated_count = cursor.rowcount
                     
                     print(f"Alerte rejetée: Mesure {measure_id} mise à jour avec pilier=1, meteo_status_action_id=4")
                     print(f"Nombre de mesures mises à jour: {updated_count}")
