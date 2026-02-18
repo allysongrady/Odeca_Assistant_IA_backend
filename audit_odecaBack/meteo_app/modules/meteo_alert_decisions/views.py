@@ -7,6 +7,7 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from cafe_app.utils import CustomPagination, DynamicExpandMixin
 from rest_framework.decorators import action
 from django.db.models import Q
+from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from .models import MeteoAlertDecision
@@ -17,6 +18,9 @@ from meteo_app.modules.meteo_acteur.models import MeteoActeur
 from meteo_app.modules.meteo_notif_acteur_decision.models import MeteoNotifActeurDecision
 from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
 from notification_utils.notification_sender import send_sms_notification
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MeteoAlertDecision.objects.all().order_by("-id")
@@ -80,14 +84,22 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
 
     def perform_create(self, serializer):
-        # Si meteo_status_action_id == 11, envoyer notifications aux acteurs décisionnaires de la zone
+        """
+        Si meteo_status_action_id == 11: crée les notifications et envoie SMS après commit.
+        Si meteo_status_action_id == 2: met à jour le statut de l'alerte.
+        """
         instance = serializer.save()
+        
+        # Case 1: meteo_status_action_id == 11 → Créer notifications et envoyer SMS
         if instance.meteo_status_action_id and getattr(instance.meteo_status_action_id, 'id', None) == 11:
             zone_id = instance.acteur_id.zone_id_id if instance.acteur_id and instance.acteur_id.zone_id_id else None
+            
             if zone_id:
                 acteurs = MeteoActeur.objects.filter(zone_id_id=zone_id, is_active=True, role_id_id=1)
+                
+                # Créer les enregistrements MeteoNotifActeurDecision
                 for acteur in acteurs:
-                    canal_id = getattr(acteur, 'canal_id', None)
+                    canal_id = getattr(acteur, 'canal_id_id', None)
                     langage_code = getattr(acteur, 'langage_code', 'FR')
                     MeteoNotifActeurDecision.objects.create(
                         alert_id=instance.alert_id_id,
@@ -98,42 +110,70 @@ class MeteoAlertDecisionAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                         langage_code=langage_code or 'FR',
                         is_pilier=instance.is_pilier,
                     )
-
-                # Envoi multi-canal selon canal_id de chaque acteur
+                
+                # Préparer les jobs d'envoi SMS (non-blocking)
+                send_jobs = []
                 for acteur in acteurs:
-                    canal_id = getattr(acteur, 'canal_id', None)
+                    canal_id = getattr(acteur, 'canal_id_id', None)
                     phone = getattr(acteur, 'telephone', None)
                     email = getattr(acteur, 'email', None)
+                    
                     txt_message = f"Décision enregistrée pour {getattr(instance.comment, 'upper', lambda: instance.comment)()} - Acteur: {acteur.nom} {acteur.prenom}"
+                    
                     if canal_id == 1 and phone:
                         # SMS
-                        send_sms_notification(phone, txt_message)
+                        normalized = "".join(c for c in str(phone) if c.isdigit() or c == "+").strip()
+                        if len(normalized) >= 7:
+                            send_jobs.append({
+                                "canal": "sms",
+                                "phone": normalized,
+                                "message": txt_message,
+                                "acteur_id": acteur.pk
+                            })
+                        else:
+                            LOGGER.warning("Skipped SMS: invalid phone for acteur=%s phone=%s", acteur.pk, phone)
+                    
                     elif canal_id == 2 and phone:
-                        # WhatsApp
-                        return Response({'detail': 'Décision enregistrée et notification WhatsApp envoyée.'}, status=status.HTTP_201_CREATED)
+                        # WhatsApp (placeholder)
+                        LOGGER.info("WhatsApp notification queued for acteur=%s", acteur.pk)
+                    
                     elif canal_id == 3 and email:
-                        # Email
-                        pass
-                    elif canal_id == 4:
-                        # Radio
-                        pass
-                    elif canal_id == 5:
-                        # TV
-                        pass
-            return Response({'detail': 'Décision enregistrée et notifications envoyées.'}, status=status.HTTP_201_CREATED)
+                        # Email (placeholder)
+                        LOGGER.info("Email notification queued for acteur=%s", acteur.pk)
+                
+                # Schedule SMS sending after DB commit
+                if send_jobs:
+                    def _send_notifications():
+                        for job in send_jobs:
+                            try:
+                                result = send_sms_notification(job["phone"], job["message"])
+                                if result.get("success"):
+                                    LOGGER.info(
+                                        "SMS SENT | acteur=%s phone=%s status=%s",
+                                        job.get("acteur_id"), job.get("phone"), result.get("status_code")
+                                    )
+                                else:
+                                    LOGGER.warning(
+                                        "SMS FAILED | acteur=%s phone=%s status=%s error=%s",
+                                        job.get("acteur_id"), job.get("phone"),
+                                        result.get("status_code"), result.get("error")
+                                    )
+                            except Exception as exc:
+                                LOGGER.exception("SMS EXCEPTION | acteur=%s phone=%s | exc=%s",
+                                              job.get("acteur_id"), job.get("phone"), str(exc))
+                    
+                    transaction.on_commit(_send_notifications)
         
-        else:
-            if instance.meteo_status_action_id and getattr(instance.meteo_status_action_id, 'id', None) == 2:
-                # Mettre à jour le statut de l'alerte à 1
-                alert = instance.alert_id
-                if alert:
-                    alert.statut = 1
-                    alert.save(update_fields=['statut'])
-                    # Mettre à jour le champ meteo_status_action_id à 3 pour tous les enregistrements ayant le même meteo_indicator_measure_id
-                    meteo_indicator_measure_id = getattr(alert, 'meteo_indicator_measure_id', None)
-                    if meteo_indicator_measure_id:
-                        MeteoIndicatorMeasure.objects.filter(meteo_indicator_measure_id=meteo_indicator_measure_id).update(meteo_status_action_id=3)
-        return Response({'detail': 'Décision enregistrée.'}, status=status.HTTP_201_CREATED)
+        # Case 2: meteo_status_action_id == 2 → Mettre à jour statut alerte
+        elif instance.meteo_status_action_id and getattr(instance.meteo_status_action_id, 'id', None) == 2:
+            alert = instance.alert_id
+            if alert:
+                alert.statut = 1
+                alert.save(update_fields=['statut'])
+                # Mettre à jour meteo_status_action_id = 3 pour enregistrements avec même meteo_indicator_measure_id
+                meteo_indicator_measure_id = getattr(alert, 'meteo_indicator_measure_id', None)
+                if meteo_indicator_measure_id:
+                    MeteoIndicatorMeasure.objects.filter(meteo_indicator_measure_id=meteo_indicator_measure_id).update(meteo_status_action_id=3)
     
     @action(detail=False, methods=["get"], url_path="by-pilier")
     def by_pilier(self, request):
