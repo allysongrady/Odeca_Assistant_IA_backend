@@ -20,7 +20,7 @@ class MeteoInfraCategorieAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     pagination_class = CustomPagination
 
     filterset_fields = ["infra_categorie_id", "created_at"]
-    search_fields = ["description"]
+    search_fields = ["description", "code"]
     ordering_fields = ["infra_categorie_id", "created_at"]
     ordering = ["-infra_categorie_id"]
 

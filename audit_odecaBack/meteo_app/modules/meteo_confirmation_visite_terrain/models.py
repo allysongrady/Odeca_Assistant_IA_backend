@@ -39,6 +39,8 @@ class MeteoFieldRequest(models.Model):
         related_name="field_requests",
     )
 
+    pilier = models.SmallIntegerField(default=0)  # 0: No,1: Pilier,2: Pilier + Notification etc ...
+
     formats = ArrayField(models.CharField(max_length=20), default=list, blank=True)
     message = models.TextField()
     created_at = models.DateTimeField(default=timezone.now)
