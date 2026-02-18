@@ -11,6 +11,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 from django.db import transaction
+from rest_framework.decorators import action
+
 
 from .models import MeteoFieldRequest
 from .serializers import (
@@ -96,3 +98,30 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         out = MeteoFieldRequestSerializer(created, many=True).data
         return Response({"created_count": len(created), "results": out}, status=status.HTTP_201_CREATED)
+
+
+    @action(detail=False, methods=["get"], url_path="by-measure")
+    def by_measure(self, request):
+        measure_id = request.query_params.get("meteo_indicator_measure_id", None)
+
+        if not measure_id:
+            return Response(
+                {"detail": "Paramètre 'meteo_indicator_measure_id' est obligatoire. Ex: ?meteo_indicator_measure_id=65"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            measure_id = int(measure_id)
+        except ValueError:
+            return Response({"detail": "meteo_indicator_measure_id doit être un entier."}, status=400)
+
+        qs = self.get_queryset().filter(meteo_indicator_measure_id_id=measure_id)
+
+        # Pagination DRF
+        page = self.paginate_queryset(qs)
+        if page is not None:
+            ser = self.get_serializer(page, many=True)
+            return self.get_paginated_response(ser.data)
+
+        ser = self.get_serializer(qs, many=True)
+        return Response(ser.data, status=status.HTTP_200_OK)
