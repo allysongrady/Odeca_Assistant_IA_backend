@@ -87,7 +87,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         # ✅ INSERT SANS VERIF: on assigne directement la colonne actor_id via actor_id_id
         to_create = [
             MeteoFieldRequest(
-                actor_id_id=aid,                     # ✅ IMPORTANT
+                actor_id=aid,                     # ✅ IMPORTANT
                 meteo_indicator_measure_id=measure,
                 zone_id=zone_obj,
                 formats=formats,
