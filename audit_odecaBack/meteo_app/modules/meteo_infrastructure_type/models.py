@@ -20,10 +20,12 @@ class MeteoInfrastructureType(models.Model):
     )
 
     label = models.CharField(max_length=100, null=False)
+    code = models.CharField(max_length=50, null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
+    is_critical = models.SmallIntegerField(null=True, blank=True, default=0) 
 
     class Meta:
-        db_table = 'meteo.meteo_infrastructure_type'
+        db_table = 'meteo_infrastructure_type'
         managed = False
         ordering = ['-infrastructure_type_id']
         indexes = [

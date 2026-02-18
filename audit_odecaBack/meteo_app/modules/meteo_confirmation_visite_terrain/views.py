@@ -50,66 +50,26 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             return self.serializer_class_write
         return self.serializer_class_read
 
+
+    
     @action(detail=False, methods=["post"], url_path="bulk-create")
     def bulk_create(self, request):
-        """
-        Body:
-        {
-          "actor_ids": [2,5,9],
-          "meteo_indicator_measure_id": 65,
-          "zone_id": 133,
-          "formats": ["VIDEO","AUDIO","PHOTO","DRONE"],
-          "message": "...",
-          "pilier": 1
-        }
-        """
         payload = BulkMeteoFieldRequestSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         data = payload.validated_data
 
-        actor_ids = data["actor_ids"]  # ids métier (acteur_id)
+        actor_ids = data["actor_ids"]  # ✅ ids métier
         measure_id = data["meteo_indicator_measure_id"]
-        zone_id = data["zone_id"]
         formats = data.get("formats", [])
         message = data["message"]
         pilier = data.get("pilier", 0)
 
-        # --- validate & fetch measure instance ---
-        try:
-            measure = MeteoIndicatorMeasure.objects.get(id=measure_id)
-        except MeteoIndicatorMeasure.DoesNotExist:
-            return Response(
-                {"detail": f"meteo_indicator_measure_id={measure_id} introuvable."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # --- validate & fetch zone instance (pk peut ne pas être 'id') ---
-        zone_pk = syst_zones._meta.pk.name
-        try:
-            zone_obj = syst_zones.objects.get(**{zone_pk: zone_id})
-        except syst_zones.DoesNotExist:
-            return Response(
-                {"detail": f"zone_id={zone_id} introuvable."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # --- fetch acteurs par acteur_id (id métier) ---
-        acteurs_map = {
-            a.acteur_id: a
-            for a in MeteoActeur.objects.filter(acteur_id__in=actor_ids)
-        }
-        missing = [aid for aid in actor_ids if aid not in acteurs_map]
-        if missing:
-            return Response(
-                {"detail": f"actor_ids introuvables: {missing}"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
+        # ✅ MeteoFieldRequest : tout en INTEGER (Option B)
         to_create = [
             MeteoFieldRequest(
-                actor_id=acteurs_map[aid],
-                meteo_indicator_measure_id=measure,        
-                zone_id=zone_obj,                          
+                actor_id=aid,
+                meteo_indicator_measure_id=measure_id,  # int direct
+                # zone_id retiré
                 formats=formats,
                 message=message,
                 pilier=pilier
@@ -128,23 +88,15 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         with transaction.atomic():
             created = MeteoFieldRequest.objects.bulk_create(to_create)
 
-            # Acteurs à notifier (role pilier = 1) dans la zone du body
-            notifs_acteurs = MeteoActeur.objects.filter(zone_id_id=zone_id, is_active=True, role_id_id=1)
+            # ✅ Notifications filtrées par actor_ids (id métier)
+            notifs_acteurs = MeteoActeur.objects.filter(
+                acteur_id__in=actor_ids,
+                is_active=True,
+                role_id_id=1
+            )
 
-            # 1) Création des lignes de décision (si tu veux vraiment créer)
-            for acteur in notifs_acteurs:
-                canal_id = getattr(acteur, "canal_id_id", None)
-                langage_code = getattr(acteur, "langage_code", "FR")
-
-                MeteoNotifActeurDecision.objects.create(
-                    zone_id=zone_id,
-                    acteur_id=acteur.pk,
-                    canal_id=canal_id or 0,
-                    comment=message,
-                    langage_code=langage_code or "FR",
-                    is_pilier=pilier,
-                )
-                notifications_summary["notif_decision_created"] += 1
+            # (Optionnel) créer les décisions : ⚠️ seulement si tu peux fournir un zone_id valide
+            # Ici on ne le fait pas, car tu as demandé "retirer la zone pour le moment".
 
             # Préparer envois
             for acteur in notifs_acteurs:
@@ -180,8 +132,10 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                         try:
                             if job["canal"] == "sms":
                                 res = send_sms_notification(job["phone"], job["message"])
-                                LOGGER.info("SMS send result acteur=%s phone=%s res=%s",
-                                            job.get("acteur_id"), job.get("phone"), res)
+                                LOGGER.info(
+                                    "SMS send result acteur=%s phone=%s res=%s",
+                                    job.get("acteur_id"), job.get("phone"), res
+                                )
                         except Exception:
                             LOGGER.exception("Error sending notification job=%s", job)
 
@@ -193,10 +147,11 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 "created_count": len(created),
                 "results": out,
                 "notifications": notifications_summary,
-                "detail": "Demandes créées et notifications traitées."
+                "detail": "Demandes créées et notifications envoyées aux acteurs ciblés."
             },
             status=status.HTTP_201_CREATED
         )
+
 
     @action(detail=False, methods=["get"], url_path="by-measure")
     def by_measure(self, request):
@@ -208,7 +163,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         except ValueError:
             return Response({"detail": "meteo_indicator_measure_id doit être un entier."}, status=400)
 
-        qs = self.get_queryset().filter(meteo_indicator_measure_id_id=measure_id)
+        qs = self.get_queryset().filter(meteo_indicator_measure_id=measure_id)
         page = self.paginate_queryset(qs)
         if page is not None:
             ser = self.get_serializer(page, many=True)

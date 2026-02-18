@@ -41,7 +41,7 @@ class MeteoAlertSerializer(serializers.ModelSerializer):
                            householdsaffected, peopledisplaced, injured, deaths, impactcomment,
                            photo1, photo2, audionote, videoclip,
                            localauthorityvalidated, authorityname, proposedindicatorlevel,
-                           priority_needs_id, admin_id, est_diffuse
+                           priority_needs_id, admin_id, est_diffuse, meteo_rule_id, pilier
                            FROM meteo.meteo_indicator_measure WHERE id = %s''',
                         [obj.meteo_indicator_measure_id]
                     )
@@ -98,7 +98,9 @@ class MeteoAlertSerializer(serializers.ModelSerializer):
                             'proposedindicatorlevel': row[47],
                             'priority_needs_id': row[48],
                             'admin_id': row[49],
-                            'est_diffuse': row[50]
+                            'est_diffuse': row[50],
+                            'meteo_rule_id': row[51],
+                            'pilier': row[52]
                         }
                     else:
                         self._measure_cache[obj.id] = None

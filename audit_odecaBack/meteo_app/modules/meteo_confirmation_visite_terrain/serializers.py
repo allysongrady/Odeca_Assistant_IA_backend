@@ -18,25 +18,31 @@ class MeteoFieldRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoFieldRequest
         fields = "__all__"
-        depth = 1
+        depth = 0
 
 
 class InsertMeteoFieldRequestSerializer(serializers.ModelSerializer):
-    actor_id = serializers.PrimaryKeyRelatedField(
-        queryset=MeteoActeur.objects.all(),
-        required=False,
-        allow_null=True
-    )
-    meteo_indicator_measure_id = serializers.PrimaryKeyRelatedField(
-        queryset=MeteoIndicatorMeasure.objects.all(),
-        required=False,
-        allow_null=True
-    )
-    zone_id = serializers.PrimaryKeyRelatedField(
-        queryset=syst_zones.objects.all(),
-        required=False,
-        allow_null=True
-    )
+    # actor_id = serializers.PrimaryKeyRelatedField(
+    #     queryset=MeteoActeur.objects.all(),
+    #     required=False,
+    #     allow_null=True
+    # )
+    actor_id = serializers.IntegerField(required=False, allow_null=True)
+    meteo_indicator_measure_id = serializers.IntegerField(required=False, allow_null=True)
+    # zone_id = serializers.IntegerField(required=False, allow_null=True)
+    zone_id = serializers.IntegerField(required=False, allow_null=True, read_only=True)
+
+
+    # meteo_indicator_measure_id = serializers.PrimaryKeyRelatedField(
+    #     queryset=MeteoIndicatorMeasure.objects.all(),
+    #     required=False,
+    #     allow_null=True
+    # )
+    # zone_id = serializers.PrimaryKeyRelatedField(
+    #     queryset=syst_zones.objects.all(),
+    #     required=False,
+    #     allow_null=True
+    # )
 
     formats = serializers.ListField(
         child=serializers.CharField(max_length=20),
@@ -84,7 +90,7 @@ class BulkMeteoFieldRequestSerializer(serializers.Serializer):
         allow_empty=False
     )
     meteo_indicator_measure_id = serializers.IntegerField(min_value=1)
-    zone_id = serializers.IntegerField(min_value=1)
+    # zone_id = serializers.IntegerField(min_value=1)
 
     pilier = serializers.IntegerField(min_value=0, max_value=2, required=False, default=0)
 
