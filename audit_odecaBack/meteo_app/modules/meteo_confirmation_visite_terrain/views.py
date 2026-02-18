@@ -118,7 +118,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 langage_code = getattr(acteur, "langage_code", "FR")
 
                 MeteoNotifActeurDecision.objects.create(
-                    zone_id=zone_obj,                 # ✅ instance
+                    zone_id=zone_obj,
                     acteur_id=acteur.pk,
                     canal_id=canal_id or 0,
                     comment=message,
