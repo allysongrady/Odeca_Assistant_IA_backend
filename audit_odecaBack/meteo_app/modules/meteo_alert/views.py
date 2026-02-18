@@ -4,7 +4,7 @@
     Date: 2026-02-13
 """
 
-from rest_framework import viewsets
+from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from cafe_app.utils import CustomPagination
@@ -12,6 +12,7 @@ from .models import MeteoAlert
 from .serializers import InsertMeteoAlertSerializer, MeteoAlertSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from django.db import transaction
 
 
 class MeteoAlertAPIView(viewsets.ModelViewSet):
@@ -30,6 +31,52 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return InsertMeteoAlertSerializer
         return MeteoAlertSerializer
+    
+    def _update_measure_status(self, alert, new_statut):
+        """
+        Met à jour le pilier de la mesure en fonction du statut de l'alerte
+        Mapping: statut alerte -> pilier
+        - statut 2 (validé) -> pilier = 2
+        """
+        if new_statut == 2 and alert.meteo_indicator_measure_id:
+            from meteo_app.modules.meteo_indicator_measure.models import MeteoIndicatorMeasure
+            try:
+                MeteoIndicatorMeasure.objects.filter(
+                    id=alert.meteo_indicator_measure_id
+                ).update(pilier=2)
+            except Exception as e:
+                # Log l'erreur mais ne bloque pas la mise à jour de l'alerte
+                print(f"Erreur lors de la mise à jour de la mesure: {e}")
+    
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        """Surcharge pour mettre à jour la mesure quand le statut change"""
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        old_statut = instance.statut
+        
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        
+        new_statut = serializer.validated_data.get('statut', old_statut)
+        
+        # Sauvegarder l'alerte
+        self.perform_update(serializer)
+        
+        # Mettre à jour la mesure si le statut a changé
+        if new_statut != old_statut:
+            self._update_measure_status(instance, new_statut)
+        
+        if getattr(instance, '_prefetched_objects_cache', None):
+            instance._prefetched_objects_cache = {}
+        
+        return Response(serializer.data)
+    
+    @transaction.atomic
+    def partial_update(self, request, *args, **kwargs):
+        """Surcharge pour gérer les mises à jour partielles"""
+        kwargs['partial'] = True
+        return self.update(request, *args, **kwargs)
     
     @action(detail=False, methods=['get'], url_path='by-status')
     def by_status(self, request):
@@ -83,8 +130,14 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
         if new_status is None:
             return Response({'error': 'Le champ statut est requis'}, status=400)
         
-        alert.statut = new_status
-        alert.save()
+        with transaction.atomic():
+            old_statut = alert.statut
+            alert.statut = new_status
+            alert.save()
+            
+            # Mettre à jour la mesure si nécessaire
+            if new_status != old_statut:
+                self._update_measure_status(alert, new_status)
         
         serializer = self.get_serializer(alert)
         return Response({

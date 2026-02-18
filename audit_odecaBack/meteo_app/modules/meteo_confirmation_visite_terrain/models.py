@@ -15,29 +15,24 @@ from localisation_app.modules.zones.models import syst_zones
 class MeteoFieldRequest(models.Model):
     id = models.AutoField(primary_key=True)
 
-    actor_id = models.ForeignKey(
-        MeteoActeur,
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
+    actor_id = models.IntegerField(
         db_column="actor_id",
-        related_name="field_requests",
+        null=True,
+        blank=True
     )
 
-    meteo_indicator_measure_id = models.ForeignKey(
-        MeteoIndicatorMeasure,
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        db_column="meteo_indicator_measure_id",
-        related_name="field_requests",
-    )
-
-    zone_id = models.ForeignKey(
-        syst_zones,
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
+    zone_id = models.IntegerField(
         db_column="zone_id",
-        related_name="field_requests",
+        null=True,
+        blank=True
     )
+
+    meteo_indicator_measure_id = models.IntegerField(
+        db_column="meteo_indicator_measure_id",
+        null=True,
+        blank=True
+    )
+
 
     pilier = models.SmallIntegerField(default=0)  # 0: No,1: Pilier,2: Pilier + Notification etc ...
 
@@ -51,4 +46,4 @@ class MeteoFieldRequest(models.Model):
         ordering = ["-id"]
 
     def __str__(self):
-        return f"FieldRequest({self.id}) measure={self.meteo_indicator_measure_id_id} actor={self.actor_id_id}"
+        return f"FieldRequest({self.id}) measure={self.meteo_indicator_measure_id} actor={self.actor_id}"

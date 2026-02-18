@@ -322,6 +322,7 @@ class MeteoIndicatorMeasureAPIView(viewsets.ModelViewSet):
     ordering_fields = [
         'id', 'measured_at', 'created_at', 'rain1hmm',
         'rain3hmm', 'householdsaffected', 'peopledisplaced',
+        'meteo_rule_id', 'pilier',
     ]
     ordering = ['-measured_at']
 

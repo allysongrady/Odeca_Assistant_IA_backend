@@ -10,7 +10,8 @@ import requests
 
 LOGGER = logging.getLogger(__name__)
 
-DEFAULT_SMS_URL = "https://devapi.mediabox.bi/api_ussd_php/Smpp_econet/test_smpp_onamob"
+# DEFAULT_SMS_URL = "https://devapi.mediabox.bi/api_ussd_php/Smpp_econet/test_smpp_onamob"
+DEFAULT_SMS_URL = "https://prodev.mediabox.bi:22629/sms"
 
 def send_sms_notification(phone: str, txt_message: str, url: Optional[str] = None,
                           timeout: int = 10, extra_headers: Optional[Dict[str, str]] = None,

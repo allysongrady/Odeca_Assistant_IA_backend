@@ -3,7 +3,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 from adrf import routers
 
-from meteo_app.modules.meteo_acteur_categorie.views import MeteoActeurCategorieAPIView
 from meteo_app.modules.meteo_confirmation_visite_terrain.views import MeteoFieldRequestAPIView
 from meteo_app.modules.meteo_diffusion_alert_history.views import MeteoDiffusionAlertHistoryAPIView
 from meteo_app.modules.meteo_notif_acteur_decision.views import MeteoNotifActeurDecisionAPIView
@@ -54,6 +53,8 @@ from meteo_app.modules.ews_odk_confirmation_terrain.views import kobo_confirmati
 from meteo_app.modules.ews_odk_confirmation_terrain_traite.views import OdkConfirmationTerrainTraiteViewSet
 from meteo_app.modules.remonte_pilier.views import RemontePilierAPIView
 from meteo_app.modules.reponse_besoin.views import ReponseBesoinAPIView
+# from meteo_app.modules.meteo
+
 
 router=routers.DefaultRouter()
 router.register("meteo_hangar", MeteoHangarAPIView)
@@ -65,6 +66,7 @@ router.register("meteo_alert_interne", MeteoAlertInterneAPIView)
 router.register("meteo_quality_daily", MeteoQualityDailyAPIView)
 router.register("meteo_station", MeteoStationAPIView)
 router.register("meteo_statut", MeteoStatutAPIView)
+# router.register("meteo_statut_alert", MeteoStatutAlertAPIView)
 router.register("meteo_rule", MeteoRuleAPIView)
 router.register("ews_rule", EwsRuleViewSet)
 router.register("meteo_geodata", MeteoGeoDataAPIView)
@@ -115,7 +117,7 @@ router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIVi
 router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
 router.register(r"reponse-besoin", ReponseBesoinAPIView, basename="reponse-besoin")
 router.register(r"meteo_confir_visite_terrain_actor", MeteoFieldRequestAPIView, basename="meteo_confir_visite_terrain_actor")
-router.register("meteo_acteur_categorie", MeteoActeurCategorieAPIView)
+    
 
 urlpatterns = [
     # Kobo webhook
