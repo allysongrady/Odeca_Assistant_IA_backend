@@ -6,6 +6,7 @@ class module_route(models.Model):
     module_id = models.ForeignKey(module, null=True, on_delete=models.CASCADE, db_column='module_id')
     nom_route = models.CharField(max_length=255, null=True, db_column="nom_route")
     collect = models.BooleanField(db_column="collect",default=False)
+    niveau = models.SmallIntegerField(db_column="niveau", null=True, blank=True)
    
     class Meta:    
         db_table = 'module_route'
