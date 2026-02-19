@@ -65,7 +65,7 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                     with connection.cursor() as cursor:
                         cursor.execute(
                             'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
-                            [3, 4, measure_id]
+                            [3, 2, measure_id]
                         )
                         updated_count = cursor.rowcount
                     
@@ -78,7 +78,7 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
                     with connection.cursor() as cursor:
                         cursor.execute(
                             'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
-                            [1, 5, measure_id]
+                            [2, 5, measure_id]
                         )
                         updated_count = cursor.rowcount
                     
