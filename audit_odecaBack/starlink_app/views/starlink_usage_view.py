@@ -107,6 +107,49 @@ class StarlinkUsageAPIView(APIView):
             logger.error(f"Erreur lors de l'obtention du token Starlink: {str(e)}")
             return None
     
+    def make_starlink_request(self, url, headers, retry_on_401=True):
+        """
+        Faire une requête à l'API Starlink avec gestion automatique du renouvellement du token
+        
+        Args:
+            url: URL de l'API à appeler
+            headers: Headers de la requête (incluant Authorization)
+            retry_on_401: Si True, réessaie automatiquement avec un nouveau token en cas de 401
+            
+        Returns:
+            tuple: (response, success) où success indique si la requête a réussi
+        """
+        try:
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            # Si 401 et retry autorisé, tenter de renouveler le token
+            if response.status_code == 401 and retry_on_401:
+                logger.warning("Token expiré (401), tentative de renouvellement...")
+                cache.delete('starlink_access_token')
+                
+                # Obtenir un nouveau token
+                new_token = self.get_starlink_token()
+                if new_token:
+                    # Mettre à jour les headers avec le nouveau token
+                    headers['Authorization'] = f'Bearer {new_token}'
+                    # Réessayer UNE SEULE FOIS (retry_on_401=False pour éviter la boucle infinie)
+                    return self.make_starlink_request(url, headers, retry_on_401=False)
+                else:
+                    logger.error("Impossible de renouveler le token")
+                    return response, False
+            
+            return response, True
+            
+        except requests.exceptions.Timeout:
+            logger.warning(f"Timeout pour l'URL {url}")
+            return None, False
+        except requests.exceptions.ConnectionError as e:
+            logger.warning(f"Erreur de connexion pour l'URL {url}: {str(e)}")
+            return None, False
+        except Exception as e:
+            logger.warning(f"Erreur pour l'URL {url}: {str(e)}")
+            return None, False
+    
     def get(self, request):
         """
         Get Starlink usage data from external Starlink API
@@ -156,60 +199,49 @@ class StarlinkUsageAPIView(APIView):
             
             # Essayer chaque URL jusqu'à ce qu'une fonctionne
             for i, usage_url in enumerate(usage_urls):
-                try:
-                    logger.info(f"Essai {i+1}/6: {usage_url}")
-                    
-                    response = requests.get(
-                        usage_url,
-                        headers=headers,
-                        timeout=30
-                    )
-                    
-                    logger.info(f"Réponse API Starlink (essai {i+1}): {response.status_code}")
-                    
-                    if response.status_code == 200:
-                        # Succès ! Récupérer les données JSON
-                        starlink_data = response.json()
-                        
-                        # Formater la réponse
-                        usage_data = {
-                            "status": "success",
-                            "message": "Données d'usage Starlink récupérées avec succès",
-                            "api_endpoint_used": usage_url,
-                            "parameters": {
-                                "account": account,
-                                "service_line": service_line
-                            },
-                            "data": starlink_data
-                        }
-                        
-                        logger.info(f"Données récupérées avec succès via: {usage_url}")
-                        return Response(usage_data, status=status.HTTP_200_OK)
-                    
-                    elif response.status_code == 404:
-                        logger.info(f"404 pour l'URL {usage_url}, essai suivant...")
-                        continue
-                    
-                    elif response.status_code == 401:
-                        # Token expiré, supprimer du cache
-                        cache.delete('starlink_access_token')
-                        return Response({
-                            "status": "error",
-                            "message": "Token d'authentification expiré"
-                        }, status=status.HTTP_401_UNAUTHORIZED)
-                    
-                    else:
-                        logger.warning(f"Erreur {response.status_code} pour l'URL {usage_url}: {response.text[:200]}")
-                        continue
-                        
-                except requests.exceptions.Timeout:
-                    logger.warning(f"Timeout pour l'URL {usage_url}")
+                logger.info(f"Essai {i+1}/6: {usage_url}")
+                
+                # Utiliser la méthode avec gestion automatique du renouvellement
+                response, success = self.make_starlink_request(usage_url, headers)
+                
+                if not success or response is None:
                     continue
-                except requests.exceptions.ConnectionError as e:
-                    logger.warning(f"Erreur de connexion pour l'URL {usage_url}: {str(e)}")
+                
+                logger.info(f"Réponse API Starlink (essai {i+1}): {response.status_code}")
+                
+                if response.status_code == 200:
+                    # Succès ! Récupérer les données JSON
+                    starlink_data = response.json()
+                    
+                    # Formater la réponse
+                    usage_data = {
+                        "status": "success",
+                        "message": "Données d'usage Starlink récupérées avec succès",
+                        "api_endpoint_used": usage_url,
+                        "parameters": {
+                            "account": account,
+                            "service_line": service_line
+                        },
+                        "data": starlink_data
+                    }
+                    
+                    logger.info(f"Données récupérées avec succès via: {usage_url}")
+                    return Response(usage_data, status=status.HTTP_200_OK)
+                
+                elif response.status_code == 404:
+                    logger.info(f"404 pour l'URL {usage_url}, essai suivant...")
                     continue
-                except Exception as e:
-                    logger.warning(f"Erreur pour l'URL {usage_url}: {str(e)}")
+                
+                elif response.status_code == 401:
+                    # Si on arrive ici, c'est que le renouvellement a échoué
+                    logger.error("Token expiré et impossible de le renouveler")
+                    return Response({
+                        "status": "error",
+                        "message": "Token d'authentification expiré et impossible de le renouveler"
+                    }, status=status.HTTP_401_UNAUTHORIZED)
+                
+                else:
+                    logger.warning(f"Erreur {response.status_code} pour l'URL {usage_url}: {response.text[:200]}")
                     continue
             
             # Aucune URL n'a fonctionné
