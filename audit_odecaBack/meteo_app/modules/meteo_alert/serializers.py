@@ -340,6 +340,7 @@ class MeteoAlertSerializer(serializers.ModelSerializer):
 class InsertMeteoAlertSerializer(serializers.ModelSerializer):
     level = serializers.IntegerField(write_only=True, required=False)
     data = serializers.CharField(write_only=True, required=False)
+    code = serializers.CharField(required=False, allow_blank=True, allow_null=True)  # Code optionnel, sera généré si absent
     
     class Meta:
         model = MeteoAlert
@@ -361,6 +362,38 @@ class InsertMeteoAlertSerializer(serializers.ModelSerializer):
         if not isinstance(value, int):
             raise serializers.ValidationError("Le statut doit être un nombre entier")
         return value
+    
+    def validate(self, attrs):
+        """Génère automatiquement le code si non fourni, vide, ou si le code existe déjà"""
+        import time
+        import uuid
+        
+        code = attrs.get('code')
+        
+        # Si le code n'est pas fourni, est vide, est None, OU s'il existe déjà, générer un nouveau code
+        if not code or code.strip() == '' or MeteoAlert.objects.filter(code=code).exists():
+            # Générer un code unique en vérifiant qu'il n'existe pas déjà
+            max_attempts = 10
+            for attempt in range(max_attempts):
+                # Utiliser UUID pour garantir l'unicité
+                unique_id = str(uuid.uuid4())[:8]
+                timestamp = int(time.time() * 1000)
+                measure_id = attrs.get('meteo_indicator_measure_id', 0)
+                
+                # Générer un code unique
+                new_code = f"ALT-{timestamp}-{measure_id}-{unique_id}"
+                
+                # Vérifier si le code existe déjà
+                if not MeteoAlert.objects.filter(code=new_code).exists():
+                    attrs['code'] = new_code
+                    break
+            else:
+                # Si après max_attempts on n'a pas trouvé de code unique, lever une erreur
+                raise serializers.ValidationError(
+                    "Impossible de générer un code unique après plusieurs tentatives"
+                )
+        
+        return attrs
     
     def create(self, validated_data):
         """Surcharge pour retirer les champs level et data avant la création"""
