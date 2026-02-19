@@ -91,7 +91,8 @@ class MeteoIndicatorMeasure(models.Model):
     pilier = models.SmallIntegerField(default=1)
 
     class Meta:
-        db_table = 'meteo_indicator_measure'
+        db_table = 'meteo"."meteo_indicator_measure'
+        managed = False
         verbose_name = 'Mesure Indicateur Météo'
         verbose_name_plural = 'Mesures Indicateurs Météo'
         indexes = [
