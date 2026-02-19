@@ -35,12 +35,6 @@ class StarlinkUsageAPIView(APIView):
             client_id = getattr(settings, 'STARLINK_CLIENT_ID', None)
             client_secret = getattr(settings, 'STARLINK_CLIENT_SECRET', None)
             
-            # Logs de debug détaillés
-            logger.info(f"DEBUG - auth_url: {auth_url}")
-            logger.info(f"DEBUG - client_id: {client_id}")
-            logger.info(f"DEBUG - client_secret présent: {bool(client_secret)}")
-            logger.info(f"DEBUG - client_secret longueur: {len(client_secret) if client_secret else 0}")
-            
             # Vérifier que toutes les configurations sont présentes
             if not all([auth_url, client_id, client_secret]):
                 logger.error("Configuration Starlink incomplète dans settings.py")
