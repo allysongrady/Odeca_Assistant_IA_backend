@@ -1,18 +1,17 @@
 from rest_framework import serializers
-from .models import OdkConfirmationTerrainTraite
 from django.conf import settings
+from .models import OdkConfirmationTerrainTraite
+
 
 class OdkConfirmationTerrainTraiteSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OdkConfirmationTerrainTraite
-        fields = "__all__"
-        read_only_fields = ("id", "date_insertion")
-class OdkConfirmationTerrainTraiteSerializer(serializers.ModelSerializer):
-
+    # URLs médias
     image_url = serializers.SerializerMethodField()
     audio_note_url = serializers.SerializerMethodField()
     video_clip_url = serializers.SerializerMethodField()
     image_drone_url = serializers.SerializerMethodField()
+
+    # Label métier
+    constat_label = serializers.SerializerMethodField()
 
     class Meta:
         model = OdkConfirmationTerrainTraite
@@ -21,11 +20,12 @@ class OdkConfirmationTerrainTraiteSerializer(serializers.ModelSerializer):
             "id_json",
             "code_declaration",
             "constat",
+            "constat_label",
             "matricule",
             "latitude",
             "longitude",
-            "image",
-            "image_url",
+            "image",           # ex: media/odk_confirmation_terrain/image/xxx.jpg
+            "image_url",       # ex: http://127.0.0.1:8000/media/odk_confirmation_terrain/image/xxx.jpg
             "audio_note",
             "audio_note_url",
             "video_clip",
@@ -36,19 +36,37 @@ class OdkConfirmationTerrainTraiteSerializer(serializers.ModelSerializer):
             "deviceid",
             "date_insertion",
         ]
+        read_only_fields = ("id", "date_insertion")
 
-    def _build_url(self, relative_path):
-        if not relative_path:
+    # ----------------------------
+    # 1=Confirmé, 2=Rejeté
+    # ----------------------------
+    def get_constat_label(self, obj):
+        return {1: "Confirmé", 2: "Rejeté"}.get(obj.constat, "Inconnu")
+
+    # ----------------------------
+    # Nouvelle structure DB:
+    # path stocké = "media/...."
+    # URL finale = base_url + "/" + path
+    # ----------------------------
+    def _build_url(self, path: str | None):
+        if not path:
             return None
-        # Si c'est déjà une URL complète (fallback Kobo), on la retourne telle quelle
-        if relative_path.startswith("http"):
-            return relative_path
-        media_url = getattr(settings, "MEDIA_URL", "/media/")
+
+        path = str(path).strip()
+
+        # fallback Kobo (si tu stockes parfois une url complète)
+        if path.startswith("http://") or path.startswith("https://"):
+            return path
+
+        # On veut une URL absolue
         request = self.context.get("request")
-        url = f"{media_url}{relative_path}"
         if request:
-            return request.build_absolute_uri(url)
-        return url
+            return request.build_absolute_uri("/" + path.lstrip("/"))
+
+        # fallback si pas de request
+        base_url = getattr(settings, "BASE_URL", "").rstrip("/")
+        return f"{base_url}/" + path.lstrip("/") if base_url else "/" + path.lstrip("/")
 
     def get_image_url(self, obj):
         return self._build_url(obj.image)
