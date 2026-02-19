@@ -34,8 +34,34 @@ class MeteoAlertAPIView(viewsets.ModelViewSet):
             try:
                 measure_id = alert.meteo_indicator_measure_id
                 
+                # Level 3 - Update
+                if level == 3 and action_data == "update":
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
+                            [4, 2, measure_id]
+                        )
+                        updated_count = cursor.rowcount
+                    
+                    print(f"Level 3 - Update: Mesure {measure_id} mise à jour avec pilier=4, meteo_status_action_id=2")
+                    print(f"Nombre de mesures mises à jour: {updated_count}")
+                    return
+                
+                # Level 3 - Rejeter
+                elif level == 3 and action_data == "rejeter":
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
+                            [3, 3, measure_id]
+                        )
+                        updated_count = cursor.rowcount
+                    
+                    print(f"Level 3 - Rejeter: Mesure {measure_id} mise à jour avec pilier=3, meteo_status_action_id=3")
+                    print(f"Nombre de mesures mises à jour: {updated_count}")
+                    return
+                
                 # Level 2 - Update
-                if level == 2 and action_data == "update":
+                elif level == 2 and action_data == "update":
                     with connection.cursor() as cursor:
                         cursor.execute(
                             'UPDATE meteo.meteo_indicator_measure SET pilier = %s, meteo_status_action_id = %s WHERE id = %s',
