@@ -338,6 +338,9 @@ class MeteoAlertSerializer(serializers.ModelSerializer):
 
 
 class InsertMeteoAlertSerializer(serializers.ModelSerializer):
+    level = serializers.IntegerField(write_only=True, required=False)
+    data = serializers.CharField(write_only=True, required=False)
+    
     class Meta:
         model = MeteoAlert
         fields = [
@@ -348,13 +351,31 @@ class InsertMeteoAlertSerializer(serializers.ModelSerializer):
             'statut', 
             'type',
             'multi_source',
-            'confiance'
+            'confiance',
+            'level',
+            'data'
         ]
-        
+    
     def validate_statut(self, value):
-        """Valide que le statut est dans les valeurs acceptées"""
-        if value not in [0, 1, 2, 3, 4]:
-            raise serializers.ValidationError(
-                "Le statut doit être 0 (en attente), 1 (analysé), 2 (validé), 3 (diffusé) ou 4 (response)"
-            )
+        """Valide que le statut est un entier valide"""
+        if not isinstance(value, int):
+            raise serializers.ValidationError("Le statut doit être un nombre entier")
         return value
+    
+    def create(self, validated_data):
+        """Surcharge pour retirer les champs level et data avant la création"""
+        # Retirer les champs qui ne sont pas dans le modèle
+        validated_data.pop('level', None)
+        validated_data.pop('data', None)
+        
+        # Créer l'instance normalement
+        return super().create(validated_data)
+    
+    def update(self, instance, validated_data):
+        """Surcharge pour retirer les champs level et data avant la mise à jour"""
+        # Retirer les champs qui ne sont pas dans le modèle
+        validated_data.pop('level', None)
+        validated_data.pop('data', None)
+        
+        # Mettre à jour l'instance normalement
+        return super().update(instance, validated_data)

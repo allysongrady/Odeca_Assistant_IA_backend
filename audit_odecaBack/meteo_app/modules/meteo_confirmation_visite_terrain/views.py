@@ -3,8 +3,8 @@ Author : franssen <franssen@mediabox.bi>
 description : CRUD + bulk-create for MeteoFieldRequest
 date : 2026-02-17
 """
-from rest_flex_fields.views import FlexFieldsModelViewSet
-from cafe_app.utils import CustomPagination, DynamicExpandMixin
+from rest_framework import viewsets
+from cafe_app.utils import CustomPagination
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.decorators import action
@@ -26,7 +26,7 @@ from notification_utils.notification_sender import send_sms_notification
 LOGGER = logging.getLogger(__name__)
 
 
-class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+class MeteoFieldRequestAPIView(viewsets.ModelViewSet):
     queryset = MeteoFieldRequest.objects.all().order_by("-id")
     serializer_class_read = MeteoFieldRequestSerializer
     serializer_class_write = InsertMeteoFieldRequestSerializer
@@ -39,15 +39,12 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ordering_fields = ["id", "created_at", "pilier"]
     ordering = ["-id"]
 
-    permit_list_expands = ["actor_id", "meteo_indicator_measure_id", "zone_id"]
-
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
             return self.serializer_class_write
         return self.serializer_class_read
 
 
-    
     @action(detail=False, methods=["post"], url_path="bulk-create")
     def bulk_create(self, request):
         payload = BulkMeteoFieldRequestSerializer(data=request.data)
@@ -64,7 +61,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             MeteoFieldRequest(
                 actor_id=aid,
                 meteo_indicator_measure_id=measure_id,
-                # zone_id retiré
+                zone_id=None,
                 formats=formats,
                 message=message,
                 pilier=pilier
@@ -73,8 +70,9 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         ]
 
         notifications_summary = {
-            "notif_decision_created": 0,
             "sms_attempts": 0,
+            "sms_sent": 0,
+            "sms_failed": 0,
             "whatsapp_to_send": 0,
             "email_to_send": 0,
         }
@@ -86,29 +84,28 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             notifs_acteurs = MeteoActeur.objects.filter(
                 acteur_id__in=actor_ids,
                 is_active=True,
-                role_id=1
+                role_id_id=1
             )
 
-            # Préparer envois
             for acteur in notifs_acteurs:
-                canal_id = getattr(acteur, "canal_id", None)
+                canal_id = getattr(acteur, "canal_id_id", None)
                 phone = getattr(acteur, "telephone", None)
                 email = getattr(acteur, "email", None)
 
-                txt_message = f"Décision enregistrée pour {message.upper()} - Acteur: {acteur.nom} {acteur.prenom}"
+                txt_message = f"Demande terrain: {message}".strip()
 
                 if canal_id == 1 and phone:
-                    normalized = "".join([c for c in str(phone) if c.isdigit() or c == "+"]).strip()
+                    normalized = "".join(c for c in str(phone) if c.isdigit() or c == "+").strip()
                     if len(normalized) >= 7:
                         send_jobs.append({
                             "canal": "sms",
                             "phone": normalized,
                             "message": txt_message,
-                            "acteur_id": acteur.pk
+                            "acteur_id": acteur.acteur_id
                         })
                         notifications_summary["sms_attempts"] += 1
                     else:
-                        LOGGER.warning("Skipped SMS: invalid phone acteur=%s phone=%s", acteur.pk, phone)
+                        LOGGER.warning("Skipped SMS invalid phone acteur=%s phone=%s", acteur.acteur_id, phone)
 
                 elif canal_id == 2 and phone:
                     notifications_summary["whatsapp_to_send"] += 1
@@ -116,20 +113,32 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 elif canal_id == 3 and email:
                     notifications_summary["email_to_send"] += 1
 
-            if send_jobs:
-                def _process_send_jobs(jobs=send_jobs):
-                    for job in jobs:
-                        try:
-                            if job["canal"] == "sms":
-                                res = send_sms_notification(job["phone"], job["message"])
-                                LOGGER.info(
-                                    "SMS send result acteur=%s phone=%s res=%s",
-                                    job.get("acteur_id"), job.get("phone"), res
-                                )
-                        except Exception:
-                            LOGGER.exception("Error sending notification job=%s", job)
+            def _send_all_sms():
+                nonlocal notifications_summary
+                for job in send_jobs:
+                    try:
+                        result = send_sms_notification(job["phone"], job["message"])
+                        success = result.get("success", False)
 
-                transaction.on_commit(_process_send_jobs)
+                        if success:
+                            notifications_summary["sms_sent"] += 1
+                            LOGGER.info(
+                                "SMS SENT | acteur=%s phone=%s status=%s",
+                                job.get("acteur_id"), job.get("phone"), result.get("status_code")
+                            )
+                        else:
+                            notifications_summary["sms_failed"] += 1
+                            LOGGER.warning(
+                                "SMS FAILED | acteur=%s phone=%s status=%s error=%s",
+                                job.get("acteur_id"), job.get("phone"), 
+                                result.get("status_code"), result.get("error")
+                            )
+                    except Exception as exc:
+                        notifications_summary["sms_failed"] += 1
+                        LOGGER.exception("SMS EXCEPTION | acteur=%s phone=%s | exc=%s", 
+                                       job.get("acteur_id"), job.get("phone"), str(exc))
+
+            transaction.on_commit(_send_all_sms)
 
         out = MeteoFieldRequestSerializer(created, many=True).data
         return Response(
@@ -137,7 +146,7 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 "created_count": len(created),
                 "results": out,
                 "notifications": notifications_summary,
-                "detail": "Demandes créées et notifications envoyées aux acteurs ciblés."
+                "detail": "Demandes créées et notifications traitées."
             },
             status=status.HTTP_201_CREATED
         )
@@ -156,8 +165,10 @@ class MeteoFieldRequestAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         qs = self.get_queryset().filter(meteo_indicator_measure_id=measure_id)
         page = self.paginate_queryset(qs)
         if page is not None:
-            ser = self.get_serializer(page, many=True)
+            # Passer le contexte de la requête pour supporter l'expand
+            ser = self.get_serializer(page, many=True, context={'request': request})
             return self.get_paginated_response(ser.data)
 
-        ser = self.get_serializer(qs, many=True)
+        # Passer le contexte de la requête pour supporter l'expand
+        ser = self.get_serializer(qs, many=True, context={'request': request})
         return Response(ser.data, status=status.HTTP_200_OK)

@@ -1,3 +1,4 @@
+from meteo_app.modules.meteo_notif_diffusion.views import send_meteo_sms_to_diffusion_list
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
@@ -107,7 +108,7 @@ router.register(r"meteo_type_acteur", MeteoTypeActeurAPIView, basename="meteo_ty
 router.register(r"meteo-alert-decisions", MeteoAlertDecisionAPIView, basename="meteo-alert-decisions")
 router.register(r"meteo-report-types", MeteoReportTypeAPIView, basename="meteo-report-types")
 router.register(r"notif-acteur-decisions", MeteoNotifActeurDecisionAPIView, basename="notif-acteur-decisions")
-    
+
 
 router.register("meteo_diffusion_canal", MeteoDiffusionCanalAPIView)
 router.register("meteo_diffusion_alert", MeteoDiffusionAlertAPIView)
@@ -117,6 +118,7 @@ router.register("meteo_diffusion_alert_history", MeteoDiffusionAlertHistoryAPIVi
 router.register(r"remonte-pilier", RemontePilierAPIView, basename="remonte-pilier")
 router.register(r"reponse-besoin", ReponseBesoinAPIView, basename="reponse-besoin")
 router.register(r"meteo_confir_visite_terrain_actor", MeteoFieldRequestAPIView, basename="meteo_confir_visite_terrain_actor")
+
     
 
 urlpatterns = [
@@ -150,6 +152,8 @@ urlpatterns = [
 
     # Logs endpoint
     path('logs/', alerte_precoce_ai_views.system_logs, name='system-logs'),
+    path("send-sms-diffusion/", send_meteo_sms_to_diffusion_list, name="send-sms-diffusion"),
+
 ]
 
 # ──────────────────────────────────────────────────────────────────────────────
