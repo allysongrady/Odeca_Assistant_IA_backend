@@ -9,6 +9,15 @@ class MeteoWeatherStationObservation(models.Model):
         primary_key=True,
         db_column='id'
     )
+    code = models.CharField(
+        max_length=80,
+        unique=True,
+        db_index=True,
+        editable=False,
+        db_column='code',
+        null=True,
+        blank=True,
+    )
 
     obs_time_utc = models.DateTimeField(
         db_column='obs_time_utc'

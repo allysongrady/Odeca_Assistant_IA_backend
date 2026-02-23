@@ -1,7 +1,7 @@
 """
-Author: franssen <franssen@mediabox.bi>
-description: Indicateur
-Date: 2026-02-15
+    Author: franssen <franssen@mediabox.bi>
+    description: Indicateur
+    Date: 2026-02-15
 """
 
 from rest_flex_fields.views import FlexFieldsModelViewSet
@@ -23,19 +23,19 @@ from .serializers import (
 )
 
 class MeteoIndicatorAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-    queryset = MeteoIndicator.objects.all().order_by('id')
+    queryset = MeteoIndicator.objects.all().order_by('numerotation', 'id')
     serializer_class_read = MeteoIndicatorSerializer
     serializer_class_write = InsertMeteoIndicatorSerializer
 
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     pagination_class = CustomPagination
 
-    filterset_fields = ['id', 'code', 'label', 'unit', 'created_at']
+    filterset_fields = ['id', 'code', 'label', 'unit', 'created_at', 'numerotation']
     permit_list_expands = []
 
     search_fields = ['code', 'label', 'unit']
-    ordering_fields = ['id', 'code', 'label', 'unit', 'created_at']
-    ordering = ['id']
+    ordering_fields = ['id', 'code', 'label', 'unit', 'created_at', 'numerotation']
+    ordering = ['numerotation', 'id']
 
     @action(detail=False, methods=['get'])
     def summary(self, request):

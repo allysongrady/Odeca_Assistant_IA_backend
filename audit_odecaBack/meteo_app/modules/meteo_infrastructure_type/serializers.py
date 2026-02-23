@@ -6,6 +6,8 @@ Date: 2026-02-16
 """
 
 from rest_framework import serializers
+
+from meteo_app.modules.meteo_infra_category.serializers import MeteoInfraCategorieSerializer
 from .models import MeteoInfraCategorie
 from .models import MeteoInfrastructureType
 
@@ -13,6 +15,9 @@ class MeteoInfrastructureTypeSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoInfrastructureType
         fields = "__all__"
+        expandable_fields = {
+          'infra_categorie_id': MeteoInfraCategorieSerializer,
+        }
         depth = 1
 
 

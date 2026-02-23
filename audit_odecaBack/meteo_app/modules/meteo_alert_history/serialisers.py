@@ -9,8 +9,6 @@ from .models import MeteoAlertHistory
 
 class MeteoAlertHistorySerializer(serializers.ModelSerializer):
     """Serializer pour la lecture de l'historique des alertes avec expand"""
-    
-    # Champs expand
     province = serializers.SerializerMethodField()
     commune = serializers.SerializerMethodField()
     zone = serializers.SerializerMethodField()

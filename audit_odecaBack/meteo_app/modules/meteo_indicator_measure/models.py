@@ -73,7 +73,11 @@ class MeteoIndicatorMeasure(models.Model):
     photo2 = models.TextField(null=True, blank=True)
     audionote = models.TextField(null=True, blank=True)
     videoclip = models.TextField(null=True, blank=True)
-    
+    # photo1 = models.ImageField(upload_to="photos/", max_length=300, null=True, blank=True, db_column="photo1")
+    # photo2 = models.ImageField(upload_to="photos/", max_length=300, null=True, blank=True, db_column="photo2")
+    # audionote = models.FileField(upload_to="audionote/", max_length=300, null=True, blank=True, db_column="audionote")
+    # videoclip = models.FileField(upload_to="videoclip/", max_length=300, null=True, blank=True, db_column="videoclip")
+
     # Validation
     localauthorityvalidated = models.BooleanField(null=True, blank=True)
     authorityname = models.TextField(null=True, blank=True)
@@ -83,9 +87,12 @@ class MeteoIndicatorMeasure(models.Model):
     priority_needs_id = models.IntegerField(null=True, blank=True)
     admin_id = models.BigIntegerField(null=True, blank=True)
     est_diffuse = models.IntegerField(default=0)
+    meteo_rule_id = models.IntegerField(null=True, blank=True)
+    pilier = models.SmallIntegerField(default=1)
 
     class Meta:
-        db_table = 'meteo_indicator_measure'
+        db_table = 'meteo"."meteo_indicator_measure'
+        managed = False
         verbose_name = 'Mesure Indicateur Météo'
         verbose_name_plural = 'Mesures Indicateurs Météo'
         indexes = [
@@ -95,7 +102,10 @@ class MeteoIndicatorMeasure(models.Model):
             models.Index(fields=['province_id'], name='idx_meteo_measure_province'),
             models.Index(fields=['indicator_type_source_id'], name='idx_meteo_measure_source'),
             models.Index(fields=['meteo_status_action_id'], name='idx_meteo_measure_status'),
+            models.Index(fields=['meteo_rule_id'], name='idx_meteo_measure_rule'),
         ]
 
     def __str__(self):
         return f"Mesure {self.id} - {self.measured_at}"
+
+    

@@ -4,13 +4,20 @@ from pathlib import Path
 import sys
 import os
 
-load_dotenv()
+# Définir BASE_DIR d'abord
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Charger les variables d'environnement
+env_path = BASE_DIR.parent / '.env'
+if env_path.exists():
+    load_dotenv(env_path)
+else:
+    load_dotenv()
+
 sys.dont_write_bytecode = True
 
 # Appliquer le patch pour PostgreSQL 12
 import audit_odecaBack.db_patch
-
-BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 
 DEBUG = True
@@ -35,6 +42,8 @@ DB_USER = os.getenv("POSTGRES_USER")
 DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 DB_HOST = os.getenv("POSTGRES_HOST")
 DB_PORT = os.getenv("POSTGRES_PORT")
+
+
 
 ALLOWED_HOSTS = ["*"]
 
@@ -256,7 +265,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # USE_I18N = True
 
 # USE_TZ = True
-
+auto_now_add=True
 LANGUAGE_CODE = "fr-FR"
 TIME_ZONE = 'Africa/Bujumbura'
 USE_I18N = True
@@ -281,7 +290,14 @@ CACHES = {
 }
 
 # ************************* CONFIGURATION STARLINK API *********************************
+    
+# Configuration directe dans settings.py (plus fiable que .env en production)
 STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
 STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v1/account"
 STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
 STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
+
+# ************************* CONFIGURATION KOBO ODK *********************************
+KOBO_API_TOKEN = os.getenv("KOBO_API_TOKEN", "")
+KOBO_DOWNLOAD_TIMEOUT = 30  # secondes avant timeout lors du téléchargement des médias
+KOBO_XFORM_ID_ODK = os.getenv("KOBO_XFORM_ID_ODK", "")

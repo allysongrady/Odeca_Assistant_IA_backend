@@ -11,16 +11,16 @@ from .models import MeteoIndicator
 class MeteoIndicatorSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoIndicator
-        fields = ['id', 'code', 'label', 'unit', 'created_at']
+        fields = ['id', 'code', 'label', 'unit', 'created_at', 'numerotation']
 
 
 class InsertMeteoIndicatorSerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoIndicator
-        fields = ['code', 'label', 'unit']
+        fields = ['code', 'label', 'unit', 'numerotation']
 
 
 class MeteoIndicatorSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = MeteoIndicator
-        fields = ['id', 'code', 'label', 'unit']
+        fields = ['id', 'code', 'label', 'unit', 'numerotation']

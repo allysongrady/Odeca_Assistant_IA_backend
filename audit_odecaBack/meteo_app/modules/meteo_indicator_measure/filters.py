@@ -70,6 +70,8 @@ class MeteoIndicatorMeasureFilter(django_filters.FilterSet):
             'meteo_status_action_id': ['exact', 'in'],
             'priority_needs_id': ['exact', 'in'],
             'admin_id': ['exact', 'in'],
+            'meteo_rule_id': ['exact', 'in'],
+            'pilier': ['exact', 'in'],
             
             # Localisation
             'quality': ['exact', 'icontains'],

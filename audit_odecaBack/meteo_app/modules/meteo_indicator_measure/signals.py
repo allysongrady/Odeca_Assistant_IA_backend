@@ -1,6 +1,6 @@
 """
     Author: Generated
-    description: Signals pour l'enregistrement automatique dans l'historique
+    description: Signals pour l'enregistrement automatique dans l'historique et évaluation des règles
     Date: 2026-02-15
 """
 from django.db.models.signals import post_save
@@ -8,6 +8,9 @@ from django.dispatch import receiver
 from .models import MeteoIndicatorMeasure
 from meteo_app.modules.meteo_alert_history.models import MeteoAlertHistory
 from .utils import get_alert_level, calculate_impact_severity
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @receiver(post_save, sender=MeteoIndicatorMeasure)
@@ -81,3 +84,13 @@ def update_previous_alert_history(sender, instance, created, **kwargs):
         ).update(
             effective_to=timezone.now()
         )
+
+
+
+# @receiver(post_save, sender=MeteoIndicatorMeasure)
+# def evaluate_rules_and_create_alerts(sender, instance, created, **kwargs):
+#     """
+#     DÉSACTIVÉ: Évalue automatiquement les règles météo et crée des alertes
+#     lorsqu'une mesure est créée OU modifiée
+#     """
+#     pass

@@ -16,7 +16,7 @@ from .models import MeteoRule
 from .serialisers import MeteoRuleSerializer, InsertMeteoRuleSerializer
 
 class MeteoRuleAPIView(viewsets.ModelViewSet):
-    queryset = MeteoRule.objects.all()
+    queryset = MeteoRule.objects.all().order_by('id')
     serializer_class = MeteoRuleSerializer
 
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
@@ -41,7 +41,7 @@ class MeteoRuleAPIView(viewsets.ModelViewSet):
         "indicator",
     ]
 
-    ordering = ["-id"]
+    ordering = ["id"]
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:

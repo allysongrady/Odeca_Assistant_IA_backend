@@ -1,4 +1,10 @@
-# serializers.py
+"""
+Author: franssen <franssen@mediabox.bi>
+description: Serializers for MeteoDiffusionActeurs
+Date: 2026-02-16
+"""
+
+
 from rest_framework import serializers
 from localisation_app.modules.collines.serialisers import collinesSerializers
 from localisation_app.modules.communes.serialisers import communesSerializers
@@ -16,7 +22,6 @@ from meteo_app.modules.meteo_diffusion_canal.serializers import MeteoDiffusionCa
 class MeteoDiffusionActeursSerializer(FlexFieldsModelSerializer):
     # FK en lecture seule (comme ton modèle ContactClient)
     type_acteur_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    canal_id = serializers.PrimaryKeyRelatedField(read_only=True)
     province_id = serializers.PrimaryKeyRelatedField(read_only=True)
     commune_id = serializers.PrimaryKeyRelatedField(read_only=True)
     zone_id = serializers.PrimaryKeyRelatedField(read_only=True)
