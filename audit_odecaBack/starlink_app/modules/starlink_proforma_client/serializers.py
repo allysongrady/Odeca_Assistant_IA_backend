@@ -97,6 +97,8 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
     kits = serializers.JSONField(required=False, write_only=True)
     abonnements = serializers.JSONField(required=False, write_only=True)
     accessoires = serializers.JSONField(required=False, write_only=True)
+    autres_frais = serializers.JSONField(required=False, write_only=True)
+    extensions = serializers.JSONField(required=False, write_only=True)
     document = serializers.FileField(required=False, write_only=True, allow_null=True)
 
     class Meta:
@@ -107,7 +109,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
             'kits', 'abonnements', 'accessoires', 'document',
             'nom_client', 'person_contact', 'adresse', 'nif', 
             'telephone_client', 'email_client', 'reference_proforma',
-            'path_profomat', 'date_insertion'
+            'path_profomat', 'date_insertion','autres_frais', 'extensions'
         ]
         read_only_fields = ['id_proforma_client', 'date_insertion', 'reference_proforma', 'path_profomat']
 
