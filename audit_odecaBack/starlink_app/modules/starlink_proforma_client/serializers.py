@@ -1,4 +1,7 @@
 from rest_framework import serializers
+
+from starlink_app.modules.starlink_proforma_extension.models import StarlinkProformaExtension
+from starlink_app.modules.starlink_proforma_autre_frais.models import StarlinkProformaAutreFrais
 from .models import starlink_proforma_client
 from starlink_app.modules.starlink_proforma_kit.models import starlink_proforma_kit
 from starlink_app.modules.starlink_proforma_abonnement.models import starlink_proforma_abonnement
@@ -136,6 +139,10 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         accessoires_data = validated_data.pop('accessoires', [])
         document = validated_data.pop('document', None)
 
+        autres_frais_data = validated_data.pop('autres_frais', [])
+        extensions_data = validated_data.pop('extensions', [])
+
+
         # Récupérer les informations du client
         try:
             client = StarlinkClient.objects.get(id=client_id)
@@ -226,6 +233,21 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
                 id_proformat_client=proforma_client,
                 accessoire_id=accessoire_data.get('accessoire_id'),
                 quantite=accessoire_data.get('quantite', 1)
+            )
+        # Créer les autres frais associés
+        for autre_frais_data in autres_frais_data:
+            StarlinkProformaAutreFrais.objects.create(
+                id_proformat_client=proforma_client,
+                autre_frais_id=autre_frais_data.get('autre_frais_id'),
+                montant=autre_frais_data.get('prix', 0)
+            )
+
+        # Créer les extensions associées
+        for extension_data in extensions_data:
+            StarlinkProformaExtension.objects.create(
+                id_proformat_client=proforma_client,
+                materiel_id=extension_data.get('materiel_id'),
+                montant=extension_data.get('prix', 0)
             )
 
         return proforma_client
