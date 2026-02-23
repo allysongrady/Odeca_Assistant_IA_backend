@@ -171,10 +171,10 @@ def h3_to_coords(cell_id, debug=False):
     """
     if not isinstance(cell_id, int) or cell_id <= 0:
         return None, None
-    
+
     try:
         # === FIX POUR H3-PY V4 ===
-        # h3-py v4.4.2 a un bug: cell_to_latlng(int) échoue avec 
+        # h3-py v4.4.2 a un bug: cell_to_latlng(int) échoue avec
         # "int() can't convert non-string with explicit base"
         # Solution: passer la string hex sans '0x'
         if hasattr(h3, 'cell_to_latlng'):
@@ -191,7 +191,7 @@ def h3_to_coords(cell_id, debug=False):
                     return float(coords[0]), float(coords[1])
                 except:
                     pass
-        
+
         # === FALLBACK H3-PY V3 ===
         if hasattr(h3, 'h3_to_geo'):
             try:
@@ -201,7 +201,7 @@ def h3_to_coords(cell_id, debug=False):
             except Exception as e:
                 if debug:
                     print(f"   v3 error: {e}")
-        
+
         # === DERNIER RECOURS: String avec 0x ===
         if hasattr(h3, 'cell_to_latlng'):
             try:
@@ -209,11 +209,11 @@ def h3_to_coords(cell_id, debug=False):
                 return float(coords[0]), float(coords[1])
             except:
                 pass
-                
+
     except Exception as e:
         if debug:
             print(f"   Unexpected error: {e}")
-    
+
     return None, None
 
 
@@ -225,7 +225,7 @@ def parse_router_event(event):
     """Parse un événement routeur."""
     if len(event) < len(ROUTER_COLUMNS):
         event = event + [None] * (len(ROUTER_COLUMNS) - len(event))
-    
+
     d = dict(zip(ROUTER_COLUMNS, event))
     d["lat"] = None
     d["lng"] = None
@@ -236,33 +236,33 @@ def parse_user_terminal_event(event, debug=False):
     """Parse un événement user terminal."""
     if len(event) < len(USER_TERMINAL_COLUMNS):
         event = event + [None] * (len(USER_TERMINAL_COLUMNS) - len(event))
-    
+
     d = dict(zip(USER_TERMINAL_COLUMNS, event))
     device_id = d.get("DeviceId", "unknown")
-    
+
     # Récupération H3CellId à l'index 10
     h3_cell_id = event[H3_CELL_ID_INDEX] if len(event) > H3_CELL_ID_INDEX else None
-    
+
     if debug:
         print(f"\n🔍 {device_id}")
         print(f"   H3CellId: {h3_cell_id}")
         if isinstance(h3_cell_id, int):
             print(f"   Hex: {format(h3_cell_id, 'x')}")
-    
+
     # Conversion
     lat, lng = None, None
     if isinstance(h3_cell_id, int):
         lat, lng = h3_to_coords(h3_cell_id, debug=debug)
-        
+
         if debug:
             if lat:
                 print(f"   ✅ Coords: {lat:.6f}, {lng:.6f}")
             else:
                 print(f"   ❌ Conversion failed")
-    
+
     d["lat"] = lat
     d["lng"] = lng
-    
+
     return d
 
 
@@ -273,7 +273,7 @@ def associate_router_locations(metrics):
     for m in metrics:
         if m.get("DeviceType") == "u" and m.get("lat") is not None:
             terminal_locs[m["DeviceId"]] = (m["lat"], m["lng"])
-    
+
     # Association
     for m in metrics:
         if m.get("DeviceType") == "r":
@@ -282,7 +282,7 @@ def associate_router_locations(metrics):
                 lat, lng = terminal_locs[dish_id]
                 m["lat"] = lat
                 m["lng"] = lng
-    
+
     return metrics
 
 
@@ -298,34 +298,34 @@ def telemetry_metrics_view(request):
     batch_size = int(request.GET.get("batch_size", 50))
     cursor = request.GET.get("cursor")
     debug = request.GET.get("debug", "false").lower() == "true"
-    
+
     try:
         raw_data = stream_telemetry(batch_size=batch_size, cursor=cursor)
         events = raw_data.get("data", {}).get("values", [])
-        
+
         if not events:
             return Response({"count": 0, "cursor": None, "results": []})
-        
+
         metrics = []
-        
+
         for event in events:
             if not event:
                 continue
-            
+
             device_type = event[0]
-            
+
             if device_type == "u":
                 metrics.append(parse_user_terminal_event(event, debug=debug))
             elif device_type == "r":
                 metrics.append(parse_router_event(event))
-        
+
         # Association
         metrics = associate_router_locations(metrics)
-        
+
         # Stats
         terminals = [m for m in metrics if m.get("DeviceType") == "u"]
         routers = [m for m in metrics if m.get("DeviceType") == "r"]
-        
+
         return Response({
             "count": len(metrics),
             "cursor": raw_data.get("data", {}).get("nextCursor"),
@@ -338,7 +338,7 @@ def telemetry_metrics_view(request):
             },
             "results": metrics
         }, status=status.HTTP_200_OK)
-        
+
     except Exception as e:
         import traceback
         return Response(
@@ -383,7 +383,7 @@ from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkC
 @api_view(['GET'])
 def insert_service_line_to_client_kit_abonnement(request):
     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
-    
+
     inserted_count = 0
     skipped_count = 0
     errors = []
@@ -439,14 +439,14 @@ def insert_service_line_to_client_kit_abonnement(request):
 # @api_view(['GET'])
 # def insert_service_line_to_client_kit_abonnement(request):
 #     url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
-    
+
 #     try:
 #         # Appel de l'API externe
 #         # Timeout: 10s pour se connecter, 120s (2 minute) pour recevoir les données , timeout=120
 #         response = requests.get(url)
 #         response.raise_for_status()
 #         data = response.json()
-        
+
 #         # Extraction des résultats depuis data['content']['results']
 #         if isinstance(data, dict) and 'content' in data:
 #             content = data.get('content', {})
@@ -459,25 +459,25 @@ def insert_service_line_to_client_kit_abonnement(request):
 #                 'message': 'Structure de réponse API inattendue',
 #                 'debug': f"Clés trouvées: {list(data.keys()) if isinstance(data, dict) else 'Non dict'}"
 #             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
 #         if not results:
 #             return Response({
 #                 'status': 'warning',
 #                 'message': 'Aucun résultat trouvé dans la réponse API'
 #             }, status=status.HTTP_200_OK)
-        
+
 #         inserted_count = 0
 #         skipped_count = 0
 #         errors = []
-        
+
 #         for item in results:
 #             service_line = item.get('serviceLineNumber')
 #             site = item.get('nickname')
-            
+
 #             if not service_line:
 #                 errors.append("serviceLineNumber manquant pour un élément")
 #                 continue
-            
+
 #             try:
 #                 # Vérifier si le service_line existe déjà
 #                 if StarlinkClientKitAbonnement.objects.filter(service_line=service_line).exists():
@@ -491,10 +491,10 @@ def insert_service_line_to_client_kit_abonnement(request):
 #                         statut=1  # Actif par défaut
 #                     )
 #                     inserted_count += 1
-                    
+
 #             except Exception as e:
 #                 errors.append(f"Erreur DB pour {service_line}: {str(e)}")
-        
+
 #         return Response({
 #             'status': 'success',
 #             'total_api': total_count,
@@ -505,13 +505,13 @@ def insert_service_line_to_client_kit_abonnement(request):
 #             'pagination_complete': is_last_page,
 #             'errors': errors if errors else []
 #         }, status=status.HTTP_200_OK)
-        
+
 #     except requests.exceptions.RequestException as e:
 #         return Response({
 #             'status': 'error',
 #             'message': f'Erreur API externe: {str(e)}'
 #         }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-    
+
 #     except Exception as e:
 #         return Response({
 #             'status': 'error',
