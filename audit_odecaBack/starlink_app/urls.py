@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
-
+from starlink_app.modules.starlink_extension_materiels.views import StarlinkExtensionMaterielsAPIView
 from starlink_app.modules.starlink_autre_frais.views import StarlinkAutreFraisAPIView
 from .views.send_mail_user import SendEmailView
 
@@ -103,6 +103,7 @@ router.register("starlink_proforma_kit", StarlinkProformaKitViewSet)
 router.register("starlink_proforma_abonnement", StarlinkProformaAbonnementViewSet)
 router.register("starlink_proforma_accessoire", StarlinkProformaAccessoireViewSet)
 router.register("starlink_autre_frais", StarlinkAutreFraisAPIView)
+router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
