@@ -1,5 +1,8 @@
 from rest_framework import serializers
 
+from starlink_app.modules.starlink_extension_materiels.models import StarlinkExtensionMateriels
+from starlink_app.modules.starlink_autre_frais.serialisers import I_StarlinkAutreFraisSerializer
+from starlink_app.modules.starlink_autre_frais.models import StarlinkAutreFrais
 from starlink_app.modules.starlink_proforma_extension.models import StarlinkProformaExtension
 from starlink_app.modules.starlink_proforma_autre_frais.models import StarlinkProformaAutreFrais
 from .models import starlink_proforma_client
@@ -53,6 +56,35 @@ class ProformaAbonnementExpandSerializer(serializers.Serializer):
         except StarlinkTypeAbonnement.DoesNotExist:
             return None
 
+class ProformaAutreFraisExpandSerializer(serializers.Serializer):
+    autre_frais_id = serializers.IntegerField()
+    montant = serializers.CharField(allow_null=True, required=False)
+    autre_frais_details = serializers.SerializerMethodField()
+
+    def get_autre_frais_details(self, obj):
+        try:
+            autre_frais = StarlinkAutreFrais.objects.get(id=obj["autre_frais_id"])
+            return I_StarlinkAutreFraisSerializer(autre_frais).data
+        except StarlinkAutreFrais.DoesNotExist:
+            return None
+
+class ExtensionMaterielsExpandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StarlinkExtensionMateriels
+        fields = ["materiel_id", "description"]
+
+
+class ProformaExtensionExpandSerializer(serializers.Serializer):
+    materiel_id = serializers.IntegerField()
+    montant = serializers.CharField(allow_null=True, required=False)
+    materiel_details = serializers.SerializerMethodField()
+
+    def get_materiel_details(self, obj):
+        try:
+            materiel = StarlinkExtensionMateriels.objects.get(materiel_id=obj["materiel_id"])
+            return ExtensionMaterielsExpandSerializer(materiel).data
+        except StarlinkExtensionMateriels.DoesNotExist:
+            return None
 
 class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
     client_id = serializers.IntegerField(write_only=True)
@@ -362,6 +394,9 @@ class StarlinkProformaClientSerializer(serializers.ModelSerializer):
     kits = serializers.SerializerMethodField()
     abonnements = serializers.SerializerMethodField()
     accessoires = serializers.SerializerMethodField()
+    extension_materiels = serializers.SerializerMethodField()
+    autre_frais = serializers.SerializerMethodField()
+
 
     class Meta:
         model = starlink_proforma_client
@@ -418,3 +453,11 @@ class StarlinkProformaClientSerializer(serializers.ModelSerializer):
     def get_accessoires(self, obj):
         accessoires = starlink_proforma_accessoire.objects.filter(id_proformat_client=obj)
         return [{'accessoire_id': a.accessoire_id, 'quantite': a.quantite} for a in accessoires]
+
+    def get_autre_frais(self, obj):
+        autre_frais = StarlinkProformaAutreFrais.objects.filter(id_proformat_client=obj)
+        return [{'autre_frais_id': a.autre_frais_id, 'montant': a.montant} for a in autre_frais]
+    
+    def get_extension_materiels(self, obj):
+        extension_materiels = StarlinkProformaExtension.objects.filter(id_proformat_client=obj)
+        return [{'materiel_id': a.materiel_id, 'montant': a.montant} for a in extension_materiels]
