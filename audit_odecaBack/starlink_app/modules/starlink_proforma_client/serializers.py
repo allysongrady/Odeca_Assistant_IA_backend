@@ -455,9 +455,9 @@ class StarlinkProformaClientSerializer(serializers.ModelSerializer):
         return [{'accessoire_id': a.accessoire_id, 'quantite': a.quantite} for a in accessoires]
 
     def get_autre_frais(self, obj):
-        autre_frais = StarlinkProformaAutreFrais.objects.filter(id_proformat_client=obj)
+        autre_frais = StarlinkProformaAutreFrais.objects.filter(id_proforma_client=obj)
         return [{'autre_frais_id': a.autre_frais_id, 'montant': a.montant} for a in autre_frais]
     
     def get_extension_materiels(self, obj):
-        extension_materiels = StarlinkProformaExtension.objects.filter(id_proformat_client=obj)
+        extension_materiels = StarlinkProformaExtension.objects.filter(id_proforma_client=obj)
         return [{'materiel_id': a.materiel_id, 'montant': a.montant} for a in extension_materiels]
