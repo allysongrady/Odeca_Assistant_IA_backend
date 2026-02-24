@@ -9,11 +9,26 @@ wheels/
 # Virtual environments
 audit_odecaBack/.venv
 .venv
+
+# Environment files
 .env
 .env.local
+
+# Kiro specs
 .kiro/specs
+
+# Python project config
 pyproject.toml
 
+# Documentation
+README*
+*.md
+
+# Tests
+tests/
+**/tests/
+test_*.py
+*_test.py
 
 # Media files (uploaded content)
 media/
