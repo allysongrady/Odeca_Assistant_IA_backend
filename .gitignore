@@ -11,6 +11,7 @@ audit_odecaBack/.venv
 .venv
 .env
 .env.local
+.kiro/specs
 
 # Media files (uploaded content)
 media/
