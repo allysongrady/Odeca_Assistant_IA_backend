@@ -271,7 +271,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         # Créer les autres frais associés
         for autre_frais_data in autres_frais_data:
             try:
-                autre_frais = StarlinkAutreFrais.objects.get(id=autre_frais_data.get('autre_frais_id'))
+                autre_frais = StarlinkAutreFrais.objects.get(autre_frais_id=autre_frais_data.get('autre_frais_id'))
                 StarlinkProformaAutreFrais.objects.create(
                     id_proformat_client=proforma_client,
                     autre_frais_id=autre_frais,
