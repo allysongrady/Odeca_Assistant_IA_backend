@@ -36,7 +36,7 @@ from .views.health_check_view import StarlinkHealthCheckView
 from .views.simple_debug_view import SimpleDebugView
 from .views.minimal_debug import minimal_debug_view, ultra_minimal_view
 from .views.safe_usage_view import SafeStarlinkUsageView
-from .views.test_auth_view import TestStarlinkAuthView
+# from .views.test_auth_view import TestStarlinkAuthView  # Fichier manquant
 from .modules.starlink.api.views import *
 from .modules.starlink_action.views import StarlinkActionAPIView
 from .modules.starlink_canaux.views import StarlinkCanauxAPIView
@@ -117,7 +117,7 @@ urlpatterns = [
     path("dashboard/no_payer/", NonPayesListAPIView.as_view()),
     path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
     path('usage-safe/', SafeStarlinkUsageView.as_view(), name='starlink-usage-safe'),
-    path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),
+    # path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),  # Vue manquante
     path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
     path('debug/', SimpleDebugView.as_view(), name='starlink-debug'),
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
@@ -154,5 +154,8 @@ urlpatterns = [
     path("telemetry/stream/", telemetry_stream_view),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
+    
+    # Dashboard Starlink
+    path('dashboard/', include('starlink_app.modules.dashboard_starlink.urls')),
 ]
 
