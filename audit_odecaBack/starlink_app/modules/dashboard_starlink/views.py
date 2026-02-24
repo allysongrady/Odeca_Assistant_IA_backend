@@ -23,29 +23,11 @@ def get_week_start():
 
 
 class DashboardStatsWeekAPIView(APIView):
-    """
-    Endpoint pour les statistiques de la semaine en cours (du lundi jusqu'à aujourd'hui)
-    Retourne uniquement les compteurs, pas les détails
-    """
+   
     
     @extend_schema(
         summary="Statistiques de la semaine en cours",
         description="""
-        Retourne les statistiques de la semaine en cours (du lundi jusqu'au jour actuel).
-        
-        Exemple: Si on est mardi, retourne les stats de lundi et mardi.
-                 Si on est samedi, retourne les stats de lundi à samedi.
-        
-        Données retournées (compteurs uniquement):
-        - Kits vendus (date_insertion)
-        - Surveys réalisés (date_survey)
-        - Installations (date_survey, is_pv_provisoire=1)
-        - Montant recouvré (date_insertion des paiements)
-        - Proformas traités (date_insertion)
-        - Abonnements activés (date_insertion)
-        - Tickets support (date_insertion)
-        
-        Statistiques par jour de la semaine (lundi à aujourd'hui)
         """,
         responses={200: dict}
     )
