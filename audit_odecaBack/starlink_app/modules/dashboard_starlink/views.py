@@ -17,20 +17,31 @@ class DashboardStatsAggregateAPIView(APIView):
     
     @extend_schema(
         summary="Statistiques agrégées du dashboard Starlink",
-        description="Retourne les statistiques totales, moyennes et journalières avec filtre de date",
+        description="""
+        Retourne les statistiques totales, moyennes et journalières.
+        
+        IMPORTANT: Les filtres de date s'appliquent à TOUTES les données:
+        - Kits vendus: FILTRE PAR DATE (date_insertion)
+        - Surveys réalisés: FILTRE PAR DATE (date_survey)
+        - Installations: FILTRE PAR DATE (date_survey)
+        - Montant recouvré: FILTRE PAR DATE (date_insertion des paiements)
+        - Proformas traités: FILTRE PAR DATE (date_insertion)
+        - Abonnements activés: FILTRE PAR DATE (date_insertion)
+        - Tickets support: FILTRE PAR DATE (date_insertion)
+        """,
         parameters=[
             OpenApiParameter(
                 name='date_debut',
                 type=OpenApiTypes.DATE,
                 location=OpenApiParameter.QUERY,
-                description='Date de début (format: YYYY-MM-DD)',
+                description='Date de début pour les données journalières (format: YYYY-MM-DD)',
                 required=False
             ),
             OpenApiParameter(
                 name='date_fin',
                 type=OpenApiTypes.DATE,
                 location=OpenApiParameter.QUERY,
-                description='Date de fin (format: YYYY-MM-DD)',
+                description='Date de fin pour les données journalières (format: YYYY-MM-DD)',
                 required=False
             ),
         ],
@@ -41,6 +52,7 @@ class DashboardStatsAggregateAPIView(APIView):
         date_fin = request.query_params.get('date_fin')
         
         # Filtres de date
+        filters_kit = Q()
         filters_survey = Q()
         filters_paiement = Q()
         filters_support = Q()
@@ -49,6 +61,7 @@ class DashboardStatsAggregateAPIView(APIView):
         if date_debut:
             try:
                 date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
+                filters_kit &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_survey &= Q(date_survey__gte=date_debut_obj)
                 filters_paiement &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_support &= Q(date_insertion__date__gte=date_debut_obj)
@@ -62,6 +75,7 @@ class DashboardStatsAggregateAPIView(APIView):
         if date_fin:
             try:
                 date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
+                filters_kit &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_survey &= Q(date_survey__lte=date_fin_obj)
                 filters_paiement &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_support &= Q(date_insertion__date__lte=date_fin_obj)
@@ -72,18 +86,18 @@ class DashboardStatsAggregateAPIView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
         
-        # 1. Kits vendus (actifs)
-        total_kits = StarlinkClientKitAbonnement.objects.filter(statut=1).count()
+        # 1. Kits vendus (actifs) - FILTRE PAR DATE (date_insertion)
+        total_kits = StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).count()
         
-        # 2. Surveys réalisés
+        # 2. Surveys réalisés - FILTRE PAR DATE
         total_surveys = starlink_survey.objects.filter(filters_survey).count()
         
-        # 3. Installations (surveys avec is_pv_provisoire = 1)
+        # 3. Installations (surveys avec is_pv_provisoire = 1) - FILTRE PAR DATE
         total_installations = starlink_survey.objects.filter(
             filters_survey, is_pv_provisoire=1
         ).count()
         
-        # 4. Montant recouvré
+        # 4. Montant recouvré - FILTRE PAR DATE
         montant_stats = starlink_abonnement_paiement.objects.filter(
             filters_paiement
         ).aggregate(
@@ -91,13 +105,13 @@ class DashboardStatsAggregateAPIView(APIView):
             moyenne=Avg('montant')
         )
         
-        # 5. Proformas traités
+        # 5. Proformas traités - FILTRE PAR DATE
         total_proformas = starlink_proforma_client.objects.filter(filters_proforma).count()
         
-        # 6. Abonnements activés
-        total_abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).count()
+        # 6. Abonnements activés - FILTRE PAR DATE (date_insertion)
+        total_abonnements = StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).count()
         
-        # 7. Tickets support
+        # 7. Tickets support - FILTRE PAR DATE
         total_tickets = starlink_support_client_request.objects.filter(filters_support).count()
         
         # Statistiques journalières
@@ -188,20 +202,31 @@ class DashboardStatsDetailAPIView(APIView):
     
     @extend_schema(
         summary="Données détaillées du dashboard Starlink",
-        description="Retourne les données détaillées de chaque catégorie avec filtre de date",
+        description="""
+        Retourne les données détaillées de chaque catégorie.
+        
+        IMPORTANT: Les filtres de date s'appliquent à TOUTES les données:
+        - Kits vendus: FILTRE PAR DATE (date_insertion)
+        - Surveys réalisés: FILTRE PAR DATE (date_survey)
+        - Installations: FILTRE PAR DATE (date_survey)
+        - Paiements: FILTRE PAR DATE (date_insertion)
+        - Proformas: FILTRE PAR DATE (date_insertion)
+        - Abonnements activés: FILTRE PAR DATE (date_insertion)
+        - Tickets support: FILTRE PAR DATE (date_insertion)
+        """,
         parameters=[
             OpenApiParameter(
                 name='date_debut',
                 type=OpenApiTypes.DATE,
                 location=OpenApiParameter.QUERY,
-                description='Date de début (format: YYYY-MM-DD)',
+                description='Date de début pour les données journalières (format: YYYY-MM-DD)',
                 required=False
             ),
             OpenApiParameter(
                 name='date_fin',
                 type=OpenApiTypes.DATE,
                 location=OpenApiParameter.QUERY,
-                description='Date de fin (format: YYYY-MM-DD)',
+                description='Date de fin pour les données journalières (format: YYYY-MM-DD)',
                 required=False
             ),
             OpenApiParameter(
@@ -220,6 +245,7 @@ class DashboardStatsDetailAPIView(APIView):
         categorie = request.query_params.get('categorie')
         
         # Filtres de date
+        filters_kit = Q()
         filters_survey = Q()
         filters_paiement = Q()
         filters_support = Q()
@@ -228,6 +254,7 @@ class DashboardStatsDetailAPIView(APIView):
         if date_debut:
             try:
                 date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
+                filters_kit &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_survey &= Q(date_survey__gte=date_debut_obj)
                 filters_paiement &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_support &= Q(date_insertion__date__gte=date_debut_obj)
@@ -241,6 +268,7 @@ class DashboardStatsDetailAPIView(APIView):
         if date_fin:
             try:
                 date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
+                filters_kit &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_survey &= Q(date_survey__lte=date_fin_obj)
                 filters_paiement &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_support &= Q(date_insertion__date__lte=date_fin_obj)
@@ -256,13 +284,15 @@ class DashboardStatsDetailAPIView(APIView):
         # Si une catégorie spécifique est demandée
         if categorie:
             if categorie == 'kits':
-                kits = StarlinkClientKitAbonnement.objects.filter(statut=1).values(
+                # FILTRE PAR DATE (date_insertion)
+                kits = StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).values(
                     'id', 'code_client', 'service_line', 'site', 
-                    'type_kit__nom', 'type_abonnement__description'
+                    'type_kit__nom', 'type_abonnement__description', 'date_insertion'
                 )
                 data['kits_vendus'] = list(kits)
                 
             elif categorie == 'surveys':
+                # FILTRE PAR DATE
                 surveys = starlink_survey.objects.filter(filters_survey).values(
                     'survey_id', 'date_survey', 'nom_client', 'code_client', 
                     'site', 'personne_contact', 'telephone'
@@ -270,6 +300,7 @@ class DashboardStatsDetailAPIView(APIView):
                 data['surveys'] = list(surveys)
                 
             elif categorie == 'installations':
+                # FILTRE PAR DATE
                 installations = starlink_survey.objects.filter(
                     filters_survey, is_pv_provisoire=1
                 ).values(
@@ -279,6 +310,7 @@ class DashboardStatsDetailAPIView(APIView):
                 data['installations'] = list(installations)
                 
             elif categorie == 'paiements':
+                # FILTRE PAR DATE
                 paiements = starlink_abonnement_paiement.objects.filter(
                     filters_paiement
                 ).values(
@@ -288,6 +320,7 @@ class DashboardStatsDetailAPIView(APIView):
                 data['paiements'] = list(paiements)
                 
             elif categorie == 'proformas':
+                # FILTRE PAR DATE
                 proformas = starlink_proforma_client.objects.filter(
                     filters_proforma
                 ).values(
@@ -297,13 +330,15 @@ class DashboardStatsDetailAPIView(APIView):
                 data['proformas'] = list(proformas)
                 
             elif categorie == 'abonnements':
-                abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).values(
+                # FILTRE PAR DATE (date_insertion)
+                abonnements = StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).values(
                     'id', 'code_client', 'service_line', 'site', 
-                    'type_abonnement__description', 'client_id__nom'
+                    'type_abonnement__description', 'client_id__nom', 'date_insertion'
                 )
                 data['abonnements'] = list(abonnements)
                 
             elif categorie == 'tickets':
+                # FILTRE PAR DATE
                 tickets = starlink_support_client_request.objects.filter(
                     filters_support
                 ).values(
@@ -318,16 +353,19 @@ class DashboardStatsDetailAPIView(APIView):
                 )
         else:
             # Retourner toutes les catégories
-            data['kits_vendus'] = list(StarlinkClientKitAbonnement.objects.filter(statut=1).values(
+            # FILTRE PAR DATE (date_insertion)
+            data['kits_vendus'] = list(StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).values(
                 'id', 'code_client', 'service_line', 'site', 
-                'type_kit__nom', 'type_abonnement__description'
+                'type_kit__nom', 'type_abonnement__description', 'date_insertion'
             ))
             
+            # FILTRE PAR DATE
             data['surveys'] = list(starlink_survey.objects.filter(filters_survey).values(
                 'survey_id', 'date_survey', 'nom_client', 'code_client', 
                 'site', 'personne_contact', 'telephone'
             ))
             
+            # FILTRE PAR DATE
             data['installations'] = list(starlink_survey.objects.filter(
                 filters_survey, is_pv_provisoire=1
             ).values(
@@ -335,6 +373,7 @@ class DashboardStatsDetailAPIView(APIView):
                 'site', 'personne_contact', 'telephone'
             ))
             
+            # FILTRE PAR DATE
             data['paiements'] = list(starlink_abonnement_paiement.objects.filter(
                 filters_paiement
             ).values(
@@ -342,6 +381,7 @@ class DashboardStatsDetailAPIView(APIView):
                 'commentaire', 'statut_validation_paiement_id__description'
             ))
             
+            # FILTRE PAR DATE
             data['proformas'] = list(starlink_proforma_client.objects.filter(
                 filters_proforma
             ).values(
@@ -349,11 +389,13 @@ class DashboardStatsDetailAPIView(APIView):
                 'reference_proforma', 'telephone_client', 'email_client', 'proforma_type'
             ))
             
-            data['abonnements'] = list(StarlinkClientKitAbonnement.objects.filter(statut=1).values(
+            # FILTRE PAR DATE (date_insertion)
+            data['abonnements'] = list(StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).values(
                 'id', 'code_client', 'service_line', 'site', 
-                'type_abonnement__description', 'client_id__nom'
+                'type_abonnement__description', 'client_id__nom', 'date_insertion'
             ))
             
+            # FILTRE PAR DATE
             data['tickets'] = list(starlink_support_client_request.objects.filter(
                 filters_support
             ).values(

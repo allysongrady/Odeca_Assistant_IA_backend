@@ -11,7 +11,8 @@ class StarlinkClientKitAbonnement(models.Model):
     type_kit = models.ForeignKey(StarlinkTypeKit, on_delete=models.CASCADE, blank=True, null=True, db_column='type_kit_id')
     type_abonnement = models.ForeignKey(StarlinkTypeAbonnement, on_delete=models.CASCADE, blank=True, null=True, db_column='type_abonnement_id')
     client_id = models.ForeignKey(StarlinkClient, on_delete=models.CASCADE, blank=True, null=True, db_column='client_id')
-    statut=models.SmallIntegerField(default=1)  # 1: Actif, 0: Inactif
+    statut = models.SmallIntegerField(default=1)  # 1: Actif, 0: Inactif
+    date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
 
     class Meta:
         db_table = 'starlink_client_kit_abonnement'
