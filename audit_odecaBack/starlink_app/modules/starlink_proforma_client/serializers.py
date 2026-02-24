@@ -270,19 +270,27 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
             )
         # Créer les autres frais associés
         for autre_frais_data in autres_frais_data:
-            StarlinkProformaAutreFrais.objects.create(
-                id_proformat_client=proforma_client,
-                autre_frais_id=autre_frais_data.get('autre_frais_id'),
-                montant=autre_frais_data.get('prix', 0)
-            )
+            try:
+                autre_frais = StarlinkAutreFrais.objects.get(id=autre_frais_data.get('autre_frais_id'))
+                StarlinkProformaAutreFrais.objects.create(
+                    id_proformat_client=proforma_client,
+                    autre_frais_id=autre_frais,
+                    montant=autre_frais_data.get('prix', 0)
+                )
+            except StarlinkAutreFrais.DoesNotExist:
+                raise serializers.ValidationError({"autre_frais_id": f"Autre frais {autre_frais_data.get('autre_frais_id')} non trouvé"})
 
         # Créer les extensions associées
         for extension_data in extensions_data:
-            StarlinkProformaExtension.objects.create(
-                id_proformat_client=proforma_client,
-                materiel_id=extension_data.get('materiel_id'),
-                montant=extension_data.get('prix', 0)
-            )
+            try:
+                materiel = StarlinkExtensionMateriels.objects.get(materiel_id=extension_data.get('materiel_id'))
+                StarlinkProformaExtension.objects.create(
+                    id_proformat_client=proforma_client,
+                    materiel_id=materiel,
+                    montant=extension_data.get('prix', 0)
+                )
+            except StarlinkExtensionMateriels.DoesNotExist:
+                raise serializers.ValidationError({"materiel_id": f"Matériel {extension_data.get('materiel_id')} non trouvé"})
 
         return proforma_client
 
