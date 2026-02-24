@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.db.models import Count, Sum, Avg, Q
 from django.db.models.functions import TruncDate
-from datetime import datetime
+from datetime import datetime, timedelta
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_survey.models import starlink_survey
 from starlink_app.modules.starlink_abonnement_paiement.models import starlink_abonnement_paiement
@@ -11,6 +11,149 @@ from starlink_app.modules.starlink_support_client_request.models import starlink
 from starlink_app.modules.starlink_proforma_client.models import starlink_proforma_client
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
+
+
+def get_week_start():
+    """Retourne le lundi de la semaine en cours"""
+    today = datetime.now().date()
+    # weekday() retourne 0 pour lundi, 6 pour dimanche
+    days_since_monday = today.weekday()
+    monday = today - timedelta(days=days_since_monday)
+    return monday
+
+
+class DashboardStatsWeekAPIView(APIView):
+    """
+    Endpoint pour les statistiques de la semaine en cours (du lundi jusqu'à aujourd'hui)
+    Retourne uniquement les compteurs, pas les détails
+    """
+    
+    @extend_schema(
+        summary="Statistiques de la semaine en cours",
+        description="""
+        Retourne les statistiques de la semaine en cours (du lundi jusqu'au jour actuel).
+        
+        Exemple: Si on est mardi, retourne les stats de lundi et mardi.
+                 Si on est samedi, retourne les stats de lundi à samedi.
+        
+        Données retournées (compteurs uniquement):
+        - Kits vendus (date_insertion)
+        - Surveys réalisés (date_survey)
+        - Installations (date_survey, is_pv_provisoire=1)
+        - Montant recouvré (date_insertion des paiements)
+        - Proformas traités (date_insertion)
+        - Abonnements activés (date_insertion)
+        - Tickets support (date_insertion)
+        
+        Statistiques par jour de la semaine (lundi à aujourd'hui)
+        """,
+        responses={200: dict}
+    )
+    def get(self, request):
+        # Calculer le lundi de la semaine en cours
+        monday = get_week_start()
+        today = datetime.now().date()
+        
+        # Filtres pour la semaine en cours
+        filters_kit = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
+        filters_survey = Q(date_survey__gte=monday, date_survey__lte=today)
+        filters_paiement = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
+        filters_support = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
+        filters_proforma = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
+        
+        # Compteurs totaux de la semaine
+        total_kits = StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).count()
+        total_surveys = starlink_survey.objects.filter(filters_survey).count()
+        total_installations = starlink_survey.objects.filter(filters_survey, is_pv_provisoire=1).count()
+        
+        montant_stats = starlink_abonnement_paiement.objects.filter(filters_paiement).aggregate(
+            total=Sum('montant'),
+            moyenne=Avg('montant')
+        )
+        
+        total_proformas = starlink_proforma_client.objects.filter(filters_proforma).count()
+        total_abonnements = StarlinkClientKitAbonnement.objects.filter(filters_kit, statut=1).count()
+        total_tickets = starlink_support_client_request.objects.filter(filters_support).count()
+        
+        # Récupérer les données par jour
+        kits_par_jour = {item['jour']: item['nombre'] for item in StarlinkClientKitAbonnement.objects.filter(
+            filters_kit, statut=1
+        ).annotate(
+            jour=TruncDate('date_insertion')
+        ).values('jour').annotate(
+            nombre=Count('id')
+        )}
+        
+        surveys_par_jour = {item['jour']: item['nombre'] for item in starlink_survey.objects.filter(
+            filters_survey
+        ).annotate(
+            jour=TruncDate('date_survey')
+        ).values('jour').annotate(
+            nombre=Count('survey_id')
+        )}
+        
+        installations_par_jour = {item['jour']: item['nombre'] for item in starlink_survey.objects.filter(
+            filters_survey, is_pv_provisoire=1
+        ).annotate(
+            jour=TruncDate('date_survey')
+        ).values('jour').annotate(
+            nombre=Count('survey_id')
+        )}
+        
+        paiements_par_jour = {item['jour']: {'nombre': item['nombre'], 'montant': item['montant_total']} 
+                              for item in starlink_abonnement_paiement.objects.filter(
+            filters_paiement
+        ).annotate(
+            jour=TruncDate('date_insertion')
+        ).values('jour').annotate(
+            nombre=Count('id'),
+            montant_total=Sum('montant')
+        )}
+        
+        proformas_par_jour = {item['jour']: item['nombre'] for item in starlink_proforma_client.objects.filter(
+            filters_proforma
+        ).annotate(
+            jour=TruncDate('date_insertion')
+        ).values('jour').annotate(
+            nombre=Count('id_proforma_client')
+        )}
+        
+        tickets_par_jour = {item['jour']: item['nombre'] for item in starlink_support_client_request.objects.filter(
+            filters_support
+        ).annotate(
+            jour=TruncDate('date_insertion')
+        ).values('jour').annotate(
+            nombre=Count('id')
+        )}
+        
+        # Construire les données par jour de la semaine
+        jours_semaine = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
+        donnees_par_jour = {}
+        
+        current_date = monday
+        while current_date <= today:
+            jour_nom = jours_semaine[current_date.weekday()]
+            
+            donnees_par_jour[jour_nom] = {
+                "date": current_date.strftime('%Y-%m-%d'),
+                "kits_vendus": kits_par_jour.get(current_date, 0),
+                "surveys_realises": surveys_par_jour.get(current_date, 0),
+                "installations": installations_par_jour.get(current_date, 0),
+                "paiements": paiements_par_jour.get(current_date, {'nombre': 0, 'montant': 0})['nombre'],
+                "montant_recouvre": paiements_par_jour.get(current_date, {'nombre': 0, 'montant': 0})['montant'] or 0,
+                "proformas_traites": proformas_par_jour.get(current_date, 0),
+                "abonnements_actives": kits_par_jour.get(current_date, 0),  # Même que kits
+                "tickets_support": tickets_par_jour.get(current_date, 0)
+            }
+            
+            current_date += timedelta(days=1)
+        
+        # Calculer le nombre de jours écoulés dans la semaine
+        nb_jours = (today - monday).days + 1
+        
+        data = donnees_par_jour
+        
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class DashboardStatsAggregateAPIView(APIView):
