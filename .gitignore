@@ -12,6 +12,7 @@ audit_odecaBack/.venv
 .env
 .env.local
 .kiro/specs
+pyproject.toml
 
 # Media files (uploaded content)
 media/
