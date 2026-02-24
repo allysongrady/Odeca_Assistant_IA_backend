@@ -63,7 +63,7 @@ class ProformaAutreFraisExpandSerializer(serializers.Serializer):
 
     def get_autre_frais_details(self, obj):
         try:
-            autre_frais = StarlinkAutreFrais.objects.get(id=obj["autre_frais_id"])
+            autre_frais = StarlinkAutreFrais.objects.get(autre_frais_id=obj["autre_frais_id"])
             return I_StarlinkAutreFraisSerializer(autre_frais).data
         except StarlinkAutreFrais.DoesNotExist:
             return None
@@ -466,8 +466,40 @@ class StarlinkProformaClientSerializer(serializers.ModelSerializer):
 
     def get_autre_frais(self, obj):
         autre_frais = StarlinkProformaAutreFrais.objects.filter(id_proformat_client=obj)
-        return [{'autre_frais_id': a.autre_frais_id.autre_frais_id if a.autre_frais_id else None, 'montant': a.montant} for a in autre_frais]
+        autre_frais_data = [{'autre_frais_id': a.autre_frais_id.autre_frais_id if a.autre_frais_id else None, 'montant': a.montant} for a in autre_frais]
+        
+        # Check if expand is requested
+        request = self.context.get('request')
+        if request and 'expand' in request.query_params:
+            expand_param = request.query_params.get('expand', '')
+            expand_fields = [field.strip() for field in expand_param.split(',')]
+            
+            should_expand = any(
+                field in ['autre_frais', 'autre_frais_details'] or field.startswith('autre_frais.')
+                for field in expand_fields
+            )
+            
+            if should_expand:
+                return ProformaAutreFraisExpandSerializer(autre_frais_data, many=True).data
+        
+        return autre_frais_data
     
     def get_extension_materiels(self, obj):
         extension_materiels = StarlinkProformaExtension.objects.filter(id_proformat_client=obj)
-        return [{'materiel_id': a.materiel_id.materiel_id if a.materiel_id else None, 'montant': a.montant} for a in extension_materiels]
+        extension_materiels_data = [{'materiel_id': a.materiel_id.materiel_id if a.materiel_id else None, 'montant': a.montant} for a in extension_materiels]
+        
+        # Check if expand is requested
+        request = self.context.get('request')
+        if request and 'expand' in request.query_params:
+            expand_param = request.query_params.get('expand', '')
+            expand_fields = [field.strip() for field in expand_param.split(',')]
+            
+            should_expand = any(
+                field in ['extension_materiels', 'extensions', 'materiel_details'] or field.startswith('extension_materiels.') or field.startswith('extensions.')
+                for field in expand_fields
+            )
+            
+            if should_expand:
+                return ProformaExtensionExpandSerializer(extension_materiels_data, many=True).data
+        
+        return extension_materiels_data
