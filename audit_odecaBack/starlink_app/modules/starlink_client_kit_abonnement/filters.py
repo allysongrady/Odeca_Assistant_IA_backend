@@ -15,9 +15,9 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
     client_id__prenom = django_filters.CharFilter(field_name='client_id__prenom', lookup_expr='icontains')
     client_id__email = django_filters.CharFilter(field_name='client_id__email', lookup_expr='icontains')
 
-    # filtrer par is_spidernet
-    is_spidernet = django_filters.NumberFilter(field_name='is_spidernet')
+    # filtrer par gestionnaire
+    gestionnaire_id = django_filters.NumberFilter(field_name='gestionnaire_id__id')
     
     class Meta:
         model = StarlinkClientKitAbonnement
-        fields = ['code_client', 'service_line', 'site', 'type_kit', 'type_abonnement', 'client_id', 'statut', 'is_spidernet']
+        fields = ['code_client', 'service_line', 'site', 'type_kit', 'type_abonnement', 'client_id', 'statut', 'gestionnaire_id']
