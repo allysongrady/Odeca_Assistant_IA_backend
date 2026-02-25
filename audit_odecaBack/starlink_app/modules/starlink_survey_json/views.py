@@ -840,7 +840,7 @@ def traitement_starlink_survey_auto(request):
                         # Champs texte
                         'autre_visibilite': k.get("installation_starlink/analyse_site/autre_visibilite", ""),
                         'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emplacement", ""),
-                        'autre_obstacle': k.get("installation_starlink/analyse_site/autre_obstacle", ""),  # CORRECTION: obtacle -> obstacle
+                        'autre_obtacle': k.get("installation_starlink/analyse_site/autre_obstacle", ""),  # CORRECTION: obtacle -> obstacle
                         'source_alimentaire': k.get("installation_starlink/analyse_site/source_alimentation", ""),
                         'autre_securite': k.get("installation_starlink/analyse_site/autre_securite", ""),
                         'autre_travaux': k.get("installation_starlink/analyse_site/autre_travaux", ""),
