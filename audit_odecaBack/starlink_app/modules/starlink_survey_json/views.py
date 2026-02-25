@@ -597,7 +597,7 @@ def traitement_starlink_survey_auto(request):
                     for item in installation_starlink_techniciens_data:
                         tech_data = {
                             "survey_id": survey,
-                            "id_technicien": item.get("installation_starlink/techniciens/technicien_affecte"),
+                            "id_technicien": int(item.get("installation_starlink/techniciens/technicien_affecte")) if item.get("installation_starlink/techniciens/technicien_affecte") else None,
                             "autre_technicien": item.get("installation_starlink/techniciens/autre_technicien", ""),
                         }
                         
