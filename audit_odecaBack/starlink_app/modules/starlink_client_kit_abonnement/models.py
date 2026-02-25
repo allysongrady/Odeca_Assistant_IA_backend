@@ -13,6 +13,7 @@ class StarlinkClientKitAbonnement(models.Model):
     client_id = models.ForeignKey(StarlinkClient, on_delete=models.CASCADE, blank=True, null=True, db_column='client_id')
     statut = models.SmallIntegerField(default=1)  # 1: Actif, 0: Inactif
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
+    is_spidernet = models.SmallIntegerField(default=0)  # 1: Oui, 0: Non
 
     class Meta:
         db_table = 'starlink_client_kit_abonnement'

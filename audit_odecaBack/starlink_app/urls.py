@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert
 from starlink_app.modules.starlink_proforma_extension.views import StarlinkProformaExtensionAPIView
 from starlink_app.modules.starlink_proforma_autre_frais.views import StarlinkProformaAutreFraisAPIView
 from starlink_app.modules.starlink_extension_materiels.views import StarlinkExtensionMaterielsAPIView
@@ -109,6 +110,8 @@ router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIVie
 router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIView)
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
+router.register("starlink_installation_json", starlink_installation_jsonAPIView)
+
 urlpatterns = [
     path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
@@ -128,6 +131,8 @@ urlpatterns = [
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
+
+    path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
 
     #=================================================================
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
