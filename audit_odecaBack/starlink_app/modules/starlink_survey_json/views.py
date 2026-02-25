@@ -819,10 +819,10 @@ def traitement_starlink_survey_auto(request):
                         "longitude": ma_list[1] if len(ma_list) > 1 else -1,
                         
                         # IDs des tables de référence (CORRECTION: enlever les doubles _id)
-                        'province_id': int(k.get("installation_starlink/info_general/province_id", 0)) or None,
-                        'commune_id': int(k.get("installation_starlink/info_general/commune_id", 0)) or None,
-                        'zone_id': int(k.get("installation_starlink/info_general/zone_id", 0)) or None,
-                        'colline_id': int(k.get("installation_starlink/info_general/colline_id", 0)) or None,
+                        'province_id_id': int(k.get("installation_starlink/info_general/province_id", 0)) or None,
+                        'commune_id_id': int(k.get("installation_starlink/info_general/commune_id", 0)) or None,
+                        'zone_id_id': int(k.get("installation_starlink/info_general/zone_id", 0)) or None,
+                        'colline_id_id': int(k.get("installation_starlink/info_general/colline_id", 0)) or None,
                         
                         # Analyse site
                         'visibilite_id': int(k.get("installation_starlink/analyse_site/visibilite_id", 0)) or None,
