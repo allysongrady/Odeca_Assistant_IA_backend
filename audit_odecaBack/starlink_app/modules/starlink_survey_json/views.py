@@ -969,12 +969,18 @@ def traitement_starlink_survey_auto(request):
                     # =========================
                     # IMAGES SITE
                     # =========================
-
+                    test=[]
                     for xpath, att in attachments_map.items():
 
                         if xpath.startswith("image[") and xpath.endswith("_site"):
 
                             image_file = download_attachment(att)
+                            test.append({
+                                "xpath": xpath,
+                                "filename": att.get("filename"),
+                                "download_url": att.get("download_url"),
+                                "image_file": image_file.name if image_file else None
+                            })
 
                             if image_file:
                                 starlink_survey_images.objects.create(
@@ -992,6 +998,7 @@ def traitement_starlink_survey_auto(request):
                     processed_ids.append(record.id_json)
 
                     results.append({
+                        "test": test,
                         "survey_id": survey.pk,
                         "json_id": record.id_json,
                         "status": "success"
