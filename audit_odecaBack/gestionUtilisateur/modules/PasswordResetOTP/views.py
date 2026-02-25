@@ -102,14 +102,35 @@ def verify_otp(request):
                     'detail': 'Code OTP invalide ou expiré'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
+            # Debug: afficher les informations de temps en UTC
+            from django.utils.timezone import is_aware, make_aware
+            current_time = timezone.now()
+            expires_time = otp_record.expires_at
+            
+            # S'assurer que expires_at est timezone-aware
+            if not is_aware(expires_time):
+                expires_time = make_aware(expires_time)
+            
+            print(f"DEBUG - Current time (UTC): {current_time}")
+            print(f"DEBUG - Expires at (UTC): {expires_time}")
+            print(f"DEBUG - Created at: {otp_record.created_at}")
+            print(f"DEBUG - Time difference: {(expires_time - current_time).total_seconds()} seconds")
+            print(f"DEBUG - Is expired: {otp_record.is_expired()}")
+            
             if otp_record.is_expired():
                 return Response({
-                    'detail': 'Code OTP expiré. Veuillez demander un nouveau code.'
+                    'detail': f'Code OTP expiré. Créé à {otp_record.created_at}, expire à {expires_time}, maintenant {current_time}'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
+            # Marquer comme vérifié
             otp_record.is_verified = True
-            otp_record.verified_at = timezone.now()
+            try:
+                otp_record.verified_at = timezone.now()
+            except Exception:
+                # Si le champ verified_at n'existe pas, on continue quand même
+                pass
             otp_record.save()
+            
             return Response({
                 'message': 'Code OTP vérifié avec succès',
                 'reset_token': otp_record.reset_token
@@ -121,8 +142,12 @@ def verify_otp(request):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         except Exception as e:
+            # Logger l'erreur pour le débogage
+            import traceback
+            print(f"Erreur verify_otp: {str(e)}")
+            print(traceback.format_exc())
             return Response({
-                'detail': 'Une erreur est survenue. Veuillez réessayer.'
+                'detail': f'Une erreur est survenue: {str(e)}'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

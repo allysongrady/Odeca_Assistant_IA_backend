@@ -25,11 +25,23 @@ class PasswordResetOTP(models.Model):
         if not self.reset_token:
             self.reset_token = secrets.token_urlsafe(32)
         if not self.expires_at:
-            self.expires_at = timezone.now() + timedelta(minutes=15)  # OTP expires in 15 minutes
+            # OTP expire après 30 minutes en UTC
+            self.expires_at = timezone.now() + timedelta(minutes=30)
         super().save(*args, **kwargs)
     
     def is_expired(self):
-        return timezone.now() > self.expires_at
+        # S'assurer que les deux temps sont en UTC pour la comparaison
+        from django.utils.timezone import make_aware, is_aware
+        import datetime
+        
+        current_time = timezone.now()
+        expires_time = self.expires_at
+        
+        # S'assurer que expires_at est timezone-aware
+        if not is_aware(expires_time):
+            expires_time = make_aware(expires_time)
+        
+        return current_time > expires_time
     
     def __str__(self):
         return f"OTP for {self.email} - {self.otp}"
