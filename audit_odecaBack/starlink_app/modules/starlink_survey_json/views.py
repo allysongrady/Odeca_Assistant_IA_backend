@@ -865,7 +865,7 @@ def traitement_starlink_survey_auto(request):
                         'incident_description': k.get("installation_starlink/besoin_connectivite/preciser_incident", ""),
                         
                         # CORRECTION: id_json doit être l'ID, pas l'objet
-                        'id_json': record.id_json,
+                        'id_json_id': record.id_json,
                     }
 
                     # Créer l'enregistrement principal
