@@ -38,7 +38,7 @@ class DashboardStatsWeekAPIView(APIView):
         
         # Filtres pour la semaine en cours
         filters_kit = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
-        filters_survey = Q(date_survey__gte=monday, date_survey__lte=today)
+        filters_survey = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
         filters_paiement = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
         filters_support = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
         filters_proforma = Q(date_insertion__date__gte=monday, date_insertion__date__lte=today)
@@ -69,7 +69,7 @@ class DashboardStatsWeekAPIView(APIView):
         surveys_par_jour = {item['jour']: item['nombre'] for item in starlink_survey.objects.filter(
             filters_survey
         ).annotate(
-            jour=TruncDate('date_survey')
+            jour=TruncDate('date_insertion')
         ).values('jour').annotate(
             nombre=Count('survey_id')
         )}
@@ -77,7 +77,7 @@ class DashboardStatsWeekAPIView(APIView):
         installations_par_jour = {item['jour']: item['nombre'] for item in starlink_survey.objects.filter(
             filters_survey, is_pv_provisoire=1
         ).annotate(
-            jour=TruncDate('date_survey')
+            jour=TruncDate('date_insertion')
         ).values('jour').annotate(
             nombre=Count('survey_id')
         )}
@@ -148,7 +148,7 @@ class DashboardStatsAggregateAPIView(APIView):
         IMPORTANT: Les filtres de date s'appliquent à TOUTES les données:
         - Kits vendus: FILTRE PAR DATE (date_insertion)
         - Surveys réalisés: FILTRE PAR DATE (date_survey)
-        - Installations: FILTRE PAR DATE (date_survey)
+        - Installations: FILTRE PAR DATE (date_insertion)
         - Montant recouvré: FILTRE PAR DATE (date_insertion des paiements)
         - Proformas traités: FILTRE PAR DATE (date_insertion)
         - Abonnements activés: FILTRE PAR DATE (date_insertion)
@@ -187,7 +187,7 @@ class DashboardStatsAggregateAPIView(APIView):
             try:
                 date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
                 filters_kit &= Q(date_insertion__date__gte=date_debut_obj)
-                filters_survey &= Q(date_survey__gte=date_debut_obj)
+                filters_survey &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_paiement &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_support &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_proforma &= Q(date_insertion__date__gte=date_debut_obj)
@@ -201,7 +201,7 @@ class DashboardStatsAggregateAPIView(APIView):
             try:
                 date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
                 filters_kit &= Q(date_insertion__date__lte=date_fin_obj)
-                filters_survey &= Q(date_survey__lte=date_fin_obj)
+                filters_survey &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_paiement &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_support &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_proforma &= Q(date_insertion__date__lte=date_fin_obj)
@@ -243,7 +243,7 @@ class DashboardStatsAggregateAPIView(APIView):
         surveys_par_jour = list(starlink_survey.objects.filter(
             filters_survey
         ).annotate(
-            jour=TruncDate('date_survey')
+            jour=TruncDate('date_insertion')
         ).values('jour').annotate(
             nombre=Count('survey_id')
         ).order_by('jour'))
@@ -251,7 +251,7 @@ class DashboardStatsAggregateAPIView(APIView):
         installations_par_jour = list(starlink_survey.objects.filter(
             filters_survey, is_pv_provisoire=1
         ).annotate(
-            jour=TruncDate('date_survey')
+            jour=TruncDate('date_insertion')
         ).values('jour').annotate(
             nombre=Count('survey_id')
         ).order_by('jour'))
@@ -333,7 +333,7 @@ class DashboardStatsDetailAPIView(APIView):
         IMPORTANT: Les filtres de date s'appliquent à TOUTES les données:
         - Kits vendus: FILTRE PAR DATE (date_insertion)
         - Surveys réalisés: FILTRE PAR DATE (date_survey)
-        - Installations: FILTRE PAR DATE (date_survey)
+        - Installations: FILTRE PAR DATE (date_insertion)
         - Paiements: FILTRE PAR DATE (date_insertion)
         - Proformas: FILTRE PAR DATE (date_insertion)
         - Abonnements activés: FILTRE PAR DATE (date_insertion)
@@ -380,7 +380,7 @@ class DashboardStatsDetailAPIView(APIView):
             try:
                 date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
                 filters_kit &= Q(date_insertion__date__gte=date_debut_obj)
-                filters_survey &= Q(date_survey__gte=date_debut_obj)
+                filters_survey &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_paiement &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_support &= Q(date_insertion__date__gte=date_debut_obj)
                 filters_proforma &= Q(date_insertion__date__gte=date_debut_obj)
@@ -394,7 +394,7 @@ class DashboardStatsDetailAPIView(APIView):
             try:
                 date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
                 filters_kit &= Q(date_insertion__date__lte=date_fin_obj)
-                filters_survey &= Q(date_survey__lte=date_fin_obj)
+                filters_survey &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_paiement &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_support &= Q(date_insertion__date__lte=date_fin_obj)
                 filters_proforma &= Q(date_insertion__date__lte=date_fin_obj)
@@ -419,7 +419,7 @@ class DashboardStatsDetailAPIView(APIView):
             elif categorie == 'surveys':
                 # FILTRE PAR DATE
                 surveys = starlink_survey.objects.filter(filters_survey).values(
-                    'survey_id', 'date_survey', 'nom_client', 'code_client', 
+                    'survey_id', 'date_insertion', 'nom_client', 'code_client', 
                     'site', 'personne_contact', 'telephone'
                 )
                 data['surveys'] = list(surveys)
@@ -429,7 +429,7 @@ class DashboardStatsDetailAPIView(APIView):
                 installations = starlink_survey.objects.filter(
                     filters_survey, is_pv_provisoire=1
                 ).values(
-                    'survey_id', 'date_survey', 'nom_client', 'code_client', 
+                    'survey_id', 'date_insertion', 'nom_client', 'code_client', 
                     'site', 'personne_contact', 'telephone'
                 )
                 data['installations'] = list(installations)
@@ -486,7 +486,7 @@ class DashboardStatsDetailAPIView(APIView):
             
             # FILTRE PAR DATE
             data['surveys'] = list(starlink_survey.objects.filter(filters_survey).values(
-                'survey_id', 'date_survey', 'nom_client', 'code_client', 
+                'survey_id', 'date_insertion', 'nom_client', 'code_client', 
                 'site', 'personne_contact', 'telephone'
             ))
             
@@ -494,7 +494,7 @@ class DashboardStatsDetailAPIView(APIView):
             data['installations'] = list(starlink_survey.objects.filter(
                 filters_survey, is_pv_provisoire=1
             ).values(
-                'survey_id', 'date_survey', 'nom_client', 'code_client', 
+                'survey_id', 'date_insertion', 'nom_client', 'code_client', 
                 'site', 'personne_contact', 'telephone'
             ))
             
@@ -540,3 +540,4 @@ class DashboardStatsDetailAPIView(APIView):
         }
         
         return Response(data, status=status.HTTP_200_OK)
+
