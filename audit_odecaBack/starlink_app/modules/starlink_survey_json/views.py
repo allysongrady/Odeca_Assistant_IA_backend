@@ -760,9 +760,261 @@ def download_attachment(attachment_data, attachment_type="photo"):
         return None, None
 
 
+
+#================================================================================================================
+#================================================================================================================
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def traitement_starlink_survey_auto(request):
+    try:
+        records_to_process = starlink_survey_json.objects.filter(traite=False)
+        
+        if not records_to_process.exists():
+            return Response({
+                "message": "Aucun enregistrement non traité trouvé.",
+                "count": 0
+            }, status=status.HTTP_200_OK)
+
+        results = []
+        processed_ids = []
+        
+        for record in records_to_process:
+            try:
+                with transaction.atomic():
+                    # Parser le JSON
+                    data_json_raw = record.data_json
+                    
+                    if isinstance(data_json_raw, str):
+                        x = json.loads(data_json_raw)
+                    else:
+                        x = data_json_raw
+                    
+                    if isinstance(x, str):
+                        k = json.loads(x)
+                    else:
+                        k = x
+                    
+                    # GPS
+                    ma_list = k.get("_geolocation", [])
+                    attachments = k.get('_attachments', [])
+                    
+                    # ==========================================
+                    # MAPPING DES DONNÉES
+                    # ==========================================
+                    data = {
+                        'heure_arrive': extract_time(k.get("installation_starlink/info_general/heure_arrive", "")),
+                        'heure_debut': extract_time(k.get("installation_starlink/info_general/heure_debut_installation", "")),
+                        'heure_fin': extract_time(k.get("installation_starlink/info_general/heure_fin_installation", "")),
+                        'heure_depart': extract_time(k.get("installation_starlink/info_general/heure_depart", "")),
+                        'date_survey': k.get("installation_starlink/info_general/date_installation", ""),
+                        
+                        'nom_client': k.get("installation_starlink/info_general/nom_client", ""),
+                        'site': k.get("installation_starlink/info_general/site", ""),
+                        'adresse_site': k.get("installation_starlink/info_general/adresse_site", ""),
+                        'personne_contact': k.get("installation_starlink/info_general/personne_contact_nom", ""),
+                        'telephone': k.get("installation_starlink/info_general/telephone", ""),
+                        'adresse_email': k.get("installation_starlink/info_general/adressemail", ""),
+                        
+                        "latitude": ma_list[0] if len(ma_list) > 0 else -1,
+                        "longitude": ma_list[1] if len(ma_list) > 1 else -1,
+                        
+                        'province_id_id': int(k.get("installation_starlink/info_general/province_id")) if k.get("installation_starlink/info_general/province_id") else None,
+                        'commune_id_id': int(k.get("installation_starlink/info_general/commune_id")) if k.get("installation_starlink/info_general/commune_id") else None,
+                        'zone_id_id': int(k.get("installation_starlink/info_general/zone_id")) if k.get("installation_starlink/info_general/zone_id") else None,
+                        'colline_id_id': int(k.get("installation_starlink/info_general/colline_id")) if k.get("installation_starlink/info_general/colline_id") else None,
+                        
+                        'visibilite_id': int(k.get("installation_starlink/analyse_site/visibilite_id")) if k.get("installation_starlink/analyse_site/visibilite_id") else None,
+                        'emplacement_id_id': int(k.get("installation_starlink/analyse_site/emplacement_id")) if k.get("installation_starlink/analyse_site/emplacement_id") else None,
+                        'obtacle_trouve_id_id': int(k.get("installation_starlink/analyse_site/obstacle_id")) if k.get("installation_starlink/analyse_site/obstacle_id") else None,
+                        'securite_id': int(k.get("installation_starlink/analyse_site/securite_id")) if k.get("installation_starlink/analyse_site/securite_id") else None,
+                        'travaux_id_id': int(k.get("installation_starlink/analyse_site/traveaux_id")) if k.get("installation_starlink/analyse_site/traveaux_id") else None,
+                        'chemin_cable': int(k.get("installation_starlink/analyse_site/chemin_site")) if k.get("installation_starlink/analyse_site/chemin_site") else None,
+                        
+                        'acces_dispose_id': int(k.get("installation_starlink/verification/acces_dispose_id")) if k.get("installation_starlink/verification/acces_dispose_id") else None,
+                        'raison_migration_starlink_id_id': int(k.get("installation_starlink/verification/migre_starlink_id")) if k.get("installation_starlink/verification/migre_starlink_id") else None,
+                        'technologie_utilise_id_id': int(k.get("installation_starlink/verification/technologie_utilise")) if k.get("installation_starlink/verification/technologie_utilise") else None,
+                        
+                        'autre_visibilite': k.get("installation_starlink/analyse_site/autre_visibilite", ""),
+                        'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emplacement", ""),
+                        'autre_obtacle': k.get("installation_starlink/analyse_site/autre_obstacle", ""),
+                        'source_alimentaire': k.get("installation_starlink/analyse_site/source_alimentation", ""),
+                        'autre_securite': k.get("installation_starlink/analyse_site/autre_securite", ""),
+                        'autre_travaux': k.get("installation_starlink/analyse_site/autre_travaux", ""),
+                        'autre_technologie_utiliser': k.get("installation_starlink/verification/autre_technologie", ""),
+                        'bande_passante': k.get("installation_starlink/verification/bande_passante", ""),
+                        'autre_migre_starlink': k.get("installation_starlink/verification/autre_migre_starlink", ""),
+                        'autre_chemin_cable': k.get("installation_starlink/analyse_site/autre_chemin_cable", ""),
+                        'observation': k.get("installation_starlink/besoin_connectivite/observabilite", ""),
+                        
+                        'hauteur_approximative': int(k.get("installation_starlink/analyse_site/auteur_approximite", 0)) or None,
+                        'presence_animaux': int(k.get("installation_starlink/besoin_connectivite/presence_animaux", 0)) or None,
+                        'incident': int(k.get("installation_starlink/besoin_connectivite/incident_id", 0)) or None,
+                        'connexion_actuel': int(k.get("installation_starlink/verification/connexion_actuel", 0)) or None,
+                        'reseau_wifi': int(k.get("installation_starlink/besoin_connectivite/reseau_wifi", 0)) or None,
+                        'nombre_appareil': float(k.get("installation_starlink/besoin_connectivite/nombre_appareil", 0)) or 0,
+                        
+                        'deviceid': k.get("deviceid", ""),
+                        'reference_commande': k.get("installation_starlink/besoin_connectivite/reference_commande", "").strip(),
+                        'animal': k.get("installation_starlink/besoin_connectivite/autre_animaux", ""),
+                        'incident_description': k.get("installation_starlink/besoin_connectivite/preciser_incident", ""),
+                        
+                        'id_json_id': record.id_json,
+                    }
+                    
+                    # ==========================================
+                    # SIGNATURE GLOBALE (besoin_connectivite)
+                    # ==========================================
+                    signature_content = None
+                    for attachment in attachments:
+                        if attachment.get('question_xpath', '') == "installation_starlink/besoin_connectivite/signature":
+                            download_url = attachment.get('download_url', '').strip()
+                            if download_url:
+                                try:
+                                    response = get(download_url, timeout=30)
+                                    if response.status_code == 200:
+                                        filename = os.path.basename(attachment.get('filename', 'signature.jpg'))
+                                        signature_content = ContentFile(response.content, name=filename)
+                                except Exception as e:
+                                    print(f"⚠️ Erreur téléchargement signature: {e}")
+                            break
+                    
+                    data['path_signature'] = signature_content
+
+                    # Créer l'enregistrement principal
+                    survey = starlink_survey.objects.create(**data)
+                    
+                    # ==========================================
+                    # TECHNICIENS - CORRIGÉ
+                    # ==========================================
+                    techniciens_data = k.get("installation_starlink/techniciens", [])
+                    
+                    for index, item in enumerate(techniciens_data, start=1):
+                        tech_id = item.get("installation_starlink/techniciens/technicien_affecte")
+                        
+                        tech_data = {
+                            "survey_id": survey,
+                            "id_technicien": int(tech_id) if tech_id and str(tech_id).isdigit() and int(tech_id) > 0 else None,
+                            "autre_technicien": item.get("installation_starlink/techniciens/autre_technicien", ""),
+                        }
+                        
+                        # Gérer la signature du technicien
+                        signature_tech_content = None
+                        xpath_recherche = f"installation_starlink/techniciens[{index}]/signature_technicien"
+                        
+                        for attachment in attachments:
+                            if attachment.get('question_xpath', '') == xpath_recherche:
+                                download_url = attachment.get('download_url', '').strip()
+                                if download_url:
+                                    try:
+                                        response = get(download_url, timeout=30)
+                                        if response.status_code == 200:
+                                            filename = os.path.basename(attachment.get('filename', f'signature_tech_{index}.jpg'))
+                                            signature_tech_content = ContentFile(response.content, name=filename)
+                                    except Exception as e:
+                                        print(f"⚠️ Erreur téléchargement signature tech {index}: {e}")
+                                break
+                        
+                        if signature_tech_content:
+                            tech_data['signature'] = signature_tech_content
+                        
+                        starlink_survey_techniciens.objects.create(**tech_data)
+                    
+                    # ==========================================
+                    # UTILISATION PRÉVUE
+                    # ==========================================
+                    raw_value = k.get("installation_starlink/besoin_connectivite/utilisation_prive", "")
+                    values = parse_space_separated_values(raw_value)
+
+                    for util_id in values:
+                        try:
+                            starlink_survey_utilisation_prevue.objects.create(
+                                survey_id=survey,
+                                utilisation_prevue_id=util_id
+                            )
+                        except Exception as e:
+                            print(f"❌ Erreur création utilisation_prevue {util_id}: {e}")
+                    
+                    # ==========================================
+                    # IMAGES - CORRIGÉ (logique complètement refaite)
+                    # ==========================================
+                    # Pattern pour matcher les images : image[1]/image[1]_site, image[2]/image[2]_site, etc.
+                    image_count = 0
+                    
+                    for attachment in attachments:
+                        question_xpath = attachment.get('question_xpath', '')
+                        
+                        # Vérifier si c'est une image de site (et pas une signature)
+                        if 'image' in question_xpath and '_site' in question_xpath and 'signature' not in question_xpath:
+                            download_url = attachment.get('download_url', '').strip()
+                            
+                            if not download_url:
+                                continue
+                            
+                            try:
+                                response = get(download_url, timeout=30)
+                                
+                                if response.status_code == 200:
+                                    filename = os.path.basename(attachment.get('filename', f'photo_{image_count}.jpg'))
+                                    image_content = ContentFile(response.content, name=filename)
+                                    
+                                    starlink_survey_images.objects.create(
+                                        survey_id=survey,
+                                        photo_site=image_content
+                                    )
+                                    image_count += 1
+                                    print(f"✅ Image sauvegardée: {filename} (xpath: {question_xpath})")
+                                else:
+                                    print(f"⚠️ HTTP {response.status_code} pour {question_xpath}")
+                                    
+                            except Exception as e:
+                                print(f"❌ Erreur téléchargement image {question_xpath}: {e}")
+                    
+                    # ==========================================
+                    # MARQUER COMME TRAITÉ
+                    # ==========================================
+                    record.traite = True
+                    record.save(update_fields=['traite'])
+                    processed_ids.append(record.id_json)
+                    
+                    results.append({
+                        "survey_id": survey.survey_id,
+                        "json_id": record.id_json,
+                        "traite": True,
+                        "nom_client": survey.nom_client,
+                        "images_count": image_count,
+                        "status": "success"
+                    })
+                    
+            except Exception as e:
+                error_details = traceback.format_exc()
+                results.append({
+                    "json_id": getattr(record, 'id_json', 'unknown'),
+                    "status": "error",
+                    "error": str(e),
+                    "traceback": error_details[:1000]
+                })
+                continue
+        
+        return Response({
+            "message": "Traitement terminé",
+            "total": len(records_to_process),
+            "processed": len(processed_ids),
+            "results": results
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        return Response({
+            "message": "Erreur lors du traitement.",
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+#================================================================================================================
+
+
+
+# @api_view(['GET'])
+# @permission_classes([AllowAny])
+# def traitement_starlink_survey_auto(request):
     try:
         # Récupérer les IDs des enregistrements non traités
         records_to_process = starlink_survey_json.objects.filter(traite=False)
@@ -867,6 +1119,25 @@ def traitement_starlink_survey_auto(request):
                         # CORRECTION: id_json doit être l'ID, pas l'objet
                         'id_json_id': record.id_json,
                     }
+                    
+                    attachments = k['_attachments']
+                    download_url_signature_besoin_connectivite=""
+                    for att in attachments:
+                        if  att.get('question_xpath', '') == "installation_starlink/besoin_connectivite/signature":
+                            download_url_signature_besoin_connectivite=att.get('download_url', '').strip()
+                            break
+                           
+                    response = get(download_url_signature_besoin_connectivite)
+
+                    if response.status_code == 200:     
+                        image_content = ContentFile(response.content, name=att['filename'])
+                        image_uploaded = True
+                        
+                    else:
+                        image_content = None
+                        image_uploaded = False
+                        
+                    data['path_signature']=image_content    
 
                     # Créer l'enregistrement principal
                     survey = starlink_survey.objects.create(**data)
@@ -875,8 +1146,9 @@ def traitement_starlink_survey_auto(request):
                     # TECHNICIENS - CORRIGÉ
                     # ==========================================
                     techniciens_data = k.get("installation_starlink/techniciens", [])
-                    
+                    i=0
                     for item in techniciens_data:
+                        i+=1
                         tech_id = item.get("installation_starlink/techniciens/technicien_affecte")
                         
                         tech_data = {
@@ -886,16 +1158,24 @@ def traitement_starlink_survey_auto(request):
                         }
                         
                         # Gérer la signature du technicien
-                        signature_path = item.get("installation_starlink/techniciens/signature_technicien", "")
+                        download_url_signature_technicien=""
+                        for att in attachments:
+                            if  att.get('question_xpath', '') == f"installation_starlink/techniciens[{i}]/signature_technicien":
+                                download_url_signature_technicien=att.get('download_url', '').strip()
+                                break
+                            
+                        response = get(download_url_signature_technicien)
+
+                        if response.status_code == 200:     
+                            image_content = ContentFile(response.content, name=att['filename'])
+                            image_uploaded = True
+                            
+                        else:
+                            image_content = None
+                            image_uploaded = False
+                            
+                        data['signature']=image_content 
                         
-                        if signature_path:
-                            attachments = k.get("_attachments", [])
-                            for att in attachments:
-                                if signature_path in att.get('filename', ''):
-                                    signature_file, _ = download_attachment(att, attachment_type="signature")
-                                    if signature_file:
-                                        tech_data["signature"] = signature_file
-                                    break
                         
                         starlink_survey_techniciens.objects.create(**tech_data)
                     
@@ -917,21 +1197,25 @@ def traitement_starlink_survey_auto(request):
                     # ==========================================
                     # IMAGES - CORRIGÉ
                     # ==========================================
-                    attachments = k.get("_attachments", [])
-                    
+                    download_url_starlink_survey_images=""
+                    y=0
                     for att in attachments:
-                        question_xpath = att.get('question_xpath', '')
+                        y+=1
+                        if  att.get('question_xpath', '') == f"image[{y}]/image[{y}]_site":
+                            download_url_starlink_survey_images=att.get('download_url', '').strip()
+                            break
                         
-                        # Skip les signatures (déjà traitées avec techniciens)
-                        if 'signature' in question_xpath.lower():
-                            continue
-                        
-                        # Ne garder que les photos de site
-                        if 'image' not in question_xpath.lower() and 'site' not in question_xpath.lower():
-                            continue
-                        
-                        # Télécharger l'image
-                        image_content, basename = download_attachment(att, attachment_type="photo")
+                        response = get(download_url_starlink_survey_images)
+
+                        if response.status_code == 200:     
+                            image_content = ContentFile(response.content, name=att['filename'])
+                            image_uploaded = True
+                            
+                        else:
+                            image_content = None
+                            image_uploaded = False
+                            
+                      
                         
                         if image_content:
                             try:
@@ -939,9 +1223,9 @@ def traitement_starlink_survey_auto(request):
                                     survey_id=survey,  # CORRECTION: survey_id -> survey
                                     photo_site=image_content
                                 )
-                                print(f"✅ Image sauvegardée: {basename}")
+                                print(f"✅ Image sauvegardée: {att['filename']}")
                             except Exception as e:
-                                print(f"❌ Erreur DB image {basename}: {e}")
+                                print(f"❌ Erreur DB image {att['filename']}: {e}")
                     
                     # ==========================================
                     # MARQUER COMME TRAITÉ - CORRECTION IMPORTANTE
