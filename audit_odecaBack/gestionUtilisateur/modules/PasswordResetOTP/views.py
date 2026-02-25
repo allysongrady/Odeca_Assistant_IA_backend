@@ -108,8 +108,6 @@ def verify_otp(request):
             
             print(f"DEBUG - Current time (UTC): {current_time}")
             print(f"DEBUG - Expires at: {otp_record.expires_at}")
-            print(f"DEBUG - Created at: {otp_record.created_at}")
-            print(f"DEBUG - Time remaining: {(otp_record.expires_at - current_time).total_seconds()} seconds")
             print(f"DEBUG - Is expired: {otp_record.is_expired()}")
             
             if otp_record.is_expired():

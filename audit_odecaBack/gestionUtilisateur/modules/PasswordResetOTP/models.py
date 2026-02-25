@@ -15,7 +15,7 @@ class PasswordResetOTP(models.Model):
     is_used = models.BooleanField(default=False,db_column="is_used")
     created_at = models.DateTimeField(auto_now_add=True,db_column="created_at")
     verified_at = models.DateTimeField(null=True, blank=True,db_column="verified_at")
-    expires_at = models.DateTimeField(db_column="expires_at")
+    expires_at = models.DateTimeField(db_column="expires_at", null=True, blank=True)
     
     class Meta:
         ordering = ['-created_at']
@@ -32,8 +32,19 @@ class PasswordResetOTP(models.Model):
     
     def is_expired(self):
         # Comparer en UTC uniquement
-        from django.utils.timezone import now
-        return now() > self.expires_at
+        from django.utils.timezone import now, make_aware, is_aware
+        
+        if not self.expires_at:
+            return True
+        
+        current = now()
+        expires = self.expires_at
+        
+        # S'assurer que expires_at est timezone-aware
+        if not is_aware(expires):
+            expires = make_aware(expires)
+        
+        return current > expires
     
     def __str__(self):
         return f"OTP for {self.email} - {self.otp}"
