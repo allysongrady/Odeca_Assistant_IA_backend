@@ -799,7 +799,7 @@ def traitement_starlink_survey_auto(request):
                     attachments = k.get('_attachments', [])
                     
                     # ==========================================
-                    # MAPPING DES DONNÉES
+                    # MAPPING DES DONNÉES PRINCIPALES
                     # ==========================================
                     data = {
                         'heure_arrive': extract_time(k.get("installation_starlink/info_general/heure_arrive", "")),
@@ -884,7 +884,7 @@ def traitement_starlink_survey_auto(request):
                     survey = starlink_survey.objects.create(**data)
                     
                     # ==========================================
-                    # TECHNICIENS - CORRIGÉ
+                    # TECHNICIENS - CORRIGÉ AVEC SIGNATURES
                     # ==========================================
                     techniciens_data = k.get("installation_starlink/techniciens", [])
                     
@@ -897,7 +897,7 @@ def traitement_starlink_survey_auto(request):
                             "autre_technicien": item.get("installation_starlink/techniciens/autre_technicien", ""),
                         }
                         
-                        # Gérer la signature du technicien
+                        # Trouver la signature correspondant à ce technicien [index]
                         signature_tech_content = None
                         xpath_recherche = f"installation_starlink/techniciens[{index}]/signature_technicien"
                         
@@ -910,8 +910,9 @@ def traitement_starlink_survey_auto(request):
                                         if response.status_code == 200:
                                             filename = os.path.basename(attachment.get('filename', f'signature_tech_{index}.jpg'))
                                             signature_tech_content = ContentFile(response.content, name=filename)
+                                            print(f"✅ Signature tech [{index}] téléchargée: {filename}")
                                     except Exception as e:
-                                        print(f"⚠️ Erreur téléchargement signature tech {index}: {e}")
+                                        print(f"⚠️ Erreur téléchargement signature tech [{index}]: {e}")
                                 break
                         
                         if signature_tech_content:
@@ -935,15 +936,15 @@ def traitement_starlink_survey_auto(request):
                             print(f"❌ Erreur création utilisation_prevue {util_id}: {e}")
                     
                     # ==========================================
-                    # IMAGES - CORRIGÉ (logique complètement refaite)
+                    # IMAGES DU SITE - CORRIGÉ
                     # ==========================================
-                    # Pattern pour matcher les images : image[1]/image[1]_site, image[2]/image[2]_site, etc.
                     image_count = 0
                     
                     for attachment in attachments:
                         question_xpath = attachment.get('question_xpath', '')
                         
-                        # Vérifier si c'est une image de site (et pas une signature)
+                        # Matcher uniquement les images de site : image[1]/image[1]_site, image[2]/image[2]_site, etc.
+                        # et PAS les signatures
                         if 'image' in question_xpath and '_site' in question_xpath and 'signature' not in question_xpath:
                             download_url = attachment.get('download_url', '').strip()
                             
@@ -951,7 +952,7 @@ def traitement_starlink_survey_auto(request):
                                 continue
                             
                             try:
-                                response = get(download_url, timeout=30)
+                                response = get(download_url, timeout=60)
                                 
                                 if response.status_code == 200:
                                     filename = os.path.basename(attachment.get('filename', f'photo_{image_count}.jpg'))
