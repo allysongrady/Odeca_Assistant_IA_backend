@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert
 from starlink_app.modules.starlink_proforma_extension.views import StarlinkProformaExtensionAPIView
 from starlink_app.modules.starlink_proforma_autre_frais.views import StarlinkProformaAutreFraisAPIView
 from starlink_app.modules.starlink_extension_materiels.views import StarlinkExtensionMaterielsAPIView
@@ -36,7 +37,7 @@ from .views.health_check_view import StarlinkHealthCheckView
 from .views.simple_debug_view import SimpleDebugView
 from .views.minimal_debug import minimal_debug_view, ultra_minimal_view
 from .views.safe_usage_view import SafeStarlinkUsageView
-from .views.test_auth_view import TestStarlinkAuthView
+# from .views.test_auth_view import TestStarlinkAuthView  # Fichier manquant
 from .modules.starlink.api.views import *
 from .modules.starlink_action.views import StarlinkActionAPIView
 from .modules.starlink_canaux.views import StarlinkCanauxAPIView
@@ -109,6 +110,8 @@ router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIVie
 router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIView)
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
+router.register("starlink_installation_json", starlink_installation_jsonAPIView)
+
 urlpatterns = [
     path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
@@ -117,7 +120,7 @@ urlpatterns = [
     path("dashboard/no_payer/", NonPayesListAPIView.as_view()),
     path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
     path('usage-safe/', SafeStarlinkUsageView.as_view(), name='starlink-usage-safe'),
-    path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),
+    # path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),  # Vue manquante
     path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
     path('debug/', SimpleDebugView.as_view(), name='starlink-debug'),
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
@@ -128,6 +131,8 @@ urlpatterns = [
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
+
+    path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
 
     #=================================================================
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
@@ -154,5 +159,8 @@ urlpatterns = [
     path("telemetry/stream/", telemetry_stream_view),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
+    
+    # Dashboard Starlink
+    path('dashboard/', include('starlink_app.modules.dashboard_starlink.urls')),
 ]
 
