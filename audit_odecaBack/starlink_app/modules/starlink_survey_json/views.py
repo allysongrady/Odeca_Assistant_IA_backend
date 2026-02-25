@@ -1,3 +1,5 @@
+from adrf import requests
+
 from .models import starlink_survey_json
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from .serialisers import Insertstarlink_survey_jsonSerializer
@@ -724,48 +726,59 @@ def extract_time(datetime_str):
     except (ValueError, AttributeError):
         return None
 
+# def download_attachment(attachment):
+#     """
+#     Télécharge un attachment Kobo et retourne un ContentFile prêt à être sauvegardé.
+#     """
+#     try:
+#         url = attachment.get("download_url")
+#         filename = attachment.get("media_file_basename") or attachment.get("filename")
 
-def download_attachment(attachment_data, attachment_type="photo"):
-    """
-    Télécharge une pièce jointe depuis KoboToolbox
-    Retourne (ContentFile, basename) ou (None, None)
-    """
-    # Choisir la bonne URL selon le type
-    if attachment_type == "signature":
-        url_key = 'download_url'  # URL originale pour signatures
-    else:
-        url_key = 'download_medium_url'  # Medium pour photos
-    
-    image_url = attachment_data.get(url_key) or attachment_data.get('download_url')
-    
-    if not image_url:
-        return None, None
-    
-    # Nettoyer l'URL (espace final dans votre JSON)
-    image_url = image_url.strip()
-    
+#         if not url:
+#             return None
+
+#         response = requests.get(url, timeout=30)
+#         if response.status_code == 200:
+#             return ContentFile(response.content, name=filename.split("/")[-1])
+
+#         return None
+#     except Exception as e:
+#         print("Erreur téléchargement :", e)
+#         return None
+
+
+
+#================================================================================================================
+#================================================================================================================
+
+#================================================================================================================
+import json
+import traceback
+import requests
+
+from django.db import transaction
+from django.core.files.base import ContentFile
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework import status
+
+
+def download_attachment(attachment):
     try:
-        response = get(image_url, timeout=100)
-        response.raise_for_status()
-        
-        # Extraire le vrai nom de fichier
-        full_filename = attachment_data.get('filename', 'image.jpg')
-        basename = os.path.basename(full_filename)
-        
-        content = ContentFile(response.content, name=basename)
-        return content, basename
-        
-    except Exception as e:
-        print(f"❌ Erreur téléchargement {image_url}: {e}")
-        return None, None
+        url = attachment.get("download_url")
+        filename = attachment.get("filename") or "file.jpg"
 
+        if not url:
+            return None
 
+        response = requests.get(url, timeout=30)
+        if response.status_code == 200:
+            return ContentFile(response.content, name=filename.split("/")[-1])
 
-#================================================================================================================
-#================================================================================================================
-
-#================================================================================================================
-
+        return None
+    except Exception:
+        return None
 
 
 @api_view(['GET'])
@@ -802,6 +815,18 @@ def traitement_starlink_survey_auto(request):
                     
                     # GPS
                     ma_list = k.get("_geolocation", [])
+                    
+                     # =========================
+                    # ATTACHMENTS
+                    # =========================
+
+                    attachments = k.get("_attachments", [])
+
+                    attachments_map = {
+                        att.get("question_xpath"): att
+                        for att in attachments
+                        if att.get("question_xpath")
+                    }
                     
                     # ==========================================
                     # MAPPING CORRIGÉ DES DONNÉES
@@ -876,147 +901,118 @@ def traitement_starlink_survey_auto(request):
                         'id_json_id': record.id_json,
                     }
                     
-                    attachments = k['_attachments']
-                    download_url_signature_besoin_connectivite=""
-                    for att in attachments:
-                        if  att.get('question_xpath', '') == "installation_starlink/besoin_connectivite/signature":
-                            download_url_signature_besoin_connectivite=att.get('download_url', '').strip()
-                            break
-                           
-                    response = get(download_url_signature_besoin_connectivite)
+                    # =========================
+                    # SIGNATURE CLIENT
+                    # =========================
 
-                    if response.status_code == 200:     
-                        image_content = ContentFile(response.content, name=att['filename'])
-                        image_uploaded = True
-                        
-                    else:
-                        image_content = None
-                        image_uploaded = False
-                        
-                    data['path_signature']=image_content    
+                    signature_xpath = "installation_starlink/besoin_connectivite/signature"
+                    signature_attachment = attachments_map.get(signature_xpath)
+
+                    if signature_attachment:
+                        data["path_signature"] = download_attachment(signature_attachment)   
 
                     # Créer l'enregistrement principal
                     survey = starlink_survey.objects.create(**data)
                     
+                    # Supprimer anciens liés (sécurité)
+                    starlink_survey_techniciens.objects.filter(survey_id=survey).delete()
+                    starlink_survey_images.objects.filter(survey_id=survey).delete()
+                    
                     # ==========================================
                     # TECHNICIENS - CORRIGÉ
                     # ==========================================
-                    techniciens_data = k.get("installation_starlink/techniciens", [])
-                    i=0
-                    for item in techniciens_data:
-                        i+=1
-                        tech_id = item.get("installation_starlink/techniciens/technicien_affecte")
-                        
-                        tech_data = {
-                            "survey_id": survey,  # CORRECTION: survey_id -> survey (ou survey_id selon votre modèle)
-                            "id_technicien": int(tech_id) if tech_id and str(tech_id).isdigit() and int(tech_id) > 0 else None,
-                            "autre_technicien": item.get("installation_starlink/techniciens/autre_technicien", ""),
-                        }
-                        
-                        # Gérer la signature du technicien
-                        download_url_signature_technicien=""
-                        for att in attachments:
-                            if  att.get('question_xpath', '') == f"installation_starlink/techniciens[{i}]/signature_technicien":
-                                download_url_signature_technicien=att.get('download_url', '').strip()
-                                break
-                            
-                        response = get(download_url_signature_technicien)
+                      # =========================
+                    # TECHNICIENS
+                    # =========================
 
-                        if response.status_code == 200:     
-                            image_content = ContentFile(response.content, name=att['filename'])
-                            image_uploaded = True
-                            
-                        else:
-                            image_content = None
-                            image_uploaded = False
-                            
-                        data['signature']=image_content 
-                        
-                        
+                    techniciens_data = k.get("installation_starlink/techniciens", [])
+
+                    for index, item in enumerate(techniciens_data, start=1):
+
+                        tech_id = item.get(
+                            "installation_starlink/techniciens/technicien_affecte"
+                        )
+
+                        tech_data = {
+                            "survey_id": survey,
+                            "id_technicien": int(tech_id)
+                            if tech_id and str(tech_id).isdigit()
+                            else None,
+                            "autre_technicien": item.get(
+                                "installation_starlink/techniciens/autre_technicien", ""
+                            ),
+                        }
+
+                        signature_xpath = f"installation_starlink/techniciens[{index}]/signature_technicien"
+                        signature_attachment = attachments_map.get(signature_xpath)
+
+                        if signature_attachment:
+                            tech_data["signature"] = download_attachment(signature_attachment)
+
                         starlink_survey_techniciens.objects.create(**tech_data)
-                    
-                    # ==========================================
-                    # UTILISATION PRÉVUE - CORRIGÉ
-                    # ==========================================
+                    # =========================
+                    # UTILISATION PREVUE
+                    # =========================
+
                     raw_value = k.get("installation_starlink/besoin_connectivite/utilisation_prive", "")
                     values = parse_space_separated_values(raw_value)
 
                     for util_id in values:
-                        try:
-                            starlink_survey_utilisation_prevue.objects.create(
-                                survey_id=survey,  # Passe l'objet survey (la FK est nommée survey_id)
-                                utilisation_prevue_id=util_id  # Le champ s'appelle bien utilisation_prevue_id
-                            )
-                        except Exception as e:
-                            print(f"❌ Erreur création utilisation_prevue {util_id}: {e}")
+                        starlink_survey_utilisation_prevue.objects.create(
+                            survey_id=survey,
+                            utilisation_prevue_id=util_id
+                        )
                     
                     # ==========================================
                     # IMAGES - CORRIGÉ
                     # ==========================================
-                    download_url_starlink_survey_images=""
-                    y=0
-                    for att in attachments:
-                        y+=1
-                        if  att.get('question_xpath', '') == f"image[{y}]/image[{y}]_site":
-                            download_url_starlink_survey_images=att.get('download_url', '').strip()
-                            
-                        
-                        response = get(download_url_starlink_survey_images)
+                    # =========================
+                    # IMAGES SITE
+                    # =========================
 
-                        if response.status_code == 200:     
-                            image_content = ContentFile(response.content, name=att['filename'])
-                            image_uploaded = True
-                            
-                        else:
-                            image_content = None
-                            image_uploaded = False
-                            
-                      
-                        
-                        if image_content:
-                            try:
+                    for xpath, att in attachments_map.items():
+
+                        if xpath.startswith("image[") and xpath.endswith("_site"):
+
+                            image_file = download_attachment(att)
+
+                            if image_file:
                                 starlink_survey_images.objects.create(
-                                    survey_id=survey,  # CORRECTION: survey_id -> survey
-                                    photo_site=image_content
+                                    survey_id=survey,
+                                    photo_site=image_file
                                 )
-                                print(f"✅ Image sauvegardée: {att['filename']}")
-                            except Exception as e:
-                                print(f"❌ Erreur DB image {att['filename']}: {e}")
+
                     
-                    # ==========================================
-                    # MARQUER COMME TRAITÉ - CORRECTION IMPORTANTE
-                    # ==========================================
+                    # =========================
+                    # MARQUER COMME TRAITE
+                    # =========================
+
                     record.traite = True
-                    record.save(update_fields=['traite'])  # Force la mise à jour
+                    record.save(update_fields=["traite"])
                     processed_ids.append(record.id_json)
-                    
+
                     results.append({
-                        "survey_id": survey.survey_id,
+                        "survey_id": survey.pk,
                         "json_id": record.id_json,
-                        "traite": True,
-                        "nom_client": survey.nom_client,
-                        "status": "success",
-                        "y": y
+                        "status": "success"
                     })
                     
             except Exception as e:
-                error_details = traceback.format_exc()
                 results.append({
-                    "json_id": getattr(record, 'id_json', 'unknown'),
+                    "json_id": getattr(record, "id_json", "unknown"),
                     "status": "error",
                     "error": str(e),
-                    "traceback": error_details
+                    "traceback": traceback.format_exc()
                 })
-                # Ne pas marquer comme traité en cas d'erreur
                 continue
         
         return Response({
             "message": "Traitement terminé",
-            "total": len(records_to_process),
+            "total": records_to_process.count(),
             "processed": len(processed_ids),
             "results": results
         }, status=status.HTTP_200_OK)
-        
+
     except Exception as e:
         return Response({
             "message": "Erreur lors du traitement.",
