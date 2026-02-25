@@ -908,8 +908,8 @@ def traitement_starlink_survey_auto(request):
                     for util_id in values:
                         try:
                             starlink_survey_utilisation_prevue.objects.create(
-                                survey_id=survey,  # CORRECTION: survey_id -> survey
-                                utilisation_prevue_id=util_id
+                                survey_id=survey,  # Passe l'objet survey (la FK est nommée survey_id)
+                                utilisation_prevue_id=util_id  # Le champ s'appelle bien utilisation_prevue_id
                             )
                         except Exception as e:
                             print(f"❌ Erreur création utilisation_prevue {util_id}: {e}")
