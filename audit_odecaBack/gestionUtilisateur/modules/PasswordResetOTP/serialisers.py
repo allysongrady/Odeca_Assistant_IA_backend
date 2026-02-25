@@ -43,17 +43,11 @@ class ResetPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp = serializers.CharField(max_length=6, min_length=6)
     reset_token = serializers.CharField(max_length=100)
-    password = serializers.CharField(min_length=8)
+    password = serializers.CharField(min_length=4)  # Minimum 4 caractères seulement
     
     def validate_password(self, value):
-        if len(value) < 8:
-            raise serializers.ValidationError("Le mot de passe doit contenir au moins 8 caractères")
-        
-        # Additional password strength validation can be added here
-        if not re.search(r'[A-Za-z]', value):
-            raise serializers.ValidationError("Le mot de passe doit contenir au moins une lettre")
-        
-        if not re.search(r'\d', value):
-            raise serializers.ValidationError("Le mot de passe doit contenir au moins un chiffre")
+        # Validation minimale : au moins 4 caractères
+        if len(value) < 4:
+            raise serializers.ValidationError("Le mot de passe doit contenir au moins 4 caractères")
         
         return value
