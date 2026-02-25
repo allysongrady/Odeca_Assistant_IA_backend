@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_gestionnaires.views import StarlinkGestionnairesAPIView
 from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert
 from starlink_app.modules.starlink_proforma_extension.views import StarlinkProformaExtensionAPIView
 from starlink_app.modules.starlink_proforma_autre_frais.views import StarlinkProformaAutreFraisAPIView
@@ -111,6 +112,7 @@ router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIVi
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
+router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),

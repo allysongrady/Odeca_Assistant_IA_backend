@@ -417,20 +417,46 @@ class DashboardStatsDetailAPIView(APIView):
                 data['kits_vendus'] = list(kits)
                 
             elif categorie == 'surveys':
-                # FILTRE PAR DATE
+                # FILTRE PAR DATE - Retourne toutes les colonnes
                 surveys = starlink_survey.objects.filter(filters_survey).values(
-                    'survey_id', 'date_insertion', 'nom_client', 'code_client', 
-                    'site', 'personne_contact', 'telephone'
+                    'survey_id', 'date_survey', 'date_insertion', 'nom_client', 'code_client', 
+                    'site', 'adresse_site', 'personne_contact', 'telephone', 'adresse_email',
+                    'heure_arrive', 'heure_debut', 'heure_fin', 'heure_depart',
+                    'latitude', 'longitude', 'visibilite_id', 'travail_id',
+                    'province_id', 'commune_id', 'zone_id', 'colline_id',
+                    'emplacement_id', 'id_json', 'obtacle_trouve_id', 'travaux_id',
+                    'raison_migration_starlink_id', 'fournisseur_id', 'technologie_utilise_id',
+                    'obtacle_id', 'securite_id', 'acces_dispose_id',
+                    'autre_visibilite', 'autre_emplacement', 'autre_obtacle', 'source_alimentaire',
+                    'autre_securite', 'autre_travaux', 'autre_technologie_utiliser', 'bande_passante',
+                    'autre_migre_starlink', 'autre_chemin_cable', 'autre_utilisation_prive', 'observation',
+                    'hauteur_approximative', 'presence_animaux', 'incident', 'connexion_actuel',
+                    'reseau_wifi', 'ref_existe', 'is_pv_provisoire', 'chemin_cable', 'nombre_appareil',
+                    'deviceid', 'reference_commande', 'animal', 'incident_description',
+                    'photo_site', 'path_signature'
                 )
                 data['surveys'] = list(surveys)
                 
             elif categorie == 'installations':
-                # FILTRE PAR DATE
+                # FILTRE PAR DATE - Retourne toutes les colonnes
                 installations = starlink_survey.objects.filter(
                     filters_survey, is_pv_provisoire=1
                 ).values(
-                    'survey_id', 'date_insertion', 'nom_client', 'code_client', 
-                    'site', 'personne_contact', 'telephone'
+                    'survey_id', 'date_survey', 'date_insertion', 'nom_client', 'code_client', 
+                    'site', 'adresse_site', 'personne_contact', 'telephone', 'adresse_email',
+                    'heure_arrive', 'heure_debut', 'heure_fin', 'heure_depart',
+                    'latitude', 'longitude', 'visibilite_id', 'travail_id',
+                    'province_id', 'commune_id', 'zone_id', 'colline_id',
+                    'emplacement_id', 'id_json', 'obtacle_trouve_id', 'travaux_id',
+                    'raison_migration_starlink_id', 'fournisseur_id', 'technologie_utilise_id',
+                    'obtacle_id', 'securite_id', 'acces_dispose_id',
+                    'autre_visibilite', 'autre_emplacement', 'autre_obtacle', 'source_alimentaire',
+                    'autre_securite', 'autre_travaux', 'autre_technologie_utiliser', 'bande_passante',
+                    'autre_migre_starlink', 'autre_chemin_cable', 'autre_utilisation_prive', 'observation',
+                    'hauteur_approximative', 'presence_animaux', 'incident', 'connexion_actuel',
+                    'reseau_wifi', 'ref_existe', 'is_pv_provisoire', 'chemin_cable', 'nombre_appareil',
+                    'deviceid', 'reference_commande', 'animal', 'incident_description',
+                    'photo_site', 'path_signature'
                 )
                 data['installations'] = list(installations)
                 
@@ -468,7 +494,7 @@ class DashboardStatsDetailAPIView(APIView):
                     filters_support
                 ).values(
                     'id', 'date_contact', 'date_insertion', 'client_id__nom', 
-                    'appel_canal_id__description', 'statut'
+                    'appel_canal_id__description', 'statut__description'
                 )
                 data['tickets'] = list(tickets)
             else:
@@ -484,18 +510,44 @@ class DashboardStatsDetailAPIView(APIView):
                 'type_kit__nom', 'type_abonnement__description', 'date_insertion'
             ))
             
-            # FILTRE PAR DATE
+            # FILTRE PAR DATE - Retourne toutes les colonnes
             data['surveys'] = list(starlink_survey.objects.filter(filters_survey).values(
-                'survey_id', 'date_insertion', 'nom_client', 'code_client', 
-                'site', 'personne_contact', 'telephone'
+                'survey_id', 'date_survey', 'date_insertion', 'nom_client', 'code_client', 
+                'site', 'adresse_site', 'personne_contact', 'telephone', 'adresse_email',
+                'heure_arrive', 'heure_debut', 'heure_fin', 'heure_depart',
+                'latitude', 'longitude', 'visibilite_id', 'travail_id',
+                'province_id', 'commune_id', 'zone_id', 'colline_id',
+                'emplacement_id', 'id_json', 'obtacle_trouve_id', 'travaux_id',
+                'raison_migration_starlink_id', 'fournisseur_id', 'technologie_utilise_id',
+                'obtacle_id', 'securite_id', 'acces_dispose_id',
+                'autre_visibilite', 'autre_emplacement', 'autre_obtacle', 'source_alimentaire',
+                'autre_securite', 'autre_travaux', 'autre_technologie_utiliser', 'bande_passante',
+                'autre_migre_starlink', 'autre_chemin_cable', 'autre_utilisation_prive', 'observation',
+                'hauteur_approximative', 'presence_animaux', 'incident', 'connexion_actuel',
+                'reseau_wifi', 'ref_existe', 'is_pv_provisoire', 'chemin_cable', 'nombre_appareil',
+                'deviceid', 'reference_commande', 'animal', 'incident_description',
+                'photo_site', 'path_signature'
             ))
             
-            # FILTRE PAR DATE
+            # FILTRE PAR DATE - Retourne toutes les colonnes
             data['installations'] = list(starlink_survey.objects.filter(
                 filters_survey, is_pv_provisoire=1
             ).values(
-                'survey_id', 'date_insertion', 'nom_client', 'code_client', 
-                'site', 'personne_contact', 'telephone'
+                'survey_id', 'date_survey', 'date_insertion', 'nom_client', 'code_client', 
+                'site', 'adresse_site', 'personne_contact', 'telephone', 'adresse_email',
+                'heure_arrive', 'heure_debut', 'heure_fin', 'heure_depart',
+                'latitude', 'longitude', 'visibilite_id', 'travail_id',
+                'province_id', 'commune_id', 'zone_id', 'colline_id',
+                'emplacement_id', 'id_json', 'obtacle_trouve_id', 'travaux_id',
+                'raison_migration_starlink_id', 'fournisseur_id', 'technologie_utilise_id',
+                'obtacle_id', 'securite_id', 'acces_dispose_id',
+                'autre_visibilite', 'autre_emplacement', 'autre_obtacle', 'source_alimentaire',
+                'autre_securite', 'autre_travaux', 'autre_technologie_utiliser', 'bande_passante',
+                'autre_migre_starlink', 'autre_chemin_cable', 'autre_utilisation_prive', 'observation',
+                'hauteur_approximative', 'presence_animaux', 'incident', 'connexion_actuel',
+                'reseau_wifi', 'ref_existe', 'is_pv_provisoire', 'chemin_cable', 'nombre_appareil',
+                'deviceid', 'reference_commande', 'animal', 'incident_description',
+                'photo_site', 'path_signature'
             ))
             
             # FILTRE PAR DATE
@@ -525,7 +577,7 @@ class DashboardStatsDetailAPIView(APIView):
                 filters_support
             ).values(
                 'id', 'date_contact', 'date_insertion', 'client_id__nom', 
-                'appel_canal_id__description', 'statut'
+                'appel_canal_id__description', 'statut__description'
             ))
         
         data['filtres_appliques'] = {

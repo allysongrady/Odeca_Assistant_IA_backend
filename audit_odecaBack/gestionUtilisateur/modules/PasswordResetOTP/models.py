@@ -15,7 +15,7 @@ class PasswordResetOTP(models.Model):
     is_used = models.BooleanField(default=False,db_column="is_used")
     created_at = models.DateTimeField(auto_now_add=True,db_column="created_at")
     verified_at = models.DateTimeField(null=True, blank=True,db_column="verified_at")
-    expires_at = models.DateTimeField(db_column="expires_at")
+    expires_at = models.DateTimeField(db_column="expires_at", null=True, blank=True)
     
     class Meta:
         ordering = ['-created_at']
@@ -25,11 +25,47 @@ class PasswordResetOTP(models.Model):
         if not self.reset_token:
             self.reset_token = secrets.token_urlsafe(32)
         if not self.expires_at:
-            self.expires_at = timezone.now() + timedelta(minutes=15)  # OTP expires in 15 minutes
+            # Utiliser le fuseau horaire local configuré dans settings
+            from django.conf import settings
+            import pytz
+            
+            # Obtenir le fuseau horaire local
+            local_tz = pytz.timezone(settings.TIME_ZONE)  # Africa/Bujumbura
+            
+            # Créer l'heure actuelle dans le fuseau local
+            local_now = timezone.now().astimezone(local_tz)
+            
+            # Ajouter 30 minutes
+            local_expires = local_now + timedelta(minutes=30)
+            
+            # Stocker en UTC dans la base
+            self.expires_at = local_expires
+            
         super().save(*args, **kwargs)
     
     def is_expired(self):
-        return timezone.now() > self.expires_at
+        # Comparer dans le fuseau horaire local
+        from django.conf import settings
+        from django.utils.timezone import now, make_aware, is_aware
+        import pytz
+        
+        if not self.expires_at:
+            return True
+        
+        # Obtenir le fuseau horaire local
+        local_tz = pytz.timezone(settings.TIME_ZONE)  # Africa/Bujumbura
+        
+        # Obtenir l'heure actuelle dans le fuseau local
+        current = now().astimezone(local_tz)
+        
+        # S'assurer que expires_at est timezone-aware
+        expires = self.expires_at
+        if not is_aware(expires):
+            expires = make_aware(expires, local_tz)
+        else:
+            expires = expires.astimezone(local_tz)
+        
+        return current > expires
     
     def __str__(self):
         return f"OTP for {self.email} - {self.otp}"

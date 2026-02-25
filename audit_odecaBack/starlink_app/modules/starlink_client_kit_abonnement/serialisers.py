@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from starlink_app.modules.starlink_gestionnaires.serialisers import J_StarlinkGestionnairesSerializer
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from .models import StarlinkClientKitAbonnement
 from ..starlink_type_kit.serialisers import StarlinkTypeKitSerializer
@@ -14,6 +15,7 @@ class StarlinkClientKitAbonnementSerializer(FlexFieldsModelSerializer):
             'type_kit': StarlinkTypeKitSerializer,
             'type_abonnement': StarlinkTypeAbonnementSerializer,
             'client_id': J_StarlinkClientSerializer,
+            'gestionnaire_id': J_StarlinkGestionnairesSerializer,
         }
 
 class InsertStarlinkClientKitAbonnementSerializer(serializers.ModelSerializer):

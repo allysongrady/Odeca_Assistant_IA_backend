@@ -2,26 +2,37 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework import status
 from django.db.models import Q
+from django_filters import rest_framework as filters
 from .models import starlink_proforma_client
 from .serializers import StarlinkProformaClientSerializer, StarlinkProformaClientCreateSerializer
 from starlink_app.modules.starlink_proforma_kit.models import starlink_proforma_kit
 from starlink_app.modules.starlink_proforma_abonnement.models import starlink_proforma_abonnement
 
 
+class StarlinkProformaClientFilter(filters.FilterSet):
+    date_debut = filters.DateFilter(field_name='date_insertion__date', lookup_expr='gte')
+    date_fin = filters.DateFilter(field_name='date_insertion__date', lookup_expr='lte')
+    
+    class Meta:
+        model = starlink_proforma_client
+        fields = {
+            'id_proforma_client': ['exact'],
+            'nom_client': ['exact', 'icontains'],
+            'is_survey': ['exact'],
+            'is_installation': ['exact'],
+            'is_support': ['exact'],
+            'code_user': ['exact'],
+            'proforma_type': ['exact'],
+            'reference_proforma': ['exact', 'icontains'],
+            'email_client': ['exact', 'icontains'],
+            'date_insertion': ['exact', 'gte', 'lte'],
+        }
+
+
 class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
     queryset = starlink_proforma_client.objects.all().order_by('-date_insertion')
     serializer_class = StarlinkProformaClientSerializer
-    filterset_fields = [
-        'id_proforma_client',
-        'nom_client',
-        'is_survey',
-        'is_installation',
-        'is_support',
-        'code_user',
-        'proforma_type',
-        'reference_proforma',
-        'email_client'
-    ]
+    filterset_class = StarlinkProformaClientFilter
     search_fields = [
         'nom_client',
         'person_contact',
