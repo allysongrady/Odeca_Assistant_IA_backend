@@ -798,8 +798,13 @@ def traitement_starlink_survey_auto(request):
                     ma_list = k.get("_geolocation", [])
                     attachments = k.get('_attachments', [])
                     
+                    # DEBUG : Afficher tous les attachments pour vérification
+                    print(f"📎 Total attachments pour record {record.id_json}: {len(attachments)}")
+                    for idx, att in enumerate(attachments):
+                        print(f"  [{idx}] xpath: {att.get('question_xpath', 'N/A')} | filename: {att.get('media_file_basename', 'N/A')}")
+                    
                     # ==========================================
-                    # MAPPING DES DONNÉES PRINCIPALES
+                    # MAPPING DES DONNÉES PRINCIPALES (inchangé)
                     # ==========================================
                     data = {
                         'heure_arrive': extract_time(k.get("installation_starlink/info_general/heure_arrive", "")),
@@ -866,7 +871,10 @@ def traitement_starlink_survey_auto(request):
                     # ==========================================
                     signature_content = None
                     for attachment in attachments:
+                        if attachment.get('is_deleted', False):
+                            continue
                         if attachment.get('question_xpath', '') == "installation_starlink/besoin_connectivite/signature":
+                            # CORRECTION : strip() pour enlever l'espace final dans l'URL
                             download_url = attachment.get('download_url', '').strip()
                             if download_url:
                                 try:
@@ -874,6 +882,7 @@ def traitement_starlink_survey_auto(request):
                                     if response.status_code == 200:
                                         filename = os.path.basename(attachment.get('filename', 'signature.jpg'))
                                         signature_content = ContentFile(response.content, name=filename)
+                                        print(f"✅ Signature globale téléchargée: {filename}")
                                 except Exception as e:
                                     print(f"⚠️ Erreur téléchargement signature: {e}")
                             break
@@ -884,7 +893,7 @@ def traitement_starlink_survey_auto(request):
                     survey = starlink_survey.objects.create(**data)
                     
                     # ==========================================
-                    # TECHNICIENS - CORRIGÉ AVEC SIGNATURES
+                    # TECHNICIENS AVEC SIGNATURES
                     # ==========================================
                     techniciens_data = k.get("installation_starlink/techniciens", [])
                     
@@ -902,6 +911,8 @@ def traitement_starlink_survey_auto(request):
                         xpath_recherche = f"installation_starlink/techniciens[{index}]/signature_technicien"
                         
                         for attachment in attachments:
+                            if attachment.get('is_deleted', False):
+                                continue
                             if attachment.get('question_xpath', '') == xpath_recherche:
                                 download_url = attachment.get('download_url', '').strip()
                                 if download_url:
@@ -936,26 +947,44 @@ def traitement_starlink_survey_auto(request):
                             print(f"❌ Erreur création utilisation_prevue {util_id}: {e}")
                     
                     # ==========================================
-                    # IMAGES DU SITE - CORRIGÉ
+                    # IMAGES DU SITE - CORRECTION COMPLÈTE
                     # ==========================================
                     image_count = 0
                     
                     for attachment in attachments:
+                        # Ignorer les pièces jointes supprimées
+                        if attachment.get('is_deleted', False):
+                            continue
+                            
                         question_xpath = attachment.get('question_xpath', '')
                         
-                        # Matcher uniquement les images de site : image[1]/image[1]_site, image[2]/image[2]_site, etc.
-                        # et PAS les signatures
-                        if 'image' in question_xpath and '_site' in question_xpath and 'signature' not in question_xpath:
+                        # CORRECTION : Pattern plus robuste pour matcher les images de site
+                        # Formats possibles: image[1]/image[1]_site, image[2]/image[2]_site, etc.
+                        # OU image/image_site (sans index)
+                        is_image_site = (
+                            question_xpath and 
+                            'image' in question_xpath and 
+                            '_site' in question_xpath and
+                            'signature' not in question_xpath.lower() and
+                            'technicien' not in question_xpath.lower()
+                        )
+                        
+                        if is_image_site:
+                            # CORRECTION : Utiliser .strip() pour enlever l'espace final !
                             download_url = attachment.get('download_url', '').strip()
                             
                             if not download_url:
+                                print(f"⚠️ Pas d'URL pour {question_xpath}")
                                 continue
                             
+                            print(f"📥 Téléchargement image: {question_xpath} | URL: {download_url[:60]}...")
+                            
                             try:
-                                response = get(download_url, timeout=60)
+                                response = get(download_url, timeout=30)
                                 
                                 if response.status_code == 200:
-                                    filename = os.path.basename(attachment.get('filename', f'photo_{image_count}.jpg'))
+                                    # Utiliser media_file_basename ou extraire du filename
+                                    filename = attachment.get('media_file_basename') or os.path.basename(attachment.get('filename', f'photo_{image_count}.jpg'))
                                     image_content = ContentFile(response.content, name=filename)
                                     
                                     starlink_survey_images.objects.create(
@@ -963,12 +992,14 @@ def traitement_starlink_survey_auto(request):
                                         photo_site=image_content
                                     )
                                     image_count += 1
-                                    print(f"✅ Image sauvegardée: {filename} (xpath: {question_xpath})")
+                                    print(f"✅ Image #{image_count} sauvegardée: {filename}")
                                 else:
-                                    print(f"⚠️ HTTP {response.status_code} pour {question_xpath}")
+                                    print(f"❌ HTTP {response.status_code} pour {question_xpath}")
                                     
                             except Exception as e:
                                 print(f"❌ Erreur téléchargement image {question_xpath}: {e}")
+                    
+                    print(f"📊 Total images sauvegardées: {image_count}")
                     
                     # ==========================================
                     # MARQUER COMME TRAITÉ
@@ -983,6 +1014,7 @@ def traitement_starlink_survey_auto(request):
                         "traite": True,
                         "nom_client": survey.nom_client,
                         "images_count": image_count,
+                        "techniciens_count": len(techniciens_data),
                         "status": "success"
                     })
                     
