@@ -1,4 +1,6 @@
 from django.db import models
+
+from starlink_app.modules.starlink_gestionnaires.models import StarlinkGestionnaires
 from ..starlink_type_kit.models import StarlinkTypeKit
 from ..starlink_type_abonnement.models import StarlinkTypeAbonnement
 from ..starlink_client.models import StarlinkClient
@@ -13,7 +15,8 @@ class StarlinkClientKitAbonnement(models.Model):
     client_id = models.ForeignKey(StarlinkClient, on_delete=models.CASCADE, blank=True, null=True, db_column='client_id')
     statut = models.SmallIntegerField(default=1)  # 1: Actif, 0: Inactif
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
-    is_spidernet = models.SmallIntegerField(default=0)  # 1: Oui, 0: Non
+    # is_spidernet = models.SmallIntegerField(default=0)  # 1: Oui, 0: Non
+    gestionnaire_id = models.ForeignKey(StarlinkGestionnaires, on_delete=models.CASCADE, blank=True, null=True, db_column='gestionnaire_id')
 
     class Meta:
         db_table = 'starlink_client_kit_abonnement'
