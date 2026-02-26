@@ -22,7 +22,7 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
     log_in = django_filters.CharFilter(field_name='gestionnaire_id__user_id__log_in', lookup_expr='iexact')
     
     # Filtre par profil_id du user du gestionnaire
-    profil_id = django_filters.NumberFilter(field_name='gestionnaire_id__user_id__profil_id__admin_profil_id')
+    profil_id = django_filters.NumberFilter(field_name='gestionnaire_id__user_id__profil_id__profil_id')
     
     class Meta:
         model = StarlinkClientKitAbonnement
