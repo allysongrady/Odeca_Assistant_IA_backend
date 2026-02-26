@@ -536,7 +536,7 @@ def insert_service_line_to_client_kit_abonnement(request):
     errors = []
 
     try:
-        page = 2  # Commencer à la page 2 pour éviter les doublons connus à la page 1
+        page = 3  # Commencer à la page 2 pour éviter les doublons connus à la page 1
         limit = 100  # augmente si l'API l'autorise
         total_api = 0
 
@@ -597,7 +597,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             'inserted': inserted_count,
             'skipped': skipped_count,
             'updated': updated_count,
-            'pages_processed': page - 1,
+            'pages_processed': page ,
             'message': 'Synchronisation complète terminée',
             'errors': errors
         })
