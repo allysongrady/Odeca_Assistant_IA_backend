@@ -3,7 +3,7 @@ from ..client import StarlinkClient
 def list_service_lines(
     client: StarlinkClient,
     page: int = 1,
-    limit: int = 1000,
+    limit: int = 100,
 ) -> dict:
     return client.get(
         "/public/v2/service-lines",
