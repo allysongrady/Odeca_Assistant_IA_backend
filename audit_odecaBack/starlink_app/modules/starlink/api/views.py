@@ -462,9 +462,13 @@ def insert_service_line_to_client_kit_abonnement(request):
         gatoke=[]
 
         for item in results:
-            service_line = item.get('serviceLineNumber', '').strip()
+            service_line = item.get('serviceLineNumber', '')
             site = item.get('nickname', '').strip()
             is_active = item.get('active', False)
+            
+            new_statut = 1 if is_active else 0
+            gatoke.append(f"🔍 {service_line}-  startlinknickname_: {site} , API: {new_statut if existing else 'None'})")
+            
 
             if not service_line:
                 errors.append("serviceLineNumber manquant")
@@ -478,7 +482,7 @@ def insert_service_line_to_client_kit_abonnement(request):
                 
                 # CORRECTION : Conversion booléen → entier (0 ou 1)
                 new_statut = 1 if is_active else 0
-                gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {new_statut})")
+                # gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {new_statut})")
                 
                 
                 # CORRECTION : Vérifier si le statut a changé avant de sauvegarder
