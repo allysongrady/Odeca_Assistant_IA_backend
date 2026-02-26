@@ -390,7 +390,8 @@ def insert_service_line_to_client_kit_abonnement(request):
 
     try:
         # Appel unique avec un grand limit
-        url = f"{base_url}?limit=500"  # Ajuste à plus si nécessaire
+        # url = f"{base_url}?limit=500"  # Ajuste à plus si nécessaire
+        url = f"{base_url}"  # Ajuste à plus si nécessaire
         response = requests.get(url, timeout=(10, 120))
         response.raise_for_status()
         data = response.json()
@@ -408,13 +409,18 @@ def insert_service_line_to_client_kit_abonnement(request):
                 continue
 
             # Vérification des doublons (ignore majuscules/minuscules)
-            if StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line).exists():
+            dataAl=StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line)
+            if dataAl.exists():
                 skipped_count += 1
+                if dataAl.first().statut != item.get('active'):
+                    # Optionnel: mettre à jour le statut si différent
+                    dataAl.update(statut=item.get('active'))
+                
             else:
                 StarlinkClientKitAbonnement.objects.create(
                     service_line=service_line,
                     site=site,
-                    statut=1
+                    statut=item.get('active')  # Actif par défaut si la clé est absente
                 )
                 inserted_count += 1
 
