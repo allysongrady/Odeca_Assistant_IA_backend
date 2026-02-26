@@ -504,6 +504,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             'skipped': skipped_count,
             'updated': updated_count,  # Retourner le nombre de mises à jour
             'message': 'Synchronisation complète terminée',
+            'gatoke': gatoke,  # Ajout du log de vérification
             'errors': errors
         })
 
