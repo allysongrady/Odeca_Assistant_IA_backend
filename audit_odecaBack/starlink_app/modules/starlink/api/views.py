@@ -476,10 +476,10 @@ def insert_service_line_to_client_kit_abonnement(request):
             if existing:
                 skipped_count += 1
                 
-                gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {is_active})")
-                
                 # CORRECTION : Conversion booléen → entier (0 ou 1)
                 new_statut = 1 if is_active else 0
+                gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {new_statut})")
+                
                 
                 # CORRECTION : Vérifier si le statut a changé avant de sauvegarder
                 if existing.statut != new_statut:
