@@ -83,7 +83,9 @@ def router_config_view(request, config_id):
 
 @api_view(['GET'])
 def service_lines_view(request):
-    data = list_service_lines()
+    page= request.query_params.get("page", 0)
+    limit = request.query_params.get("limit", 100)
+    data = list_service_lines(page=page, limit=limit)
     return Response(data)
 
 

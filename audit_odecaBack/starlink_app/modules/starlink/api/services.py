@@ -63,7 +63,7 @@ def get_router_config(config_id):
     return routers.get_router_config(client, config_id)
 
 
-def list_service_lines(page=0, limit=300):
+def list_service_lines(page, limit):
     client = StarlinkClient()
     return service_lines.list_service_lines(client, page, limit)
 
