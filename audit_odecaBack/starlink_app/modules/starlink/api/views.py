@@ -459,6 +459,7 @@ def insert_service_line_to_client_kit_abonnement(request):
         content = data.get('content', {})
         results = content.get('results', [])
         total_api = content.get('totalCount', 0)
+        gatoke=[]
 
         for item in results:
             service_line = item.get('serviceLineNumber', '').strip()
@@ -474,6 +475,8 @@ def insert_service_line_to_client_kit_abonnement(request):
             
             if existing:
                 skipped_count += 1
+                
+                gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {is_active})")
                 
                 # CORRECTION : Conversion booléen → entier (0 ou 1)
                 new_statut = 1 if is_active else 0
