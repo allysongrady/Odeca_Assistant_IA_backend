@@ -441,164 +441,74 @@ from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkC
 #             'message': str(e)
 #         }, status=500)
 
-# @api_view(['GET'])
-# def insert_service_line_to_client_kit_abonnement(request):
-#     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
-
-#     inserted_count = 0
-#     skipped_count = 0
-#     updated_count = 0  # Nouveau compteur pour les mises à jour
-#     errors = []
-
-#     try:
-#         url = f"{base_url}"
-#         response = requests.get(url, timeout=(10, 120))
-#         response.raise_for_status()
-#         data = response.json()
-
-#         content = data.get('content', {})
-#         results = content.get('results', [])
-#         total_api = content.get('totalCount', 0)
-#         gatoke=[]
-
-#         for item in results:
-#             service_line = item.get('serviceLineNumber', '')
-#             site = item.get('nickname', '').strip()
-#             is_active = item.get('active', False)
-            
-#             # new_statut = 1 if is_active else 0
-#             # gatoke.append(f"🔍 {service_line}-  startlinknickname_: {site} , API: {new_statut})")
-            
-
-#             if not service_line:
-#                 errors.append("serviceLineNumber manquant")
-#                 continue
-
-#             # Vérification des doublons (ignore majuscules/minuscules)
-#             existing = StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line).first()
-            
-#             if existing:
-#                 skipped_count += 1
-                
-#                 # CORRECTION : Conversion booléen → entier (0 ou 1)
-#                 new_statut = 1 if is_active else 0
-#                 # gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {new_statut})")
-                
-                
-#                 # CORRECTION : Vérifier si le statut a changé avant de sauvegarder
-#                 if existing.statut != new_statut:
-#                     existing.statut = new_statut
-#                     existing.save(update_fields=['statut'])  # Sauvegarde de l'instance
-#                     updated_count += 1
-#                     print(f"🔄 Statut mis à jour pour {service_line}: {new_statut}")
-                
-#             else:
-#                 # CORRECTION : Conversion booléen → entier ici aussi
-#                 StarlinkClientKitAbonnement.objects.create(
-#                     service_line=service_line,
-#                     site=site,
-#                     statut=1 if is_active else 0
-#                 )
-#                 inserted_count += 1
-
-#         return Response({
-#             'status': 'success',
-#             'total_api': total_api,
-#             'inserted': inserted_count,
-#             'skipped': skipped_count,
-#             'updated': updated_count,  # Retourner le nombre de mises à jour
-#             'message': 'Synchronisation complète terminée',
-#             'gatoke': gatoke,  # Ajout du log de vérification
-#             'errors': errors
-#         })
-
-#     except Exception as e:
-#         return Response({
-#             'status': 'error',
-#             'message': str(e),
-#             'traceback': traceback.format_exc()
-#         }, status=500)
-
-import requests
-import traceback
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-
-
 @api_view(['GET'])
 def insert_service_line_to_client_kit_abonnement(request):
-
     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
 
     inserted_count = 0
     skipped_count = 0
-    updated_count = 0
+    updated_count = 0  # Nouveau compteur pour les mises à jour
     errors = []
 
     try:
-        page = 3  # Commencer à la page 2 pour éviter les doublons connus à la page 1
-        limit = 100  # augmente si l'API l'autorise
-        total_api = 0
-
-        # while True:
-
-        response = requests.get(
-            base_url,
-            params={"page": page, "limit": limit},
-            timeout=(10, 120)
-        )
+        url = f"{base_url}"
+        response = requests.get(url, timeout=(10, 120))
         response.raise_for_status()
         data = response.json()
 
         content = data.get('content', {})
         results = content.get('results', [])
-        total_api = content.get('totalCount', total_api)
-
-        # # 🔴 Si plus de résultats → STOP
-        # if not results:
-        #     break
+        total_api = content.get('totalCount', 0)
+        gatoke=[]
 
         for item in results:
-
-            service_line = (item.get('serviceLineNumber') or "").strip()
-            site = (item.get('nickname') or "").strip()
+            service_line = item.get('serviceLineNumber', '')
+            site = item.get('nickname', '').strip()
             is_active = item.get('active', False)
-            new_statut = 1 if is_active else 0
+            
+            # new_statut = 1 if is_active else 0
+            # gatoke.append(f"🔍 {service_line}-  startlinknickname_: {site} , API: {new_statut})")
+            
 
             if not service_line:
                 errors.append("serviceLineNumber manquant")
                 continue
 
-            existing = StarlinkClientKitAbonnement.objects.filter(
-                service_line__iexact=service_line
-            ).first()
-
+            # Vérification des doublons (ignore majuscules/minuscules)
+            existing = StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line).first()
+            
             if existing:
                 skipped_count += 1
-
+                
+                # CORRECTION : Conversion booléen → entier (0 ou 1)
+                new_statut = 1 if is_active else 0
+                # gatoke.append(f"🔍 {service_line}- existing : {existing.site}- startlinknickname_: {site} (existant: {existing.statut}, API: {new_statut})")
+                
+                
+                # CORRECTION : Vérifier si le statut a changé avant de sauvegarder
                 if existing.statut != new_statut:
                     existing.statut = new_statut
-                    # existing.site = site
-                    existing.save(update_fields=['statut'])
+                    existing.save(update_fields=['statut'])  # Sauvegarde de l'instance
                     updated_count += 1
+                    print(f"🔄 Statut mis à jour pour {service_line}: {new_statut}")
+                
             else:
+                # CORRECTION : Conversion booléen → entier ici aussi
                 StarlinkClientKitAbonnement.objects.create(
                     service_line=service_line,
                     site=site,
-                    statut=new_statut
+                    statut=1 if is_active else 0
                 )
                 inserted_count += 1
-
-        # page += 1  # 🔁 Page suivante automatique
 
         return Response({
             'status': 'success',
             'total_api': total_api,
             'inserted': inserted_count,
             'skipped': skipped_count,
-            'updated': updated_count,
-            'pages_processed': page ,
+            'updated': updated_count,  # Retourner le nombre de mises à jour
             'message': 'Synchronisation complète terminée',
+            'gatoke': gatoke,  # Ajout du log de vérification
             'errors': errors
         })
 
@@ -608,8 +518,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             'message': str(e),
             'traceback': traceback.format_exc()
         }, status=500)
-        
-        
+   
         
         
 
