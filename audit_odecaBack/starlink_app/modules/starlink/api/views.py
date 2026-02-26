@@ -467,7 +467,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             is_active = item.get('active', False)
             
             new_statut = 1 if is_active else 0
-            gatoke.append(f"🔍 {service_line}-  startlinknickname_: {site} , API: {new_statut if existing else 'None'})")
+            gatoke.append(f"🔍 {service_line}-  startlinknickname_: {site} , API: {new_statut})")
             
 
             if not service_line:
