@@ -7,7 +7,7 @@ def list_service_lines(
 ) -> dict:
     return client.get(
         "/public/v2/service-lines",
-        params={"page": page, "limit": limit},
+        # params={"page": page, "limit": limit},
     )
 
 def get_service_line(
