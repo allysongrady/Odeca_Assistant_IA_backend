@@ -412,7 +412,8 @@ def insert_service_line_to_client_kit_abonnement(request):
             dataAl=StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line)
             if dataAl.exists():
                 skipped_count += 1
-                dataAl.update(statut=item.get('active'))
+                st=1 if item.get('active')==True else 0
+                dataAl.update(statut=st)
                 # if dataAl.first().statut != item.get('active'):
                     # Optionnel: mettre à jour le statut si différent
                 
