@@ -21,6 +21,9 @@ from starlink_app.modules.starlink_abonnement_paiement.views import NonPayesList
 from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
+from starlink_app.modules.starlink_achivage_type_document.views import starlink_achivage_type_documentAPIView
+
+
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
 from .modules.starlink_client.views import *
 from .modules.starlink_notification.views import *
@@ -62,6 +65,7 @@ from .modules.starlink_proforma_abonnement.views import StarlinkProformaAbonneme
 from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoireViewSet
 
 router = routers.DefaultRouter()
+router.register("starlink_achivage_type_document", starlink_achivage_type_documentAPIView)
 router.register("starlink_survey_technologie_utilise", starlink_survey_technologie_utiliseAPIView)
 router.register("starlink_survey_techniciens", starlink_survey_techniciensAPIView)
 router.register("starlink_survey_images", starlink_survey_imagesAPIView)
