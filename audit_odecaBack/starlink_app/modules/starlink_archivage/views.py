@@ -3,6 +3,7 @@ from .serialisers import (
     I_starlink_archivageSerializer,
 )
 from .models import starlink_archivage
+from .filters import starlink_archivageFilter
 
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -12,13 +13,14 @@ class starlink_archivageAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = starlink_archivage.objects.all().order_by("id")
     serializer_class_read = J_starlink_archivageSerializer
     serializer_class_write = I_starlink_archivageSerializer
-   
-    filterset_fields = [
-      'user_id',
-      'id_type_doc',
-      'user_id__profil_id',
-      'user_id__fonction_id',
-    ]
+
+    filterset_class = starlink_archivageFilter 
+    # filterset_fields = [
+    #   'user_id',
+    #   'id_type_doc',
+    #   'user_id__profil_id',
+    #   'user_id__fonction_id',
+    # ]
 
     permit_list_expands = [
         "user_id",
