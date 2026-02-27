@@ -28,7 +28,7 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         model = StarlinkClient
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
-            'personne_contact', 'nature_client_id', 'nif'
+            'personne_contact', 'nature_client_id', 'nif', 'adresse'
             # 'code' et 'code_new' sont exclus car générés automatiquement
         ]
         extra_kwargs = {
@@ -72,7 +72,7 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'code', 'personne_contact', 'nature_client_id', 
-            'nif'  # code_new n'est plus dans les champs visibles
+            'nif', 'adresse'  # code_new n'est plus dans les champs visibles
         ]
         read_only_fields = ['id', 'code']
     
