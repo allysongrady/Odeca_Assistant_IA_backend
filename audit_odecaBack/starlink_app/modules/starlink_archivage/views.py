@@ -30,7 +30,7 @@ class starlink_archivageAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
     search_fields = [
         "description",
-        "metadonnees", 
+        "metadonnees",  
         "id_type_doc__desc_type_doc",
         "user_id__prenom",
         "user_id__telephone",
