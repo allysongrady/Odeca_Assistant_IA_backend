@@ -3,6 +3,9 @@ from rest_flex_fields import FlexFieldsModelSerializer
 from .models import StarlinkClient
 from ..starlink_type_client.serialisers import J_StarlinkTypeClientSerializer
 from ..starlink_client_nature.serialisers import StarlinkClientNatureSerializer
+from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+from ..starlink_type_kit.serialisers import StarlinkTypeKitSerializer
+from ..starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
 
 class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     """
@@ -62,22 +65,62 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
+    Inclut les kits, abonnements et service lines associés
     """
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
     code = serializers.SerializerMethodField()  # Utilise code_new comme valeur
+    kits_abonnements = serializers.SerializerMethodField()
     
     class Meta:
         model = StarlinkClient
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'code', 'personne_contact', 'nature_client_id', 
-            'nif', 'adresse'  # code_new n'est plus dans les champs visibles
+            'nif', 'adresse', 'kits_abonnements'
         ]
-        read_only_fields = ['id', 'code']
+        read_only_fields = ['id', 'code', 'kits_abonnements']
     
     def get_code(self, obj):
         """
         Retourne la valeur de code_new dans le champ code
         """
         return obj.code_new if obj.code_new else obj.code
+    
+    def get_kits_abonnements(self, obj):
+        """
+        Retourne tous les kits, abonnements et service lines associés au client
+        """
+        kits_abonnements = StarlinkClientKitAbonnement.objects.filter(
+            client_id=obj.id
+        ).select_related('type_kit', 'type_abonnement', 'gestionnaire_id', 'gestionnaire_id__user_id')
+        
+        result = []
+        for ka in kits_abonnements:
+            gestionnaire_data = None
+            if ka.gestionnaire_id:
+                gestionnaire_data = {
+                    'id': ka.gestionnaire_id.id,
+                    'description': ka.gestionnaire_id.description,
+                }
+                if ka.gestionnaire_id.user_id:
+                    gestionnaire_data['user'] = {
+                        'id': ka.gestionnaire_id.user_id.admin_id,
+                        'nom': ka.gestionnaire_id.user_id.nom,
+                        'prenom': ka.gestionnaire_id.user_id.prenom,
+                        'email': ka.gestionnaire_id.user_id.email_pro,
+                    }
+            
+            result.append({
+                'id': ka.id,
+                'code_client': ka.code_client,
+                'service_line': ka.service_line,
+                'site': ka.site,
+                'statut': ka.statut,
+                'date_insertion': ka.date_insertion,
+                'type_kit': StarlinkTypeKitSerializer(ka.type_kit).data if ka.type_kit else None,
+                'type_abonnement': StarlinkTypeAbonnementSerializer(ka.type_abonnement).data if ka.type_abonnement else None,
+                'gestionnaire': gestionnaire_data
+            })
+        
+        return result

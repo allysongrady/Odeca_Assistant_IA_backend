@@ -12,6 +12,9 @@ from django.db import connection
 from rest_framework.views import APIView
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from .serialisers import J_StarlinkClientSerializer, I_StarlinkClientSerializer, StarlinkClientReadSerializer
+from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+from ..starlink_type_kit.serialisers import StarlinkTypeKitSerializer
+from ..starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
 
 class StarlinkClientFilter(filters.FilterSet):
     # Filtres de recherche
@@ -202,3 +205,103 @@ class StarlinkDashClientKitAPIView(APIView):
                 dict(zip(columns, row)) for row in cursor.fetchall()
             ]
         return Response(results)
+
+
+class StarlinkClientDetailsAPIView(APIView):
+    """
+    Endpoint pour retourner les détails complets d'un client avec ses kits, abonnements et service lines
+    GET /starlink/client-details/{client_id}/
+    GET /starlink/client-details/?client_id={client_id}
+    """
+    
+    def get(self, request, client_id=None):
+        # Support pour les deux formats: /client-details/115/ et /client-details/?client_id=115
+        if client_id is None:
+            client_id = request.query_params.get('client_id')
+        
+        if not client_id:
+            return Response(
+                {'error': 'Le paramètre client_id est requis'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            # Récupérer le client
+            client = StarlinkClient.objects.select_related(
+                'type_client', 
+                'nature_client_id'
+            ).get(id=client_id)
+            
+            # Récupérer tous les kits/abonnements du client
+            kits_abonnements = StarlinkClientKitAbonnement.objects.filter(
+                client_id=client_id
+            ).select_related(
+                'type_kit',
+                'type_abonnement',
+                'gestionnaire_id',
+                'gestionnaire_id__user_id'
+            )
+            
+            # Construire la réponse
+            client_data = {
+                'id': client.id,
+                'nom': client.nom,
+                'code': client.code_new if client.code_new else client.code,
+                'telephone': client.telephone,
+                'email': client.email,
+                'personne_contact': client.personne_contact,
+                'nif': client.nif,
+                'adresse': client.adresse,
+                'type_client': {
+                    'id': client.type_client.id,
+                    'description': client.type_client.description,
+                } if client.type_client else None,
+                'nature_client': {
+                    'id': client.nature_client_id.id,
+                    'description': client.nature_client_id.description,
+                } if client.nature_client_id else None,
+                'kits_abonnements': []
+            }
+            
+            # Ajouter les kits et abonnements
+            for ka in kits_abonnements:
+                gestionnaire_data = None
+                if ka.gestionnaire_id:
+                    gestionnaire_data = {
+                        'id': ka.gestionnaire_id.id,
+                        'description': ka.gestionnaire_id.description,
+                        'user': None
+                    }
+                    if ka.gestionnaire_id.user_id:
+                        gestionnaire_data['user'] = {
+                            'id': ka.gestionnaire_id.user_id.admin_id,
+                            'nom': ka.gestionnaire_id.user_id.nom,
+                            'prenom': ka.gestionnaire_id.user_id.prenom,
+                            'email': ka.gestionnaire_id.user_id.email_pro,
+                            'telephone': ka.gestionnaire_id.user_id.telephone,
+                        }
+                
+                client_data['kits_abonnements'].append({
+                    'id': ka.id,
+                    'code_client': ka.code_client,
+                    'service_line': ka.service_line,
+                    'site': ka.site,
+                    'statut': ka.statut,
+                    'date_insertion': ka.date_insertion,
+                    'type_kit': StarlinkTypeKitSerializer(ka.type_kit).data if ka.type_kit else None,
+                    'type_abonnement': StarlinkTypeAbonnementSerializer(ka.type_abonnement).data if ka.type_abonnement else None,
+                    'gestionnaire': gestionnaire_data
+                })
+            
+            return Response(client_data, status=status.HTTP_200_OK)
+            
+        except StarlinkClient.DoesNotExist:
+            return Response(
+                {'error': f'Client avec ID {client_id} non trouvé'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

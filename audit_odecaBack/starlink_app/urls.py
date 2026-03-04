@@ -143,6 +143,8 @@ urlpatterns = [
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
+    path('client-details/<int:client_id>/', StarlinkClientDetailsAPIView.as_view(), name='client-details-with-id'),
+    path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),
 
     path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
 
