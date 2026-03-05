@@ -25,6 +25,18 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         help_text="Recherche par description du statut"
     )
     
+    user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
+    user_nom = filters.CharFilter(
+        field_name='user_id__nom',
+        lookup_expr='icontains',
+        help_text="Recherche par nom de l'utilisateur"
+    )
+    user_email = filters.CharFilter(
+        field_name='user_id__email_pro',
+        lookup_expr='icontains',
+        help_text="Recherche par email de l'utilisateur"
+    )
+    
     # Filtres de plage
     id_min = filters.NumberFilter(field_name='id', lookup_expr='gte', help_text="ID minimum")
     id_max = filters.NumberFilter(field_name='id', lookup_expr='lte', help_text="ID maximum")
@@ -41,7 +53,9 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
                 Q(reponse__icontains=value) |
                 Q(declaration_id__sujet__icontains=value) |
                 Q(declaration_id__commentaire__icontains=value) |
-                Q(declaration_statut_id__description__icontains=value)
+                Q(declaration_statut_id__description__icontains=value) |
+                Q(user_id__nom__icontains=value) |
+                Q(user_id__email_pro__icontains=value)
             )
         return queryset
     
@@ -50,6 +64,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         fields = [
             'reponse', 'declaration_id', 'declaration_sujet',
             'declaration_statut_id', 'declaration_statut_description',
+            'user_id', 'user_nom', 'user_email',
             'id_min', 'id_max', 'date_reponse_min', 'date_reponse_max', 'search'
         ]
 
@@ -62,15 +77,19 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         'reponse',
         'declaration_id__sujet',
         'declaration_id__commentaire',
-        'declaration_statut_id__description'
+        'declaration_statut_id__description',
+        'user_id__nom',
+        'user_id__email_pro'
     ]
-    ordering_fields = ['id', 'date_reponse', 'declaration_id', 'declaration_statut_id']
-    ordering = ['-date_reponse']
+    ordering_fields = ['id', 'date_reponse', 'declaration_id', 'declaration_statut_id', 'user_id']
+    ordering = ['-date_reponse', '-id']  # Ordre décroissant: les plus récentes en premier
     permit_list_expands = [
         'declaration_id',
         'declaration_id.declaration_type_id',
         'declaration_id.declaration_statut_id',
+        'declaration_id.user_id',
         'declaration_statut_id',
+        'user_id',
     ]
     
     def get_serializer_class(self):
@@ -84,5 +103,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'declaration_id',
             'declaration_id__declaration_type_id',
             'declaration_id__declaration_statut_id',
-            'declaration_statut_id'
+            'declaration_id__user_id',
+            'declaration_statut_id',
+            'user_id'
         )

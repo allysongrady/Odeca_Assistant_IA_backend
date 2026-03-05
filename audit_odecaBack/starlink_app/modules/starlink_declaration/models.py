@@ -1,6 +1,7 @@
 from django.db import models
 from ..starlink_declaration_type.models import StarlinkDeclarationType
 from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class StarlinkDeclaration(models.Model):
     id = models.AutoField(primary_key=True)
@@ -20,6 +21,14 @@ class StarlinkDeclaration(models.Model):
         related_name='declarations'
     )
     commentaire = models.TextField(null=True, blank=True)
+    user_id = models.ForeignKey(
+        admin_user_new,
+        on_delete=models.DO_NOTHING,
+        null=True,
+        blank=True,
+        db_column='user_id',
+        related_name='declarations'
+    )
     date_creation = models.DateTimeField(auto_now_add=True)
     
     class Meta:

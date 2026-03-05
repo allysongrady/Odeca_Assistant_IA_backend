@@ -1,6 +1,7 @@
 from django.db import models
 from ..starlink_declaration.models import StarlinkDeclaration
 from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class StarlinkDeclarationReponse(models.Model):
     id = models.AutoField(primary_key=True)
@@ -19,6 +20,14 @@ class StarlinkDeclarationReponse(models.Model):
         related_name='reponses'
     )
     reponse = models.TextField(null=False)
+    user_id = models.ForeignKey(
+        admin_user_new,
+        on_delete=models.DO_NOTHING,
+        null=True,
+        blank=True,
+        db_column='user_id',
+        related_name='declaration_reponses'
+    )
     date_reponse = models.DateTimeField(auto_now_add=True)
     
     class Meta:
