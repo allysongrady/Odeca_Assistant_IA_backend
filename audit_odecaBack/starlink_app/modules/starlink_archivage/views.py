@@ -14,7 +14,7 @@ class starlink_archivageAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_starlink_archivageSerializer
     serializer_class_write = I_starlink_archivageSerializer
 
-    filterset_class = starlink_archivageFilter 
+    filterset_class = starlink_archivageFilter
     # filterset_fields = [
     #   'user_id',
     #   'id_type_doc',
@@ -29,10 +29,11 @@ class starlink_archivageAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "user_id.fonction_id",
     ]
     search_fields = [
-    'description',
-    'id_type_doc__desc_type_doc',
-    'user_id__prenom',
-    'user_id__telephone',
-    'user_id__email_pro',
-    'user_id__profil_id__profil_descr'
-  ]
+        "description",
+        "metadonnees",  
+        "id_type_doc__desc_type_doc",
+        "user_id__prenom",
+        "user_id__telephone",
+        "user_id__email_pro",
+        "user_id__profil_id__profil_descr",
+    ]
