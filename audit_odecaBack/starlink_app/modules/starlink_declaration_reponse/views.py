@@ -26,45 +26,45 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
     )
     
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
-    user_nom = filters.CharFilter(
+    nom = filters.CharFilter(
         field_name='user_id__nom',
         lookup_expr='icontains',
         help_text="Recherche par nom de l'utilisateur"
     )
-    user_prenom = filters.CharFilter(
+    prenom = filters.CharFilter(
         field_name='user_id__prenom',
         lookup_expr='icontains',
         help_text="Recherche par prénom de l'utilisateur"
     )
-    user_email = filters.CharFilter(
+    email_pro = filters.CharFilter(
         field_name='user_id__email_pro',
         lookup_expr='icontains',
         help_text="Recherche par email de l'utilisateur"
     )
-    user_login = filters.CharFilter(
+    log_in = filters.CharFilter(
         field_name='user_id__log_in',
         lookup_expr='icontains',
         help_text="Recherche par login de l'utilisateur"
     )
-    user_telephone = filters.CharFilter(
+    telephone = filters.CharFilter(
         field_name='user_id__telephone',
         lookup_expr='icontains',
         help_text="Recherche par téléphone de l'utilisateur"
     )
-    user_code_societe = filters.CharFilter(
+    code_societe = filters.CharFilter(
         field_name='user_id__code_societe',
         lookup_expr='icontains',
         help_text="Recherche par code société de l'utilisateur"
     )
-    user_client_id = filters.NumberFilter(
+    client_id = filters.NumberFilter(
         field_name='user_id__client_id',
         help_text="Filtrer par client_id de l'utilisateur"
     )
-    user_profil_id = filters.NumberFilter(
+    profil_id = filters.NumberFilter(
         field_name='user_id__profil_id',
         help_text="Filtrer par profil_id de l'utilisateur"
     )
-    user_fonction_id = filters.NumberFilter(
+    fonction_id = filters.NumberFilter(
         field_name='user_id__fonction_id',
         help_text="Filtrer par fonction_id de l'utilisateur"
     )
@@ -100,9 +100,9 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         fields = [
             'reponse', 'declaration_id', 'declaration_sujet',
             'declaration_statut_id', 'declaration_statut_description',
-            'user_id', 'user_nom', 'user_prenom', 'user_email', 'user_login',
-            'user_telephone', 'user_code_societe', 'user_client_id',
-            'user_profil_id', 'user_fonction_id',
+            'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
+            'telephone', 'code_societe', 'client_id',
+            'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_reponse_min', 'date_reponse_max', 'search'
         ]
 
