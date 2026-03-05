@@ -1,9 +1,10 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_installation.views import starlink_installationAPIView
 from starlink_app.modules.starlink_installation_niveau_signal.views import StarlinkInstallationNiveauSignalAPIView
 from starlink_app.modules.starlink_installation_equipement.views import StarlinkInstallationEquipementAPIView
 from starlink_app.modules.starlink_gestionnaires.views import StarlinkGestionnairesAPIView
-from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert
+from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert, traitement_starlink_installation_auto
 from starlink_app.modules.starlink_proforma_extension.views import StarlinkProformaExtensionAPIView
 from starlink_app.modules.starlink_proforma_autre_frais.views import StarlinkProformaAutreFraisAPIView
 from starlink_app.modules.starlink_extension_materiels.views import StarlinkExtensionMaterielsAPIView
@@ -126,6 +127,8 @@ router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
+router.register("starlink_installation", starlink_installationAPIView)  
 router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
 router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
@@ -158,6 +161,7 @@ urlpatterns = [
 
     #=================================================================
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
+    path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     #=================================================================
 
     #STARLINK ========================
