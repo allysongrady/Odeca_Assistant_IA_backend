@@ -177,10 +177,10 @@ def traitement_starlink_installation_auto(request):
                         "latitude": ma_list[0] if len(ma_list) > 0 else -1,
                         "longitude": ma_list[1] if len(ma_list) > 1 else -1,
                         
-                        'province_id': k.get("installation_starlink/info_general/province_id", ""),
-                        'commune_id': k.get("installation_starlink/info_general/commune_id", ""),
-                        'zone_id': k.get("installation_starlink/info_general/zone_id", ""),
-                        'colline_id': k.get("installation_starlink/info_general/colline_id", ""),
+                        'province_id_id': k.get("installation_starlink/info_general/province_id", ""),
+                        'commune_id_id': k.get("installation_starlink/info_general/commune_id", ""),
+                        'zone_id_id': k.get("installation_starlink/info_general/zone_id", ""),
+                        'colline_id_id': k.get("installation_starlink/info_general/colline_id", ""),
                         
                         # Kit et équipement
                         'type_kit_id': k.get("installation_starlink/detail_info/type_kit", ""),
