@@ -15,4 +15,4 @@ class starlink_installation_technicien(models.Model):
         ordering = ['-id_installation_technicien']
 
     def __str__(self):
-        return f"Survey Technicien {self.id_installation_technicien}"
+        return f"Installation Technicien {self.id_installation_technicien}"
