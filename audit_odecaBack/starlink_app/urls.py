@@ -65,6 +65,10 @@ from .modules.starlink_proforma_client.views import StarlinkProformaClientViewSe
 from .modules.starlink_proforma_kit.views import StarlinkProformaKitViewSet
 from .modules.starlink_proforma_abonnement.views import StarlinkProformaAbonnementViewSet
 from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoireViewSet
+from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIView
+from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
+from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
+from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -125,6 +129,11 @@ router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
 router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
 router.register("starlink_installation", starlink_installationAPIView)  
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
+router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
+router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
+router.register("starlink_declaration", StarlinkDeclarationAPIView)
+router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
@@ -145,6 +154,8 @@ urlpatterns = [
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
+    path('client-details/<int:client_id>/', StarlinkClientDetailsAPIView.as_view(), name='client-details-with-id'),
+    path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),
 
     path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
 

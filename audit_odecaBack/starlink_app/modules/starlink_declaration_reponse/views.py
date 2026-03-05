@@ -1,0 +1,267 @@
+from rest_framework import viewsets
+from rest_flex_fields.views import FlexFieldsModelViewSet
+from gestionUtilisateur.utils import DynamicExpandMixin
+from django_filters import rest_framework as filters
+from django.db.models import Q
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+from .models import StarlinkDeclarationReponse
+from .serialisers import J_StarlinkDeclarationReponseSerializer, I_StarlinkDeclarationReponseSerializer
+from ..starlink_declaration.models import StarlinkDeclaration
+from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
+
+class StarlinkDeclarationReponseFilter(filters.FilterSet):
+    # Filtres de recherche
+    reponse = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par réponse")
+    
+    # Filtres exacts
+    declaration_id = filters.NumberFilter(help_text="Filtrer par ID de la déclaration")
+    declaration_sujet = filters.CharFilter(
+        field_name='declaration_id__sujet',
+        lookup_expr='icontains',
+        help_text="Recherche par sujet de la déclaration"
+    )
+    
+    declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
+    declaration_statut_description = filters.CharFilter(
+        field_name='declaration_statut_id__description',
+        lookup_expr='icontains',
+        help_text="Recherche par description du statut"
+    )
+    
+    user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
+    nom = filters.CharFilter(
+        field_name='user_id__nom',
+        lookup_expr='icontains',
+        help_text="Recherche par nom de l'utilisateur"
+    )
+    prenom = filters.CharFilter(
+        field_name='user_id__prenom',
+        lookup_expr='icontains',
+        help_text="Recherche par prénom de l'utilisateur"
+    )
+    email_pro = filters.CharFilter(
+        field_name='user_id__email_pro',
+        lookup_expr='icontains',
+        help_text="Recherche par email de l'utilisateur"
+    )
+    log_in = filters.CharFilter(
+        field_name='user_id__log_in',
+        lookup_expr='icontains',
+        help_text="Recherche par login de l'utilisateur"
+    )
+    telephone = filters.CharFilter(
+        field_name='user_id__telephone',
+        lookup_expr='icontains',
+        help_text="Recherche par téléphone de l'utilisateur"
+    )
+    code_societe = filters.CharFilter(
+        field_name='user_id__code_societe',
+        lookup_expr='icontains',
+        help_text="Recherche par code société de l'utilisateur"
+    )
+    client_id = filters.NumberFilter(
+        field_name='user_id__client_id',
+        help_text="Filtrer par client_id de l'utilisateur"
+    )
+    profil_id = filters.NumberFilter(
+        field_name='user_id__profil_id',
+        help_text="Filtrer par profil_id de l'utilisateur"
+    )
+    fonction_id = filters.NumberFilter(
+        field_name='user_id__fonction_id',
+        help_text="Filtrer par fonction_id de l'utilisateur"
+    )
+    
+    # Filtres de plage
+    id_min = filters.NumberFilter(field_name='id', lookup_expr='gte', help_text="ID minimum")
+    id_max = filters.NumberFilter(field_name='id', lookup_expr='lte', help_text="ID maximum")
+    
+    date_reponse_min = filters.DateTimeFilter(field_name='date_reponse', lookup_expr='gte', help_text="Date de réponse minimum")
+    date_reponse_max = filters.DateTimeFilter(field_name='date_reponse', lookup_expr='lte', help_text="Date de réponse maximum")
+    
+    # Filtre de recherche globale
+    search = filters.CharFilter(method='filter_search', help_text="Recherche globale")
+    
+    def filter_search(self, queryset, name, value):
+        if value:
+            return queryset.filter(
+                Q(reponse__icontains=value) |
+                Q(declaration_id__sujet__icontains=value) |
+                Q(declaration_id__commentaire__icontains=value) |
+                Q(declaration_statut_id__description__icontains=value) |
+                Q(user_id__nom__icontains=value) |
+                Q(user_id__prenom__icontains=value) |
+                Q(user_id__email_pro__icontains=value) |
+                Q(user_id__log_in__icontains=value) |
+                Q(user_id__telephone__icontains=value) |
+                Q(user_id__code_societe__icontains=value)
+            )
+        return queryset
+    
+    class Meta:
+        model = StarlinkDeclarationReponse
+        fields = [
+            'reponse', 'declaration_id', 'declaration_sujet',
+            'declaration_statut_id', 'declaration_statut_description',
+            'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
+            'telephone', 'code_societe', 'client_id',
+            'profil_id', 'fonction_id',
+            'id_min', 'id_max', 'date_reponse_min', 'date_reponse_max', 'search'
+        ]
+
+class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    queryset = StarlinkDeclarationReponse.objects.all()
+    serializer_class_read = J_StarlinkDeclarationReponseSerializer
+    serializer_class_write = I_StarlinkDeclarationReponseSerializer
+    filterset_class = StarlinkDeclarationReponseFilter
+    search_fields = [
+        'reponse',
+        'declaration_id__sujet',
+        'declaration_id__commentaire',
+        'declaration_statut_id__description',
+        'user_id__nom',
+        'user_id__prenom',
+        'user_id__email_pro',
+        'user_id__log_in',
+        'user_id__telephone',
+        'user_id__code_societe'
+    ]
+    ordering_fields = ['id', 'date_reponse', 'declaration_id', 'declaration_statut_id', 'user_id']
+    ordering = ['-date_reponse', '-id']  # Ordre décroissant: les plus récentes en premier
+    permit_list_expands = [
+        'declaration_id',
+        'declaration_id.declaration_type_id',
+        'declaration_id.declaration_statut_id',
+        'declaration_id.user_id',
+        'declaration_statut_id',
+        'user_id',
+    ]
+    
+    def get_serializer_class(self):
+        if self.action in ['list', 'retrieve']:
+            return self.serializer_class_read
+        return self.serializer_class_write
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.select_related(
+            'declaration_id',
+            'declaration_id__declaration_type_id',
+            'declaration_id__declaration_statut_id',
+            'declaration_id__user_id',
+            'declaration_statut_id',
+            'user_id'
+        )
+    
+    def perform_create(self, serializer):
+        """
+        Lors de la création d'une réponse, met à jour automatiquement 
+        le statut de la déclaration avec le statut de la réponse
+        """
+        reponse = serializer.save()
+        
+        # Mettre à jour le statut de la déclaration
+        if reponse.declaration_statut_id:
+            declaration = reponse.declaration_id
+            declaration.declaration_statut_id = reponse.declaration_statut_id
+            declaration.save(update_fields=['declaration_statut_id'])
+        
+        return reponse
+    
+    def perform_update(self, serializer):
+        """
+        Lors de la mise à jour d'une réponse, met à jour automatiquement 
+        le statut de la déclaration si le statut de la réponse change
+        """
+        reponse = serializer.save()
+        
+        # Mettre à jour le statut de la déclaration
+        if reponse.declaration_statut_id:
+            declaration = reponse.declaration_id
+            declaration.declaration_statut_id = reponse.declaration_statut_id
+            declaration.save(update_fields=['declaration_statut_id'])
+        
+        return reponse
+
+    @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
+    def groupees_par_declaration(self, request):
+        # Récupérer toutes les déclarations qui ont des réponses
+        declarations = StarlinkDeclaration.objects.filter(
+            reponses__isnull=False
+        ).distinct().select_related(
+            'declaration_type_id',
+            'declaration_statut_id',
+            'user_id'
+        ).prefetch_related('reponses__user_id', 'reponses__declaration_statut_id')
+        
+        # Appliquer les filtres si nécessaires
+        declaration_id = request.query_params.get('declaration_id')
+        client_id = request.query_params.get('client_id')
+        user_id = request.query_params.get('user_id')
+        
+        if declaration_id:
+            declarations = declarations.filter(id=declaration_id)
+        if client_id:
+            declarations = declarations.filter(user_id__client_id=client_id)
+        if user_id:
+            declarations = declarations.filter(user_id__admin_id=user_id)
+        
+        # Construire la réponse personnalisée
+        results = []
+        for declaration in declarations:
+            # Sérialiser la déclaration
+            declaration_data = J_StarlinkDeclarationSerializer(declaration).data
+            
+            # Récupérer toutes les réponses pour cette déclaration
+            reponses = StarlinkDeclarationReponse.objects.filter(
+                declaration_id=declaration.id
+            ).select_related(
+                'user_id',
+                'declaration_statut_id'
+            ).order_by('-date_reponse')
+            
+            # Sérialiser les réponses
+            reponses_data = []
+            for reponse in reponses:
+                reponse_data = {
+                    'id': reponse.id,
+                    'reponse': reponse.reponse,
+                    'date_reponse': reponse.date_reponse,
+                    'declaration_statut_id': {
+                        'id': reponse.declaration_statut_id.id,
+                        'description': reponse.declaration_statut_id.description
+                    } if reponse.declaration_statut_id else None,
+                    'user_id': {
+                        'admin_id': reponse.user_id.admin_id,
+                        'nom': reponse.user_id.nom,
+                        'prenom': reponse.user_id.prenom,
+                        'log_in': reponse.user_id.log_in,
+                        'email_pro': reponse.user_id.email_pro,
+                        'telephone': reponse.user_id.telephone,
+                        'photo': reponse.user_id.photo.url if reponse.user_id.photo else None,
+                        'profil_id': reponse.user_id.profil_id_id,
+                        'fonction_id': reponse.user_id.fonction_id_id,
+                        'is_active': reponse.user_id.is_active,
+                        'code_societe': reponse.user_id.code_societe,
+                        'is_superuser': reponse.user_id.is_superuser,
+                        'date_create': reponse.user_id.date_create,
+                        'color': reponse.user_id.color,
+                        'client_id': reponse.user_id.client_id
+                    } if reponse.user_id else None
+                }
+                reponses_data.append(reponse_data)
+            
+            # Construire l'objet final
+            result = {
+                'declaration': declaration_data,
+                'reponses': reponses_data,
+                'nombre_reponses': len(reponses_data)
+            }
+            results.append(result)
+        
+        return Response({
+            'count': len(results),
+            'results': results
+        }, status=status.HTTP_200_OK)
