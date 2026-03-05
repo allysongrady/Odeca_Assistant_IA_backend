@@ -246,8 +246,8 @@ def traitement_starlink_installation_auto(request):
                         'coordonne_releve_id': k.get("installation_starlink/info_complementaire/Cordonnee_releve", ""),
                         'installation_avec_support': k.get("installation_starlink/detail_info/installation_avec_support", ""),
                         'id_installation_support_type': k.get("installation_starlink/detail_info/installation_support_type", ""),
-                        'chemin_cable': "",  # Non présent dans le JSON
-                        'autre_chemin_cable': "",  # Non présent dans le JSON
+                        'chemin_cable': None,  # Non présent dans le JSON
+                        'autre_chemin_cable': None,  # Non présent dans le JSON
                         'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
                         
                         # Problèmes et solutions
