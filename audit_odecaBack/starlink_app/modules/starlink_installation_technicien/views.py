@@ -8,7 +8,7 @@ class starlink_installation_technicienAPIView(DynamicExpandMixin, FlexFieldsMode
     queryset = starlink_installation_technicien.objects.all().order_by('-id_installation_technicien')
     serializer_class_read = J_starlink_installation_technicienSerializer
     serializer_class_write = I_starlink_installation_technicienSerializer
-    filterset_class = starlink_installation_technicienFilter
+    # filterset_class = starlink_installation_technicienFilter
     permit_list_expands = [
         "installation_id"
         ]
