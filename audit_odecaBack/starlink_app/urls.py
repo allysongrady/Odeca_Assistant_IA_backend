@@ -64,6 +64,10 @@ from .modules.starlink_proforma_client.views import StarlinkProformaClientViewSe
 from .modules.starlink_proforma_kit.views import StarlinkProformaKitViewSet
 from .modules.starlink_proforma_abonnement.views import StarlinkProformaAbonnementViewSet
 from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoireViewSet
+from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIView
+from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
+from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
+from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -122,7 +126,11 @@ router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
-router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
+router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
+router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
+router.register("starlink_declaration", StarlinkDeclarationAPIView)
+router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),

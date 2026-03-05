@@ -1,0 +1,31 @@
+from django.db import models
+from ..starlink_declaration_type.models import StarlinkDeclarationType
+from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+
+class StarlinkDeclaration(models.Model):
+    id = models.AutoField(primary_key=True)
+    declaration_type_id = models.ForeignKey(
+        StarlinkDeclarationType,
+        on_delete=models.DO_NOTHING,
+        null=False,
+        db_column='declaration_type_id',
+        related_name='declarations'
+    )
+    sujet = models.TextField(null=False)
+    declaration_statut_id = models.ForeignKey(
+        StarlinkDeclarationStatut,
+        on_delete=models.DO_NOTHING,
+        null=False,
+        db_column='declaration_statut_id',
+        related_name='declarations'
+    )
+    commentaire = models.TextField(null=True, blank=True)
+    date_creation = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'starlink_declaration'
+        db_table_comment = 'starlink'
+        managed = False
+    
+    def __str__(self):
+        return f"{self.sujet} - {self.declaration_statut_id}"
