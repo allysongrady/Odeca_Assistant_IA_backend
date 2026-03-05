@@ -6,10 +6,14 @@ from ..starlink_declaration_statut.serialisers import J_StarlinkDeclarationStatu
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class AdminUserSimpleSerializer(serializers.ModelSerializer):
-    """Serializer simple pour afficher les infos de l'utilisateur"""
+    """Serializer complet pour afficher toutes les infos de l'utilisateur"""
     class Meta:
         model = admin_user_new
-        fields = ['admin_id', 'nom', 'prenom', 'email_pro', 'telephone']
+        fields = [
+            'admin_id', 'nom', 'prenom', 'log_in', 'email_pro', 'telephone',
+            'photo', 'profil_id', 'fonction_id', 'is_active', 'code_societe',
+            'is_superuser', 'date_create', 'color', 'client_id'
+        ]
 
 class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     """Serializer pour la lecture avec relations"""
