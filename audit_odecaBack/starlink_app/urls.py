@@ -70,6 +70,7 @@ from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIV
 from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
 from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
 from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
+from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -135,6 +136,7 @@ router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
 router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
+router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
