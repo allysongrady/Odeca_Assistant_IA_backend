@@ -20,6 +20,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     declaration_type_id = J_StarlinkDeclarationTypeSerializer(read_only=True)
     declaration_statut_id = J_StarlinkDeclarationStatutSerializer(read_only=True)
     user_id = AdminUserSimpleSerializer(read_only=True)
+    nombre_reponses = serializers.SerializerMethodField()
     
     class Meta:
         model = StarlinkDeclaration
@@ -29,6 +30,9 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             'declaration_statut_id': J_StarlinkDeclarationStatutSerializer,
             'user_id': AdminUserSimpleSerializer
         }
+    
+    def get_nombre_reponses(self, obj):
+        return obj.reponses.count()
 
 class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""
