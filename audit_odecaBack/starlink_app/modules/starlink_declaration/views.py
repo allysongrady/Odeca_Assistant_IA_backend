@@ -32,10 +32,42 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par nom de l'utilisateur"
     )
+    user_prenom = filters.CharFilter(
+        field_name='user_id__prenom',
+        lookup_expr='icontains',
+        help_text="Recherche par prénom de l'utilisateur"
+    )
     user_email = filters.CharFilter(
         field_name='user_id__email_pro',
         lookup_expr='icontains',
         help_text="Recherche par email de l'utilisateur"
+    )
+    user_login = filters.CharFilter(
+        field_name='user_id__log_in',
+        lookup_expr='icontains',
+        help_text="Recherche par login de l'utilisateur"
+    )
+    user_telephone = filters.CharFilter(
+        field_name='user_id__telephone',
+        lookup_expr='icontains',
+        help_text="Recherche par téléphone de l'utilisateur"
+    )
+    user_code_societe = filters.CharFilter(
+        field_name='user_id__code_societe',
+        lookup_expr='icontains',
+        help_text="Recherche par code société de l'utilisateur"
+    )
+    user_client_id = filters.NumberFilter(
+        field_name='user_id__client_id',
+        help_text="Filtrer par client_id de l'utilisateur"
+    )
+    user_profil_id = filters.NumberFilter(
+        field_name='user_id__profil_id',
+        help_text="Filtrer par profil_id de l'utilisateur"
+    )
+    user_fonction_id = filters.NumberFilter(
+        field_name='user_id__fonction_id',
+        help_text="Filtrer par fonction_id de l'utilisateur"
     )
     
     # Filtres de plage
@@ -56,7 +88,11 @@ class StarlinkDeclarationFilter(filters.FilterSet):
                 Q(declaration_type_id__description__icontains=value) |
                 Q(declaration_statut_id__description__icontains=value) |
                 Q(user_id__nom__icontains=value) |
-                Q(user_id__email_pro__icontains=value)
+                Q(user_id__prenom__icontains=value) |
+                Q(user_id__email_pro__icontains=value) |
+                Q(user_id__log_in__icontains=value) |
+                Q(user_id__telephone__icontains=value) |
+                Q(user_id__code_societe__icontains=value)
             )
         return queryset
     
@@ -65,7 +101,9 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         fields = [
             'sujet', 'commentaire', 'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
-            'user_id', 'user_nom', 'user_email',
+            'user_id', 'user_nom', 'user_prenom', 'user_email', 'user_login', 
+            'user_telephone', 'user_code_societe', 'user_client_id', 
+            'user_profil_id', 'user_fonction_id',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
         ]
 
@@ -79,7 +117,11 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'declaration_type_id__description',
         'declaration_statut_id__description',
         'user_id__nom',
-        'user_id__email_pro'
+        'user_id__prenom',
+        'user_id__email_pro',
+        'user_id__log_in',
+        'user_id__telephone',
+        'user_id__code_societe'
     ]
     ordering_fields = ['id', 'sujet', 'date_creation', 'declaration_type_id', 'declaration_statut_id', 'user_id']
     ordering = ['-date_creation']
