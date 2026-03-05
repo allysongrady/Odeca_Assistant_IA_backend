@@ -157,10 +157,6 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
     @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
     def groupees_par_declaration(self, request):
-        """
-        Endpoint personnalisé qui retourne les déclarations avec toutes leurs réponses groupées
-        GET /starlink/starlink_declaration_reponse/groupees-par-declaration/
-        """
         # Récupérer toutes les déclarations qui ont des réponses
         declarations = StarlinkDeclaration.objects.filter(
             reponses__isnull=False
