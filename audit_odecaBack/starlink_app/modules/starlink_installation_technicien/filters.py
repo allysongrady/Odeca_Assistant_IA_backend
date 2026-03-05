@@ -8,4 +8,4 @@ class starlink_installation_technicienFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_installation_technicien
         fields = [
-            "starlink_installation","id_technicien"]
+            "installation_id"]
