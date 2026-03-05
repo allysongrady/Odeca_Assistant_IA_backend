@@ -1,9 +1,11 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_maintenance_json.views import starlink_maintenance_json_insert
+from starlink_app.modules.starlink_installation.views import starlink_installationAPIView
 from starlink_app.modules.starlink_installation_niveau_signal.views import StarlinkInstallationNiveauSignalAPIView
 from starlink_app.modules.starlink_installation_equipement.views import StarlinkInstallationEquipementAPIView
 from starlink_app.modules.starlink_gestionnaires.views import StarlinkGestionnairesAPIView
-from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert
+from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert, traitement_starlink_installation_auto
 from starlink_app.modules.starlink_proforma_extension.views import StarlinkProformaExtensionAPIView
 from starlink_app.modules.starlink_proforma_autre_frais.views import StarlinkProformaAutreFraisAPIView
 from starlink_app.modules.starlink_extension_materiels.views import StarlinkExtensionMaterielsAPIView
@@ -68,6 +70,9 @@ from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIV
 from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
 from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
 from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
+from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
+from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
+from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -126,11 +131,16 @@ router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
+router.register("starlink_installation", starlink_installationAPIView)  
 router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
 router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
 router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
+router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
+router.register("starlink_installation_technicien", starlink_installation_technicienAPIView)
+router.register("starlink_installation_validation_kit", starlink_installation_validation_kitAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
@@ -155,9 +165,11 @@ urlpatterns = [
     path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),
 
     path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
+    path('starlink_maintenance_json_insert/', starlink_maintenance_json_insert, name='starlink_maintenance_json_insert'),
 
     #=================================================================
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
+    path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     #=================================================================
 
     #STARLINK ========================

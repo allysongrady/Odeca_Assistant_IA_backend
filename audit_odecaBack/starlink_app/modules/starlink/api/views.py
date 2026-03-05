@@ -492,8 +492,8 @@ def insert_service_line_to_client_kit_abonnement(request):
 
                     if existing.statut != new_statut:
                         existing.statut = new_statut
-                        # existing.site = site
-                        existing.save(update_fields=['statut'])
+                        existing.site = site
+                        existing.save(update_fields=['statut','site'])
                         updated_count += 1
                 else:
                     StarlinkClientKitAbonnement.objects.create(
