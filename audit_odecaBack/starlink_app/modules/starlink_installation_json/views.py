@@ -314,8 +314,8 @@ def traitement_starlink_installation_auto(request):
                     installation = starlink_installation.objects.create(**data)
                     
                     # Supprimer anciens liés (sécurité)
-                    starlink_installation_technicien.objects.filter(installation_id=installation).delete()
-                    starlink_installation_image_kit.objects.filter(id_installation=installation).delete()
+                    # starlink_installation_technicien.objects.filter(installation_id=installation).delete()
+                    # starlink_installation_image_kit.objects.filter(id_installation=installation).delete()
                     
                     # ==========================================
                     # TECHNICIENS - CORRIGÉ
