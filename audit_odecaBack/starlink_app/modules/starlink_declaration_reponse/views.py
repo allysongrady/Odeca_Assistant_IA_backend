@@ -3,8 +3,13 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
 from django.db.models import Q
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
 from .models import StarlinkDeclarationReponse
 from .serialisers import J_StarlinkDeclarationReponseSerializer, I_StarlinkDeclarationReponseSerializer
+from ..starlink_declaration.models import StarlinkDeclaration
+from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
 
 class StarlinkDeclarationReponseFilter(filters.FilterSet):
     # Filtres de recherche
@@ -149,3 +154,88 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'declaration_statut_id',
             'user_id'
         )
+
+    @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
+    def groupees_par_declaration(self, request):
+        """
+        Endpoint personnalisé qui retourne les déclarations avec toutes leurs réponses groupées
+        GET /starlink/starlink_declaration_reponse/groupees-par-declaration/
+        """
+        # Récupérer toutes les déclarations qui ont des réponses
+        declarations = StarlinkDeclaration.objects.filter(
+            reponses__isnull=False
+        ).distinct().select_related(
+            'declaration_type_id',
+            'declaration_statut_id',
+            'user_id'
+        ).prefetch_related('reponses__user_id', 'reponses__declaration_statut_id')
+        
+        # Appliquer les filtres si nécessaires
+        declaration_id = request.query_params.get('declaration_id')
+        client_id = request.query_params.get('client_id')
+        user_id = request.query_params.get('user_id')
+        
+        if declaration_id:
+            declarations = declarations.filter(id=declaration_id)
+        if client_id:
+            declarations = declarations.filter(user_id__client_id=client_id)
+        if user_id:
+            declarations = declarations.filter(user_id__admin_id=user_id)
+        
+        # Construire la réponse personnalisée
+        results = []
+        for declaration in declarations:
+            # Sérialiser la déclaration
+            declaration_data = J_StarlinkDeclarationSerializer(declaration).data
+            
+            # Récupérer toutes les réponses pour cette déclaration
+            reponses = StarlinkDeclarationReponse.objects.filter(
+                declaration_id=declaration.id
+            ).select_related(
+                'user_id',
+                'declaration_statut_id'
+            ).order_by('-date_reponse')
+            
+            # Sérialiser les réponses
+            reponses_data = []
+            for reponse in reponses:
+                reponse_data = {
+                    'id': reponse.id,
+                    'reponse': reponse.reponse,
+                    'date_reponse': reponse.date_reponse,
+                    'declaration_statut_id': {
+                        'id': reponse.declaration_statut_id.id,
+                        'description': reponse.declaration_statut_id.description
+                    } if reponse.declaration_statut_id else None,
+                    'user_id': {
+                        'admin_id': reponse.user_id.admin_id,
+                        'nom': reponse.user_id.nom,
+                        'prenom': reponse.user_id.prenom,
+                        'log_in': reponse.user_id.log_in,
+                        'email_pro': reponse.user_id.email_pro,
+                        'telephone': reponse.user_id.telephone,
+                        'photo': reponse.user_id.photo.url if reponse.user_id.photo else None,
+                        'profil_id': reponse.user_id.profil_id_id,
+                        'fonction_id': reponse.user_id.fonction_id_id,
+                        'is_active': reponse.user_id.is_active,
+                        'code_societe': reponse.user_id.code_societe,
+                        'is_superuser': reponse.user_id.is_superuser,
+                        'date_create': reponse.user_id.date_create,
+                        'color': reponse.user_id.color,
+                        'client_id': reponse.user_id.client_id
+                    } if reponse.user_id else None
+                }
+                reponses_data.append(reponse_data)
+            
+            # Construire l'objet final
+            result = {
+                'declaration': declaration_data,
+                'reponses': reponses_data,
+                'nombre_reponses': len(reponses_data)
+            }
+            results.append(result)
+        
+        return Response({
+            'count': len(results),
+            'results': results
+        }, status=status.HTTP_200_OK)
