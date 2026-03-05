@@ -395,7 +395,7 @@ def traitement_starlink_installation_auto(request):
                     processed_ids.append(record.id_json)
 
                     results.append({
-                        "test": test,
+                        # "test": test,
                         "id_installation": installation.pk,
                         "json_id": record.id_json,
                         "status": "success"
