@@ -154,6 +154,36 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'declaration_statut_id',
             'user_id'
         )
+    
+    def perform_create(self, serializer):
+        """
+        Lors de la création d'une réponse, met à jour automatiquement 
+        le statut de la déclaration avec le statut de la réponse
+        """
+        reponse = serializer.save()
+        
+        # Mettre à jour le statut de la déclaration
+        if reponse.declaration_statut_id:
+            declaration = reponse.declaration_id
+            declaration.declaration_statut_id = reponse.declaration_statut_id
+            declaration.save(update_fields=['declaration_statut_id'])
+        
+        return reponse
+    
+    def perform_update(self, serializer):
+        """
+        Lors de la mise à jour d'une réponse, met à jour automatiquement 
+        le statut de la déclaration si le statut de la réponse change
+        """
+        reponse = serializer.save()
+        
+        # Mettre à jour le statut de la déclaration
+        if reponse.declaration_statut_id:
+            declaration = reponse.declaration_id
+            declaration.declaration_statut_id = reponse.declaration_statut_id
+            declaration.save(update_fields=['declaration_statut_id'])
+        
+        return reponse
 
     @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
     def groupees_par_declaration(self, request):
