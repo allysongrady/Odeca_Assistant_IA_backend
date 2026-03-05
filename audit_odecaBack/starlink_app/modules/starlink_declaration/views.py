@@ -2,7 +2,7 @@ from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
-from django.db.models import Q
+from django.db.models import Q, Count
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
 
