@@ -1,0 +1,134 @@
+from rest_framework import viewsets
+from rest_flex_fields.views import FlexFieldsModelViewSet
+from gestionUtilisateur.utils import DynamicExpandMixin
+from django_filters import rest_framework as filters
+from django.db.models import Q, Count
+from .models import StarlinkDeclaration
+from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
+
+class StarlinkDeclarationFilter(filters.FilterSet):
+    # Filtres de recherche
+    sujet = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par sujet")
+    commentaire = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par commentaire")
+    
+    # Filtres exacts
+    declaration_type_id = filters.NumberFilter(help_text="Filtrer par ID du type de déclaration")
+    declaration_type_description = filters.CharFilter(
+        field_name='declaration_type_id__description',
+        lookup_expr='icontains',
+        help_text="Recherche par description du type"
+    )
+    
+    declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
+    declaration_statut_description = filters.CharFilter(
+        field_name='declaration_statut_id__description',
+        lookup_expr='icontains',
+        help_text="Recherche par description du statut"
+    )
+    
+    user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
+    nom = filters.CharFilter(
+        field_name='user_id__nom',
+        lookup_expr='icontains',
+        help_text="Recherche par nom de l'utilisateur"
+    )
+    prenom = filters.CharFilter(
+        field_name='user_id__prenom',
+        lookup_expr='icontains',
+        help_text="Recherche par prénom de l'utilisateur"
+    )
+    email_pro = filters.CharFilter(
+        field_name='user_id__email_pro',
+        lookup_expr='icontains',
+        help_text="Recherche par email de l'utilisateur"
+    )
+    log_in = filters.CharFilter(
+        field_name='user_id__log_in',
+        lookup_expr='icontains',
+        help_text="Recherche par login de l'utilisateur"
+    )
+    telephone = filters.CharFilter(
+        field_name='user_id__telephone',
+        lookup_expr='icontains',
+        help_text="Recherche par téléphone de l'utilisateur"
+    )
+    client_id = filters.NumberFilter(
+        field_name='user_id__client_id',
+        help_text="Filtrer par client_id de l'utilisateur"
+    )
+    profil_id = filters.NumberFilter(
+        field_name='user_id__profil_id',
+        help_text="Filtrer par profil_id de l'utilisateur"
+    )
+    fonction_id = filters.NumberFilter(
+        field_name='user_id__fonction_id',
+        help_text="Filtrer par fonction_id de l'utilisateur"
+    )
+    
+    # Filtres de plage
+    id_min = filters.NumberFilter(field_name='id', lookup_expr='gte', help_text="ID minimum")
+    id_max = filters.NumberFilter(field_name='id', lookup_expr='lte', help_text="ID maximum")
+    
+    date_creation_min = filters.DateTimeFilter(field_name='date_creation', lookup_expr='gte', help_text="Date de création minimum")
+    date_creation_max = filters.DateTimeFilter(field_name='date_creation', lookup_expr='lte', help_text="Date de création maximum")
+    
+    # Filtre de recherche globale
+    search = filters.CharFilter(method='filter_search', help_text="Recherche globale")
+    
+    def filter_search(self, queryset, name, value):
+        if value:
+            return queryset.filter(
+                Q(sujet__icontains=value) |
+                Q(commentaire__icontains=value) |
+                Q(declaration_type_id__description__icontains=value) |
+                Q(declaration_statut_id__description__icontains=value) |
+                Q(user_id__nom__icontains=value) |
+                Q(user_id__prenom__icontains=value) |
+                Q(user_id__email_pro__icontains=value) |
+                Q(user_id__log_in__icontains=value) |
+                Q(user_id__telephone__icontains=value)
+            )
+        return queryset
+    
+    class Meta:
+        model = StarlinkDeclaration
+        fields = [
+            'sujet', 'commentaire', 'declaration_type_id', 'declaration_type_description',
+            'declaration_statut_id', 'declaration_statut_description',
+            'user_id', 'nom', 'prenom', 'email_pro', 'log_in', 
+            'telephone', 'client_id', 
+            'profil_id', 'fonction_id',
+            'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
+        ]
+
+class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    queryset = StarlinkDeclaration.objects.all()
+    serializer_class_read = J_StarlinkDeclarationSerializer
+    serializer_class_write = I_StarlinkDeclarationSerializer
+    filterset_class = StarlinkDeclarationFilter
+    search_fields = [
+        'sujet', 'commentaire',
+        'declaration_type_id__description',
+        'declaration_statut_id__description',
+        'user_id__nom',
+        'user_id__prenom',
+        'user_id__email_pro',
+        'user_id__log_in',
+        'user_id__telephone'
+    ]
+    ordering_fields = ['id', 'sujet', 'date_creation', 'declaration_type_id', 'declaration_statut_id', 'user_id']
+    ordering = ['-date_creation']
+    permit_list_expands = [
+        'declaration_type_id',
+        'declaration_statut_id',
+        'user_id',
+    ]
+    
+    def get_serializer_class(self):
+        if self.action in ['list', 'retrieve']:
+            return self.serializer_class_read
+        return self.serializer_class_write
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.select_related('declaration_type_id', 'declaration_statut_id', 'user_id')

@@ -102,14 +102,28 @@ def verify_otp(request):
                     'detail': 'Code OTP invalide ou expiré'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
+            # Debug: afficher les informations de temps
+            from django.utils.timezone import now
+            current_time = now()
+            
+            print(f"DEBUG - Current time (UTC): {current_time}")
+            print(f"DEBUG - Expires at: {otp_record.expires_at}")
+            print(f"DEBUG - Is expired: {otp_record.is_expired()}")
+            
             if otp_record.is_expired():
                 return Response({
                     'detail': 'Code OTP expiré. Veuillez demander un nouveau code.'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
+            # Marquer comme vérifié
             otp_record.is_verified = True
-            otp_record.verified_at = timezone.now()
+            try:
+                otp_record.verified_at = timezone.now()
+            except Exception:
+                # Si le champ verified_at n'existe pas, on continue quand même
+                pass
             otp_record.save()
+            
             return Response({
                 'message': 'Code OTP vérifié avec succès',
                 'reset_token': otp_record.reset_token
@@ -121,8 +135,12 @@ def verify_otp(request):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         except Exception as e:
+            # Logger l'erreur pour le débogage
+            import traceback
+            print(f"Erreur verify_otp: {str(e)}")
+            print(traceback.format_exc())
             return Response({
-                'detail': 'Une erreur est survenue. Veuillez réessayer.'
+                'detail': f'Une erreur est survenue: {str(e)}'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

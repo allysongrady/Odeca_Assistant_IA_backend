@@ -26,6 +26,7 @@ class StarlinkClient(models.Model):
     )
     nif = models.CharField(max_length=255, null=True, blank=True)
     code_new = models.CharField(max_length=255, null=True, blank=True, unique=True)
+    adresse = models.CharField(max_length=255, null=True, blank=True)
     
     class Meta:
         db_table = 'starlink_client'

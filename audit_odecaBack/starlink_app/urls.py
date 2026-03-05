@@ -1,5 +1,11 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_maintenance_json.views import starlink_maintenance_json_insert
+from starlink_app.modules.starlink_installation.views import starlink_installationAPIView
+from starlink_app.modules.starlink_installation_niveau_signal.views import StarlinkInstallationNiveauSignalAPIView
+from starlink_app.modules.starlink_installation_equipement.views import StarlinkInstallationEquipementAPIView
+from starlink_app.modules.starlink_gestionnaires.views import StarlinkGestionnairesAPIView
+from starlink_app.modules.starlink_installation_json.views import starlink_installation_jsonAPIView, starlink_installation_json_insert, traitement_starlink_installation_auto
 from starlink_app.modules.starlink_proforma_extension.views import StarlinkProformaExtensionAPIView
 from starlink_app.modules.starlink_proforma_autre_frais.views import StarlinkProformaAutreFraisAPIView
 from starlink_app.modules.starlink_extension_materiels.views import StarlinkExtensionMaterielsAPIView
@@ -18,6 +24,10 @@ from starlink_app.modules.starlink_abonnement_paiement.views import NonPayesList
 from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
+from starlink_app.modules.starlink_achivage_type_document.views import starlink_achivage_type_documentAPIView
+from starlink_app.modules.starlink_archivage.views import starlink_archivageAPIView
+
+
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
 from .modules.starlink_client.views import *
 from .modules.starlink_notification.views import *
@@ -37,7 +47,7 @@ from .views.health_check_view import StarlinkHealthCheckView
 from .views.simple_debug_view import SimpleDebugView
 from .views.minimal_debug import minimal_debug_view, ultra_minimal_view
 from .views.safe_usage_view import SafeStarlinkUsageView
-from .views.test_auth_view import TestStarlinkAuthView
+# from .views.test_auth_view import TestStarlinkAuthView  # Fichier manquant
 from .modules.starlink.api.views import *
 from .modules.starlink_action.views import StarlinkActionAPIView
 from .modules.starlink_canaux.views import StarlinkCanauxAPIView
@@ -57,8 +67,17 @@ from .modules.starlink_proforma_client.views import StarlinkProformaClientViewSe
 from .modules.starlink_proforma_kit.views import StarlinkProformaKitViewSet
 from .modules.starlink_proforma_abonnement.views import StarlinkProformaAbonnementViewSet
 from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoireViewSet
+from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIView
+from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
+from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
+from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
+from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
+from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
+from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
 
 router = routers.DefaultRouter()
+router.register("starlink_archivage", starlink_archivageAPIView)
+router.register("starlink_achivage_type_document", starlink_achivage_type_documentAPIView)
 router.register("starlink_survey_technologie_utilise", starlink_survey_technologie_utiliseAPIView)
 router.register("starlink_survey_techniciens", starlink_survey_techniciensAPIView)
 router.register("starlink_survey_images", starlink_survey_imagesAPIView)
@@ -111,6 +130,19 @@ router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIVie
 router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIView)
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
+router.register("starlink_installation_json", starlink_installation_jsonAPIView)
+router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
+router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
+router.register("starlink_installation", starlink_installationAPIView)  
+router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
+router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
+router.register("starlink_declaration", StarlinkDeclarationAPIView)
+router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
+router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
+router.register("starlink_installation_technicien", starlink_installation_technicienAPIView)
+router.register("starlink_installation_validation_kit", starlink_installation_validation_kitAPIView)
+
 urlpatterns = [
     path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
@@ -119,7 +151,7 @@ urlpatterns = [
     path("dashboard/no_payer/", NonPayesListAPIView.as_view()),
     path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
     path('usage-safe/', SafeStarlinkUsageView.as_view(), name='starlink-usage-safe'),
-    path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),
+    # path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),  # Vue manquante
     path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
     path('debug/', SimpleDebugView.as_view(), name='starlink-debug'),
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
@@ -130,9 +162,15 @@ urlpatterns = [
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
+    path('client-details/<int:client_id>/', StarlinkClientDetailsAPIView.as_view(), name='client-details-with-id'),
+    path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),
+
+    path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
+    path('starlink_maintenance_json_insert/', starlink_maintenance_json_insert, name='starlink_maintenance_json_insert'),
 
     #=================================================================
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
+    path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     #=================================================================
 
     #STARLINK ========================
@@ -156,5 +194,8 @@ urlpatterns = [
     path("telemetry/stream/", telemetry_stream_view),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
+    
+    # Dashboard Starlink
+    path('dashboard/', include('starlink_app.modules.dashboard_starlink.urls')),
 ]
 

@@ -1,3 +1,5 @@
+import traceback
+
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
@@ -81,7 +83,9 @@ def router_config_view(request, config_id):
 
 @api_view(['GET'])
 def service_lines_view(request):
-    data = list_service_lines()
+    page= request.query_params.get("page", 0)
+    limit = request.query_params.get("limit", 100)
+    data = list_service_lines(page=page, limit=limit)
     return Response(data)
 
 
@@ -380,49 +384,134 @@ import requests
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement  # Import du modèle correct
 
 
+# @api_view(['GET'])
+# def insert_service_line_to_client_kit_abonnement(request):
+#     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
+
+#     inserted_count = 0
+#     skipped_count = 0
+#     errors = []
+
+#     try:
+#         # Appel unique avec un grand limit
+#         # url = f"{base_url}?limit=500"  # Ajuste à plus si nécessaire
+#         url = f"{base_url}"  # Ajuste à plus si nécessaire
+#         response = requests.get(url, timeout=(10, 120))
+#         response.raise_for_status()
+#         data = response.json()
+
+#         content = data.get('content', {})
+#         results = content.get('results', [])
+#         total_api = content.get('totalCount', 0)
+
+#         for item in results:
+#             service_line = item.get('serviceLineNumber', '').strip()
+#             site = item.get('nickname', '').strip()
+
+#             if not service_line:
+#                 errors.append("serviceLineNumber manquant")
+#                 continue
+
+#             # Vérification des doublons (ignore majuscules/minuscules)
+#             dataAl=StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line)
+#             if dataAl.exists():
+#                 skipped_count += 1 
+#                 st=1 if item.get('active') else 0
+#                 dataAl.update(statut=st)
+            
+                
+#             else:
+#                 StarlinkClientKitAbonnement.objects.create(
+#                     service_line=service_line,
+#                     site=site,
+#                     statut=item.get('active')  # Actif par défaut si la clé est absente
+#                 )
+#                 inserted_count += 1
+
+#         return Response({
+#             'status': 'success',
+#             'total_api': total_api,
+#             'inserted': inserted_count,
+#             'skipped': skipped_count,
+#             'message': 'Synchronisation complète terminée',
+#             'errors': errors
+#         })
+
+#     except Exception as e:
+#         return Response({
+#             'status': 'error',
+#             'message': str(e)
+#         }, status=500)
 @api_view(['GET'])
 def insert_service_line_to_client_kit_abonnement(request):
+
     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
 
     inserted_count = 0
     skipped_count = 0
+    updated_count = 0
     errors = []
 
     try:
-        # Appel unique avec un grand limit
-        url = f"{base_url}?limit=500"  # Ajuste à plus si nécessaire
-        response = requests.get(url, timeout=(10, 120))
-        response.raise_for_status()
-        data = response.json()
+        page = 0   # ✅ défini AVANT la boucle
+        limit = 100
+        total_api = 0
 
-        content = data.get('content', {})
-        results = content.get('results', [])
-        total_api = content.get('totalCount', 0)
+        while True:
 
-        for item in results:
-            service_line = item.get('serviceLineNumber', '').strip()
-            site = item.get('nickname', '').strip()
+            url = f"{base_url}?page={page}&limit={limit}"
+            response = requests.get(url, timeout=(10, 120))
+            response.raise_for_status()
+            data = response.json()
 
-            if not service_line:
-                errors.append("serviceLineNumber manquant")
-                continue
+            content = data.get('content', {})
+            results = content.get('results', [])
+            total_api = content.get('totalCount', total_api)
 
-            # Vérification des doublons (ignore majuscules/minuscules)
-            if StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line).exists():
-                skipped_count += 1
-            else:
-                StarlinkClientKitAbonnement.objects.create(
-                    service_line=service_line,
-                    site=site,
-                    statut=1
-                )
-                inserted_count += 1
+            if not results:
+                break  # ✅ on sort quand il n'y a plus de données
+
+            for item in results:
+
+                service_line = (item.get('serviceLineNumber') or "").strip()
+                site = (item.get('nickname') or "").strip()
+                is_active = item.get('active', False)
+
+                if not service_line:
+                    errors.append("serviceLineNumber manquant")
+                    continue
+
+                new_statut = 1 if is_active else 0
+
+                existing = StarlinkClientKitAbonnement.objects.filter(
+                    service_line__iexact=service_line
+                ).first()
+
+                if existing:
+                    skipped_count += 1
+
+                    if existing.statut != new_statut:
+                        existing.statut = new_statut
+                        existing.site = site
+                        existing.save(update_fields=['statut','site'])
+                        updated_count += 1
+                else:
+                    StarlinkClientKitAbonnement.objects.create(
+                        service_line=service_line,
+                        site=site,
+                        statut=new_statut
+                    )
+                    inserted_count += 1
+
+            page += 1  # ✅ on incrémente ici
 
         return Response({
             'status': 'success',
             'total_api': total_api,
             'inserted': inserted_count,
             'skipped': skipped_count,
+            'updated': updated_count,
+            'pages_processed': page,
             'message': 'Synchronisation complète terminée',
             'errors': errors
         })
@@ -430,95 +519,10 @@ def insert_service_line_to_client_kit_abonnement(request):
     except Exception as e:
         return Response({
             'status': 'error',
-            'message': str(e)
+            'message': str(e),
+            'traceback': traceback.format_exc()
         }, status=500)
-
-
-
-
-# @api_view(['GET'])
-# def insert_service_line_to_client_kit_abonnement(request):
-#     url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
-
-#     try:
-#         # Appel de l'API externe
-#         # Timeout: 10s pour se connecter, 120s (2 minute) pour recevoir les données , timeout=120
-#         response = requests.get(url)
-#         response.raise_for_status()
-#         data = response.json()
-
-#         # Extraction des résultats depuis data['content']['results']
-#         if isinstance(data, dict) and 'content' in data:
-#             content = data.get('content', {})
-#             results = content.get('results', [])
-#             total_count = content.get('totalCount', 0)
-#             is_last_page = content.get('isLastPage', True)
-#         else:
-#             return Response({
-#                 'status': 'error',
-#                 'message': 'Structure de réponse API inattendue',
-#                 'debug': f"Clés trouvées: {list(data.keys()) if isinstance(data, dict) else 'Non dict'}"
-#             }, status=status.HTTP_400_BAD_REQUEST)
-
-#         if not results:
-#             return Response({
-#                 'status': 'warning',
-#                 'message': 'Aucun résultat trouvé dans la réponse API'
-#             }, status=status.HTTP_200_OK)
-
-#         inserted_count = 0
-#         skipped_count = 0
-#         errors = []
-
-#         for item in results:
-#             service_line = item.get('serviceLineNumber')
-#             site = item.get('nickname')
-
-#             if not service_line:
-#                 errors.append("serviceLineNumber manquant pour un élément")
-#                 continue
-
-#             try:
-#                 # Vérifier si le service_line existe déjà
-#                 if StarlinkClientKitAbonnement.objects.filter(service_line=service_line).exists():
-#                     skipped_count += 1
-#                 else:
-#                     # Insérer le nouveau enregistrement
-#                     # Note: code_client, type_kit, type_abonnement, client_id seront NULL par défaut
-#                     StarlinkClientKitAbonnement.objects.create(
-#                         service_line=service_line,
-#                         site=site,
-#                         statut=1  # Actif par défaut
-#                     )
-#                     inserted_count += 1
-
-#             except Exception as e:
-#                 errors.append(f"Erreur DB pour {service_line}: {str(e)}")
-
-#         return Response({
-#             'status': 'success',
-#             'total_api': total_count,
-#             'total_processed': len(results),
-#             'inserted': inserted_count,
-#             'skipped': skipped_count,
-#             'message': f"Traitement terminé - {inserted_count} nouveaux, {skipped_count} existants",
-#             'pagination_complete': is_last_page,
-#             'errors': errors if errors else []
-#         }, status=status.HTTP_200_OK)
-
-#     except requests.exceptions.RequestException as e:
-#         return Response({
-#             'status': 'error',
-#             'message': f'Erreur API externe: {str(e)}'
-#         }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-
-#     except Exception as e:
-#         return Response({
-#             'status': 'error',
-#             'message': f'Erreur interne: {str(e)}'
-#         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
+        
 
 # verifier les doublons dans l'API externe starlink
 @api_view(['GET'])
