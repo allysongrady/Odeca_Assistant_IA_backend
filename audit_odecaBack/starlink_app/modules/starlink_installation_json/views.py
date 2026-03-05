@@ -58,7 +58,7 @@ def parse_space_separated_values(value):
     
     return []
 
-
+from datetime import datetime, date
 def extract_time(datetime_str):
     """Extrait l'heure au format HH:MM:SS depuis un datetime ISO 8601"""
     if not datetime_str:
@@ -70,6 +70,59 @@ def extract_time(datetime_str):
     except (ValueError, AttributeError):
         return None
 
+
+def extract_datetime(time_str, date_installation=None):
+    """
+    Convertit une chaîne de temps en datetime complet.
+    Si date_installation est fournie, l'utilise, sinon utilise aujourd'hui.
+    """
+    if not time_str:
+        return None
+    
+    # Nettoyer les espaces insécables (\xa0) et espaces normaux
+    time_str = time_str.replace('\xa0', '').strip()
+    
+    # Si c'est déjà un datetime complet
+    if 'T' in time_str:
+        # Format ISO: 2026-03-04T15:32:00.000+02:00
+        try:
+            # Supprimer le timezone pour simplifier
+            time_str = time_str.split('+')[0].split('.')[0]
+            return datetime.strptime(time_str, "%Y-%m-%dT%H:%M:%S")
+        except:
+            pass
+    
+    # Si c'est juste une heure (HH:MM:SS)
+    try:
+        time_obj = datetime.strptime(time_str, "%H:%M:%S").time()
+        
+        # Utiliser la date d'installation ou aujourd'hui
+        if date_installation:
+            if isinstance(date_installation, str):
+                date_obj = datetime.strptime(date_installation, "%Y-%m-%d").date()
+            else:
+                date_obj = date_installation
+        else:
+            date_obj = date.today()
+        
+        return datetime.combine(date_obj, time_obj)
+        
+    except ValueError:
+        # Essayer avec minutes seulement (HH:MM)
+        try:
+            time_obj = datetime.strptime(time_str, "%H:%M").time()
+            
+            if date_installation:
+                if isinstance(date_installation, str):
+                    date_obj = datetime.strptime(date_installation, "%Y-%m-%d").date()
+                else:
+                    date_obj = date_installation
+            else:
+                date_obj = date.today()
+            
+            return datetime.combine(date_obj, time_obj)
+        except ValueError:
+            return None
 
 #================================================================================================================
 import json
@@ -156,11 +209,11 @@ def traitement_starlink_installation_auto(request):
                     # ==========================================
                     data = {
                         # Dates d'installation
-                        'date_installation': k.get("installation_starlink/info_general/date_installation", ""),
-                        'date_heure_arrive': extract_time(k.get("installation_starlink/info_general/heure_arrive", "")),
-                        'date_heure_debut': extract_time(k.get("installation_starlink/info_general/heure_debut_installation", "")),
-                        'date_heure_fin': extract_time(k.get("installation_starlink/info_general/heure_fin_installation", "")),
-                        'date_heure_depart': k.get("installation_starlink/info_general/heure_depart", ""),
+                        'date_installation': extract_datetime(k.get("installation_starlink/info_general/date_installation", "")),
+                        'date_heure_arrive': extract_datetime(k.get("installation_starlink/info_general/heure_arrive", "")),
+                        'date_heure_debut': extract_datetime(k.get("installation_starlink/info_general/heure_debut_installation", "")),
+                        'date_heure_fin': extract_datetime(k.get("installation_starlink/info_general/heure_fin_installation", "")),
+                        'date_heure_depart': extract_datetime(k.get("installation_starlink/info_general/heure_depart", "")),
                         
                         # Informations client
                         'nom_client': k.get("installation_starlink/info_general/nom_client", ""),
