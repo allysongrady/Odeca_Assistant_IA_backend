@@ -52,11 +52,6 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par téléphone de l'utilisateur"
     )
-    code_societe = filters.CharFilter(
-        field_name='user_id__code_societe',
-        lookup_expr='icontains',
-        help_text="Recherche par code société de l'utilisateur"
-    )
     client_id = filters.NumberFilter(
         field_name='user_id__client_id',
         help_text="Filtrer par client_id de l'utilisateur"
@@ -91,8 +86,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
                 Q(user_id__prenom__icontains=value) |
                 Q(user_id__email_pro__icontains=value) |
                 Q(user_id__log_in__icontains=value) |
-                Q(user_id__telephone__icontains=value) |
-                Q(user_id__code_societe__icontains=value)
+                Q(user_id__telephone__icontains=value)
             )
         return queryset
     
@@ -102,7 +96,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'sujet', 'commentaire', 'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in', 
-            'telephone', 'code_societe', 'client_id', 
+            'telephone', 'client_id', 
             'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
         ]
@@ -120,8 +114,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__prenom',
         'user_id__email_pro',
         'user_id__log_in',
-        'user_id__telephone',
-        'user_id__code_societe'
+        'user_id__telephone'
     ]
     ordering_fields = ['id', 'sujet', 'date_creation', 'declaration_type_id', 'declaration_statut_id', 'user_id']
     ordering = ['-date_creation']
