@@ -100,7 +100,7 @@ class starlink_installation(models.Model):
     
     # Références et métadonnées
     reference_demande = models.CharField(max_length=200, null=True, blank=True)
-    reference_existe = models.SmallIntegerField(default=0)
+    reference_existe = models.SmallIntegerField(default=0, null=True, blank=True)
     id_json = models.IntegerField(null=True, blank=True)
     device = models.CharField(max_length=200, null=True, blank=True)
     is_pv = models.SmallIntegerField(default=0)

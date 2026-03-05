@@ -257,11 +257,11 @@ def traitement_starlink_installation_auto(request):
                         
                         # Situation
                         'situation': k.get("installation_starlink/info_complementaire/situation_trouve", ""),
-                        'autre_situation': "",  # Non présent dans le JSON
+                        'autre_situation': None,  # Non présent dans le JSON
                         'etat_installation_id': k.get("installation_starlink/info_general/etat_installation", ""),
-                        'autre_raison_installation': "",  # Non présent dans le JSON
-                        'autre_equipement': "",  # Non présent dans le JSON
-                        'element_restant': "",  # Non présent dans le JSON (erreur de syntaxe dans votre code ::)
+                        'autre_raison_installation': None,  # Non présent dans le JSON
+                        'autre_equipement': None,  # Non présent dans le JSON
+                        'element_restant': None,  # Non présent dans le JSON (erreur de syntaxe dans votre code ::)
                         'remarque_id': k.get("installation_starlink/info_complementaire/remarque_id", ""),
                         'autre_remarque': k.get("installation_starlink/info_complementaire/autre_remarque", ""),
                         
@@ -274,22 +274,22 @@ def traitement_starlink_installation_auto(request):
                         'path_photo': "",  # Sera rempli avec image_wifi
                         'path_signature': "",  # Sera rempli avec signature_representant
                         'path_kit_installe': "",  # Géré dans la boucle imagekit
-                        'facture_kit': "",  # Non présent dans le JSON
+                        'facture_kit': None,  # Non présent dans le JSON
                         
                         # Références et métadonnées
                         'reference_demande': k.get("installation_starlink/info_complementaire/reference_demande", ""),
-                        'reference_existe': "",  # Non présent dans le JSON
+                        'reference_existe': None,  # Non présent dans le JSON
                         'id_json': k.get("_id", ""),
                         'device': k.get("deviceid", ""),
                         'is_pv': False,  # Non présent, valeur par défaut
                         
-                        # Achat
-                        'achat_chez_qui': "",  # Non présent dans le JSON
-                        'autre_achat_chezqui': "",  # Non présent dans le JSON
+                        # Achat et fournisseur
+                        'achat_chez_qui': None,  # Non présent dans le JSON
+                        'autre_achat_chezqui': None,  # Non présent dans le JSON
                         
                         # Secteur d'activité
                         'id_secteur_activite': k.get("installation_starlink/detail_info/verification_kit/secteur_activite", ""),
-                        'autre_secteur_activite': "",  # Non présent dans le JSON
+                        'autre_secteur_activite': None,  # Non présent dans le JSON
                         
                         # Niveau signal
                         'niveau_signale': k.get("installation_starlink/info_complementaire/niveau_siganl", ""),
@@ -314,7 +314,7 @@ def traitement_starlink_installation_auto(request):
                     installation = starlink_installation.objects.create(**data)
                     
                     # Supprimer anciens liés (sécurité)
-                    starlink_installation_technicien.objects.filter(id_installation=installation).delete()
+                    starlink_installation_technicien.objects.filter(installation_id=installation).delete()
                     starlink_installation_image_kit.objects.filter(id_installation=installation).delete()
                     
                     # ==========================================
