@@ -36,11 +36,10 @@ def starlink_survey_json_insert(request):
     data = {"data_json": objet_envoye_json}
     starlink_survey_json = Insertstarlink_survey_jsonSerializer(data=data)
     if starlink_survey_json.is_valid(raise_exception=True):
-        starlink_survey_json.save()
+        starlink_survey_json.save() 
        
         return Response({"message": "Données enregistrées avec succès"}, status=status.HTTP_200_OK)
     
-
 
 # @api_view(['GET'])
 # @permission_classes([AllowAny])

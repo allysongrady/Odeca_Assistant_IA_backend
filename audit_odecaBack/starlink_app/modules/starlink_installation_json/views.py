@@ -1,4 +1,7 @@
 from rest_flex_fields.views import FlexFieldsModelViewSet
+from starlink_app.modules.starlink_installation.models import starlink_installation
+
+
 from cafe_app.utils import CustomPagination
 
 from rest_framework.decorators import api_view ,permission_classes
@@ -35,3 +38,335 @@ def starlink_installation_json_insert(request):
        
         return Response({"message": "Données enregistrées avec succès"}, status=status.HTTP_200_OK)
     
+
+
+# #=======================================================================================
+# #=======================================================================================
+
+
+
+def parse_space_separated_values(value):
+    """Convertit '1 5 8' → [1, 5, 8]"""
+    if not value:
+        return []
+    
+    if isinstance(value, list):
+        return [int(x) for x in value if str(x).isdigit()]
+    
+    if isinstance(value, str):
+        return [int(x) for x in value.split() if x.strip().isdigit()]
+    
+    return []
+
+
+def extract_time(datetime_str):
+    """Extrait l'heure au format HH:MM:SS depuis un datetime ISO 8601"""
+    if not datetime_str:
+        return None
+    try:
+        datetime_str = datetime_str.strip().replace('\xa0', '')
+        dt = datetime.fromisoformat(datetime_str)
+        return dt.strftime('%H:%M:%S')
+    except (ValueError, AttributeError):
+        return None
+
+
+#================================================================================================================
+import json
+import traceback
+import requests
+
+from django.db import transaction
+from django.core.files.base import ContentFile
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework import status
+
+from starlink_app.modules.starlink_installation_image_kit.models import starlink_installation_image_kit
+from starlink_app.modules.starlink_installation_technicien.models import starlink_installation_technicien
+from starlink_app.modules.starlink_installation_validation_kit.models import starlink_installation_validation_kit
+
+def download_attachment(attachment):
+    try:
+        url = attachment.get("download_url")
+        filename = attachment.get("filename") or "file.jpg"
+
+        if not url:
+            return None
+
+        response = requests.get(url, timeout=30)
+        if response.status_code == 200:
+            return ContentFile(response.content, name=filename.split("/")[-1])
+
+        return None
+    except Exception:
+        return None
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def traitement_starlink_installation_auto(request):
+    try:
+        # Récupérer les IDs des enregistrements non traités
+        records_to_process = starlink_installation_json.objects.filter(traite=False)
+        
+        if not records_to_process.exists():
+            return Response({
+                "message": "Aucun enregistrement non traité trouvé.",
+                "count": 0
+            }, status=status.HTTP_200_OK)
+
+        results = []
+        processed_ids = []
+        
+        for record in records_to_process:
+            try:
+                with transaction.atomic():
+                    # Parser le JSON (gestion double encodage)
+                    data_json_raw = record.data_json
+                    
+                    if isinstance(data_json_raw, str):
+                        x = json.loads(data_json_raw)
+                    else:
+                        x = data_json_raw
+                    
+                    if isinstance(x, str):
+                        k = json.loads(x)
+                    else:
+                        k = x
+                    
+                    # GPS
+                    ma_list = k.get("_geolocation", [])
+                    
+                     # =========================
+                    # ATTACHMENTS
+                    # =========================
+
+                    attachments = k.get("_attachments", [])
+
+                    attachments_map = {
+                        att.get("question_xpath"): att
+                        for att in attachments
+                        if att.get("question_xpath")
+                    }
+                    
+                    # ==========================================
+                    # MAPPING CORRIGÉ DES DONNÉES
+                    # ==========================================
+                    data = {
+                        # Dates d'installation
+                        'date_installation': k.get("installation_starlink/info_general/date_installation", ""),
+                        'date_heure_arrive': extract_time(k.get("installation_starlink/info_general/heure_arrive", "")),
+                        'date_heure_debut': extract_time(k.get("installation_starlink/info_general/heure_debut_installation", "")),
+                        'date_heure_fin': extract_time(k.get("installation_starlink/info_general/heure_fin_installation", "")),
+                        'date_heure_depart': k.get("installation_starlink/info_general/heure_depart", ""),
+                        
+                        # Informations client
+                        'nom_client': k.get("installation_starlink/info_general/nom_client", ""),
+                        'code_client': k.get("installation_starlink/info_general/code_client", ""),
+                        'personne_contact': k.get("installation_starlink/info_general/personne_contact_nom", ""),
+                        'telephone': k.get("installation_starlink/info_general/telephone", ""),
+                        'adresse_email': k.get("installation_starlink/info_general/adressemail", ""),
+                        
+                        # Localisation
+                        'site': k.get("installation_starlink/info_general/site", ""),
+                        'adresse_site': k.get("installation_starlink/info_general/adresse_site", ""),
+                        
+                        # Coordonnées GPS
+                        "latitude": ma_list[0] if len(ma_list) > 0 else -1,
+                        "longitude": ma_list[1] if len(ma_list) > 1 else -1,
+                        
+                        'province_id': k.get("installation_starlink/info_general/province_id", ""),
+                        'commune_id': k.get("installation_starlink/info_general/commune_id", ""),
+                        'zone_id': k.get("installation_starlink/info_general/zone_id", ""),
+                        'colline_id': k.get("installation_starlink/info_general/colline_id", ""),
+                        
+                        # Kit et équipement
+                        'type_kit_id': k.get("installation_starlink/detail_info/type_kit", ""),
+                        'numero_kit': k.get("installation_starlink/detail_info/numero_kit", ""),
+                        'installation_kit_id': k.get("installation_starlink/detail_info/service_demande/installation_kit", ""),
+                        'type_abonnement_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
+                        'abonnement_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
+                        
+                        # Installation
+                        'coordonne_releve_id': k.get("installation_starlink/info_complementaire/Cordonnee_releve", ""),
+                        'installation_avec_support': k.get("installation_starlink/detail_info/installation_avec_support", ""),
+                        'id_installation_support_type': k.get("installation_starlink/detail_info/installation_support_type", ""),
+                        'chemin_cable': "",  # Non présent dans le JSON
+                        'autre_chemin_cable': "",  # Non présent dans le JSON
+                        'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
+                        
+                        # Problèmes et solutions
+                        'probleme': k.get("installation_starlink/info_complementaire/probleme", ""),
+                        'probleme_id': k.get("installation_starlink/info_complementaire/probleme_id", ""),
+                        'solution': k.get("installation_starlink/info_complementaire/solution", ""),
+                        
+                        # Situation
+                        'situation': k.get("installation_starlink/info_complementaire/situation_trouve", ""),
+                        'autre_situation': "",  # Non présent dans le JSON
+                        'etat_installation_id': k.get("installation_starlink/info_general/etat_installation", ""),
+                        'autre_raison_installation': "",  # Non présent dans le JSON
+                        'autre_equipement': "",  # Non présent dans le JSON
+                        'element_restant': "",  # Non présent dans le JSON (erreur de syntaxe dans votre code ::)
+                        'remarque_id': k.get("installation_starlink/info_complementaire/remarque_id", ""),
+                        'autre_remarque': k.get("installation_starlink/info_complementaire/autre_remarque", ""),
+                        
+                        # Signatures et représentants
+                        'nom_representant': k.get("installation_starlink/info_complementaire/nom_representant", ""),
+                        'fonction_representant': k.get("installation_starlink/info_complementaire/fonction_representant", ""),
+                        'signature_representant': "",  # Géré via attachments_map plus bas
+                        
+                        # Fichiers et photos - Gérés via attachments_map
+                        'path_photo': "",  # Sera rempli avec image_wifi
+                        'path_signature': "",  # Sera rempli avec signature_representant
+                        'path_kit_installe': "",  # Géré dans la boucle imagekit
+                        'facture_kit': "",  # Non présent dans le JSON
+                        
+                        # Références et métadonnées
+                        'reference_demande': k.get("installation_starlink/info_complementaire/reference_demande", ""),
+                        'reference_existe': "",  # Non présent dans le JSON
+                        'id_json': k.get("_id", ""),
+                        'device': k.get("deviceid", ""),
+                        'is_pv': False,  # Non présent, valeur par défaut
+                        
+                        # Achat
+                        'achat_chez_qui': "",  # Non présent dans le JSON
+                        'autre_achat_chezqui': "",  # Non présent dans le JSON
+                        
+                        # Secteur d'activité
+                        'id_secteur_activite': k.get("installation_starlink/detail_info/verification_kit/secteur_activite", ""),
+                        'autre_secteur_activite': "",  # Non présent dans le JSON
+                        
+                        # Niveau signal
+                        'niveau_signale': k.get("installation_starlink/info_complementaire/niveau_siganl", ""),
+                    }
+                    # =========================
+                    # SIGNATURE CLIENT
+                    # =========================
+
+                    image_wifi_xpath = "installation_starlink/info_complementaire/image_wifi"
+                    image_wifi_attachment = attachments_map.get(image_wifi_xpath)
+                    
+                    path_signature_xpath = "installation_starlink/info_complementaire/signature_representant"
+                    path_signature_attachment = attachments_map.get(path_signature_xpath)
+
+                    if image_wifi_attachment:
+                        data["path_photo"] = download_attachment(image_wifi_attachment)
+                        
+                    if path_signature_attachment:
+                        data["path_signature"] = download_attachment(path_signature_attachment)
+
+                    # Créer l'enregistrement principal
+                    installation = starlink_installation.objects.create(**data)
+                    
+                    # Supprimer anciens liés (sécurité)
+                    starlink_installation_technicien.objects.filter(id_installation=installation).delete()
+                    starlink_installation_image_kit.objects.filter(id_installation=installation).delete()
+                    
+                    # ==========================================
+                    # TECHNICIENS - CORRIGÉ
+                    # ==========================================
+                      # =========================
+                    # TECHNICIENS
+                    # =========================
+
+                    techniciens_data = k.get("installation_starlink/techniciens", [])
+
+                    for index, item in enumerate(techniciens_data, start=1):
+
+                        tech_id = item.get(
+                            "installation_starlink/techniciens/technicien_affecte"
+                        )
+
+                        tech_data = {
+                            "installation_id": installation,
+                            "id_technicien": int(tech_id)
+                            if tech_id and str(tech_id).isdigit()
+                            else None,
+                            "autre_technicien": item.get(
+                                "installation_starlink/techniciens/autre_technicien", ""
+                            ),
+                        }
+
+                        signature_xpath = f"installation_starlink/techniciens[{index}]/signature_technicien"
+                        signature_attachment = attachments_map.get(signature_xpath)
+
+                        if signature_attachment:
+                            tech_data["path_signature_technicien"] = download_attachment(signature_attachment)
+
+                        starlink_installation_technicien.objects.create(**tech_data)
+                    # =========================
+                    # UTILISATION PREVUE
+                    # =========================
+
+                    raw_value = k.get("installation_starlink/detail_info/verification_kit/validation_kit", "")
+                    values = parse_space_separated_values(raw_value)
+
+                    for util_id in values:
+                        starlink_installation_validation_kit.objects.create(
+                            installation_starlink_id=installation,
+                            id_validation=util_id
+                        )
+                    
+                    # ==========================================
+                    # IMAGES - CORRIGÉ
+                    # ==========================================
+                
+                    test=[]
+                    for xpath, att in attachments_map.items():
+
+                        if xpath.startswith("installation_starlink/imagekit[") and xpath.endswith("image_kit_installe"):
+
+                            image_file = download_attachment(att)
+                            test.append({
+                                "xpath": xpath,
+                                "filename": att.get("filename"),
+                                "download_url": att.get("download_url"),
+                                "image_file": image_file.name if image_file else None
+                            })
+
+                            if image_file: #create TB
+                                starlink_installation_image_kit.objects.create(
+                                    id_installation=installation,
+                                    path_kit_image=image_file
+                                )
+
+                    
+                    # =========================
+                    # MARQUER COMME TRAITE
+                    # =========================
+
+                    record.traite = True
+                    record.save(update_fields=["traite"])
+                    processed_ids.append(record.id_json)
+
+                    results.append({
+                        "test": test,
+                        "id_installation": installation.pk,
+                        "json_id": record.id_json,
+                        "status": "success"
+                    })
+                    
+            except Exception as e:
+                results.append({
+                    "json_id": getattr(record, "id_json", "unknown"),
+                    "status": "error",
+                    "error": str(e),
+                    "traceback": traceback.format_exc()
+                })
+                continue
+        
+        return Response({
+            "message": "Traitement terminé",
+            "total": records_to_process.count(),
+            "processed": len(processed_ids),
+            "results": results
+        }, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response({
+            "message": "Erreur lors du traitement.",
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
