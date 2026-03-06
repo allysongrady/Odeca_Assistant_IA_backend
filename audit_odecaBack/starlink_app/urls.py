@@ -74,6 +74,7 @@ from .modules.starlink_declaration_reponse.views import StarlinkDeclarationRepon
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
+from .modules.starlink_programme_mission_terrain.views import StarlinkProgrammeMissionTerrainAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -142,6 +143,7 @@ router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIVie
 router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
 router.register("starlink_installation_technicien", starlink_installation_technicienAPIView)
 router.register("starlink_installation_validation_kit", starlink_installation_validation_kitAPIView)
+router.register("starlink_programme_mission_terrain", StarlinkProgrammeMissionTerrainAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
