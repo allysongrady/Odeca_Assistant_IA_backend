@@ -13,6 +13,7 @@ from starlink_app.modules.starlink_autre_frais.views import StarlinkAutreFraisAP
 from .views.send_mail_user import SendEmailView
 
 from starlink_app.modules.starlink_echeance.views import StarlinkEcheanceAPIView
+from starlink_app.modules.starlink_contrat.views import starlink_contratAPIView
 from starlink_app.modules.starlink_support_client_request_detail.views import starlink_support_client_request_detailAPIView
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
 from starlink_app.modules.starlink_support_sujet_demande.views import starlink_support_sujet_demandeAPIView
@@ -99,6 +100,7 @@ router.register("starlink_notification_13_jr_apres", starlink_notification_13_jr
 router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_avantAPIView)
 
 router.register("type_client", TypeClientAPIView)
+router.register("starlink_contrat", starlink_contratAPIView)
 router.register("statut_contact_client",StatutContactClientAPIView)
 router.register("contact_client", ContactClientAPIView, basename="contact_client")
 router.register("historique_contact_client", HistoriqueContactClientAPIView, basename="historique_contact_client")
