@@ -31,23 +31,27 @@ class J_StarlinkProgrammeMissionTerrainSerializer(FlexFieldsModelSerializer):
     
     def get_techniciens_list(self, obj):
         """Récupérer la liste des techniciens assignés avec leurs infos complètes"""
-        from django.db import connection
-        with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT pmt.survey_technicien_id, pmt.date_assignation,
-                       au.admin_id, au.nom, au.prenom, au.email_pro, 
-                       au.telephone, au.profil_id, au.fonction_id
-                FROM starlink.starlink_programme_mission_terrain_technicien pmt
-                LEFT JOIN public.admin_user au 
-                    ON pmt.survey_technicien_id = au.admin_id
-                WHERE pmt.programme_id = %s
-                ORDER BY pmt.date_assignation DESC
-                """,
-                [obj.id]
-            )
-            columns = [col[0] for col in cursor.description]
-            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        try:
+            from django.db import connection
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT pmt.survey_technicien_id, pmt.date_assignation,
+                           au.admin_id, au.nom, au.prenom, au.email_pro, 
+                           au.telephone, au.profil_id, au.fonction_id
+                    FROM starlink.starlink_programme_mission_terrain_technicien pmt
+                    LEFT JOIN public.admin_user au 
+                        ON pmt.survey_technicien_id = au.admin_id
+                    WHERE pmt.programme_id = %s
+                    ORDER BY pmt.date_assignation DESC
+                    """,
+                    [obj.id]
+                )
+                columns = [col[0] for col in cursor.description]
+                return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        except Exception as e:
+            print(f"Erreur get_techniciens_list: {str(e)}")
+            return []
     
     def get_nombre_techniciens(self, obj):
         """Compter le nombre de techniciens assignés"""
