@@ -9,6 +9,15 @@ class starlink_survey_techniciensAPIView(DynamicExpandMixin, FlexFieldsModelView
     serializer_class_read = J_starlink_survey_techniciensSerializer
     serializer_class_write = I_starlink_survey_techniciensSerializer
     filterset_class = starlink_survey_techniciensFilter
+    filterset_fields = [
+        'survey_id',
+        'id_technicien',
+    ]
     permit_list_expands = [
-        "survey_id"
+        "survey_id",
+        "id_technicien"
         ]
+    search_fields = [
+        'id_technicien__prenom',
+        'autre_technicien',
+    ]
