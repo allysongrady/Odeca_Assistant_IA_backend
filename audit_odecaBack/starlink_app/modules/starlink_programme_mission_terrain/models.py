@@ -27,6 +27,7 @@ class StarlinkProgrammeMissionTerrain(models.Model):
     )
     date_declaration = models.DateTimeField(auto_now_add=True)
     date_intervention = models.DateTimeField(null=False)
+    heure_intervention = models.TimeField(null=True, blank=True)
     type_intervention = models.CharField(
         max_length=20,
         choices=TYPE_INTERVENTION_CHOICES,
