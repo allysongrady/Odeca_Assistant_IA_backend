@@ -113,7 +113,15 @@ class I_StarlinkProgrammeMissionTerrainSerializer(serializers.ModelSerializer):
     
     def validate(self, data):
         """Validation personnalisée"""
-        # Pas de validation sur les dates - l'utilisateur peut choisir n'importe quelle date
+        # S'assurer que date_intervention est >= maintenant pour éviter la violation de contrainte
+        # car date_declaration sera créée à CURRENT_TIMESTAMP
+        if 'date_intervention' in data:
+            from django.utils import timezone
+            now = timezone.now()
+            if data['date_intervention'] < now:
+                # Ajuster automatiquement à maintenant pour éviter l'erreur de contrainte
+                data['date_intervention'] = now
+        
         return data
     
     def create(self, validated_data):
