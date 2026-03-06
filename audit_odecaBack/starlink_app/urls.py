@@ -76,6 +76,7 @@ from .modules.starlink_declaration_reponse.views import StarlinkDeclarationRepon
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
+from .modules.starlink_installation_validation.views import starlink_installation_validationAPIView
 from .modules.starlink_programme_mission_terrain.views import StarlinkProgrammeMissionTerrainAPIView
 
 router = routers.DefaultRouter()
@@ -134,6 +135,7 @@ router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIVie
 router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIView)
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
+router.register("starlink_installation_validation", starlink_installation_validationAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)

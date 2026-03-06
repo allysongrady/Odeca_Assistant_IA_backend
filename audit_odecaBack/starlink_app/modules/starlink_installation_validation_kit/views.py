@@ -43,6 +43,9 @@ class starlink_installation_validation_kitAPIView(DynamicExpandMixin, FlexFields
     'installation_starlink_id__colline_id__ZONE_ID__LONGITUDE',
     'installation_starlink_id__colline_id__LATITUDE',
     'installation_starlink_id__colline_id__LONGITUDE',
+    'installation_starlink_id__type_kit_id__nom',
+    'installation_starlink_id__type_kit_id__image',
+    'installation_starlink_id__type_abonnement_id__description',
     'installation_starlink_id__numero_kit',
     'installation_starlink_id__probleme',
     'installation_starlink_id__solution',
@@ -57,6 +60,7 @@ class starlink_installation_validation_kitAPIView(DynamicExpandMixin, FlexFields
     'installation_starlink_id__reference_demande',
     'installation_starlink_id__device',
     'installation_starlink_id__autre_secteur_activite',
+    'id_validation__desc_validation',
 ]
     permit_list_expands = [
         'installation_starlink_id',
@@ -70,4 +74,7 @@ class starlink_installation_validation_kitAPIView(DynamicExpandMixin, FlexFields
     'installation_starlink_id.colline_id.ZONE_ID',
     'installation_starlink_id.colline_id.ZONE_ID.COMMUNE_ID',
     'installation_starlink_id.colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
+    'installation_starlink_id.type_kit_id',
+    'installation_starlink_id.type_abonnement_id',
+    'id_validation',
         ]

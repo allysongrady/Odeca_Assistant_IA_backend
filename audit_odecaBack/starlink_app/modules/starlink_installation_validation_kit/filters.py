@@ -19,4 +19,7 @@ class starlink_installation_validation_kitFilter(django_filters.FilterSet):
     'installation_starlink_id__colline_id__ZONE_ID',
     'installation_starlink_id__colline_id__ZONE_ID__COMMUNE_ID',
     'installation_starlink_id__colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+    'installation_starlink_id__type_kit_id',
+    'installation_starlink_id__type_abonnement_id',
+    'id_validation',
             ]
