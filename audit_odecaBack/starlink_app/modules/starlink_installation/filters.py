@@ -22,8 +22,14 @@ class starlink_installationFilter(django_filters.FilterSet):
         fields = [
             'province_id',
             'commune_id',
+            'commune_id__PROVINCE_ID',
             'zone_id',
+            'zone_id__COMMUNE_ID',
+            'zone_id__COMMUNE_ID__PROVINCE_ID',
             'colline_id',
-            'id_json',
+            'colline_id__ZONE_ID',
+            'colline_id__ZONE_ID__COMMUNE_ID',
+            'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+]
             
-        ]
+  

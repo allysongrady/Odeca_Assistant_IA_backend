@@ -13,6 +13,55 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read = J_starlink_installationSerializer
     serializer_class_write = I_starlink_installationSerializer
     filterset_class = starlink_installationFilter
+    search_fields = [
+    'nom_client',
+    'code_client',
+    'personne_contact',
+    'telephone',
+    'adresse_email',
+    'site',
+    'adresse_site',
+    'latitude',
+    'longitude',
+    'province_id__PROVINCE_NAME',
+    'province_id__OBJECTIF',
+    'province_id__PROVINCE_LONGITUDE',
+    'commune_id__COMMUNE_NAME',
+    'commune_id__PROVINCE_ID__PROVINCE_NAME',
+    'commune_id__PROVINCE_ID__OBJECTIF',
+    'commune_id__PROVINCE_ID__PROVINCE_LONGITUDE',
+    'zone_id__ZONE_NAME',
+    'zone_id__COMMUNE_ID__COMMUNE_NAME',
+    'zone_id__COMMUNE_ID__PROVINCE_ID__PROVINCE_NAME',
+    'zone_id__COMMUNE_ID__PROVINCE_ID__OBJECTIF',
+    'zone_id__COMMUNE_ID__PROVINCE_ID__PROVINCE_LONGITUDE',
+    'zone_id__LATITUDE',
+    'zone_id__LONGITUDE',
+    'colline_id__COLLINE_NAME',
+    'colline_id__ZONE_ID__ZONE_NAME',
+    'colline_id__ZONE_ID__COMMUNE_ID__COMMUNE_NAME',
+    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID__PROVINCE_NAME',
+    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID__OBJECTIF',
+    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID__PROVINCE_LONGITUDE',
+    'colline_id__ZONE_ID__LATITUDE',
+    'colline_id__ZONE_ID__LONGITUDE',
+    'colline_id__LATITUDE',
+    'colline_id__LONGITUDE',
+    'numero_kit',
+    'probleme',
+    'solution',
+    'element_restant',
+    'nom_representant',
+    'fonction_representant',
+    'signature_representant',
+    'path_photo',
+    'path_signature',
+    'path_kit_installe',
+    'facture_kit',
+    'reference_demande',
+    'device',
+    'autre_secteur_activite',
+]
     permit_list_expands = [
     'province_id',
     'commune_id',
@@ -24,13 +73,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'colline_id.ZONE_ID',
     'colline_id.ZONE_ID.COMMUNE_ID',
     'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
-    'id_json',
     
         ]
     pagination_class=CustomPagination
     
-      
-   
-
-
-
