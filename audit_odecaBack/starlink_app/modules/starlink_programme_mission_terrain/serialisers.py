@@ -31,27 +31,23 @@ class J_StarlinkProgrammeMissionTerrainSerializer(FlexFieldsModelSerializer):
     
     def get_techniciens_list(self, obj):
         """Récupérer la liste des techniciens assignés avec leurs infos complètes"""
-        try:
-            from django.db import connection
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT pmt.survey_technicien_id, pmt.date_assignation,
-                           au.admin_id, au.nom, au.prenom, au.email_pro, 
-                           au.telephone, au.profil_id, au.fonction_id
-                    FROM starlink.starlink_programme_mission_terrain_technicien pmt
-                    LEFT JOIN public.admin_user au 
-                        ON pmt.survey_technicien_id = au.admin_id
-                    WHERE pmt.programme_id = %s
-                    ORDER BY pmt.date_assignation DESC
-                    """,
-                    [obj.id]
-                )
-                columns = [col[0] for col in cursor.description]
-                return [dict(zip(columns, row)) for row in cursor.fetchall()]
-        except Exception as e:
-            print(f"Erreur get_techniciens_list: {str(e)}")
-            return []
+        from django.db import connection
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT pmt.survey_technicien_id, pmt.date_assignation,
+                       au.admin_id, au.nom, au.prenom, au.email_pro, 
+                       au.telephone, au.profil_id, au.fonction_id
+                FROM starlink.starlink_programme_mission_terrain_technicien pmt
+                LEFT JOIN public.admin_user au 
+                    ON pmt.survey_technicien_id = au.admin_id
+                WHERE pmt.programme_id = %s
+                ORDER BY pmt.date_assignation DESC
+                """,
+                [obj.id]
+            )
+            columns = [col[0] for col in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
     
     def get_nombre_techniciens(self, obj):
         """Compter le nombre de techniciens assignés"""
@@ -78,7 +74,7 @@ class I_StarlinkProgrammeMissionTerrainSerializer(serializers.ModelSerializer):
         model = StarlinkProgrammeMissionTerrain
         fields = [
             'id', 'client_id', 'user_id', 'date_declaration', 
-            'date_intervention', 'type_intervention', 
+            'date_intervention', 'heure_intervention', 'type_intervention', 
             'created_at', 'updated_at', 'technicien_ids'
         ]
         extra_kwargs = {
@@ -117,14 +113,8 @@ class I_StarlinkProgrammeMissionTerrainSerializer(serializers.ModelSerializer):
     
     def validate(self, data):
         """Validation personnalisée"""
-        if 'date_intervention' in data and 'date_declaration' not in data:
-            # Pour la création, on vérifie que date_intervention est dans le futur
-            from django.utils import timezone
-            if data['date_intervention'] < timezone.now():
-                raise serializers.ValidationError({
-                    'date_intervention': 'La date d\'intervention doit être dans le futur ou égale à la date de déclaration.'
-                })
-        
+        # La validation de date_intervention >= date_declaration est gérée par la base de données
+        # Pas de validation supplémentaire nécessaire ici
         return data
     
     def create(self, validated_data):
