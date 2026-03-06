@@ -8,4 +8,15 @@ class starlink_installation_image_kitFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_installation_image_kit
         fields = [
-            "id_installation"]
+           'id_installation',
+    'id_installation__province_id',
+    'id_installation__commune_id',
+    'id_installation__commune_id__PROVINCE_ID',
+    'id_installation__zone_id',
+    'id_installation__zone_id__COMMUNE_ID',
+    'id_installation__zone_id__COMMUNE_ID__PROVINCE_ID',
+    'id_installation__colline_id',
+    'id_installation__colline_id__ZONE_ID',
+    'id_installation__colline_id__ZONE_ID__COMMUNE_ID',
+    'id_installation__colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+            ]

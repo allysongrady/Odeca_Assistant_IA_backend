@@ -8,4 +8,15 @@ class starlink_installation_validation_kitFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_installation_validation_kit
         fields = [
-            "installation_starlink_id","id_validation"]
+            'installation_starlink_id',
+    'installation_starlink_id__province_id',
+    'installation_starlink_id__commune_id',
+    'installation_starlink_id__commune_id__PROVINCE_ID',
+    'installation_starlink_id__zone_id',
+    'installation_starlink_id__zone_id__COMMUNE_ID',
+    'installation_starlink_id__zone_id__COMMUNE_ID__PROVINCE_ID',
+    'installation_starlink_id__colline_id',
+    'installation_starlink_id__colline_id__ZONE_ID',
+    'installation_starlink_id__colline_id__ZONE_ID__COMMUNE_ID',
+    'installation_starlink_id__colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+            ]
