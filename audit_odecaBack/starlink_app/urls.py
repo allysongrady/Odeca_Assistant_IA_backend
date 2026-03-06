@@ -13,6 +13,7 @@ from starlink_app.modules.starlink_autre_frais.views import StarlinkAutreFraisAP
 from .views.send_mail_user import SendEmailView
 
 from starlink_app.modules.starlink_echeance.views import StarlinkEcheanceAPIView
+from starlink_app.modules.starlink_kit_contenu_box.views import starlink_kit_contenu_boxAPIView
 from starlink_app.modules.starlink_contrat.views import starlink_contratAPIView
 from starlink_app.modules.starlink_support_client_request_detail.views import starlink_support_client_request_detailAPIView
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
@@ -101,6 +102,7 @@ router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_a
 
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)
+router.register("starlink_kit_contenu_box", starlink_kit_contenu_boxAPIView)
 router.register("statut_contact_client",StatutContactClientAPIView)
 router.register("contact_client", ContactClientAPIView, basename="contact_client")
 router.register("historique_contact_client", HistoriqueContactClientAPIView, basename="historique_contact_client")
@@ -133,8 +135,8 @@ router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
-router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
-router.register("starlink_installation", starlink_installationAPIView)  
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
+router.register("starlink_installation", starlink_installationAPIView)
 router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
@@ -194,7 +196,7 @@ urlpatterns = [
     path("telemetry/stream/", telemetry_stream_view),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
-    
+
     # Dashboard Starlink
     path('dashboard/', include('starlink_app.modules.dashboard_starlink.urls')),
 ]
