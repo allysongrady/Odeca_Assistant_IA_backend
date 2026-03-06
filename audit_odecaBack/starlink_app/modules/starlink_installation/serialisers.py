@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from audit_odecaBack.starlink_app.modules.starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
+from starlink_app.modules.starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
 from .models import starlink_installation
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 # from starlink_app.modules.starlink_support_appel_canal.serialisers import I_starlink_support_appel_canalSerializer
