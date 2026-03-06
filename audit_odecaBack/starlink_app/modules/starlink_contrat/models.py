@@ -14,6 +14,7 @@ class starlink_contrat(models.Model):
     client_representant_fonction = models.CharField(max_length=255)
     user_id = models.ForeignKey(admin_user_new,on_delete=models.SET_NULL,null=True,blank=True,db_column="user_id")
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
+    date_contrat = models.DateField(null=True, blank=True)
 
     class Meta:
         db_table = "starlink_contrat"

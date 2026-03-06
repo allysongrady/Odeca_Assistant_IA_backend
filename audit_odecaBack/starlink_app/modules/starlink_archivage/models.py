@@ -1,11 +1,11 @@
 from django.db import models
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from starlink_app.modules.starlink_achivage_type_document.models import starlink_achivage_type_document
-
+from ..starlink_client.models import StarlinkClient
 
 class starlink_archivage(models.Model):
     id = models.SmallAutoField(primary_key=True)
-    
+
     metadonnees = models.JSONField(
         blank=True,
         null=True,
@@ -26,7 +26,9 @@ class starlink_archivage(models.Model):
         null=True,
         db_column="user_id"
     )
-    
+
+    client_id = models.ForeignKey(StarlinkClient,on_delete=models.SET_NULL,null=True,blank=True,db_column="client_id")
+
     document= models.FileField(
         upload_to='archivage_documents/',
         blank=True,

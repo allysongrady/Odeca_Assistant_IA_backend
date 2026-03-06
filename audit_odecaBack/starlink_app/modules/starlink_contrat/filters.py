@@ -5,6 +5,10 @@ class starlink_contratFilter(django_filters.FilterSet):
     date_insertion = django_filters.DateTimeFilter(field_name='date_insertion',lookup_expr='date')
     date_insertion__gte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='gte')
     date_insertion__lte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='lte')
+
+    date_contrat = django_filters.DateFilter(field_name='date_contrat', lookup_expr='exact')
+    date_contrat__gte = django_filters.DateFilter(field_name='date_contrat', lookup_expr='gte')
+    date_contrat__lte = django_filters.DateFilter(field_name='date_contrat', lookup_expr='lte')
     class Meta:
         model = starlink_contrat
         fields = [
