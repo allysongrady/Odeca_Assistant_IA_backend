@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_survey_utilisation_prevue.views import starlink_survey_utilisation_prevueAPIView
 from starlink_app.modules.starlink_maintenance_json.views import starlink_maintenance_json_insert
 from starlink_app.modules.starlink_installation.views import starlink_installationAPIView
 from starlink_app.modules.starlink_installation_niveau_signal.views import StarlinkInstallationNiveauSignalAPIView
@@ -13,6 +14,7 @@ from starlink_app.modules.starlink_autre_frais.views import StarlinkAutreFraisAP
 from .views.send_mail_user import SendEmailView
 
 from starlink_app.modules.starlink_echeance.views import StarlinkEcheanceAPIView
+from starlink_app.modules.starlink_kit_contenu_box.views import starlink_kit_contenu_boxAPIView
 from starlink_app.modules.starlink_contrat.views import starlink_contratAPIView
 from starlink_app.modules.starlink_support_client_request_detail.views import starlink_support_client_request_detailAPIView
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
@@ -74,6 +76,7 @@ from .modules.starlink_declaration_reponse.views import StarlinkDeclarationRepon
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
+from .modules.starlink_programme_mission_terrain.views import StarlinkProgrammeMissionTerrainAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -101,6 +104,7 @@ router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_a
 
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)
+router.register("starlink_kit_contenu_box", starlink_kit_contenu_boxAPIView)
 router.register("statut_contact_client",StatutContactClientAPIView)
 router.register("contact_client", ContactClientAPIView, basename="contact_client")
 router.register("historique_contact_client", HistoriqueContactClientAPIView, basename="historique_contact_client")
@@ -133,8 +137,8 @@ router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
 router.register("starlink_installation_equipement", StarlinkInstallationEquipementAPIView)
-router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)  
-router.register("starlink_installation", starlink_installationAPIView)  
+router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
+router.register("starlink_installation", starlink_installationAPIView)
 router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
@@ -142,6 +146,8 @@ router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIVie
 router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
 router.register("starlink_installation_technicien", starlink_installation_technicienAPIView)
 router.register("starlink_installation_validation_kit", starlink_installation_validation_kitAPIView)
+router.register("starlink_programme_mission_terrain", StarlinkProgrammeMissionTerrainAPIView)
+router.register("starlink_survey_utilisation_prevue", starlink_survey_utilisation_prevueAPIView)
 
 urlpatterns = [
     path('', include(router.urls)),
@@ -194,7 +200,7 @@ urlpatterns = [
     path("telemetry/stream/", telemetry_stream_view),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
-    
+
     # Dashboard Starlink
     path('dashboard/', include('starlink_app.modules.dashboard_starlink.urls')),
 ]

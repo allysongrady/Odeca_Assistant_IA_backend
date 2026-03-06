@@ -14,7 +14,7 @@ class starlink_support_client_requestAPIView(DynamicExpandMixin,FlexFieldsModelV
     serializer_class_write = I_starlink_support_client_requestSerializer
     filterset_class = starlink_support_client_requestFilter
     filterset_fields = ['client_id','client_id__type_client','client_id__nature_client_id','appel_canal_id','user_id','user_id__profil_id','user_id__fonction_id','canal_connaissance_id']
-    permit_list_expands = ['client_id','client_id.type_client','canal_connaissance_id','client_id.nature_client_id','appel_canal_id','user_id','user_id.profil_id','user_id.fonction_id',]
+    permit_list_expands = ['client_id','client_id.type_client','canal_connaissance_id','client_id.nature_client_id','appel_canal_id','user_id','user_id.profil_id','user_id.fonction_id','statut',]
     search_fields = ['client_id__nom','client_id__type_client__description','client_id__telephone','client_id__email','client_id__code','client_id__personne_contact','client_id__nature_client_id__description','client_id__nif','client_id__code_new','appel_canal_id__description','user_id__log_in','user_id__password','user_id__prenom','user_id__telephone','user_id__email_pro','user_id__profil_id__profil_descr','user_id__profil_id__code_societe','user_id__fonction_id__description','user_id__fonction_id__code_societe','user_id__code_societe','user_id__color',]
     pagination_class=CustomPagination
     
