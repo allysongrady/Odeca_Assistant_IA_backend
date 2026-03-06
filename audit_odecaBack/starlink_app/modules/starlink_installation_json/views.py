@@ -236,10 +236,10 @@ def traitement_starlink_installation_auto(request):
                         'colline_id_id': k.get("installation_starlink/info_general/colline_id", ""),
                         
                         # Kit et équipement
-                        'type_kit_id': k.get("installation_starlink/detail_info/type_kit", ""),
+                        'type_kit_id_id': k.get("installation_starlink/detail_info/type_kit", ""),
                         'numero_kit': k.get("installation_starlink/detail_info/numero_kit", ""),
                         'installation_kit_id': k.get("installation_starlink/detail_info/service_demande/installation_kit", ""),
-                        'type_abonnement_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
+                        'type_abonnement_id_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
                         'abonnement_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
                         
                         # Installation
