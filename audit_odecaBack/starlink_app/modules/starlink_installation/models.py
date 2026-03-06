@@ -7,6 +7,8 @@ from starlink_app.modules.starlink_survey_travaux_requis.models import starlink_
 from starlink_app.modules.starlink_survey_raison_migration_starlink.models import starlink_survey_raison_migration_starlink
 from starlink_app.modules.starlink_survey_fournisseur_acces_internet.models import starlink_survey_fournisseur_acces_internet
 from starlink_app.modules.starlink_survey_technologie_utilise.models import starlink_survey_technologie_utilise
+from starlink_app.modules.starlink_type_kit.models import StarlinkTypeKit
+from starlink_app.modules.starlink_type_abonnement.models import StarlinkTypeAbonnement
 
 from localisation_app.modules.provinces.models import syst_provinces
 from localisation_app.modules.communes.models import syst_communes
@@ -58,10 +60,10 @@ class starlink_installation(models.Model):
    
     
     # Kit et équipement
-    type_kit_id = models.SmallIntegerField(null=True, blank=True)
+    type_kit_id=models.ForeignKey(StarlinkTypeKit, on_delete=models.CASCADE, blank=True, null=True, db_column='type_kit_id')
+    type_abonnement_id=models.ForeignKey(StarlinkTypeAbonnement, on_delete=models.CASCADE, blank=True, null=True, db_column='type_abonnement_id')
     numero_kit = models.CharField(max_length=50, null=True, blank=True)
     installation_kit_id = models.IntegerField(null=True, blank=True)
-    type_abonnement_id = models.SmallIntegerField(null=True, blank=True)
     abonnement_id = models.SmallIntegerField(null=True, blank=True)
     
     # Installation

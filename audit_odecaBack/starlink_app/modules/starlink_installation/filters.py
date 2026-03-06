@@ -20,16 +20,18 @@ class starlink_installationFilter(django_filters.FilterSet):
     class Meta:
         model = starlink_installation
         fields = [
-            'province_id',
-            'commune_id',
-            'commune_id__PROVINCE_ID',
-            'zone_id',
-            'zone_id__COMMUNE_ID',
-            'zone_id__COMMUNE_ID__PROVINCE_ID',
-            'colline_id',
-            'colline_id__ZONE_ID',
-            'colline_id__ZONE_ID__COMMUNE_ID',
-            'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+             'province_id',
+    'commune_id',
+    'commune_id__PROVINCE_ID',
+    'zone_id',
+    'zone_id__COMMUNE_ID',
+    'zone_id__COMMUNE_ID__PROVINCE_ID',
+    'colline_id',
+    'colline_id__ZONE_ID',
+    'colline_id__ZONE_ID__COMMUNE_ID',
+    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+    'type_kit_id',
+    'type_abonnement_id',
 ]
             
   

@@ -47,6 +47,9 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'colline_id__ZONE_ID__LONGITUDE',
     'colline_id__LATITUDE',
     'colline_id__LONGITUDE',
+    'type_kit_id__nom',
+    'type_kit_id__image',
+    'type_abonnement_id__description',
     'numero_kit',
     'probleme',
     'solution',
@@ -73,6 +76,8 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'colline_id.ZONE_ID',
     'colline_id.ZONE_ID.COMMUNE_ID',
     'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
+    'type_kit_id',
+    'type_abonnement_id',
     
         ]
     pagination_class=CustomPagination
