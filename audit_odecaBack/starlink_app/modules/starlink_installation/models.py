@@ -1,4 +1,5 @@
 from django.db import models
+from starlink_app.modules.starlink_installation_secteur_activite.models import starlink_installation_secteur_activite
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from starlink_app.modules.starlink_survey_obstacle_trouve.models import starlink_survey_obstacle_trouve
 from starlink_app.modules.starlink_survey_json.models import starlink_survey_json
@@ -112,7 +113,7 @@ class starlink_installation(models.Model):
     autre_achat_chezqui = models.TextField(null=True, blank=True)
     
     # Secteur d'activité
-    id_secteur_activite = models.SmallIntegerField(null=True, blank=True)
+    id_secteur_activite = models.ForeignKey(starlink_installation_secteur_activite, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_secteur_activite')
     autre_secteur_activite = models.CharField(max_length=100, null=True, blank=True)
     
     # Niveau signal
