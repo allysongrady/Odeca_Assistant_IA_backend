@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from starlink_app.modules.starlink_installation_secteur_activite.serialisers import StarlinkInstallationSecteurActiviteSerializer
 from starlink_app.modules.starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
 from .models import starlink_installation
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
@@ -26,6 +27,7 @@ class J_starlink_installationSerializer(FlexFieldsModelSerializer):
     
     type_kit_id=serializers.PrimaryKeyRelatedField(read_only=True)
     type_abonnement_id=serializers.PrimaryKeyRelatedField(read_only=True)
+    id_secteur_activite=serializers.PrimaryKeyRelatedField(read_only=True)
  
     class Meta:
         model = starlink_installation
@@ -38,7 +40,7 @@ class J_starlink_installationSerializer(FlexFieldsModelSerializer):
         
         'type_abonnement_id': StarlinkTypeAbonnementSerializer,
         'type_kit_id': StarlinkTypeKitSerializer,
-
+        'id_secteur_activite': StarlinkInstallationSecteurActiviteSerializer,
      
             }
 

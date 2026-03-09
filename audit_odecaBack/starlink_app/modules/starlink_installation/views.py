@@ -64,6 +64,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'reference_demande',
     'device',
     'autre_secteur_activite',
+    'id_secteur_activite__secteur_activite'
 ]
     permit_list_expands = [
     'province_id',
@@ -78,6 +79,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
     'type_kit_id',
     'type_abonnement_id',
+    'id_secteur_activite',
     
         ]
     pagination_class=CustomPagination
