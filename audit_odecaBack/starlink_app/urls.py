@@ -159,7 +159,7 @@ urlpatterns = [
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path("dashboard/starlink-stats/", StarlinkDashboardStatAPIView.as_view()),
     path("dashboard/no_payer/", NonPayesListAPIView.as_view()),
-    path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
+    # path('usage/', StarlinkUsageAPIView.as_view(), name='starlink-usage'),
     path('usage-safe/', SafeStarlinkUsageView.as_view(), name='starlink-usage-safe'),
     # path('test-auth/', TestStarlinkAuthView.as_view(), name='starlink-test-auth'),  # Vue manquante
     path('health/', StarlinkHealthCheckView.as_view(), name='starlink-health'),
@@ -186,7 +186,7 @@ urlpatterns = [
     #STARLINK ========================
     path("account/", account_info_view),
     path("usage-old/", data_usage_view),
-    path("usage-new/", data_usage_view_get_new),
+    path("usage/", data_usage_view_get_new),
     path("products/", products_view),
     path("addresses/", addresses_view),
     path("contacts/", contacts_view),
