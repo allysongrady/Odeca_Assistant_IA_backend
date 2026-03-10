@@ -149,7 +149,8 @@ class StarlinkUsageAPIView(APIView):
         except Exception as e:
             logger.warning(f"Erreur pour l'URL {url}: {str(e)}")
             return None, False
-    
+        
+        
     def get(self, request):
         """
         Get Starlink usage data from external Starlink API
@@ -185,7 +186,6 @@ class StarlinkUsageAPIView(APIView):
             }
             
             # Construire l'URL pour récupérer les données d'usage
-            # Essayer différents formats d'URL selon la documentation Starlink
             usage_urls = [
                 f"{api_base_url}/{account}/service-line/{service_line}/usage",
                 f"{api_base_url}/{account}/service-lines/{service_line}/usage",
@@ -196,7 +196,7 @@ class StarlinkUsageAPIView(APIView):
             ]
             
             logger.info(f"Tentative de récupération des données d'usage pour acc={account}, sl={service_line}")
-            
+
             # Essayer chaque URL jusqu'à ce qu'une fonctionne
             for i, usage_url in enumerate(usage_urls):
                 logger.info(f"Essai {i+1}/6: {usage_url}")
@@ -211,8 +211,16 @@ class StarlinkUsageAPIView(APIView):
                 
                 if response.status_code == 200:
                     # Succès ! Récupérer les données JSON
-                    starlink_data = response.json()
-                    
+                    try:
+                        starlink_data = response.json()
+                    except ValueError as json_error:
+                        logger.error(f"Erreur lors du décodage JSON: {str(json_error)}")
+                        return Response({
+                            "status": "error",
+                            "message": "Erreur lors du traitement des données de l'API",
+                            "details": str(json_error)
+                        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
                     # Formater la réponse
                     usage_data = {
                         "status": "success",
@@ -224,7 +232,7 @@ class StarlinkUsageAPIView(APIView):
                         },
                         "data": starlink_data
                     }
-                    
+
                     logger.info(f"Données récupérées avec succès via: {usage_url}")
                     return Response(usage_data, status=status.HTTP_200_OK)
                 
@@ -233,7 +241,6 @@ class StarlinkUsageAPIView(APIView):
                     continue
                 
                 elif response.status_code == 401:
-                    # Si on arrive ici, c'est que le renouvellement a échoué
                     logger.error("Token expiré et impossible de le renouveler")
                     return Response({
                         "status": "error",
@@ -242,8 +249,13 @@ class StarlinkUsageAPIView(APIView):
                 
                 else:
                     logger.warning(f"Erreur {response.status_code} pour l'URL {usage_url}: {response.text[:200]}")
-                    continue
-            
+                    # Capture de l'erreur spécifique
+                    return Response({
+                        "status": "error",
+                        "message": f"Erreur {response.status_code} lors de l'accès à l'API Starlink",
+                        "details": response.text
+                    }, status=response.status_code)
+
             # Aucune URL n'a fonctionné
             return Response({
                 "status": "error",
@@ -261,4 +273,117 @@ class StarlinkUsageAPIView(APIView):
             return Response({
                 "status": "error",
                 "message": f"Erreur interne du serveur: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)  
+    
+    # def get(self, request):
+    #     """
+    #     Get Starlink usage data from external Starlink API
+    #     """
+    #     try:
+    #         # Récupérer les paramètres de la requête
+    #         account = request.GET.get('acc')
+    #         service_line = request.GET.get('sl')
+            
+    #         # Vérifier si les paramètres sont fournis
+    #         if not account or not service_line:
+    #             return Response({
+    #                 "status": "error",
+    #                 "message": "Les paramètres 'acc' et 'sl' sont requis"
+    #             }, status=status.HTTP_400_BAD_REQUEST)
+            
+    #         # Obtenir le token d'authentification
+    #         access_token = self.get_starlink_token()
+    #         if not access_token:
+    #             return Response({
+    #                 "status": "error",
+    #                 "message": "Impossible d'obtenir le token d'authentification Starlink"
+    #             }, status=status.HTTP_401_UNAUTHORIZED)
+            
+    #         # Configuration de l'API Starlink
+    #         api_base_url = settings.STARLINK_API_BASE
+            
+    #         # Headers pour l'API Starlink
+    #         headers = {
+    #             'Authorization': f'Bearer {access_token}',
+    #             'Content-Type': 'application/json',
+    #             'Accept': 'application/json',
+    #         }
+            
+    #         # Construire l'URL pour récupérer les données d'usage
+    #         # Essayer différents formats d'URL selon la documentation Starlink
+    #         usage_urls = [
+    #             f"{api_base_url}/{account}/service-line/{service_line}/usage",
+    #             f"{api_base_url}/{account}/service-lines/{service_line}/usage",
+    #             f"{api_base_url}/{account}/service-line/{service_line}/billing-cycle/current",
+    #             f"{api_base_url}/{account}/service-lines/{service_line}/billing-cycle/current",
+    #             f"{api_base_url}/{account}/service-line/{service_line}/billing-cycle/all",
+    #             f"{api_base_url}/{account}/service-lines/{service_line}/billing-cycle/all",
+    #         ]
+            
+    #         logger.info(f"Tentative de récupération des données d'usage pour acc={account}, sl={service_line}")
+            
+    #         # Essayer chaque URL jusqu'à ce qu'une fonctionne
+    #         for i, usage_url in enumerate(usage_urls):
+    #             logger.info(f"Essai {i+1}/6: {usage_url}")
+                
+    #             # Utiliser la méthode avec gestion automatique du renouvellement
+    #             response, success = self.make_starlink_request(usage_url, headers)
+                
+    #             if not success or response is None:
+    #                 continue
+                
+    #             logger.info(f"Réponse API Starlink (essai {i+1}): {response.status_code}")
+                
+    #             if response.status_code == 200:
+    #                 # Succès ! Récupérer les données JSON
+    #                 starlink_data = response.json()
+                    
+    #                 # Formater la réponse
+    #                 usage_data = {
+    #                     "status": "success",
+    #                     "message": "Données d'usage Starlink récupérées avec succès",
+    #                     "api_endpoint_used": usage_url,
+    #                     "parameters": {
+    #                         "account": account,
+    #                         "service_line": service_line
+    #                     },
+    #                     "data": starlink_data
+    #                 }
+                    
+    #                 logger.info(f"Données récupérées avec succès via: {usage_url}")
+    #                 return Response(usage_data, status=status.HTTP_200_OK)
+                
+    #             elif response.status_code == 404:
+    #                 logger.info(f"404 pour l'URL {usage_url}, essai suivant...")
+    #                 continue
+                
+    #             elif response.status_code == 401:
+    #                 # Si on arrive ici, c'est que le renouvellement a échoué
+    #                 logger.error("Token expiré et impossible de le renouveler")
+    #                 return Response({
+    #                     "status": "error",
+    #                     "message": "Token d'authentification expiré et impossible de le renouveler"
+    #                 }, status=status.HTTP_401_UNAUTHORIZED)
+                
+    #             else:
+    #                 logger.warning(f"Erreur {response.status_code} pour l'URL {usage_url}: {response.text[:200]}")
+    #                 continue
+            
+    #         # Aucune URL n'a fonctionné
+    #         return Response({
+    #             "status": "error",
+    #             "message": "Aucune donnée d'usage trouvée pour les paramètres fournis",
+    #             "details": "Toutes les URLs d'API ont été testées sans succès",
+    #             "tested_urls": usage_urls,
+    #             "parameters": {
+    #                 "account": account,
+    #                 "service_line": service_line
+    #             }
+    #         }, status=status.HTTP_404_NOT_FOUND)
+            
+    #     except Exception as e:
+    #         logger.error(f"Erreur interne du serveur: {str(e)}")
+    #         return Response({
+    #             "status": "error",
+    #             "message": f"Erreur interne du serveur: {str(e)}"
+    #         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
