@@ -15,9 +15,17 @@ def query_data_usage(
         "previousBillingCycles": previous_billing_cycles,
         "activeServiceLinesOnly": active_only,
     }
+    
+    # Construire l'URL avec les paramètres
     path = f"/public/v2/data-usage/query?page={page}&limit={limit}"
+    
+    params = []
     if sl:
-        path += f"&sl={sl}"
+        params.append(f"sl={sl}")
     if ac:
-        path += f"&ac={ac}"
+        params.append(f"ac={ac}")
+    
+    if params:
+        path += "&" + "&".join(params)
+    
     return client.post(path, json=payload)
