@@ -19,14 +19,23 @@ def get_account_info():
     return account.get_account(client)
 
 
-def get_data_usage(previous=1, page=0, limit=50, sl=None, ac=None):
+def get_data_usage(previous=1, page=0, limit=50):
     client = StarlinkClient()
     return data_usage.query_data_usage(
         client,
         page=page,
         limit=limit,
-        sl=sl,
-        ac=ac,
+        previous_billing_cycles=previous,
+        service_line_numbers=[],
+        active_only=True,
+    )
+    
+def get_data_usage_new(previous, page, limit,sl,acc):
+    client = StarlinkClient()
+    return data_usage.query_data_usage(
+        client,
+        page=page,
+        limit=limit,
         previous_billing_cycles=previous,
         service_line_numbers=[],
         active_only=True,

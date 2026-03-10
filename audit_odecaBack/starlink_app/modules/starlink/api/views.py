@@ -23,6 +23,7 @@ from .services import (
     get_service_line,
     list_user_terminals,
     stream_telemetry,
+    get_data_usage_new
 )
 
 
@@ -37,15 +38,83 @@ def data_usage_view(request):
     previous = int(request.GET.get("previous", 1))
     page = int(request.GET.get("page", 0))
     limit = int(request.GET.get("limit", 50))
-    sl= request.query_params.get("sl",None)
-    ac= request.query_params.get("ac",None)
     
    
-    data = get_data_usage(previous, page, limit, sl, ac)
-       
-    
+    data = get_data_usage(previous, page, limit)
+        
     return Response(data)
 
+
+#=========================================================================
+#=========================================================================
+#=========================================================================
+from ..starlink_sdk.client import StarlinkClient
+from ..starlink_sdk.endpoints import data_usage
+
+def query_data_usage(
+    client: StarlinkClient,
+    page: int,
+    limit: int,
+    service_line_numbers: list = None,
+    accountNumber: str = None,
+    previous_billing_cycles: int = 1,
+    active_only: bool = True,
+) -> dict:
+    """
+    Requête pour obtenir les données d'utilisation
+    """
+    payload = {
+        "serviceLineNumbers": service_line_numbers if service_line_numbers else [],
+        "accountNumber": accountNumber if accountNumber else None,
+        "previousBillingCycles": previous_billing_cycles,
+        "activeServiceLinesOnly": active_only,
+    }
+    
+    # Nettoyer le payload (enlever les clés None)
+    payload = {k: v for k, v in payload.items() if v is not None}
+    
+    path = f"/public/v2/data-usage/query?page={page}&limit={limit}"
+    return client.post(path, json=payload)
+
+def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc: str = None) -> dict:
+    """
+    Récupère les données d'utilisation avec filtres optionnels
+    """
+    client = StarlinkClient()
+    
+    # Convertir sl en liste si fourni
+    service_line_numbers = [sl] if sl else []
+    
+    return query_data_usage(
+        client,
+        page=page,
+        limit=limit,
+        previous_billing_cycles=previous,
+        service_line_numbers=service_line_numbers,
+        accountNumber=acc,
+        active_only=True,
+    )
+
+@api_view(['GET'])
+def data_usage_view_get_new(request):
+    """
+    Vue API pour récupérer les données d'utilisation
+    """
+    # Récupérer les paramètres de la requête
+    service_line_numbers = request.query_params.get("sl", None)
+    accountNumber = request.query_params.get("acc", None)
+    previous = int(request.query_params.get("previous", 1))
+    page = int(request.query_params.get("page", 0))
+    limit = int(request.query_params.get("limit", 100))
+    
+
+    # Récupérer les données
+    data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+    
+    return Response(data)
+#====================================================================
+#====================================================================
+#====================================================================
 
 @api_view(['GET'])
 def products_view(request):
