@@ -11,6 +11,36 @@ import logging
 logger = logging.getLogger('starlink_app')
 
 
+# def raise_for_status(self):
+#         """Raises :class:`HTTPError`, if one occurred."""
+
+#         http_error_msg = ""
+#         if isinstance(self.reason, bytes):
+#             # We attempt to decode utf-8 first because some servers
+#             # choose to localize their reason strings. If the string
+#             # isn't utf-8, we fall back to iso-8859-1 for all other
+#             # encodings. (See PR #3538)
+#             try:
+#                 reason = self.reason.decode("utf-8")
+#             except UnicodeDecodeError:
+#                 reason = self.reason.decode("iso-8859-1")
+#         else:
+#             reason = self.reason
+
+#         if 400 <= self.status_code < 500:
+#             http_error_msg = (
+#                 f"{self.status_code} Client Error: {reason} for url: {self.url}"
+#             )
+
+#         elif 500 <= self.status_code < 600:
+#             http_error_msg = (
+#                 f"{self.status_code} Server Error: {reason} for url: {self.url}"
+#             )
+
+#         if http_error_msg:
+#             raise HTTPError(http_error_msg, response=self)
+
+
 class StarlinkUsageAPIView(APIView):
     """
     API View proxy for Starlink usage statistics from external Starlink API
@@ -159,6 +189,7 @@ class StarlinkUsageAPIView(APIView):
             # Récupérer les paramètres de la requête
             account = request.GET.get('acc')
             service_line = request.GET.get('sl')
+            session = requests.Session()
             
             # Vérifier si les paramètres sont fournis
             if not account or not service_line:
@@ -177,10 +208,30 @@ class StarlinkUsageAPIView(APIView):
             
             # Configuration de l'API Starlink
             api_base_url = settings.STARLINK_API_BASE
+            #------------------------------------------------------------------------------
+            #------------------------------------------------------------------------------
+            r = session.post(
+            settings.STARLINK_AUTH_URL,
+            auth=(settings.STARLINK_CLIENT_ID, settings.STARLINK_CLIENT_SECRET),
+            data={"grant_type": "client_credentials"},
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            timeout=30,
+        )
+            # r.raise_for_status()
+            data = r.json()
+
+            _token = data["access_token"]
+
+            #------------------------------------------------------------------------------
+            #------------------------------------------------------------------------------
+            #------------------------------------------------------------------------------
             
             # Headers pour l'API Starlink
             headers = {
-                'Authorization': f'Bearer {access_token}',
+                'Authorization': f'Bearer {_token}',
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
             }
@@ -261,7 +312,7 @@ class StarlinkUsageAPIView(APIView):
                 "status": "error",
                 "message": "Aucune donnée d'usage trouvée pour les paramètres fournis",
                 "details": "Toutes les URLs d'API ont été testées sans succès",
-                "access_token": access_token,
+                "access_token": _token,
                 "tested_urls": usage_urls,
                 "parameters": {
                     "account": account,
