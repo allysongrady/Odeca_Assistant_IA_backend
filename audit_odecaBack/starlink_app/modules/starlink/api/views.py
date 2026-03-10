@@ -37,8 +37,13 @@ def data_usage_view(request):
     previous = int(request.GET.get("previous", 1))
     page = int(request.GET.get("page", 0))
     limit = int(request.GET.get("limit", 50))
-
-    data = get_data_usage(previous, page, limit)
+    sl= request.query_params.get("sl",None)
+    ac= request.query_params.get("ac",None)
+    
+   
+    data = get_data_usage(previous, page, limit, sl, ac)
+       
+    
     return Response(data)
 
 
