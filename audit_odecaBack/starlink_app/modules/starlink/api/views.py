@@ -384,6 +384,8 @@ import requests
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement  # Import du modèle correct
 
 
+
+
 # @api_view(['GET'])
 # def insert_service_line_to_client_kit_abonnement(request):
 #     base_url = "https://apps.mediabox.bi:8030/starlink/service-lines/"
@@ -523,6 +525,29 @@ def insert_service_line_to_client_kit_abonnement(request):
             'traceback': traceback.format_exc()
         }, status=500)
         
+
+
+# @api_view(['GET'])
+# def starlink_notification_abonnement_cron(request):
+    
+#     try:
+        
+#         get_abonnemant = StarlinkClientKitAbonnement.objects.filter(statut=1)
+        
+#         for abonnement in get_abonnemant:
+#             service_line = abonnement.service_line
+#             site = abonnement.site
+#             code_client = abonnement.code_client
+            
+        
+        
+#     except Exception as e:
+#         return Response({
+#             'status': 'error',
+#             'message': f"Erreur interne: {str(e)}"
+#         }, status=500)     
+        
+
 
 # verifier les doublons dans l'API externe starlink
 @api_view(['GET'])
