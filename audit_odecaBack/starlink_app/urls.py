@@ -185,7 +185,7 @@ urlpatterns = [
 
     #STARLINK ========================
     path("account/", account_info_view),
-    path("usage/", data_usage_view),
+    path("usage-old/", data_usage_view),
     path("products/", products_view),
     path("addresses/", addresses_view),
     path("contacts/", contacts_view),
