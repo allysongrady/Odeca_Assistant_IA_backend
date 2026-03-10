@@ -84,6 +84,7 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
     
     # Convertir sl en liste si fourni
     service_line_numbers = [sl] if sl else []
+    accountNumber = [acc] if acc else []
     
     return query_data_usage(
         client,
@@ -91,7 +92,7 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
         limit=limit,
         previous_billing_cycles=previous,
         service_line_numbers=service_line_numbers,
-        accountNumber=acc,
+        accountNumber=accountNumber,
         active_only=True,
     )
 
