@@ -56,7 +56,7 @@ def query_data_usage(
     page: int,
     limit: int,
     service_line_numbers: list = None,
-    accountNumber: str = None,
+    accountNumber: list = None,
     previous_billing_cycles: int = 1,
     active_only: bool = True,
 ) -> dict:
@@ -65,7 +65,7 @@ def query_data_usage(
     """
     payload = {
         "serviceLineNumbers": service_line_numbers if service_line_numbers else [],
-        "accountNumber": accountNumber if accountNumber else None,
+        "accountNumber": accountNumber if accountNumber else [],
         "previousBillingCycles": previous_billing_cycles,
         "activeServiceLinesOnly": active_only,
     }
