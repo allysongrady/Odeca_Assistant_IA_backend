@@ -29,6 +29,17 @@ def get_data_usage(previous=1, page=0, limit=50):
         service_line_numbers=[],
         active_only=True,
     )
+    
+def get_data_usage_new(previous, page, limit,sl,acc):
+    client = StarlinkClient()
+    return data_usage.query_data_usage(
+        client,
+        page=page,
+        limit=limit,
+        previous_billing_cycles=previous,
+        service_line_numbers=[],
+        active_only=True,
+    )
 
 
 def list_products(page=0, limit=50):
