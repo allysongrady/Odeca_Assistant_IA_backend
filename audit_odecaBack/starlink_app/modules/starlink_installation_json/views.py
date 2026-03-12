@@ -279,7 +279,7 @@ def traitement_starlink_installation_auto(request):
                         # Installation
                         'coordonne_releve_id': k.get("installation_starlink/info_complementaire/Cordonnee_releve", ""),
                         'installation_avec_support': int(k.get("installation_starlink/detail_info/installation_avec_support")) if k.get("installation_starlink/detail_info/installation_avec_support") else None,
-                        'id_installation_support_type': k.get("installation_starlink/detail_info/installation_support_type", ""),
+                        'id_installation_support_type': int(k.get("installation_starlink/detail_info/installation_support_type")) if k.get("installation_starlink/detail_info/installation_support_type") else None,
                         'chemin_cable': None,  # Non présent dans le JSON
                         'autre_chemin_cable': None,  # Non présent dans le JSON
                         'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
