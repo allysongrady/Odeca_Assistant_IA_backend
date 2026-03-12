@@ -33,6 +33,12 @@ class StarlinkProformaExtension(models.Model):
         db_column="montant"
     )
 
+    quantite = models.IntegerField(
+        null=True,
+        blank=True,
+        db_column="quantite"
+    )
+
     class Meta:
         db_table = "starlink_proforma_extension"
         managed = True
