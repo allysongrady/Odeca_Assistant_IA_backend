@@ -779,6 +779,8 @@ def download_attachment(attachment):
     except Exception:
         return None
 
+import json
+from json import JSONDecodeError
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -797,30 +799,65 @@ def traitement_starlink_survey_auto(request):
         processed_ids = []
         
         for record in records_to_process:
+            record_identifier = getattr(record, 'id_json', getattr(record, 'pk', 'unknown'))
+            
             try:
                 with transaction.atomic():
-                    # Parser le JSON (gestion double encodage)
                     data_json_raw = record.data_json
                     
-                    if isinstance(data_json_raw, str):
-                        x = json.loads(data_json_raw)
-                    else:
-                        x = data_json_raw
+                    # DEBUG
+                    print(f"DEBUG Record {record_identifier}: {repr(data_json_raw[:100])}")
                     
-                    if isinstance(x, str):
-                        k = json.loads(x)
+                    # Cas 1: None ou vide
+                    if not data_json_raw:
+                        raise ValueError(f"data_json vide pour record {record_identifier}")
+                    
+                    # Cas 2: Déjà un dict
+                    if isinstance(data_json_raw, dict):
+                        k = data_json_raw
+                    
+                    # Cas 3: Chaîne - traitement du JSON malformé avec ""
+                    elif isinstance(data_json_raw, str):
+                        cleaned = data_json_raw.strip()
+                        
+                        # Si on voit des "" partout, c'est du JSON avec échappement
+                        if '""' in cleaned:
+                            # Remplacer les "" par "
+                            cleaned = cleaned.replace('""', '"')
+                            print(f"  Après replace: {repr(cleaned[:100])}")
+                        
+                        # Si ça commence par '"{' c'est encore encodé
+                        if cleaned.startswith('"') and cleaned.endswith('"'):
+                            try:
+                                cleaned = json.loads(cleaned)
+                                print(f"  Après json.loads externe: {repr(cleaned[:100])}")
+                            except:
+                                pass
+                        
+                        # Parser le JSON final
+                        if isinstance(cleaned, str):
+                            try:
+                                k = json.loads(cleaned)
+                            except JSONDecodeError as e:
+                                raise ValueError(f"JSON invalide pour record {record_identifier}: {cleaned[:100]}")
+                        else:
+                            k = cleaned
                     else:
-                        k = x
+                        raise ValueError(f"Type inattendu: {type(data_json_raw)}")
+                    
+                    # Vérifier
+                    if not isinstance(k, dict):
+                        raise ValueError(f"Pas un dict: {type(k)}")
+                    
+                    print(f"  Clés: {list(k.keys())[:5]}")
+                    
+                    # ... RESTE DU CODE (GPS, attachments, data, etc.) ...
                     
                     # GPS
                     ma_list = k.get("_geolocation", [])
                     
-                     # =========================
                     # ATTACHMENTS
-                    # =========================
-
                     attachments = k.get("_attachments", [])
-
                     attachments_map = {
                         att.get("question_xpath"): att
                         for att in attachments
