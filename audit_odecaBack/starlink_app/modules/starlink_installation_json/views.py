@@ -393,7 +393,7 @@ def traitement_starlink_installation_auto(request):
 
                     for util_id in values:
                         starlink_installation_validation_kit.objects.create(
-                            installation_starlink_id=installation,
+                            installation_starlink_id_id=installation,
                             id_validation_id=util_id
                         )
                     
@@ -416,7 +416,7 @@ def traitement_starlink_installation_auto(request):
 
                             if image_file: #create TB
                                 starlink_installation_image_kit.objects.create(
-                                    id_installation=installation,
+                                    id_installation_id=installation,
                                     path_kit_image=image_file
                                 )
 
