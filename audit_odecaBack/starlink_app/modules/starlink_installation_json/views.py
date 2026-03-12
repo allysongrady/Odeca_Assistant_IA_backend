@@ -163,8 +163,7 @@ from json import JSONDecodeError
 @permission_classes([AllowAny])
 def traitement_starlink_installation_auto(request):
     try:
-        # Récupérer les IDs des enregistrements non traités
-        records_to_process = starlink_installation_json.objects.filter(traite=False).order_by('date_insertion')[:5]  # Limiter à 100 pour éviter les surcharges
+        records_to_process = starlink_installation_json.objects.filter(traite=False).order_by('date_insertion')[:5]
         
         if not records_to_process.exists():
             return Response({
@@ -176,41 +175,57 @@ def traitement_starlink_installation_auto(request):
         processed_ids = []
         
         for record in records_to_process:
+            record_identifier = getattr(record, 'id_json', getattr(record, 'pk', 'unknown'))
+            
             try:
                 with transaction.atomic():
-                    # Parser le JSON (gestion double encodage)
                     data_json_raw = record.data_json
+                    
+                    # DEBUG complet
+                    print(f"DEBUG Record {record_identifier}:")
+                    print(f"  Type: {type(data_json_raw)}")
+                    print(f"  Repr: {repr(data_json_raw[:200] if data_json_raw else 'None')}")
+                    print(f"  Len: {len(data_json_raw) if data_json_raw else 0}")
                     
                     # Cas 1: None ou vide
                     if not data_json_raw:
-                        raise ValueError(f"data_json vide pour record {record.id_json}")
+                        raise ValueError(f"data_json vide pour record {record_identifier}")
                     
-                    # Cas 2: Chaîne JSON
-                    if isinstance(data_json_raw, str):
-                        try:
-                            x = json.loads(data_json_raw)
-                        except JSONDecodeError as e:
-                            # Essayer de nettoyer la chaîne si elle est mal formatée
-                            cleaned = data_json_raw.strip().strip('"').strip("'")
-                            if cleaned in ('null', 'None', 'undefined', ''):
-                                raise ValueError(f"data_json est null/undefined pour record {record.id_json}")
+                    # Cas 2: Déjà un dict
+                    if isinstance(data_json_raw, dict):
+                        k = data_json_raw
+                    
+                    # Cas 3: Chaîne - traitement spécial pour le double encodage
+                    elif isinstance(data_json_raw, str):
+                        cleaned = data_json_raw.strip()
+                        
+                        # Si ça commence par '"{' ou '"[' c'est du JSON doublement encodé
+                        if cleaned.startswith('"') and (cleaned[1:].startswith('{') or cleaned[1:].startswith('[')):
                             try:
-                                x = json.loads(cleaned)
-                            except JSONDecodeError:
-                                raise ValueError(f"JSON invalide pour record {record.id_json}: {data_json_raw[:5]}")
+                                # Décoder la chaîne externe (enlève les guillemets extérieurs)
+                                cleaned = json.loads(cleaned)
+                                print(f"  Après premier json.loads: {repr(cleaned[:100])}")
+                            except JSONDecodeError as e:
+                                print(f"  Erreur premier json.loads: {e}")
+                        
+                        # Maintenant parser le vrai JSON
+                        if isinstance(cleaned, str):
+                            try:
+                                k = json.loads(cleaned)
+                                print(f"  Après deuxième json.loads: type={type(k)}")
+                            except JSONDecodeError as e:
+                                print(f"  Erreur deuxième json.loads: {e}")
+                                raise ValueError(f"JSON invalide pour record {record_identifier}: {cleaned[:100]}")
+                        else:
+                            k = cleaned  # Déjà parsé
                     else:
-                        x = data_json_raw
+                        raise ValueError(f"Type inattendu pour data_json: {type(data_json_raw)}")
                     
-                    # Cas 3: Double encodage (chaîne JSON dans chaîne JSON)
-                    k = x
-                    if isinstance(x, str):
-                        try:
-                            k = json.loads(x)
-                        except JSONDecodeError:
-                            # Ce n'est pas un JSON, garder la valeur originale
-                            k = x
+                    # Vérifier qu'on a bien un dict
+                    if not isinstance(k, dict):
+                        raise ValueError(f"data_json ne contient pas un objet JSON valide pour record {record_identifier}, type={type(k)}")
                     
-                    # GPS
+                    print(f"  Clés trouvées: {list(k.keys())[:10]}")
                     ma_list = k.get("_geolocation", [])
                     
                      # =========================
