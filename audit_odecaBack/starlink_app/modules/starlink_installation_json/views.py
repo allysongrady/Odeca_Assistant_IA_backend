@@ -323,7 +323,7 @@ def traitement_starlink_installation_auto(request):
                         'autre_achat_chezqui': None,  # Non présent dans le JSON
                         
                         # Secteur d'activité
-                        'id_secteur_activite': k.get("installation_starlink/detail_info/verification_kit/secteur_activite", ""),
+                        'id_secteur_activite_id': k.get("installation_starlink/detail_info/verification_kit/secteur_activite", ""),
                         'autre_secteur_activite': None,  # Non présent dans le JSON
                         
                         # Niveau signal
