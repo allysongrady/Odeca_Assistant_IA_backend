@@ -77,6 +77,7 @@ class ExtensionMaterielsExpandSerializer(serializers.ModelSerializer):
 class ProformaExtensionExpandSerializer(serializers.Serializer):
     materiel_id = serializers.IntegerField()
     montant = serializers.CharField(allow_null=True, required=False)
+    quantite = serializers.IntegerField(allow_null=True, required=False)
     materiel_details = serializers.SerializerMethodField()
 
     def get_materiel_details(self, obj):
@@ -287,7 +288,8 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
                 StarlinkProformaExtension.objects.create(
                     id_proformat_client=proforma_client,
                     materiel_id=materiel,
-                    montant=extension_data.get('prix', 0)
+                    montant=extension_data.get('prix', 0),
+                    quantite=extension_data.get('quantite', 1)
                 )
             except StarlinkExtensionMateriels.DoesNotExist:
                 raise serializers.ValidationError({"materiel_id": f"Matériel {extension_data.get('materiel_id')} non trouvé"})
@@ -300,6 +302,8 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         kits_data = validated_data.pop('kits', None)
         abonnements_data = validated_data.pop('abonnements', None)
         accessoires_data = validated_data.pop('accessoires', None)
+        autres_frais_data = validated_data.pop('autres_frais', None)
+        extensions_data = validated_data.pop('extensions', None)
         document = validated_data.pop('document', None)
         
         # Extraire client_id et code_client s'ils sont présents
@@ -397,6 +401,39 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
                     quantite=accessoire_data.get('quantite', 1)
                 )
         
+        # Mettre à jour les autres frais si fournis
+        if autres_frais_data is not None:
+            # Supprimer les anciens autres frais
+            StarlinkProformaAutreFrais.objects.filter(id_proformat_client=instance).delete()
+            # Créer les nouveaux autres frais
+            for autre_frais_data in autres_frais_data:
+                try:
+                    autre_frais = StarlinkAutreFrais.objects.get(autre_frais_id=autre_frais_data.get('autre_frais_id'))
+                    StarlinkProformaAutreFrais.objects.create(
+                        id_proformat_client=instance,
+                        autre_frais_id=autre_frais,
+                        montant=autre_frais_data.get('prix', 0)
+                    )
+                except StarlinkAutreFrais.DoesNotExist:
+                    raise serializers.ValidationError({"autre_frais_id": f"Autre frais {autre_frais_data.get('autre_frais_id')} non trouvé"})
+        
+        # Mettre à jour les extensions si fournis
+        if extensions_data is not None:
+            # Supprimer les anciennes extensions
+            StarlinkProformaExtension.objects.filter(id_proformat_client=instance).delete()
+            # Créer les nouvelles extensions
+            for extension_data in extensions_data:
+                try:
+                    materiel = StarlinkExtensionMateriels.objects.get(materiel_id=extension_data.get('materiel_id'))
+                    StarlinkProformaExtension.objects.create(
+                        id_proformat_client=instance,
+                        materiel_id=materiel,
+                        montant=extension_data.get('prix', 0),
+                        quantite=extension_data.get('quantite', 1)
+                    )
+                except StarlinkExtensionMateriels.DoesNotExist:
+                    raise serializers.ValidationError({"materiel_id": f"Matériel {extension_data.get('materiel_id')} non trouvé"})
+        
         return instance
 
 
@@ -486,7 +523,7 @@ class StarlinkProformaClientSerializer(serializers.ModelSerializer):
     
     def get_extension_materiels(self, obj):
         extension_materiels = StarlinkProformaExtension.objects.filter(id_proformat_client=obj)
-        extension_materiels_data = [{'materiel_id': a.materiel_id.materiel_id if a.materiel_id else None, 'montant': a.montant} for a in extension_materiels]
+        extension_materiels_data = [{'materiel_id': a.materiel_id.materiel_id if a.materiel_id else None, 'montant': a.montant, 'quantite': a.quantite} for a in extension_materiels]
         
         # Check if expand is requested
         request = self.context.get('request')
