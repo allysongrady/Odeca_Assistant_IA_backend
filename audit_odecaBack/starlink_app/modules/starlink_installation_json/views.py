@@ -314,7 +314,7 @@ def traitement_starlink_installation_auto(request):
                         'reference_demande': k.get("installation_starlink/info_complementaire/reference_demande", ""),
                         'reference_existe': None,  # Non présent dans le JSON
                         # 'id_json': k.get("_id", ""),
-                        'id_json_id': record.id_json,
+                        'id_json': record.id_json,
                         'device': k.get("deviceid", ""),
                         'is_pv': False,  # Non présent, valeur par défaut
                         
