@@ -997,7 +997,7 @@ def traitement_starlink_survey_auto(request):
                     processed_ids.append(record.id_json)
 
                     results.append({
-                        "test": test,
+                        # "test": test,
                         "survey_id": survey.pk,
                         "json_id": record.id_json,
                         "status": "success"
