@@ -183,7 +183,7 @@ def traitement_starlink_installation_auto(request):
                     
                     # Cas 1: None ou vide
                     if not data_json_raw:
-                        raise ValueError(f"data_json vide pour record {record.id}")
+                        raise ValueError(f"data_json vide pour record {record.id_json}")
                     
                     # Cas 2: Chaîne JSON
                     if isinstance(data_json_raw, str):
@@ -193,11 +193,11 @@ def traitement_starlink_installation_auto(request):
                             # Essayer de nettoyer la chaîne si elle est mal formatée
                             cleaned = data_json_raw.strip().strip('"').strip("'")
                             if cleaned in ('null', 'None', 'undefined', ''):
-                                raise ValueError(f"data_json est null/undefined pour record {record.id}")
+                                raise ValueError(f"data_json est null/undefined pour record {record.id_json}")
                             try:
                                 x = json.loads(cleaned)
                             except JSONDecodeError:
-                                raise ValueError(f"JSON invalide pour record {record.id}: {data_json_raw[:100]}")
+                                raise ValueError(f"JSON invalide pour record {record.id_json}: {data_json_raw[:5]}")
                     else:
                         x = data_json_raw
                     
