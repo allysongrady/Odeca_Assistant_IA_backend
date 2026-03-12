@@ -934,7 +934,7 @@ def traitement_starlink_survey_auto(request):
 
                         tech_data = {
                             "survey_id": survey,
-                            "id_technicien": int(tech_id)
+                            "id_technicien_id": int(tech_id)
                             if tech_id and str(tech_id).isdigit()
                             else None,
                             "autre_technicien": item.get(
@@ -959,7 +959,7 @@ def traitement_starlink_survey_auto(request):
                     for util_id in values:
                         starlink_survey_utilisation_prevue.objects.create(
                             survey_id=survey,
-                            utilisation_prevue_id=util_id
+                            utilisation_prevue_id_id=util_id
                         )
                     
                     # ==========================================
