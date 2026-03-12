@@ -368,7 +368,7 @@ def traitement_starlink_installation_auto(request):
                         )
 
                         tech_data = {
-                            "installation_id_id": installation,
+                            "installation_id": installation,
                             "id_technicien_id": int(tech_id)
                             if tech_id and str(tech_id).isdigit()
                             else None,
@@ -393,7 +393,7 @@ def traitement_starlink_installation_auto(request):
 
                     for util_id in values:
                         starlink_installation_validation_kit.objects.create(
-                            installation_starlink_id_id=installation,
+                            installation_starlink_id=installation,
                             id_validation_id=util_id
                         )
                     
@@ -416,7 +416,7 @@ def traitement_starlink_installation_auto(request):
 
                             if image_file: #create TB
                                 starlink_installation_image_kit.objects.create(
-                                    id_installation_id=installation,
+                                    id_installation=installation,
                                     path_kit_image=image_file
                                 )
 
