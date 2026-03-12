@@ -274,11 +274,11 @@ def traitement_starlink_installation_auto(request):
                         'numero_kit': k.get("installation_starlink/detail_info/numero_kit", ""),
                         'installation_kit_id': k.get("installation_starlink/detail_info/service_demande/installation_kit", ""),
                         'type_abonnement_id_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
-                        'abonnement_id': k.get("installation_starlink/detail_info/service_demande/typeabonnement", ""),
+                        'abonnement_id': int(k.get("installation_starlink/detail_info/service_demande/typeabonnement")) if k.get("installation_starlink/detail_info/service_demande/typeabonnement") else None,
                         
                         # Installation
                         'coordonne_releve_id': k.get("installation_starlink/info_complementaire/Cordonnee_releve", ""),
-                        'installation_avec_support': k.get("installation_starlink/detail_info/installation_avec_support", ""),
+                        'installation_avec_support': int(k.get("installation_starlink/detail_info/installation_avec_support")) if k.get("installation_starlink/detail_info/installation_avec_support") else None,
                         'id_installation_support_type': k.get("installation_starlink/detail_info/installation_support_type", ""),
                         'chemin_cable': None,  # Non présent dans le JSON
                         'autre_chemin_cable': None,  # Non présent dans le JSON
