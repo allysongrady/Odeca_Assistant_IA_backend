@@ -162,7 +162,7 @@ from json import JSONDecodeError
 @permission_classes([AllowAny])
 def traitement_starlink_installation_auto(request):
     try:
-        records_to_process = starlink_installation_json.objects.filter(traite=False).order_by('date_insertion')[:5]
+        records_to_process = starlink_installation_json.objects.filter(traite=False).order_by('date_insertion')[:10]
         
         if not records_to_process.exists():
             return Response({
