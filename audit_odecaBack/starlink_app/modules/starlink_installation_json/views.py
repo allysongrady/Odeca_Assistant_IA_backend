@@ -394,7 +394,7 @@ def traitement_starlink_installation_auto(request):
                     for util_id in values:
                         starlink_installation_validation_kit.objects.create(
                             installation_starlink_id_id=installation,
-                            id_validation=util_id
+                            id_validation_id=util_id
                         )
                     
                     # ==========================================
