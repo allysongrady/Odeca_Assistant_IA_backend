@@ -158,7 +158,6 @@ def download_attachment(attachment):
 
 import json
 from json import JSONDecodeError
-
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def traitement_starlink_installation_auto(request):
@@ -181,11 +180,8 @@ def traitement_starlink_installation_auto(request):
                 with transaction.atomic():
                     data_json_raw = record.data_json
                     
-                    # DEBUG complet
-                    print(f"DEBUG Record {record_identifier}:")
-                    print(f"  Type: {type(data_json_raw)}")
-                    print(f"  Repr: {repr(data_json_raw[:200] if data_json_raw else 'None')}")
-                    print(f"  Len: {len(data_json_raw) if data_json_raw else 0}")
+                    # DEBUG
+                    print(f"DEBUG Record {record_identifier}: {repr(data_json_raw[:100])}")
                     
                     # Cas 1: None ou vide
                     if not data_json_raw:
@@ -195,51 +191,53 @@ def traitement_starlink_installation_auto(request):
                     if isinstance(data_json_raw, dict):
                         k = data_json_raw
                     
-                    # Cas 3: Chaîne - traitement spécial pour le double encodage
+                    # Cas 3: Chaîne - traitement du JSON malformé avec ""
                     elif isinstance(data_json_raw, str):
                         cleaned = data_json_raw.strip()
                         
-                        # Si ça commence par '"{' ou '"[' c'est du JSON doublement encodé
-                        if cleaned.startswith('"') and (cleaned[1:].startswith('{') or cleaned[1:].startswith('[')):
-                            try:
-                                # Décoder la chaîne externe (enlève les guillemets extérieurs)
-                                cleaned = json.loads(cleaned)
-                                print(f"  Après premier json.loads: {repr(cleaned[:100])}")
-                            except JSONDecodeError as e:
-                                print(f"  Erreur premier json.loads: {e}")
+                        # Si on voit des "" partout, c'est du JSON avec échappement
+                        if '""' in cleaned:
+                            # Remplacer les "" par "
+                            cleaned = cleaned.replace('""', '"')
+                            print(f"  Après replace: {repr(cleaned[:100])}")
                         
-                        # Maintenant parser le vrai JSON
+                        # Si ça commence par '"{' c'est encore encodé
+                        if cleaned.startswith('"') and cleaned.endswith('"'):
+                            try:
+                                cleaned = json.loads(cleaned)
+                                print(f"  Après json.loads externe: {repr(cleaned[:100])}")
+                            except:
+                                pass
+                        
+                        # Parser le JSON final
                         if isinstance(cleaned, str):
                             try:
                                 k = json.loads(cleaned)
-                                print(f"  Après deuxième json.loads: type={type(k)}")
                             except JSONDecodeError as e:
-                                print(f"  Erreur deuxième json.loads: {e}")
                                 raise ValueError(f"JSON invalide pour record {record_identifier}: {cleaned[:100]}")
                         else:
-                            k = cleaned  # Déjà parsé
+                            k = cleaned
                     else:
-                        raise ValueError(f"Type inattendu pour data_json: {type(data_json_raw)}")
+                        raise ValueError(f"Type inattendu: {type(data_json_raw)}")
                     
-                    # Vérifier qu'on a bien un dict
+                    # Vérifier
                     if not isinstance(k, dict):
-                        raise ValueError(f"data_json ne contient pas un objet JSON valide pour record {record_identifier}, type={type(k)}")
+                        raise ValueError(f"Pas un dict: {type(k)}")
                     
-                    print(f"  Clés trouvées: {list(k.keys())[:10]}")
+                    print(f"  Clés: {list(k.keys())[:5]}")
+                    
+                    # ... RESTE DU CODE (GPS, attachments, data, etc.) ...
+                    
+                    # GPS
                     ma_list = k.get("_geolocation", [])
                     
-                     # =========================
                     # ATTACHMENTS
-                    # =========================
-
                     attachments = k.get("_attachments", [])
-
                     attachments_map = {
                         att.get("question_xpath"): att
                         for att in attachments
                         if att.get("question_xpath")
                     }
-                    
                     # ==========================================
                     # MAPPING CORRIGÉ DES DONNÉES
                     # ==========================================
