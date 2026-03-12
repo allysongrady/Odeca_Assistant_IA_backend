@@ -785,7 +785,7 @@ def download_attachment(attachment):
 def traitement_starlink_survey_auto(request):
     try:
         # Récupérer les IDs des enregistrements non traités
-        records_to_process = starlink_survey_json.objects.filter(traite=False)
+        records_to_process = starlink_survey_json.objects.filter(traite=False).order_by('date_insertion')[:5]  # Limiter à 100 pour éviter les surcharges
         
         if not records_to_process.exists():
             return Response({
