@@ -1,4 +1,5 @@
 import django_filters
+from django.db.models import Q
 from .models import starlink_installation
 
 
@@ -16,22 +17,99 @@ class starlink_installationFilter(django_filters.FilterSet):
     colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID = django_filters.NumberFilter(
         field_name='colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID'
     )
+    
+    # Filtres pour code_client (champ direct dans starlink_installation)
+    # Ces filtres recherchent dans le champ code_client de la table starlink_installation
+    code_client = django_filters.CharFilter(field_name='code_client', lookup_expr='icontains')
+    code_client__exact = django_filters.CharFilter(field_name='code_client', lookup_expr='exact')
+    
+    # Filtres pour rechercher dans la table starlink_client
+    # Recherche dans la colonne 'code' de starlink_client
+    client_code = django_filters.CharFilter(method='filter_by_client_code')
+    client_code__exact = django_filters.CharFilter(method='filter_by_client_code_exact')
+    
+    # Recherche dans la colonne 'code_new' de starlink_client
+    client_code_new = django_filters.CharFilter(method='filter_by_client_code_new')
+    client_code_new__exact = django_filters.CharFilter(method='filter_by_client_code_new_exact')
+
+    def filter_by_client_code(self, queryset, name, value):
+        """
+        Filtre les installations où code_client correspond à la colonne 'code' de starlink_client
+        Recherche partielle (ILIKE)
+        """
+        return queryset.extra(
+            where=[
+                """EXISTS (
+                    SELECT 1 FROM starlink.starlink_client sc 
+                    WHERE sc.code ILIKE %s 
+                    AND starlink_installation.code_client = sc.code
+                )"""
+            ],
+            params=[f'%{value}%']
+        )
+    
+    def filter_by_client_code_exact(self, queryset, name, value):
+        """
+        Filtre les installations où code_client correspond exactement à la colonne 'code' de starlink_client
+        """
+        return queryset.extra(
+            where=[
+                """EXISTS (
+                    SELECT 1 FROM starlink.starlink_client sc 
+                    WHERE sc.code = %s 
+                    AND starlink_installation.code_client = sc.code
+                )"""
+            ],
+            params=[value]
+        )
+    
+    def filter_by_client_code_new(self, queryset, name, value):
+        """
+        Filtre les installations où code_client correspond à la colonne 'code_new' de starlink_client
+        Recherche partielle (ILIKE)
+        """
+        return queryset.extra(
+            where=[
+                """EXISTS (
+                    SELECT 1 FROM starlink.starlink_client sc 
+                    WHERE sc.code_new ILIKE %s 
+                    AND starlink_installation.code_client = sc.code_new
+                )"""
+            ],
+            params=[f'%{value}%']
+        )
+    
+    def filter_by_client_code_new_exact(self, queryset, name, value):
+        """
+        Filtre les installations où code_client correspond exactement à la colonne 'code_new' de starlink_client
+        """
+        return queryset.extra(
+            where=[
+                """EXISTS (
+                    SELECT 1 FROM starlink.starlink_client sc 
+                    WHERE sc.code_new = %s 
+                    AND starlink_installation.code_client = sc.code_new
+                )"""
+            ],
+            params=[value]
+        )
 
     class Meta:
         model = starlink_installation
         fields = [
-             'province_id',
-    'commune_id',
-    'commune_id__PROVINCE_ID',
-    'zone_id',
-    'zone_id__COMMUNE_ID',
-    'zone_id__COMMUNE_ID__PROVINCE_ID',
-    'colline_id',
-    'colline_id__ZONE_ID',
-    'colline_id__ZONE_ID__COMMUNE_ID',
-    'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
-    'type_kit_id',
-    'type_abonnement_id',
-]
+            'province_id',
+            'commune_id',
+            'commune_id__PROVINCE_ID',
+            'zone_id',
+            'zone_id__COMMUNE_ID',
+            'zone_id__COMMUNE_ID__PROVINCE_ID',
+            'colline_id',
+            'colline_id__ZONE_ID',
+            'colline_id__ZONE_ID__COMMUNE_ID',
+            'colline_id__ZONE_ID__COMMUNE_ID__PROVINCE_ID',
+            'type_kit_id',
+            'type_abonnement_id',
+            'code_client',
+        ]
             
   

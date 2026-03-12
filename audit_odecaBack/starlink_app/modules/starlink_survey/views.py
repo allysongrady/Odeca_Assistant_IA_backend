@@ -13,6 +13,19 @@ class starlink_surveyAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_read = J_starlink_surveySerializer
     serializer_class_write = I_starlink_surveySerializer
     filterset_class = starlink_surveyFilter
+    search_fields = [
+        'nom_client',
+        'code_client',
+        'site',
+        'adresse_site',
+        'personne_contact',
+        'telephone',
+        'adresse_email',
+        'latitude',
+        'longitude',
+        'reference_commande',
+        'deviceid',
+    ]
     permit_list_expands = [
     'province_id',
     'commune_id',

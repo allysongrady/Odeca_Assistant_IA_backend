@@ -159,10 +159,15 @@ DATABASES = {
         'HOST': DB_HOST,
         'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=starlink,vision,meteo,public'
+            'options': '-c search_path=starlink,vision,meteo,public',
+            'connect_timeout': 10,  # Timeout de connexion
+            'keepalives': 1,  # Activer les keepalives TCP
+            'keepalives_idle': 30,  # Temps avant premier keepalive
+            'keepalives_interval': 10,  # Intervalle entre keepalives
+            'keepalives_count': 5,  # Nombre de tentatives
         },
-        'CONN_MAX_AGE': 600,  # Réutiliser les connexions pendant 10 minutes
-        'CONN_HEALTH_CHECKS': True,  # Vérifier la santé des connexions
+        'CONN_MAX_AGE': 0,  # Désactiver le pooling pour tester
+        'CONN_HEALTH_CHECKS': True,
     }
 }
 
