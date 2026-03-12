@@ -156,6 +156,8 @@ def download_attachment(attachment):
     except Exception:
         return None
 
+import json
+from json import JSONDecodeError
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -179,15 +181,34 @@ def traitement_starlink_installation_auto(request):
                     # Parser le JSON (gestion double encodage)
                     data_json_raw = record.data_json
                     
+                    # Cas 1: None ou vide
+                    if not data_json_raw:
+                        raise ValueError(f"data_json vide pour record {record.id}")
+                    
+                    # Cas 2: Chaîne JSON
                     if isinstance(data_json_raw, str):
-                        x = json.loads(data_json_raw)
+                        try:
+                            x = json.loads(data_json_raw)
+                        except JSONDecodeError as e:
+                            # Essayer de nettoyer la chaîne si elle est mal formatée
+                            cleaned = data_json_raw.strip().strip('"').strip("'")
+                            if cleaned in ('null', 'None', 'undefined', ''):
+                                raise ValueError(f"data_json est null/undefined pour record {record.id}")
+                            try:
+                                x = json.loads(cleaned)
+                            except JSONDecodeError:
+                                raise ValueError(f"JSON invalide pour record {record.id}: {data_json_raw[:100]}")
                     else:
                         x = data_json_raw
                     
+                    # Cas 3: Double encodage (chaîne JSON dans chaîne JSON)
+                    k = x
                     if isinstance(x, str):
-                        k = json.loads(x)
-                    else:
-                        k = x
+                        try:
+                            k = json.loads(x)
+                        except JSONDecodeError:
+                            # Ce n'est pas un JSON, garder la valeur originale
+                            k = x
                     
                     # GPS
                     ma_list = k.get("_geolocation", [])
