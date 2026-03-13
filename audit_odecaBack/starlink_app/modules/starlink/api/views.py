@@ -712,12 +712,12 @@ def starlink_notification_abonnement_cron(request):
                     template="starlink_notification_consommation_100.html"
                     subject=f"Action requise – Abonnement Starlink arrivé à 100 %"
                     
-                # getAllEmail = ['marcellinlukindula@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
+                # getAllEmail = ['bimotiva1@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
                 
                 # Envoyer l'email
                 context = {
                     # "MESSAGE":message,
-                    "EMAIL": 'marcellinlukindula@gmail.com', # par defaut, on peut récupérer l'email du client si disponible
+                    "EMAIL": 'bimotiva1@gmail.com', # par defaut, on peut récupérer l'email du client si disponible
                     "TEMPLATE": template,
                     "SUBJECT": subject,
                     "NOM_SITE":site,
