@@ -15,8 +15,8 @@ class starlink_notification_consommation(models.Model):
     data_limit = models.CharField(max_length=255,null=True,blank=True,db_column='data_limit')
     message = models.CharField(max_length=255,null=True,blank=True,db_column='message')
     status = models.BooleanField(default=True,null=True,blank=True,db_column='status')
-    billing_cycle_start = models.BooleanField(default=True,null=True,blank=True,db_column='billing_cycle_start')
-    billing_cycle_end = models.BooleanField(default=True,null=True,blank=True,db_column='billing_cycle_end')
+    billing_cycle_start = models.CharField(max_length=255,null=True,blank=True,db_column='billing_cycle_start')
+    billing_cycle_end = models.CharField(max_length=255,null=True,blank=True,db_column='billing_cycle_end')
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True, db_column='created_at')
 
     class Meta:
