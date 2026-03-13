@@ -24,33 +24,45 @@ class starlink_installationFilter(django_filters.FilterSet):
     
     def filter_by_code_client(self, queryset, name, value):
         """
-        Filtre les installations où code_client correspond à 'code' OU 'code_new' de starlink_client
-        Recherche partielle (ILIKE) dans les deux colonnes
+        Filtre les installations où:
+        1. code_client (dans starlink_installation) contient la valeur recherchée
+        OU
+        2. code_client correspond à 'code' OU 'code_new' de starlink_client
+        Recherche partielle (ILIKE)
         """
         return queryset.extra(
             where=[
-                """EXISTS (
-                    SELECT 1 FROM starlink.starlink_client sc 
-                    WHERE (sc.code ILIKE %s OR sc.code_new ILIKE %s)
-                    AND starlink_installation.code_client IN (sc.code, sc.code_new)
+                """(
+                    starlink_installation.code_client ILIKE %s
+                    OR EXISTS (
+                        SELECT 1 FROM starlink.starlink_client sc 
+                        WHERE (sc.code ILIKE %s OR sc.code_new ILIKE %s)
+                        AND starlink_installation.code_client IN (sc.code, sc.code_new)
+                    )
                 )"""
             ],
-            params=[f'%{value}%', f'%{value}%']
+            params=[f'%{value}%', f'%{value}%', f'%{value}%']
         )
     
     def filter_by_code_client_exact(self, queryset, name, value):
         """
-        Filtre les installations où code_client correspond exactement à 'code' OU 'code_new' de starlink_client
+        Filtre les installations où:
+        1. code_client (dans starlink_installation) correspond exactement à la valeur
+        OU
+        2. code_client correspond exactement à 'code' OU 'code_new' de starlink_client
         """
         return queryset.extra(
             where=[
-                """EXISTS (
-                    SELECT 1 FROM starlink.starlink_client sc 
-                    WHERE (sc.code = %s OR sc.code_new = %s)
-                    AND starlink_installation.code_client IN (sc.code, sc.code_new)
+                """(
+                    starlink_installation.code_client = %s
+                    OR EXISTS (
+                        SELECT 1 FROM starlink.starlink_client sc 
+                        WHERE (sc.code = %s OR sc.code_new = %s)
+                        AND starlink_installation.code_client IN (sc.code, sc.code_new)
+                    )
                 )"""
             ],
-            params=[value, value]
+            params=[value, value, value]
         )
     
     # Filtres pour rechercher dans la table starlink_client (filtres séparés si besoin)
