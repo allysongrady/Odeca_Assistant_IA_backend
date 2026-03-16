@@ -698,6 +698,7 @@ def starlink_notification_abonnement_cron(request):
                 derniere_notification = starlink_notification_consommation.objects.filter(
                     service_line=service_line,
                     type=notification_type,
+                    client_id=int(abonnement.client_id.id),
                 ).first()
                 
                 if derniere_notification:
