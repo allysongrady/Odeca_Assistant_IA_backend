@@ -13,6 +13,7 @@ from .serialisers import (
     I_StarlinkAncienClientSpidernetFrauduleuxSerializer,
 )
 from .filters import StarlinkAncienClientSpidernetFrauduleuxFilter
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from gestionUtilisateur.utils import DynamicExpandMixin
 from cafe_app.utils import CustomPagination
 
@@ -26,7 +27,11 @@ def _send_notification_email(instance):
     try:
         enregistre_par = "—"
         if instance.user_id:
-            enregistre_par = f"{instance.user_id.nom} {instance.user_id.prenom or ''}".strip()
+            try:
+                user = admin_user_new.objects.get(admin_id=int(instance.user_id))
+                enregistre_par = f"{user.nom} {user.prenom or ''}".strip()
+            except (admin_user_new.DoesNotExist, ValueError, TypeError):
+                enregistre_par = instance.user_id
 
         context = {
             "nom_client": instance.nom_client,
@@ -64,7 +69,6 @@ class StarlinkAncienClientSpidernetFrauduleuxAPIView(DynamicExpandMixin, FlexFie
     serializer_class_write = I_StarlinkAncienClientSpidernetFrauduleuxSerializer
     filterset_class = StarlinkAncienClientSpidernetFrauduleuxFilter
     pagination_class = CustomPagination
-    permit_list_expands = ['user_id', 'user_id.profil_id', 'user_id.fonction_id']
     search_fields = [
         'nom_client',
         'nif',
@@ -74,8 +78,13 @@ class StarlinkAncienClientSpidernetFrauduleuxAPIView(DynamicExpandMixin, FlexFie
         'email_personne_contact',
     ]
 
+    def get_serializer_class(self):
+        if self.request.method in ('POST', 'PUT', 'PATCH'):
+            return I_StarlinkAncienClientSpidernetFrauduleuxSerializer
+        return J_StarlinkAncienClientSpidernetFrauduleuxSerializer
+
     def create(self, request, *args, **kwargs):
-        serializer = self.serializer_class_write(data=request.data)
+        serializer = I_StarlinkAncienClientSpidernetFrauduleuxSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         instance = serializer.save()
         _send_notification_email(instance)

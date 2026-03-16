@@ -1,5 +1,4 @@
 from django.db import models
-from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 
 class StarlinkAncienClientSpidernetFrauduleux(models.Model):
@@ -12,13 +11,7 @@ class StarlinkAncienClientSpidernetFrauduleux(models.Model):
     telephone_personne_contact = models.CharField(max_length=50, null=True, blank=True)
     email_personne_contact = models.CharField(max_length=255, null=True, blank=True)
     date_resiliation_fibre_optique = models.DateField(null=True, blank=True)
-    user_id = models.ForeignKey(
-        admin_user_new,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        db_column='user_id'
-    )
+    user_id = models.CharField(max_length=150, null=True, blank=True, db_column='user_id')
     date_enregistrement = models.DateTimeField(auto_now_add=True)
 
     class Meta:
