@@ -3,7 +3,6 @@ from .models import starlink_abonnement_paiement
 
 
 class StarlinkAbonnementPaiementFilter(django_filters.FilterSet):
-    """Filtres pour les paiements d'abonnement Starlink"""
     
     # Filtres par date
     date_insertion = django_filters.DateTimeFilter(field_name='date_insertion')

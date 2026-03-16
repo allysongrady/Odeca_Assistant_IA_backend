@@ -8,6 +8,10 @@ class starlink_surveyFilter(django_filters.FilterSet):
     date_insertion__gte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='gte')
     date_insertion__lte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='lte')
 
+    date_survey = django_filters.DateFilter(field_name='date_survey', lookup_expr='exact')
+    date_survey__gte = django_filters.DateFilter(field_name='date_survey', lookup_expr='gte')
+    date_survey__lte = django_filters.DateFilter(field_name='date_survey', lookup_expr='lte')
+
     # Filtres sur relations (interdits dans Meta.fields, déclarés explicitement)
     commune_id__PROVINCE_ID = django_filters.NumberFilter(field_name='commune_id__PROVINCE_ID')
     zone_id__COMMUNE_ID = django_filters.NumberFilter(field_name='zone_id__COMMUNE_ID')
