@@ -8,6 +8,10 @@ class starlink_installationFilter(django_filters.FilterSet):
     date_insertion__gte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='gte')
     date_insertion__lte = django_filters.DateTimeFilter(field_name='date_insertion', lookup_expr='lte')
 
+    date_installation = django_filters.DateFilter(field_name='date_installation', lookup_expr='date')
+    date_installation__gte = django_filters.DateFilter(field_name='date_installation', lookup_expr='gte')
+    date_installation__lte = django_filters.DateFilter(field_name='date_installation', lookup_expr='lte')
+
     # Filtres sur relations (interdits dans Meta.fields, déclarés explicitement)
     commune_id__PROVINCE_ID = django_filters.NumberFilter(field_name='commune_id__PROVINCE_ID')
     zone_id__COMMUNE_ID = django_filters.NumberFilter(field_name='zone_id__COMMUNE_ID')
