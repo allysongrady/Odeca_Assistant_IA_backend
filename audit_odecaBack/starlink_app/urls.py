@@ -79,6 +79,7 @@ from .modules.starlink_installation_technicien.views import starlink_installatio
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
 from .modules.starlink_installation_validation.views import starlink_installation_validationAPIView
 from .modules.starlink_programme_mission_terrain.views import StarlinkProgrammeMissionTerrainAPIView
+from .modules.starlink_ancien_client_spidernet_frauduleux.views import StarlinkAncienClientSpidernetFrauduleuxAPIView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -152,6 +153,7 @@ router.register("starlink_installation_validation_kit", starlink_installation_va
 router.register("starlink_programme_mission_terrain", StarlinkProgrammeMissionTerrainAPIView)
 router.register("starlink_survey_utilisation_prevue", starlink_survey_utilisation_prevueAPIView)
 router.register("starlink_installation_secteur_activite",StarlinkInstallationSecteurActiviteAPIView)
+router.register("starlink_ancien_client_spidernet_frauduleux", StarlinkAncienClientSpidernetFrauduleuxAPIView, basename="starlink_ancien_client_spidernet_frauduleux")
 
 urlpatterns = [
     path('', include(router.urls)),
