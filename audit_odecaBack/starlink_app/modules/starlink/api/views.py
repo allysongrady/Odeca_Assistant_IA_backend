@@ -679,7 +679,8 @@ def starlink_notification_abonnement_cron(request):
                 total_opt_in_gb = current_cycle.get('totalOptInPriorityGB', 0)
                 
                 # Consommation totale (priority + standard + opt-in)
-                total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
+                # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
+                total_consumed_gb = total_priority_gb
                 
                 # Calculer le pourcentage
                 percentage = (total_consumed_gb / usage_limit_gb * 100) if usage_limit_gb > 0 else 0
