@@ -33,35 +33,64 @@ class StarinkNotificationClientProformaView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         data = serializer.validated_data
-        proforma = data['id_proforma_client']
+
+        # Récupérer le proforma
+        try:
+            proforma = starlink_proforma_client.objects.get(id_proforma_client=data['id_proforma_client'])
+        except starlink_proforma_client.DoesNotExist:
+            return Response({'id_proforma_client': 'Proforma introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+
         email_dest = data.get('email') or proforma.email_client
-        document_path = data.get('document_path')
 
+        # Texte fixe
+        sujet = f"Votre proforma Starlink – Réf. {proforma.reference_proforma}"
+        body = (
+            f"Madame, Monsieur {proforma.nom_client},\n\n"
+            f"Veuillez trouver ci-joint votre proforma Starlink (réf. {proforma.reference_proforma}).\n\n"
+            f"Pour toute question, n'hésitez pas à nous contacter.\n\n"
+            f"Cordialement,\nMediabox – Service Starlink"
+        )
+
+        # Gérer le fichier uploadé
+        document_file = data.get('document')
         attachment = None
-        if document_path:
-            abs_path = os.path.join(settings.BASE_DIR, document_path.lstrip('/'))
-            if os.path.exists(abs_path):
-                attachment = abs_path
+        document_path = None
 
+        if document_file:
+            import os
+            upload_dir = os.path.join(settings.MEDIA_ROOT, 'proformas')
+            os.makedirs(upload_dir, exist_ok=True)
+            file_ext = os.path.splitext(document_file.name)[1]
+            file_name = f"proforma_{proforma.reference_proforma}{file_ext}"
+            file_path = os.path.join(upload_dir, file_name)
+            with open(file_path, 'wb+') as dest:
+                for chunk in document_file.chunks():
+                    dest.write(chunk)
+            document_path = f"media/proformas/{file_name}"
+            attachment = file_path
+
+        # Envoi de l'email
         context = {
-            'SUBJECT': data['sujet'],
+            'SUBJECT': sujet,
             'TEMPLATE': 'default_email.html',
             'EMAIL': email_dest,
-            'message_contenu': data['body'],
+            'message_contenu': body,
             'ATTACHMENT': attachment,
         }
         email_sent = send_email_auto(context)
 
+        # Enregistrement
         notification = starlink_notification_client_proforma.objects.create(
             id_proforma_client=proforma,
-            userid=data.get('userid'),
-            sujet=data['sujet'],
-            body=data['body'],
+            userid_id=data.get('userid'),
+            sujet=sujet,
+            body=body,
             document_path=document_path,
             email=email_dest,
             est_envoye=email_sent,
         )
 
+        # Mise à jour est_notifier
         starlink_proforma_client.objects.filter(
             id_proforma_client=proforma.id_proforma_client
         ).update(est_notifier=1)

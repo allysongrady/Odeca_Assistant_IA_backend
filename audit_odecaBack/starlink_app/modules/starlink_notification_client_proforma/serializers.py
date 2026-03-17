@@ -8,10 +8,8 @@ class StarinkNotificationClientProformaSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class StarinkNotificationClientProformaCreateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = starlink_notification_client_proforma
-        fields = [
-            'id_proforma_client', 'userid', 'sujet', 'body',
-            'document_path', 'email'
-        ]
+class StarinkNotificationClientProformaCreateSerializer(serializers.Serializer):
+    id_proforma_client = serializers.IntegerField()
+    userid = serializers.IntegerField(required=False, allow_null=True)
+    email = serializers.EmailField(required=False, allow_null=True, allow_blank=True)
+    document = serializers.FileField(required=False, allow_null=True)
