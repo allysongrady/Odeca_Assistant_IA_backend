@@ -95,6 +95,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
     is_installation = serializers.BooleanField(required=False)
     is_support = serializers.BooleanField(required=False)
     is_ott = serializers.BooleanField(required=False)
+    est_notifier = serializers.IntegerField(required=False, default=0)
     kits = serializers.JSONField(required=False, write_only=True)
     abonnements = serializers.JSONField(required=False, write_only=True)
     accessoires = serializers.JSONField(required=False, write_only=True)
@@ -106,7 +107,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
         model = starlink_proforma_client
         fields = [
             'id_proforma_client', 'client_id', 'code_client', 'proforma_type', 
-            'is_survey', 'is_installation', 'is_support', 'is_ott', 
+            'is_survey', 'is_installation', 'is_support', 'is_ott', 'est_notifier',
             'kits', 'abonnements', 'accessoires', 'document',
             'nom_client', 'person_contact', 'adresse', 'nif', 
             'telephone_client', 'email_client', 'reference_proforma',

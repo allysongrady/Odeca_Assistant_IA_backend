@@ -18,6 +18,7 @@ class starlink_proforma_client(models.Model):
     is_installation = models.SmallIntegerField(null=True, blank=True)
     is_support = models.SmallIntegerField(null=True, blank=True)
     is_ott = models.SmallIntegerField(null=True, blank=True)
+    est_notifier = models.SmallIntegerField(default=0, null=True, blank=True)
 
     class Meta:
         db_table = '"starlink"."starlink_proforma_client"'

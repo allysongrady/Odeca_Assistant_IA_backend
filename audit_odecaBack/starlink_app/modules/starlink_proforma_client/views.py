@@ -21,6 +21,8 @@ class StarlinkProformaClientFilter(filters.FilterSet):
             'is_survey': ['exact'],
             'is_installation': ['exact'],
             'is_support': ['exact'],
+            'is_ott': ['exact'],
+            'est_notifier': ['exact'],
             'code_user': ['exact'],
             'proforma_type': ['exact'],
             'reference_proforma': ['exact', 'icontains'],
