@@ -51,7 +51,7 @@ def _send_notification_email(instance):
         )
 
         msg = EmailMultiAlternatives(
-            subject="⚠️ Nouveau client frauduleux Spidernet enregistré",
+            subject="Information relative à l'utilisation potentiellement irrégulière de certains équipements Starlink",
             body="",
             from_email=settings.EMAIL_HOST_USER,
             to=[NOTIFICATION_EMAIL],
