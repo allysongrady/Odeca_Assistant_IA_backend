@@ -25,9 +25,6 @@ class StarinkNotificationClientProformaFilter(django_filters.FilterSet):
 
 
 class StarinkNotificationClientProformaView(APIView):
-    """
-    POST /starlink/starlink_notification_client_proforma/
-    """
 
     @transaction.atomic
     def post(self, request):
@@ -76,12 +73,7 @@ class StarinkNotificationClientProformaView(APIView):
 
 
 class StarinkNotificationClientProformaListView(ListAPIView):
-    """
-    GET /starlink/starlink_notification_client_proforma/list/
-    Filtres : id_proforma_client, userid, est_envoye, email, date_envoi, date_envoi__gte, date_envoi__lte
-    Recherche : ?search=...  (sujet, email)
-    Tri : ?ordering=date_envoi ou ?ordering=-date_envoi
-    """
+   
     serializer_class = StarinkNotificationClientProformaSerializer
     queryset = starlink_notification_client_proforma.objects.all().order_by('-date_envoi')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
