@@ -621,6 +621,8 @@ def starlink_notification_abonnement_cron(request):
         abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('id')[:5]  # Trier par ID pour un ordre prévisible
         
         notifications_envoyees = []
+        current_cycle_data = []
+        
         erreurs = []
         
         for abonnement in abonnements:
@@ -679,10 +681,21 @@ def starlink_notification_abonnement_cron(request):
                 total_opt_in_gb = current_cycle.get('totalOptInPriorityGB', 0)
                 
                 # Consommation totale (priority + standard + opt-in)
-                total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
-                
+                # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
+                total_consumed_gb = total_priority_gb
+               
+
                 # Calculer le pourcentage
                 percentage = (total_consumed_gb / usage_limit_gb * 100) if usage_limit_gb > 0 else 0
+                
+                current_cycle_data.append({
+                    'service_line': service_line,
+                    'total_consumed_gb': total_consumed_gb,
+                    'usage_limit_gb': usage_limit_gb,
+                    'percentage': round(percentage, 2),
+                    'billing_cycle_start': current_cycle.get('startDate'),
+                    'billing_cycle_end': current_cycle.get('endDate')
+                })
                 
                 # Déterminer le type de notification
                 notification_type = None
@@ -762,6 +775,7 @@ def starlink_notification_abonnement_cron(request):
         return Response({
             'status': 'success',
             'total_abonnements': len(abonnements),
+            'data': current_cycle_data,
             'notifications_envoyees': len(notifications_envoyees),
             'erreurs': len(erreurs),
             'details_notifications': notifications_envoyees,
