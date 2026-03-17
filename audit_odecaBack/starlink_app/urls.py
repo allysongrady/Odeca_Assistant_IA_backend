@@ -80,6 +80,7 @@ from .modules.starlink_installation_validation_kit.views import starlink_install
 from .modules.starlink_installation_validation.views import starlink_installation_validationAPIView
 from .modules.starlink_programme_mission_terrain.views import StarlinkProgrammeMissionTerrainAPIView
 from .modules.starlink_ancien_client_spidernet_frauduleux.views import StarlinkAncienClientSpidernetFrauduleuxAPIView
+from .modules.starlink_notification_client_proforma.views import StarinkNotificationClientProformaView, StarinkNotificationClientProformaListView
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -173,6 +174,8 @@ urlpatterns = [
     path('preview_def/', preview_def, name='preview_def'),
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
+    path('starlink_notification_client_proforma/', StarinkNotificationClientProformaView.as_view(), name='notification-client-proforma'),
+    path('starlink_notification_client_proforma/list/', StarinkNotificationClientProformaListView.as_view(), name='notification-client-proforma-list'),
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
     path('client-details/<int:client_id>/', StarlinkClientDetailsAPIView.as_view(), name='client-details-with-id'),
     path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),

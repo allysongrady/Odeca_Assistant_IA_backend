@@ -19,8 +19,7 @@ from cafe_app.utils import CustomPagination
 
 logger = logging.getLogger(__name__)
 
-NOTIFICATION_EMAIL = "jeanluckashindi812@gmail.com"
-
+NOTIFICATION_EMAIL = "romeo@mediabox.bi"
 
 def _send_notification_email(instance):
     """Envoie un email de notification après insertion d'un client frauduleux."""
