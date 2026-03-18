@@ -706,7 +706,7 @@ def starlink_notification_abonnement_cron(request):
                     'service_line': service_line,
                     'total_consumed_gb': total_consumed_gb,
                     'totalAmountGB': totalAmountGB,
-                    'percentage': round(percentage, 2),
+                    'percentage': f"{round(percentage, 1)} %",
                     'startDateUtc': startDateUtc,
                     'expirationDateUtc': expirationDateUtc
                 })
@@ -761,7 +761,7 @@ def starlink_notification_abonnement_cron(request):
                     client_id=abonnement.client_id.id,
                     code_client=code_client,
                     type=notification_type,
-                    percentage=round(percentage, 2),
+                    percentage=round(percentage, 1),
                     data_usage=total_consumed_gb,
                     data_limit=totalAmountGB,
                     message=subject,
