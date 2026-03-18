@@ -1,43 +1,80 @@
-<!DOCTYPE html>
-<html lang="fr">
+{% load static %}
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
 <head>
-    <meta charset="UTF-8">
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
-        .container { max-width: 600px; margin: 30px auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .header { background-color: #c0392b; padding: 20px 30px; color: #ffffff; }
-        .header h2 { margin: 0; font-size: 20px; }
-        .body { padding: 30px; color: #333333; }
-        .body p { line-height: 1.6; }
-        .info-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        .info-table td { padding: 8px 12px; border: 1px solid #e0e0e0; font-size: 14px; }
-        .info-table td:first-child { background-color: #f9f9f9; font-weight: bold; width: 40%; }
-        .footer { background-color: #f4f4f4; padding: 15px 30px; text-align: center; font-size: 12px; color: #999999; }
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Information relative à l'utilisation potentiellement irrégulière de certains équipements Starlink</title>
+    <style type="text/css">
+        body { margin: 0; padding: 0; background-color: #f4f6f8; font-family: Arial, Helvetica, sans-serif; }
+        table { border-spacing: 0; border-collapse: collapse; }
+        img { border: 0; outline: none; text-decoration: none; display: block; }
+        .container { width: 100%; background-color: #f4f6f8; padding: 30px 0; }
+        .content { max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .header-img, .footer-img { width: 100%; max-width: 600px; height: auto; }
+        .objet-bar { background-color: #eaf0f8; padding: 12px 30px; border-left: 4px solid #1a3a5c; }
+        .objet-bar p { margin: 0; font-size: 13px; color: #1a3a5c; }
+        .body { padding: 30px; color: #333333; font-size: 14px; line-height: 1.8; }
+        .body p { margin: 0 0 14px 0; }
+        .highlight { font-weight: bold; }
+        .info-section { margin: 20px 0; border: 1px solid #dce3ec; border-radius: 6px; overflow: hidden; }
+        .info-section .section-title { background-color: #1a3a5c; color: #ffffff; padding: 10px 16px; font-size: 13px; font-weight: bold; }
+        .info-table { width: 100%; border-collapse: collapse; }
+        .info-table td { padding: 9px 14px; border-bottom: 1px solid #e8edf3; font-size: 13px; }
+        .info-table tr:last-child td { border-bottom: none; }
+        .info-table td:first-child { background-color: #f5f8fc; font-weight: bold; width: 42%; color: #1a3a5c; }
+        .info-table td:last-child { color: #444; }
+        .signature { margin-top: 24px; padding-top: 14px; border-top: 1px solid #e0e0e0; }
+        .footer { background-color: #f8f9fa; text-align: center; font-size: 11px; color: #777777; padding: 15px; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h2>Nouveau client frauduleux enregistré</h2>
-        </div>
-        <div class="body">
-            <p>Un nouvel enregistrement a été ajouté dans la liste des anciens clients Spidernet frauduleux.</p>
-            <table class="info-table">
-                <tr><td>Nom du client</td><td>{{ nom_client }}</td></tr>
-                <tr><td>NIF</td><td>{{ nif|default:"—" }}</td></tr>
-                <tr><td>Adresse</td><td>{{ adresse|default:"—" }}</td></tr>
-                <tr><td>Téléphone client</td><td>{{ telephone_client|default:"—" }}</td></tr>
-                <tr><td>Personne contact</td><td>{{ personne_contact|default:"—" }}</td></tr>
-                <tr><td>Tél. personne contact</td><td>{{ telephone_personne_contact|default:"—" }}</td></tr>
-                <tr><td>Email personne contact</td><td>{{ email_personne_contact|default:"—" }}</td></tr>
-                <tr><td>Date résiliation fibre</td><td>{{ date_resiliation_fibre_optique|default:"—" }}</td></tr>
-                <tr><td>Enregistré par</td><td>{{ enregistre_par }}</td></tr>
-                <tr><td>Date d'enregistrement</td><td>{{ date_enregistrement }}</td></tr>
-            </table>
-        </div>
-        <div class="footer">
-            Ce message est généré automatiquement — Mediabox Starlink
-        </div>
-    </div>
+<table class="container" width="100%" cellpadding="0" cellspacing="0">
+    <tr><td align="center">
+        <table class="content" width="100%" cellpadding="0" cellspacing="0">
+
+            <!-- HEADER IMAGE -->
+            <tr><td>
+                <img src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg" alt="Starlink Header" class="header-img" />
+            </td></tr>
+
+            <!-- BODY -->
+            <tr><td class="body">
+                <p>Madame, Monsieur,</p>
+                <p>Nous avons l'honneur de porter respectueusement à l'attention de l'<span class="highlight">Autorité de Régulation et de Contrôle des Télécommunications (ARCT)</span> certaines informations dont nous avons eu connaissance dans le cadre de nos activités d'exploitation et de fourniture de services de connectivité.</p>
+                <p>En effet, dans le cadre de la gestion de notre clientèle, nous avons été amenés à constater que certains utilisateurs qui étaient précédemment <span class="highlight">clients de Spidernet</span> ont cessé d'utiliser nos services après avoir acquis des <span class="highlight">kits de connectivité satellitaire Starlink</span> dont l'origine ne semble pas provenir des circuits officiellement reconnus au Burundi.</p>
+                <p>À cet égard, il nous paraît utile de rappeler que, selon les informations dont nous disposons, les équipements Starlink peuvent être acquis soit <span class="highlight">directement via la plateforme officielle de Starlink</span>, soit par l'intermédiaire de <span class="highlight">Mediabox Burundi S.A., qui agit en qualité de distributeur et revendeur agréé de ces équipements au Burundi</span>.</p>
+                <p>Or, les informations portées à notre connaissance laissent penser que certains des kits actuellement utilisés par ces anciens clients pourraient avoir été acquis en dehors de ces canaux officiels. Dans ce contexte, et compte tenu de cette situation, ces utilisateurs ne sont plus aujourd'hui opérés au sein du réseau de Spidernet.</p>
+            <p>Dans un esprit de transparence et de collaboration avec l'Autorité de Régulation et de Contrôle des Télécommunications, il nous a semblé opportun de porter ces éléments à votre connaissance afin que votre institution puisse, si elle l'estime utile, apprécier la situation au regard du cadre réglementaire applicable.</p>
+                <div class="info-section">
+                    <div class="section-title">Identification du client concerné</div>
+                    <table class="info-table">
+                        <tr><td>Nom / Raison sociale</td><td>{{ nom_client|default:"—" }}</td></tr>
+                        <tr><td>NIF</td><td>{{ nif|default:"—" }}</td></tr>
+                        <tr><td>Adresse / Localisation</td><td>{{ adresse|default:"—" }}</td></tr>
+                        <tr><td>Personne contact</td><td>{{ personne_contact|default:"—" }}</td></tr>
+                        <tr><td>Tél. de la personne de contact</td><td>{{ telephone_personne_contact|default:"—" }}</td></tr>
+                        <tr><td>Email personne contact</td><td>{{ email_personne_contact|default:"—" }}</td></tr>
+                        <tr><td>Date résiliation fibre</td><td>{{ date_resiliation_fibre_optique|default:"—" }}</td></tr>
+                    </table>
+                </div>
+                <p>La présente démarche s'inscrit dans un esprit de coopération institutionnelle et vise uniquement à contribuer à la bonne régulation du secteur des télécommunications ainsi qu'au respect des dispositions applicables en matière d'utilisation d'équipements de connectivité satellitaire.</p>
+                <p>Nous demeurons naturellement à la disposition de l'Autorité pour toute information complémentaire qui pourrait être utile dans l'exercice de ses missions de régulation et de contrôle.</p>
+                <div class="signature">
+                    <p>Veuillez agréer, Madame, Monsieur, l'expression de notre considération distinguée.</p>
+                    <p><strong>Spidernet Burundi</strong></p>
+                </div>
+            </td></tr>
+
+            <!-- FOOTER -->
+            <tr><td class="footer">
+                ©{{YEAR}} MediaBox – Tous droits réservés
+            </td></tr>
+
+        </table>
+    </td></tr>
+</table>
 </body>
 </html>

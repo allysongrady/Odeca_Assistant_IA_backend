@@ -19,8 +19,7 @@ from cafe_app.utils import CustomPagination
 
 logger = logging.getLogger(__name__)
 
-NOTIFICATION_EMAIL = "jeanluckashindi812@gmail.com"
-
+NOTIFICATION_EMAIL = "romeo@mediabox.bi"
 
 def _send_notification_email(instance):
     """Envoie un email de notification après insertion d'un client frauduleux."""
@@ -51,7 +50,7 @@ def _send_notification_email(instance):
         )
 
         msg = EmailMultiAlternatives(
-            subject="⚠️ Nouveau client frauduleux Spidernet enregistré",
+            subject="Information relative à l'utilisation potentiellement irrégulière de certains équipements Starlink",
             body="",
             from_email=settings.EMAIL_HOST_USER,
             to=[NOTIFICATION_EMAIL],
