@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_notification_consommation.views import starlink_notification_consommationAPIView
 from starlink_app.modules.starlink_installation_secteur_activite.views import StarlinkInstallationSecteurActiviteAPIView
 from starlink_app.modules.starlink_survey_utilisation_prevue.views import starlink_survey_utilisation_prevueAPIView
 from starlink_app.modules.starlink_maintenance_json.views import starlink_maintenance_json_insert
@@ -179,6 +180,7 @@ urlpatterns = [
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
     path('client-details/<int:client_id>/', StarlinkClientDetailsAPIView.as_view(), name='client-details-with-id'),
     path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),
+    path('starlink_notification_consommation/', starlink_notification_consommationAPIView, name='starlink_notification_consommation'),
 
     path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
     path('starlink_maintenance_json_insert/', starlink_maintenance_json_insert, name='starlink_maintenance_json_insert'),
@@ -187,7 +189,7 @@ urlpatterns = [
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
     path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
-    path("starlink_notification_consommation/",starlink_notification_consommation, name="starlink_notification_consommation"), 
+    
     #=================================================================
 
     #STARLINK ========================
