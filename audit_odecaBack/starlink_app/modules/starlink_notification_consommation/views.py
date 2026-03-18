@@ -7,5 +7,5 @@ from gestionUtilisateur.utils import DynamicExpandMixin
 class starlink_notification_consommationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = starlink_notification_consommation.objects.all().order_by('id')
     serializer_class = starlink_notification_consommationSerializer
-    # paggination_class = CustomPagination
+    paggination_class = CustomPagination
     

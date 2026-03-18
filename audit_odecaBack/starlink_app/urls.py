@@ -85,6 +85,7 @@ from .modules.starlink_notification_client_proforma.views import StarinkNotifica
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
+router.register("starlink_notification_consommation", starlink_notification_consommationAPIView)
 router.register("starlink_achivage_type_document", starlink_achivage_type_documentAPIView)
 router.register("starlink_survey_technologie_utilise", starlink_survey_technologie_utiliseAPIView)
 router.register("starlink_survey_techniciens", starlink_survey_techniciensAPIView)
@@ -180,7 +181,6 @@ urlpatterns = [
     path('abonnements-stats/', StarlinkAbonnementsStatAPIView.as_view(), name='starlink-abonnements-stats'),
     path('client-details/<int:client_id>/', StarlinkClientDetailsAPIView.as_view(), name='client-details-with-id'),
     path('client-details/', StarlinkClientDetailsAPIView.as_view(), name='client-details'),
-    path('starlink_notification_consommation/', starlink_notification_consommationAPIView, name='starlink_notification_consommation'),
 
     path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
     path('starlink_maintenance_json_insert/', starlink_maintenance_json_insert, name='starlink_maintenance_json_insert'),
