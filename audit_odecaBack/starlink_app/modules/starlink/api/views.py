@@ -744,7 +744,7 @@ def starlink_notification_abonnement_cron(request):
                 # Envoyer l'email
                 context = {
                     # "MESSAGE":message,
-                    "EMAIL": 'bimotiva1@gmail.com', # par defaut, on peut récupérer l'email du client si disponible
+                    "EMAIL": 'martin@mediabox.bi', # par defaut, on peut récupérer l'email du client si disponible
                     "TEMPLATE": template,
                     "SUBJECT": subject,
                     "NOM_SITE":site,
