@@ -661,7 +661,6 @@ def starlink_notification_abonnement_cron(request):
                 
                 # Récupérer le plan de service et la limite
                 service_plan = service_data.get('servicePlan', {})
-                usage_limit_gb = service_plan.get('usageLimitGB', 1000)  # Par défaut 1000GB
                 
                 # Récupérer les cycles de facturation (prendre le plus récent)
                 billing_cycles = service_data.get('billingCycles', [])
@@ -676,25 +675,40 @@ def starlink_notification_abonnement_cron(request):
                 current_cycle = billing_cycles[-1]
                 
                 # Calculer la consommation totale du cycle actuel
-                total_priority_gb = current_cycle.get('totalPriorityGB', 0)
-                total_standard_gb = current_cycle.get('totalStandardGB', 0)
-                total_opt_in_gb = current_cycle.get('totalOptInPriorityGB', 0)
+    
+                data_pool_usage = service_plan.get('dataPoolUsage', {})
+                data_blocks = data_pool_usage.get('dataBlocks', [])
+
+                # Vérifier si la liste n'est pas vide
+                if data_blocks:
+                    data_block = data_blocks[0]  # premier bloc
+
+                    totalAmountGB = data_block.get('totalAmountGB', 0)
+                    consumedAmountGB = data_block.get('consumedAmountGB', 0)
+                    startDateUtc = data_block.get('startDateUtc', None)
+                    expirationDateUtc = data_block.get('expirationDateUtc', None)
+                else:
+                    totalAmountGB = 0
+                    consumedAmountGB = 0
+                    startDateUtc = None
+                    expirationDateUtc = None
+               
                 
                 # Consommation totale (priority + standard + opt-in)
                 # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
-                total_consumed_gb = total_priority_gb
+                total_consumed_gb = consumedAmountGB
                
 
                 # Calculer le pourcentage
-                percentage = (total_consumed_gb / usage_limit_gb * 100) if usage_limit_gb > 0 else 0
+                percentage = (total_consumed_gb / totalAmountGB * 100) if totalAmountGB > 0 else 0
                 
                 current_cycle_data.append({
                     'service_line': service_line,
                     'total_consumed_gb': total_consumed_gb,
-                    'usage_limit_gb': usage_limit_gb,
+                    'totalAmountGB': totalAmountGB,
                     'percentage': round(percentage, 2),
-                    'billing_cycle_start': current_cycle.get('startDate'),
-                    'billing_cycle_end': current_cycle.get('endDate')
+                    'startDateUtc': startDateUtc,
+                    'expirationDateUtc': expirationDateUtc
                 })
                 
                 # Déterminer le type de notification
@@ -749,11 +763,11 @@ def starlink_notification_abonnement_cron(request):
                     type=notification_type,
                     percentage=round(percentage, 2),
                     data_usage=total_consumed_gb,
-                    data_limit=usage_limit_gb,
+                    data_limit=totalAmountGB,
                     message=subject,
                     status=1,  # Envoyé
-                    billing_cycle_start=current_cycle.get('startDate'),
-                    billing_cycle_end=current_cycle.get('endDate')
+                    startDateUtc=startDateUtc,
+                    expirationDateUtc=expirationDateUtc
                 )
                 
                 notifications_envoyees.append({
@@ -762,7 +776,7 @@ def starlink_notification_abonnement_cron(request):
                     'type': notification_type,
                     'percentage': round(percentage, 2),
                     'consumed_gb': round(total_consumed_gb, 2),
-                    'limit_gb': usage_limit_gb
+                    'limit_gb': totalAmountGB
                 })
                 
             except Exception as e:
