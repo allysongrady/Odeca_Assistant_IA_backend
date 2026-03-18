@@ -187,7 +187,7 @@ urlpatterns = [
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
     path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
-    path("starlink_notification_consommation/",starlink_notification_consommation, name="starlink_notification_consommation"),
+    path("starlink_notification_consommation/",starlink_notification_consommation, name="starlink_notification_consommation"), 
     #=================================================================
 
     #STARLINK ========================
