@@ -19,6 +19,10 @@ class starlink_proforma_client(models.Model):
     is_support = models.SmallIntegerField(null=True, blank=True)
     is_ott = models.SmallIntegerField(null=True, blank=True)
     est_notifier = models.SmallIntegerField(default=0, null=True, blank=True)
+    
+    remise=models.FloatField(null=True, blank=True,db_column="remise")
+    is_support_original=models.FloatField(null=True, blank=True,db_column="is_support_original")
+    has_remise=models.BooleanField(default=False,db_column="has_remise")
 
     class Meta:
         db_table = '"starlink"."starlink_proforma_client"'
