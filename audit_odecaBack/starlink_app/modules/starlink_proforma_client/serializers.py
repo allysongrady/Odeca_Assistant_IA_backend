@@ -177,10 +177,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
 
         autres_frais_data = validated_data.pop('autres_frais', [])
         extensions_data = validated_data.pop('extensions', [])
-        remise_data = validated_data.pop('remise',None)
-        is_support_original_data = validated_data.pop('is_support_original',None)
-        has_remise_data = validated_data.pop('has_remise',None)
-
+        
 
         # Récupérer les informations du client
         try:
