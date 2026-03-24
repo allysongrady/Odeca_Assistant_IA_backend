@@ -111,7 +111,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
             'kits', 'abonnements', 'accessoires', 'document',
             'nom_client', 'person_contact', 'adresse', 'nif', 
             'telephone_client', 'email_client', 'reference_proforma',
-            'path_profomat', 'date_insertion','autres_frais', 'extensions'
+            'path_profomat', 'date_insertion','autres_frais', 'extensions','remise','is_support_original','has_remise'
         ]
         read_only_fields = ['id_proforma_client', 'date_insertion', 'reference_proforma', 'path_profomat']
 
@@ -177,6 +177,9 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
 
         autres_frais_data = validated_data.pop('autres_frais', [])
         extensions_data = validated_data.pop('extensions', [])
+        remise_data = validated_data.pop('remise',None)
+        is_support_original_data = validated_data.pop('is_support_original',None)
+        has_remise_data = validated_data.pop('has_remise',None)
 
 
         # Récupérer les informations du client
