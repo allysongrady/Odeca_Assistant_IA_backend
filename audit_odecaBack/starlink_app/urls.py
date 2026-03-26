@@ -84,6 +84,7 @@ from .modules.starlink_ancien_client_spidernet_frauduleux.views import StarlinkA
 from .modules.starlink_notification_client_proforma.views import StarinkNotificationClientProformaView, StarinkNotificationClientProformaListView
 from .modules.starlink_ticket_categorie.views import *
 from .modules.starlink_ticket_priorite.views import starlink_ticket_prioriteAPIView
+from .modules.starlink_ticket_incident_nature.views import starlink_ticket_incident_natureAPIView
 
 
 router = routers.DefaultRouter()
@@ -126,6 +127,7 @@ router.register("starlink_notification_request", starlink_notification_requestAP
 router.register("starlink_type_notification", starlink_type_notificationAPIView)
 router.register("starlink_ticket_categorie", starlink_ticket_categorieAPIView)
 router.register("starlink_ticket_priorite", starlink_ticket_prioriteAPIView)
+router.register("starlink_ticket_incident_nature", starlink_ticket_incident_natureAPIView)
 
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
 router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
