@@ -92,6 +92,7 @@ from .modules.starlink_ticket_activite_impactee.views import starlink_ticket_act
 from .modules.starlink_ticket_verification_client.views import starlink_ticket_verification_clientAPIView
 from .modules.starlink_ticket_type_intervention.views import starlink_ticket_type_interventionAPIView
 from .modules.starlink_ticket_but_intervention.views import starlink_ticket_but_interventionAPIView
+from .modules.starlink_ticket_contrainte_intervention.views import starlink_ticket_contrainte_interventionAPIView
  
 
 router = routers.DefaultRouter()
@@ -142,6 +143,7 @@ router.register("starlink_ticket_activite_impactee", starlink_ticket_activite_im
 router.register("starlink_ticket_verification_client", starlink_ticket_verification_clientAPIView)
 router.register("starlink_ticket_type_intervention", starlink_ticket_type_interventionAPIView)
 router.register("starlink_ticket_but_intervention", starlink_ticket_but_interventionAPIView)
+router.register("starlink_ticket_contrainte_intervention", starlink_ticket_contrainte_interventionAPIView)
 
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
 router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
