@@ -90,7 +90,7 @@ from .modules.starlink_ticket_zone_impactee.views import starlink_ticket_zone_im
 from .modules.starlink_ticket_impact_activite.views import starlink_ticket_impact_activiteAPIView
 from .modules.starlink_ticket_activite_impactee.views import starlink_ticket_activite_impacteeAPIView
 from .modules.starlink_ticket_verification_client.views import starlink_ticket_verification_clientAPIView
-
+ 
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
