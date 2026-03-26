@@ -82,6 +82,8 @@ from .modules.starlink_installation_validation.views import starlink_installatio
 from .modules.starlink_programme_mission_terrain.views import StarlinkProgrammeMissionTerrainAPIView
 from .modules.starlink_ancien_client_spidernet_frauduleux.views import StarlinkAncienClientSpidernetFrauduleuxAPIView
 from .modules.starlink_notification_client_proforma.views import StarinkNotificationClientProformaView, StarinkNotificationClientProformaListView
+from .modules.starlink_ticket_categorie.views import *
+
 
 router = routers.DefaultRouter()
 router.register("starlink_archivage", starlink_archivageAPIView)
@@ -121,6 +123,7 @@ router.register("starlink_client_kit_abonnement", StarlinkClientKitAbonnementAPI
 router.register("starlink_client_nature", StarlinkClientNatureAPIView)
 router.register("starlink_notification_request", starlink_notification_requestAPIView)
 router.register("starlink_type_notification", starlink_type_notificationAPIView)
+router.register("starlink_ticket_categorie", starlink_ticket_categorieAPIView)
 # Ajout du ViewSet pour l'usage Starlink (apparaîtra dans la documentation)
 router.register("starlink_usage", StarlinkUsageViewSet, basename="starlink_usage")
 router.register("starlink_support_appel_canal", starlink_support_appel_canalAPIView, basename="starlink_support_appel_canal")
