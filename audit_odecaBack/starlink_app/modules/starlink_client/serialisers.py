@@ -11,9 +11,9 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     """
     Serializer pour la lecture des clients Starlink (avec relations)
     """
+    nombre_abo=serializers.SerializerMethodField()
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
-    nombre_abo=serializers.SerializerMethodField()
     
     class Meta:
         model = StarlinkClient
