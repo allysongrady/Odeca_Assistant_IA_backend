@@ -11,7 +11,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     """
     Serializer pour la lecture des clients Starlink (avec relations)
     """
-    nombre_abo=serializers.SerializerMethodField()
+    
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
     
@@ -23,11 +23,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
             'nature_client_id': StarlinkClientNatureSerializer
         }
         
-    def get_nombre_abo(self, obj):
-        """
-        Retourne le nombre d'abonnements associés à ce client
-        """
-        return StarlinkClientKitAbonnement.objects.filter(client_id=obj.id).count()    
+       
 
 class I_StarlinkClientSerializer(serializers.ModelSerializer):
     """
@@ -74,6 +70,7 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
     Inclut les kits, abonnements et service lines associés
     """
+    nombre_abo=serializers.SerializerMethodField()
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
     code = serializers.SerializerMethodField()  # Utilise code_new comme valeur
@@ -87,6 +84,12 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
             'nif', 'adresse', 'kits_abonnements'
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements']
+    
+    def get_nombre_abo(self, obj):
+        """
+        Retourne le nombre d'abonnements associés à ce client
+        """
+        return StarlinkClientKitAbonnement.objects.filter(client_id=obj.id).count() 
     
     def get_code(self, obj):
         """
