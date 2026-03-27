@@ -2,7 +2,7 @@ from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
-from django.db.models import Q
+from django.db.models import Q, Count
 from .models import StarlinkClient
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -71,7 +71,7 @@ class StarlinkClientFilter(filters.FilterSet):
         ]
 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-    queryset = StarlinkClient.objects.all().order_by('-id')
+    queryset = StarlinkClient.objects.all()
     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
     serializer_class_write = I_StarlinkClientSerializer   # Utilise le serializer sans code_new pour création
     filterset_class = StarlinkClientFilter
@@ -96,9 +96,19 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             return I_StarlinkClientSerializer    # Exclut code_new des payloads POST/PUT/PATCH
         return super().get_serializer_class()
     
+    # def get_queryset(self):
+    #     queryset = super().get_queryset()
+    #     return queryset.select_related('type_client', 'nature_client_id').order_by('id')
+    
+    
+
     def get_queryset(self):
-        queryset = super().get_queryset()
-        return queryset.select_related('type_client', 'nature_client_id').order_by('id')
+        return StarlinkClient.objects.select_related(
+            'type_client',
+            'nature_client_id'
+        ).annotate(
+            nombre_abo=Count('abonnements')
+        ).order_by('-nombre_abo')
     
     def perform_create(self, serializer):
         """
