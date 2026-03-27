@@ -71,7 +71,7 @@ class StarlinkClientFilter(filters.FilterSet):
         ]
 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-    queryset = StarlinkClient.objects.all().order_by('-nombre_abo')
+    queryset = StarlinkClient.objects.all().order_by('-id')
     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
     serializer_class_write = I_StarlinkClientSerializer   # Utilise le serializer sans code_new pour création
     filterset_class = StarlinkClientFilter
