@@ -96,10 +96,6 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             return I_StarlinkClientSerializer    # Exclut code_new des payloads POST/PUT/PATCH
         return super().get_serializer_class()
     
-    # def get_queryset(self):
-    #     queryset = super().get_queryset()
-    #     return queryset.select_related('type_client', 'nature_client_id').order_by('id')
-    
     
 
     def get_queryset(self):
@@ -107,7 +103,7 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             'type_client',
             'nature_client_id'
         ).annotate(
-            nombre_abo=Count('abonnements')
+            nombre_abo=Count('abonnements__service_line', distinct=True)
         ).order_by('-nombre_abo')
     
     def perform_create(self, serializer):
