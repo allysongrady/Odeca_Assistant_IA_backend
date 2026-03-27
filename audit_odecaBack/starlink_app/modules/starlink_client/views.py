@@ -79,8 +79,8 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'nom', 'email', 'telephone', 'code_new', 'personne_contact', 'nif',
         'type_client__description', 'nature_client_id__description'
     ]
-    ordering_fields = ['id', 'nom', 'email', 'telephone', 'code_new', 'type_client', 'nature_client_id']
-    ordering = ['id']
+    ordering_fields = ['id', 'nom', 'email', 'telephone', 'code_new', 'type_client', 'nature_client_id', 'nombre_abo']
+    # ordering = ['id']
     permit_list_expands = [
         'type_client',
         'nature_client_id',
