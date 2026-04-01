@@ -618,7 +618,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 def starlink_notification_abonnement_cron(request):
     try:
         # Récupérer les abonnements actifs
-        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('id')[:20]  # Trier par ID pour un ordre prévisible
+        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('id')  # Trier par ID pour un ordre prévisible
         
         notifications_envoyees = []
         current_cycle_data = []
@@ -630,6 +630,7 @@ def starlink_notification_abonnement_cron(request):
                 service_line = abonnement.service_line
                 site = abonnement.site
                 code_client = abonnement.code_client
+                personne_contact=abonnement.client_id.personne_contact if abonnement.client_id else "N/A"
                 
                 # CORRECTION: URL sans espace
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
@@ -749,7 +750,7 @@ def starlink_notification_abonnement_cron(request):
                         "EMAIL": email, # par defaut, on peut récupérer l'email du client si disponible
                         "TEMPLATE": template,
                         "SUBJECT": subject,
-                        "NOM_SITE":site,
+                        "NOM_SITE":personne_contact,
                         "NOM_ENTREPRISE":abonnement.client_id.nom if abonnement.client_id else "N/A",  
                         "YEAR":timezone.now().year,
                     }
