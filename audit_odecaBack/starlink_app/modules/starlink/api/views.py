@@ -740,19 +740,21 @@ def starlink_notification_abonnement_cron(request):
                     subject=f"Action requise – Abonnement Starlink arrivé à 100 %"
                     
                 # getAllEmail = ['bimotiva1@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
+                getAllEmail = ['christa@mediabox.bi','martin@mediabox.bi','alexis@mediabox.bi']
                 
-                # Envoyer l'email
-                context = {
-                    # "MESSAGE":message,
-                    "EMAIL": 'martin@mediabox.bi', # par defaut, on peut récupérer l'email du client si disponible
-                    "TEMPLATE": template,
-                    "SUBJECT": subject,
-                    "NOM_SITE":site,
-                    "NOM_ENTREPRISE":abonnement.client_id.nom if abonnement.client_id else "N/A",  
-                    "YEAR":timezone.now().year,
-                }
-                # send=True
-                send = send_email_auto(context)
+                for email in getAllEmail:
+                    # Envoyer l'email
+                    context = {
+                        # "MESSAGE":message,
+                        "EMAIL": email, # par defaut, on peut récupérer l'email du client si disponible
+                        "TEMPLATE": template,
+                        "SUBJECT": subject,
+                        "NOM_SITE":site,
+                        "NOM_ENTREPRISE":abonnement.client_id.nom if abonnement.client_id else "N/A",  
+                        "YEAR":timezone.now().year,
+                    }
+                    # send=True
+                    send = send_email_auto(context)
                 
                 # Stocker la notification en base
                 notification = starlink_notification_consommation.objects.create(
