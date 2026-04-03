@@ -767,7 +767,7 @@ def starlink_notification_abonnement_cron(request):
                 notification = starlink_notification_consommation.objects.create(
                     service_line=service_line,
                     site=site,
-                    client_id=abonnement.client_id.id,
+                    client_id=client.id if client else None,
                     code_client=code_client,
                     type=notification_type,
                     percentage=round(percentage, 1),
