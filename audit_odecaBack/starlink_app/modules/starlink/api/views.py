@@ -630,8 +630,12 @@ def starlink_notification_abonnement_cron(request):
                 service_line = abonnement.service_line
                 site = abonnement.site
                 code_client = abonnement.code_client
-                nom_client = abonnement.client_id.nom 
-                personne_contact=abonnement.client_id.personne_contact if abonnement.client_id else nom_client  # fallback sur site si personne_contact manquant
+                client = abonnement.client_id
+
+                personne_contact = (
+                    client.personne_contact or client.nom
+                ) if client else None
+                personne_contact=client
                 
                 # CORRECTION: URL sans espace
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
