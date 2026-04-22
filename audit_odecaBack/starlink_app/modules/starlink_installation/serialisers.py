@@ -10,10 +10,10 @@ from rest_flex_fields.serializers import FlexFieldsModelSerializer
 
 from starlink_app.modules.starlink_installation_json.serialisers import starlink_installation_jsonSerializer
 
-from localisation_app.modules.provinces.serialisers import provincesSerializers
-from localisation_app.modules.communes.serialisers import communesSerializers
-from localisation_app.modules.zones.serialisers import zonesSerializers
-from localisation_app.modules.collines.serialisers import collinesSerializers
+from localisation_app.modules.provinces.serialisers import provinces_oldSerializers
+from localisation_app.modules.communes.serialisers import communes_oldSerializers
+from localisation_app.modules.zones.serialisers import zones_oldSerializers
+from localisation_app.modules.collines.serialisers import collines_oldSerializers
 
 from starlink_app.modules.starlink_type_kit.serialisers import StarlinkTypeKitSerializer
 
@@ -33,10 +33,10 @@ class J_starlink_installationSerializer(FlexFieldsModelSerializer):
         model = starlink_installation
         fields = '__all__'
         expandable_fields = {
-        'province_id': provincesSerializers,
-        'commune_id': communesSerializers,
-        'zone_id': zonesSerializers,
-        'colline_id': collinesSerializers,
+        'province_id': provinces_oldSerializers,
+        'commune_id': communes_oldSerializers,
+        'zone_id': zones_oldSerializers,
+        'colline_id': collines_oldSerializers,
         
         'type_abonnement_id': StarlinkTypeAbonnementSerializer,
         'type_kit_id': StarlinkTypeKitSerializer,
