@@ -13,10 +13,10 @@ from starlink_app.modules.starlink_survey_raison_migration_starlink.serialisers 
 from starlink_app.modules.starlink_survey_fournisseur_acces_internet.serialisers import starlink_survey_fournisseur_acces_internetSerializer
 from starlink_app.modules.starlink_survey_technologie_utilise.serialisers import starlink_survey_technologie_utiliseSerializer
 
-from localisation_app.modules.provinces.serialisers import provincesSerializers
-from localisation_app.modules.communes.serialisers import communesSerializers
-from localisation_app.modules.zones.serialisers import zonesSerializers
-from localisation_app.modules.collines.serialisers import collinesSerializers
+from localisation_app.modules.provinces.serialisers import provinces_oldSerializers
+from localisation_app.modules.communes.serialisers import communes_oldSerializers
+from localisation_app.modules.zones.serialisers import zones_oldSerializers
+from localisation_app.modules.collines.serialisers import collines_oldSerializers
 
 
 class J_starlink_surveySerializer(FlexFieldsModelSerializer):
@@ -41,10 +41,11 @@ class J_starlink_surveySerializer(FlexFieldsModelSerializer):
         model = starlink_survey
         fields = '__all__'
         expandable_fields = {
-        'province_id': provincesSerializers,
-        'commune_id': communesSerializers,
-        'zone_id': zonesSerializers,
-        'colline_id': collinesSerializers,
+        'province_id': provinces_oldSerializers,
+        'commune_id': communes_oldSerializers,
+        'zone_id': zones_oldSerializers,
+        'colline_id': collines_oldSerializers,
+        
         'emplacement_id': starlink_survey_emplacement_kitSerializer,
         'id_json': starlink_survey_jsonSerializer,
         'obtacle_trouve_id': Insertstarlink_survey_obstacle_trouveSerializer,

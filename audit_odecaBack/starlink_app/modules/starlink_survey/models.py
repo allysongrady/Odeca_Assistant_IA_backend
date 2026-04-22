@@ -8,10 +8,10 @@ from starlink_app.modules.starlink_survey_raison_migration_starlink.models impor
 from starlink_app.modules.starlink_survey_fournisseur_acces_internet.models import starlink_survey_fournisseur_acces_internet
 from starlink_app.modules.starlink_survey_technologie_utilise.models import starlink_survey_technologie_utilise
 
-from localisation_app.modules.provinces.models import syst_provinces
-from localisation_app.modules.communes.models import syst_communes
-from localisation_app.modules.zones.models import syst_zones
-from localisation_app.modules.collines.models import syst_collines
+from localisation_app.modules.provinces.models import syst_provinces_old
+from localisation_app.modules.communes.models import syst_communes_old
+from localisation_app.modules.zones.models import syst_zones_old
+from localisation_app.modules.collines.models import syst_collines_old
 
 
 class starlink_survey(models.Model):
@@ -36,10 +36,11 @@ class starlink_survey(models.Model):
     travail_id=models.IntegerField(null=True, blank=True)
 
 
-    province_id=models.ForeignKey(syst_provinces, on_delete=models.CASCADE, blank=True, null=True, db_column='province_id')
-    commune_id=models.ForeignKey(syst_communes, on_delete=models.CASCADE, blank=True, null=True, db_column='commune_id')
-    zone_id=models.ForeignKey(syst_zones, on_delete=models.CASCADE, blank=True, null=True, db_column='zone_id')
-    colline_id=models.ForeignKey(syst_collines, on_delete=models.CASCADE, blank=True, null=True,db_column='colline_id')
+    province_id=models.ForeignKey(syst_provinces_old, on_delete=models.CASCADE, blank=True, null=True, db_column='province_id')
+    commune_id=models.ForeignKey(syst_communes_old, on_delete=models.CASCADE, blank=True, null=True, db_column='commune_id')
+    zone_id=models.ForeignKey(syst_zones_old, on_delete=models.CASCADE, blank=True, null=True, db_column='zone_id')
+    colline_id=models.ForeignKey(syst_collines_old, on_delete=models.CASCADE, blank=True, null=True,db_column='colline_id')
+    
     emplacement_id=models.ForeignKey(starlink_survey_emplacement_kit, on_delete=models.CASCADE, blank=True, null=True,db_column='emplacement_id')
     id_json=models.ForeignKey(starlink_survey_json, on_delete=models.CASCADE, blank=True, null=True,db_column="id_json")
     obtacle_trouve_id=models.ForeignKey(starlink_survey_obstacle_trouve, on_delete=models.CASCADE, blank=True, null=True,db_column="obtacle_trouve_id")
