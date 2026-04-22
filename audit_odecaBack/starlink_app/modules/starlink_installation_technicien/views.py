@@ -74,7 +74,7 @@ class starlink_installation_technicienAPIView(DynamicExpandMixin, FlexFieldsMode
     'autre_technicien',
 ]
     permit_list_expands = [
-       'installation_id',
+    'installation_id',
     'installation_id.province_id',
     'installation_id.commune_id',
     'installation_id.commune_id.PROVINCE_ID',
