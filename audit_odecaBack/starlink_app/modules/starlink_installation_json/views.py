@@ -146,6 +146,7 @@ from django.conf import settings
 
 # Ajoutez cette constante en haut de votre fichier ou dans settings.py
 KOBOTOOLBOX_API_TOKEN = "c47683cf8a349b297282c91e558b41119547368c"  # À remplacer par votre vrai token
+# KOBOTOOLBOX_API_TOKEN=settings.KOBOTOOLBOX_API_TOKEN  # Si vous préférez le stocker dans settings.py
 
 def download_attachment(attachment):
     try:
