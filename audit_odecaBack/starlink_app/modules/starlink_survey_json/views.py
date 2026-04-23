@@ -1053,6 +1053,7 @@ def traitement_starlink_survey_auto(request):
                     record.traite = True
                     record.save(update_fields=["traite"])
                     processed_ids.append(record.id_json)
+                    
 
                     results.append({
                         # "test": test,

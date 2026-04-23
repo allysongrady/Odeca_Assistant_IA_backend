@@ -96,8 +96,10 @@ class starlink_installation(models.Model):
     signature_representant = models.CharField(max_length=200, null=True, blank=True)
     
     # Fichiers et photos
-    path_photo = models.CharField(max_length=200, null=True, blank=True)
-    path_signature = models.CharField(max_length=200, null=True, blank=True)
+    # path_photo = models.CharField(max_length=200, null=True, blank=True)
+    path_photo=models.ImageField(upload_to='path_photo/', null=True, blank=True, db_column='path_photo')
+    # path_signature = models.CharField(max_length=200, null=True, blank=True)
+    path_signature=models.ImageField(upload_to='path_signature/', null=True, blank=True, db_column='path_signature')
     path_kit_installe = models.CharField(max_length=200, null=True, blank=True)
     facture_kit = models.CharField(max_length=200, null=True, blank=True)
     
