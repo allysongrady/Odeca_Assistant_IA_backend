@@ -22,14 +22,16 @@ class StarlinkDeclarationReponse(models.Model):
     reponse = models.TextField(null=False)
     user_id = models.ForeignKey(
         admin_user_new,
-        on_delete=models.DO_NOTHING,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
         db_column='user_id',
         related_name='declaration_reponses'
     )
     date_reponse = models.DateTimeField(auto_now_add=True)
-    
+    client_id = models.IntegerField(null=True, blank=True)
+    docu_path = models.TextField(null=True, blank=True)
+
     class Meta:
         db_table = 'starlink_declaration_reponse'
         db_table_comment = 'starlink'

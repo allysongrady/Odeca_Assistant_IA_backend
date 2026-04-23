@@ -72,6 +72,7 @@ from .modules.starlink_proforma_kit.views import StarlinkProformaKitViewSet
 from .modules.starlink_proforma_abonnement.views import StarlinkProformaAbonnementViewSet
 from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoireViewSet
 from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIView
+from .modules.starlink_declaration_categorie.views import StarlinkDeclarationCategorieAPIView
 from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
 from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
 from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
@@ -173,6 +174,7 @@ router.register("starlink_installation_equipement", StarlinkInstallationEquipeme
 router.register("starlink_installation_niveau_signal", StarlinkInstallationNiveauSignalAPIView)
 router.register("starlink_installation", starlink_installationAPIView)
 router.register("starlink_declaration_type", StarlinkDeclarationTypeAPIView)
+router.register("starlink_declaration_categorie", StarlinkDeclarationCategorieAPIView)
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
 router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)

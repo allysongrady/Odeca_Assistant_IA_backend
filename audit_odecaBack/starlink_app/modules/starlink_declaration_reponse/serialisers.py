@@ -23,7 +23,10 @@ class I_StarlinkDeclarationReponseSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""
     class Meta:
         model = StarlinkDeclarationReponse
-        fields = ['id', 'declaration_id', 'declaration_statut_id', 'reponse', 'user_id', 'date_reponse']
+        fields = [
+            'id', 'declaration_id', 'declaration_statut_id', 'reponse',
+            'user_id', 'date_reponse', 'client_id', 'docu_path'
+        ]
         extra_kwargs = {
             'id': {'read_only': True},
             'date_reponse': {'read_only': True},
