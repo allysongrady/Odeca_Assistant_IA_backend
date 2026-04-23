@@ -1,6 +1,7 @@
 from django.db import models
 from ..starlink_declaration_type.models import StarlinkDeclarationType
 from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class StarlinkDeclaration(models.Model):
@@ -23,18 +24,28 @@ class StarlinkDeclaration(models.Model):
     commentaire = models.TextField(null=True, blank=True)
     user_id = models.ForeignKey(
         admin_user_new,
-        on_delete=models.DO_NOTHING,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
         db_column='user_id',
         related_name='declarations'
     )
     date_creation = models.DateTimeField(auto_now_add=True)
-    
+    code_declaration = models.CharField(max_length=100, null=True, blank=True, unique=True)
+    docu_path = models.TextField(null=True, blank=True)
+    kit_id = models.ForeignKey(
+        StarlinkClientKitAbonnement,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column='kit_id',
+        related_name='declarations'
+    )
+
     class Meta:
         db_table = 'starlink_declaration'
         db_table_comment = 'starlink'
         managed = False
-    
+
     def __str__(self):
         return f"{self.sujet} - {self.declaration_statut_id}"

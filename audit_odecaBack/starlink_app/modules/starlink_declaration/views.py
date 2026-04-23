@@ -10,7 +10,28 @@ class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres de recherche
     sujet = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par sujet")
     commentaire = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par commentaire")
+    code_declaration = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par code déclaration")
+    code_declaration_exact = filters.CharFilter(field_name='code_declaration', lookup_expr='exact', help_text="Code déclaration exact")
+    docu_path = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par chemin document")
     
+    # Filtres sur kit
+    kit_id = filters.NumberFilter(help_text="Filtrer par ID du kit")
+    kit_code_client = filters.CharFilter(
+        field_name='kit_id__code_client',
+        lookup_expr='icontains',
+        help_text="Recherche par code client du kit"
+    )
+    kit_site = filters.CharFilter(
+        field_name='kit_id__site',
+        lookup_expr='icontains',
+        help_text="Recherche par site du kit"
+    )
+    kit_service_line = filters.CharFilter(
+        field_name='kit_id__service_line',
+        lookup_expr='icontains',
+        help_text="Recherche par service line du kit"
+    )
+
     # Filtres exacts
     declaration_type_id = filters.NumberFilter(help_text="Filtrer par ID du type de déclaration")
     declaration_type_description = filters.CharFilter(
@@ -80,6 +101,11 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             return queryset.filter(
                 Q(sujet__icontains=value) |
                 Q(commentaire__icontains=value) |
+                Q(code_declaration__icontains=value) |
+                Q(docu_path__icontains=value) |
+                Q(kit_id__code_client__icontains=value) |
+                Q(kit_id__site__icontains=value) |
+                Q(kit_id__service_line__icontains=value) |
                 Q(declaration_type_id__description__icontains=value) |
                 Q(declaration_statut_id__description__icontains=value) |
                 Q(user_id__nom__icontains=value) |
@@ -93,10 +119,12 @@ class StarlinkDeclarationFilter(filters.FilterSet):
     class Meta:
         model = StarlinkDeclaration
         fields = [
-            'sujet', 'commentaire', 'declaration_type_id', 'declaration_type_description',
+            'sujet', 'commentaire', 'code_declaration', 'code_declaration_exact', 'docu_path',
+            'kit_id', 'kit_code_client', 'kit_site', 'kit_service_line',
+            'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
-            'user_id', 'nom', 'prenom', 'email_pro', 'log_in', 
-            'telephone', 'client_id', 
+            'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
+            'telephone', 'client_id',
             'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
         ]
@@ -107,7 +135,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_StarlinkDeclarationSerializer
     filterset_class = StarlinkDeclarationFilter
     search_fields = [
-        'sujet', 'commentaire',
+        'sujet', 'commentaire', 'code_declaration', 'docu_path',
         'declaration_type_id__description',
         'declaration_statut_id__description',
         'user_id__nom',
@@ -116,12 +144,13 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__log_in',
         'user_id__telephone'
     ]
-    ordering_fields = ['id', 'sujet', 'date_creation', 'declaration_type_id', 'declaration_statut_id', 'user_id']
+    ordering_fields = ['id', 'sujet', 'date_creation', 'code_declaration', 'declaration_type_id', 'declaration_statut_id', 'user_id']
     ordering = ['-date_creation']
     permit_list_expands = [
         'declaration_type_id',
         'declaration_statut_id',
         'user_id',
+        'kit_id',
     ]
     
     def get_serializer_class(self):
@@ -131,4 +160,4 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     
     def get_queryset(self):
         queryset = super().get_queryset()
-        return queryset.select_related('declaration_type_id', 'declaration_statut_id', 'user_id')
+        return queryset.select_related('declaration_type_id', 'declaration_statut_id', 'user_id', 'kit_id')

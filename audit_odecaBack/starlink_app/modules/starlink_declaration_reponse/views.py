@@ -14,6 +14,7 @@ from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
 class StarlinkDeclarationReponseFilter(filters.FilterSet):
     # Filtres de recherche
     reponse = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par réponse")
+    docu_path = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par chemin document")
     
     # Filtres exacts
     declaration_id = filters.NumberFilter(help_text="Filtrer par ID de la déclaration")
@@ -65,6 +66,10 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         field_name='user_id__client_id',
         help_text="Filtrer par client_id de l'utilisateur"
     )
+    client_id_direct = filters.NumberFilter(
+        field_name='client_id',
+        help_text="Filtrer par client_id direct de la réponse"
+    )
     profil_id = filters.NumberFilter(
         field_name='user_id__profil_id',
         help_text="Filtrer par profil_id de l'utilisateur"
@@ -88,6 +93,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         if value:
             return queryset.filter(
                 Q(reponse__icontains=value) |
+                Q(docu_path__icontains=value) |
                 Q(declaration_id__sujet__icontains=value) |
                 Q(declaration_id__commentaire__icontains=value) |
                 Q(declaration_statut_id__description__icontains=value) |
@@ -103,10 +109,10 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
     class Meta:
         model = StarlinkDeclarationReponse
         fields = [
-            'reponse', 'declaration_id', 'declaration_sujet',
+            'reponse', 'docu_path', 'declaration_id', 'declaration_sujet',
             'declaration_statut_id', 'declaration_statut_description',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
-            'telephone', 'code_societe', 'client_id',
+            'telephone', 'code_societe', 'client_id', 'client_id_direct',
             'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_reponse_min', 'date_reponse_max', 'search'
         ]
@@ -117,7 +123,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     serializer_class_write = I_StarlinkDeclarationReponseSerializer
     filterset_class = StarlinkDeclarationReponseFilter
     search_fields = [
-        'reponse',
+        'reponse', 'docu_path',
         'declaration_id__sujet',
         'declaration_id__commentaire',
         'declaration_statut_id__description',
