@@ -140,6 +140,13 @@ from starlink_app.modules.starlink_installation_image_kit.models import starlink
 from starlink_app.modules.starlink_installation_technicien.models import starlink_installation_technicien
 from starlink_app.modules.starlink_installation_validation_kit.models import starlink_installation_validation_kit
 
+import requests
+from django.core.files.base import ContentFile
+from django.conf import settings
+
+# Ajoutez cette constante en haut de votre fichier ou dans settings.py
+KOBOTOOLBOX_API_TOKEN = "c47683cf8a349b297282c91e558b41119547368c"  # À remplacer par votre vrai token
+
 def download_attachment(attachment):
     try:
         url = attachment.get("download_url")
@@ -148,12 +155,21 @@ def download_attachment(attachment):
         if not url:
             return None
 
-        response = requests.get(url, timeout=30)
+        # 🔑 AJOUTER L'AUTHENTIFICATION
+        headers = {
+            "Authorization": f"Token {KOBOTOOLBOX_API_TOKEN}"
+        }
+        
+        response = requests.get(url, headers=headers, timeout=30)
+        
         if response.status_code == 200:
             return ContentFile(response.content, name=filename.split("/")[-1])
 
+        # Debug : logguer l'erreur
+        print(f"Erreur {response.status_code} pour {url}")
         return None
-    except Exception:
+    except Exception as e:
+        print(f"Exception dans download_attachment: {str(e)}")
         return None
 
 import json
