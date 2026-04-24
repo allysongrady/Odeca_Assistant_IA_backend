@@ -31,86 +31,74 @@ class historique_consommationAPIView(viewsets.ReadOnlyModelViewSet):
             return None
         return super().paginate_queryset(queryset)
     
-# @api_view(['GET'])
-# def get_historique_consommation_auto_sl(request):
-#     sl=request.query_params.get('sl', None)
-#      # CORRECTION: URL sans espace
-#                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
-                
-#                 response = requests.get(base_url, timeout=30)
-                
-#                 if response.status_code != 200:
-#                     erreurs.append({
-#                         'service_line': service_line,
-#                         'error': f'HTTP {response.status_code}'
-#                     })
-#                     continue
-                
-#                 data = response.json()
-                
-#                 # Vérifier si la réponse contient des résultats
-#                 content = data.get('content', {})
-#                 results = content.get('results', [])
-                
-#                 if not results:
-#                     erreurs.append({
-#                         'service_line': service_line,
-#                         'error': 'Aucune donnée de consommation trouvée'
-#                     })
-#                     continue
-                
-#                 # Prendre le premier résultat (service line)
-#                 service_data = results[0]
-                
-#                 # Récupérer le plan de service et la limite
-#                 service_plan = service_data.get('servicePlan', {})
-                
-#                 # Récupérer les cycles de facturation (prendre le plus récent)
-#                 billing_cycles = service_data.get('billingCycles', [])
-#                 if not billing_cycles:
-#                     erreurs.append({
-#                         'service_line': service_line,
-#                         'error': 'Aucun cycle de facturation trouvé'
-#                     })
-#                     continue
-                
-#                 # Prendre le cycle en cours (dernier de la liste)
-#                 current_cycle = billing_cycles[-1]
-                
-#                 # Calculer la consommation totale du cycle actuel
     
-#                 data_pool_usage = service_plan.get('dataPoolUsage', {})
-#                 data_blocks = data_pool_usage.get('dataBlocks', [])
+    
+    
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+import requests
+from datetime import datetime
 
-#                 # Vérifier si la liste n'est pas vide
-#                 if data_blocks:
-#                     data_block = data_blocks[0]  # premier bloc
 
-#                     totalAmountGB = data_block.get('totalAmountGB', 0)
-#                     consumedAmountGB = data_block.get('consumedAmountGB', 0)
-#                     startDateUtc = data_block.get('startDateUtc', None)
-#                     expirationDateUtc = data_block.get('expirationDateUtc', None)
-#                 else:
-#                     totalAmountGB = 0
-#                     consumedAmountGB = 0
-#                     startDateUtc = None
-#                     expirationDateUtc = None
-               
-                
-#                 # Consommation totale (priority + standard + opt-in)
-#                 # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
-#                 total_consumed_gb = consumedAmountGB
-               
+def format_date(date_str):
+    try:
+        # gérer le Z (UTC)
+        return datetime.fromisoformat(date_str.replace("Z", "+00:00")).strftime("%Y-%m-%d")
+    except Exception:
+        return None
 
-#                 # Calculer le pourcentage
-#                 percentage = (total_consumed_gb / totalAmountGB * 100) if totalAmountGB > 0 else 0
-                
-#                 current_cycle_data.append({
-#                     'service_line': service_line,
-#                     'total_consumed_gb': total_consumed_gb,
-#                     'totalAmountGB': totalAmountGB,
-#                     'percentage': f"{round(percentage, 1)} %",
-#                     'startDateUtc': startDateUtc,
-#                     'expirationDateUtc': expirationDateUtc
-#                 })
-#     return Response({
+
+@api_view(['GET'])
+def get_historique_consommation_auto_sl(request):
+
+    base_url = "https://apps.mediabox.bi:8030/starlink/usage/"
+    erreurs = []
+    saved_data = []
+
+    try:
+        response = requests.get(base_url, timeout=30)
+        response.raise_for_status()
+
+        api_data = response.json()
+        content = api_data.get('content', {})
+        results = content.get('results', [])
+
+        for result in results:
+
+            billing_cycles = result.get('billingCycles', [])
+            contenu = billing_cycles[0] if billing_cycles else {}
+
+            startDate = format_date(contenu.get('startDate'))
+            endDate = format_date(contenu.get('endDate'))
+
+            payload = {
+                'acc': result.get('accountNumber'),
+                'sl': result.get('serviceLineNumber'),
+                'startDate': startDate,
+                'endDate': endDate,
+                'content': contenu
+            }
+
+            serializer = I_historique_consommationSerializer(data=payload)
+
+            if serializer.is_valid():
+                serializer.save()
+                saved_data.append(serializer.data)
+            else:
+                erreurs.append({
+                    'sl': payload['sl'],
+                    'errors': serializer.errors
+                })
+
+        return Response({
+            'message': "Traitement terminé",
+            'saved_count': len(saved_data),
+            'error_count': len(erreurs),
+            'errors': erreurs  # utile pour debug
+        })
+
+    except requests.exceptions.RequestException as e:
+        return Response({'error': f'Erreur API: {str(e)}'}, status=500)
+
+    except Exception as e:
+        return Response({'error': str(e)}, status=500)
