@@ -95,6 +95,7 @@ from .modules.starlink_ticket_type_intervention.views import starlink_ticket_typ
 from .modules.starlink_ticket_but_intervention.views import starlink_ticket_but_interventionAPIView
 from .modules.starlink_ticket_contrainte_intervention.views import starlink_ticket_contrainte_interventionAPIView
 from .modules.starlink_ticket_type_demande_package.views import starlink_ticket_type_demande_packageAPIView
+from .modules.historique_consommation.views import *
  
 
 router = routers.DefaultRouter()
@@ -167,6 +168,7 @@ router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIVie
 router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIView)
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
+router.register("historique_consommation", historique_consommationAPIView)
 router.register("starlink_installation_validation", starlink_installation_validationAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
