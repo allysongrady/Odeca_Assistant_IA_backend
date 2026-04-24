@@ -240,6 +240,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     'id': reponse.id,
                     'reponse': reponse.reponse,
                     'date_reponse': reponse.date_reponse,
+                    'docu_path': reponse.docu_path,
+                    'client_id': reponse.client_id,
                     'declaration_statut_id': {
                         'id': reponse.declaration_statut_id.id,
                         'description': reponse.declaration_statut_id.description
