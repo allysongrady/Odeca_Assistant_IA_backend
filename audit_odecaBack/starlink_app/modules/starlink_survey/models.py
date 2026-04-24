@@ -18,7 +18,7 @@ class starlink_survey(models.Model):
     survey_id = models.BigAutoField(primary_key=True)
     date_survey=models.DateField(null=True, blank=True)
     nom_client=models.CharField(max_length=255, null=True, blank=True)
-    code_client=models.CharField(max_length=50, null=True, blank=True)
+    code_client=models.CharField(max_length=255, null=True, blank=True)
     site=models.CharField(max_length=255, null=True, blank=True)
     adresse_site=models.CharField(max_length=255, null=True, blank=True)
     personne_contact=models.CharField(max_length=255, null=True, blank=True)

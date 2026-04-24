@@ -763,6 +763,19 @@ from rest_framework.response import Response
 from rest_framework import status
 
 
+import json
+from json import JSONDecodeError
+
+
+
+import requests
+from django.core.files.base import ContentFile
+from django.conf import settings
+
+# Ajoutez cette constante en haut de votre fichier ou dans settings.py
+KOBOTOOLBOX_API_TOKEN = "c47683cf8a349b297282c91e558b41119547368c"  # À remplacer par votre vrai token
+# KOBOTOOLBOX_API_TOKEN=settings.KOBOTOOLBOX_API_TOKEN  # Si vous préférez le stocker dans settings.py
+
 def download_attachment(attachment):
     try:
         url = attachment.get("download_url")
@@ -771,16 +784,24 @@ def download_attachment(attachment):
         if not url:
             return None
 
-        response = requests.get(url, timeout=30)
+        # 🔑 AJOUTER L'AUTHENTIFICATION
+        headers = {
+            "Authorization": f"Token {KOBOTOOLBOX_API_TOKEN}"
+        }
+        
+        response = requests.get(url, headers=headers, timeout=30)
+        
         if response.status_code == 200:
             return ContentFile(response.content, name=filename.split("/")[-1])
 
+        # Debug : logguer l'erreur
+        print(f"Erreur {response.status_code} pour {url}")
         return None
-    except Exception:
+    except Exception as e:
+        print(f"Exception dans download_attachment: {str(e)}")
         return None
 
-import json
-from json import JSONDecodeError
+
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -1032,6 +1053,7 @@ def traitement_starlink_survey_auto(request):
                     record.traite = True
                     record.save(update_fields=["traite"])
                     processed_ids.append(record.id_json)
+                    
 
                     results.append({
                         # "test": test,

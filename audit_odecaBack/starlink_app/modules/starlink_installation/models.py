@@ -26,7 +26,7 @@ class starlink_installation(models.Model):
     starlink_installation_id = models.BigAutoField(primary_key=True)
     
     # Dates d'installation
-    date_installation = models.DateTimeField(null=True, blank=True)
+    date_installation = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     date_heure_arrive = models.DateTimeField(null=True, blank=True)
     date_heure_debut = models.DateTimeField(null=True, blank=True)
     date_heure_fin = models.DateTimeField(null=True, blank=True)
@@ -96,8 +96,10 @@ class starlink_installation(models.Model):
     signature_representant = models.CharField(max_length=200, null=True, blank=True)
     
     # Fichiers et photos
-    path_photo = models.CharField(max_length=200, null=True, blank=True)
-    path_signature = models.CharField(max_length=200, null=True, blank=True)
+    # path_photo = models.CharField(max_length=200, null=True, blank=True)
+    path_photo=models.ImageField(upload_to='path_photo/', null=True, blank=True, db_column='path_photo')
+    # path_signature = models.CharField(max_length=200, null=True, blank=True)
+    path_signature=models.ImageField(upload_to='path_signature/', null=True, blank=True, db_column='path_signature')
     path_kit_installe = models.CharField(max_length=200, null=True, blank=True)
     facture_kit = models.CharField(max_length=200, null=True, blank=True)
     
