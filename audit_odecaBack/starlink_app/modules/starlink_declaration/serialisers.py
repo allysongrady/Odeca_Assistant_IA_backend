@@ -4,6 +4,8 @@ from .models import StarlinkDeclaration
 from ..starlink_declaration_type.serialisers import J_StarlinkDeclarationTypeSerializer
 from ..starlink_declaration_statut.serialisers import J_StarlinkDeclarationStatutSerializer
 from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
+from ..starlink_client.serialisers import J_StarlinkClientSerializer
+from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from datetime import date
 import os
@@ -45,12 +47,21 @@ class AdminUserSimpleSerializer(serializers.ModelSerializer):
             'is_superuser', 'date_create', 'color', 'client_id'
         ]
 
+
+class KitWithClientSerializer(serializers.ModelSerializer):
+    """Serializer du kit avec les détails du client expandés"""
+    client_id = J_StarlinkClientSerializer(read_only=True)
+
+    class Meta:
+        model = StarlinkClientKitAbonnement
+        fields = '__all__'
+
 class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     """Serializer pour la lecture avec relations"""
     declaration_type_id = J_StarlinkDeclarationTypeSerializer(read_only=True)
     declaration_statut_id = J_StarlinkDeclarationStatutSerializer(read_only=True)
     user_id = AdminUserSimpleSerializer(read_only=True)
-    kit_id = StarlinkClientKitAbonnementSerializer(read_only=True)
+    kit_id = KitWithClientSerializer(read_only=True)
     nombre_reponses = serializers.SerializerMethodField()
 
     class Meta:
@@ -60,7 +71,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             'declaration_type_id': J_StarlinkDeclarationTypeSerializer,
             'declaration_statut_id': J_StarlinkDeclarationStatutSerializer,
             'user_id': AdminUserSimpleSerializer,
-            'kit_id': StarlinkClientKitAbonnementSerializer,
+            'kit_id': KitWithClientSerializer,
         }
 
     def get_nombre_reponses(self, obj):

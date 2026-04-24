@@ -199,7 +199,12 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         ).distinct().select_related(
             'declaration_type_id',
             'declaration_statut_id',
-            'user_id'
+            'user_id',
+            'kit_id',
+            'kit_id__client_id',
+            'kit_id__type_kit',
+            'kit_id__type_abonnement',
+            'kit_id__gestionnaire_id',
         ).prefetch_related('reponses__user_id', 'reponses__declaration_statut_id')
         
         # Appliquer les filtres si nécessaires
