@@ -10,6 +10,8 @@ from .models import StarlinkDeclarationReponse
 from .serialisers import J_StarlinkDeclarationReponseSerializer, I_StarlinkDeclarationReponseSerializer
 from ..starlink_declaration.models import StarlinkDeclaration
 from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
+from ..starlink_client.models import StarlinkClient
+from ..starlink_client.serialisers import J_StarlinkClientSerializer
 
 class StarlinkDeclarationReponseFilter(filters.FilterSet):
     # Filtres de recherche
@@ -232,7 +234,14 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'user_id',
                 'declaration_statut_id'
             ).order_by('-date_reponse')
-            
+
+            # Pré-charger les clients référencés par client_id
+            client_ids = [r.client_id for r in reponses if r.client_id is not None]
+            clients_map = {
+                c.id: J_StarlinkClientSerializer(c).data
+                for c in StarlinkClient.objects.filter(id__in=client_ids)
+            } if client_ids else {}
+
             # Sérialiser les réponses
             reponses_data = []
             for reponse in reponses:
@@ -241,7 +250,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     'reponse': reponse.reponse,
                     'date_reponse': reponse.date_reponse,
                     'docu_path': reponse.docu_path,
-                    'client_id': reponse.client_id,
+                    'client_id': clients_map.get(reponse.client_id) if reponse.client_id else None,
                     'declaration_statut_id': {
                         'id': reponse.declaration_statut_id.id,
                         'description': reponse.declaration_statut_id.description
