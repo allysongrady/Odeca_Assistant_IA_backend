@@ -12,6 +12,8 @@ from ..starlink_declaration.models import StarlinkDeclaration
 from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
 from ..starlink_client.models import StarlinkClient
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
+from ..starlink_declaration.serialisers import AdminUserSimpleSerializer
 
 class StarlinkDeclarationReponseFilter(filters.FilterSet):
     # Filtres de recherche
@@ -235,11 +237,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'declaration_statut_id'
             ).order_by('-date_reponse')
 
-            # Pré-charger les clients référencés par client_id
+            # Pré-charger les admin_users référencés par client_id
             client_ids = [r.client_id for r in reponses if r.client_id is not None]
             clients_map = {
-                c.id: J_StarlinkClientSerializer(c).data
-                for c in StarlinkClient.objects.filter(id__in=client_ids)
+                u.admin_id: AdminUserSimpleSerializer(u).data
+                for u in admin_user_new.objects.filter(admin_id__in=client_ids)
             } if client_ids else {}
 
             # Sérialiser les réponses
