@@ -74,8 +74,8 @@ def get_historique_consommation_auto_sl(request):
             payload = {
                 'acc': result.get('accountNumber'),
                 'sl': result.get('serviceLineNumber'),
-                'startDate': startDate,
-                'endDate': endDate,
+                'date_debut': startDate,
+                'date_fin': endDate,
                 'content': contenu
             }
 

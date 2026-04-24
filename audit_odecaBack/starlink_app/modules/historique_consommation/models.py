@@ -16,4 +16,4 @@ class historique_consommation(models.Model):
         ordering = ['-id']
 
     def __str__(self):
-        return f"Survey Image {self.id}"
+        return f"Historique Consommation - ACC: {self.acc}, SL: {self.sl}, Date Début: {self.date_debut}, Date Fin: {self.date_fin}"
