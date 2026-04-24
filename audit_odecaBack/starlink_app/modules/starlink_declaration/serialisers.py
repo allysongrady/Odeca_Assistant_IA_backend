@@ -12,15 +12,15 @@ from django.conf import settings
 
 def generate_code_declaration(declaration_type_id):
     """
-    Génère un code unique : DECL-YYYYMMDD-{type_id}-{sequence}
-    Exemple : DECL-20260414-1-3
+    Génère un code unique : DECL-YYYYMMDD-{sequence 3 chiffres}
+    Exemple : DECL-20260423-001, DECL-20260423-002
     """
     today = date.today().strftime('%Y%m%d')
-    prefix = f"DECL-{today}-{declaration_type_id}"
+    prefix = f"DECL-{today}-"
     count = StarlinkDeclaration.objects.filter(
         code_declaration__startswith=prefix
     ).count()
-    return f"{prefix}-{count + 1}"
+    return f"{prefix}{str(count + 1).zfill(3)}"
 
 
 def save_declaration_file(uploaded_file, code_declaration):
