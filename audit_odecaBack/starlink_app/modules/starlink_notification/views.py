@@ -811,10 +811,12 @@ def get_client_articles(echeance_id,client_id):
 def get_client_a_notifier(echeance_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT DISTINCT c.id, trim(c.email) AS email,c.telephone,c.nom,c.code
+            SELECT DISTINCT c.id, trim(c.email) AS email,c.telephone,c.nom,c.code, a.id as abonnement_id, sat.prix_ttc as montant
                 FROM starlink.starlink_client c
                 JOIN starlink.starlink_client_kit_abonnement a
                 ON a.client_id = c.id
+				JOIN starlink.starlink_type_abonnement sat
+				ON sat.id=a.type_abonnement_id
                 WHERE NOT EXISTS (
                 SELECT 1
                 FROM starlink.starlink_abonnement_paiement p
@@ -836,6 +838,9 @@ def get_client_a_notifier(echeance_id):
 
 # # getAllEmail = starlink_notification_10_jr_avant.objects.all().values('email')
 from  starlink_app.modules.starlink_client.models import StarlinkClient
+from  starlink_app.modules.starlink_facture.models import starlink_facture
+from  starlink_app.modules.starlink_echeance.models import StarlinkEcheance
+from  starlink_app.modules.starlink_facture_type.models import starlink_facture_type
 from django.utils import timezone
 
 
@@ -888,6 +893,9 @@ def cron_job_notification_client(request):
             # 'marcellinlukindula@gmail.com',
             'martin@mediabox.bi',
             'alexis@mediabox.bi'
+            'jean.luc@mediabox.bi',
+            'chriscedrick4@gmail.com',
+            'christa@mediabox.bi',
         ]
 
         #1 Notification — 10 jours avant l’échéance
@@ -999,15 +1007,46 @@ def cron_job_notification_client(request):
                 }
                 # send=True
                 send = send_email_auto(context)
+                from datetime import datetime
+                from django.db.models import Max
+
+                today = datetime.now().strftime("%Y%m%d")
+
+                last_facture = starlink_facture.objects.filter(
+                    num_facture__startswith=f"DECL-{today}"
+                ).aggregate(Max('num_facture'))
+
+                last_num = last_facture['num_facture__max']
+
+                if last_num:
+                    last_index = int(last_num.split('-')[-1])
+                    new_index = last_index + 1
+                else:
+                    new_index = 1
+
+                num_facture = f"DECL-{today}-{new_index:03d}"
+                
+                typFacture=starlink_facture_type.objects.get(id=1)
+                # echeance=StarlinkEcheance.objects.get(id=echeance_id)
 
             if send:
                 if type_notification==1 :
     
-                    starlink_notification_10_jr_avant.objects.create(
+                    notif=starlink_notification_10_jr_avant.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
+                    )
+                    starlink_facture.objects.create(
+                        date_notification = notif.date_insertion,
+                        client_id=item_email['id'],
+                        date_echeance=date_ech,
+                        num_facture=num_facture,
+                        type_facture_id_id=typFacture,
+                        statut_id_id=1,
+                        abonnement_id_id=item_email['abonnement_id'],
+                        montant=item_email['montant']
                     )
                 elif type_notification==2:
                     starlink_notification_5_jr_avant.objects.create(

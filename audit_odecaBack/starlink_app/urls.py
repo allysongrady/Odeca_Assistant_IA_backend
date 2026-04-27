@@ -95,6 +95,9 @@ from .modules.starlink_ticket_type_intervention.views import starlink_ticket_typ
 from .modules.starlink_ticket_but_intervention.views import starlink_ticket_but_interventionAPIView
 from .modules.starlink_ticket_contrainte_intervention.views import starlink_ticket_contrainte_interventionAPIView
 from .modules.starlink_ticket_type_demande_package.views import starlink_ticket_type_demande_packageAPIView
+from .modules.starlink_facture_type.views import *
+from .modules.starlink_facture_statut.views import *
+from .modules.starlink_facture.views import *
 from .modules.historique_consommation.views import *
  
 
@@ -122,6 +125,9 @@ router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr
 
 router.register("starlink_notification_13_jr_apres", starlink_notification_13_jr_apresAPIView)
 router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_avantAPIView)
+router.register("starlink_facture_type", starlink_facture_typeAPIView)
+router.register("starlink_facture_statut", starlink_facture_statutAPIView)
+router.register("starlink_facture", starlink_factureAPIView)
 
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)

@@ -1,0 +1,48 @@
+import django_filters
+from .models import starlink_facture
+
+
+class starlink_factureFilter(django_filters.FilterSet):
+    date_insertion = django_filters.DateTimeFilter(
+        field_name="date_insertion", lookup_expr="date"
+    )
+    date_insertion__gte = django_filters.DateTimeFilter(
+        field_name="date_insertion", lookup_expr="gte"
+    )
+    date_insertion__lte = django_filters.DateTimeFilter(
+        field_name="date_insertion", lookup_expr="lte"
+    )
+
+    date_paiement = django_filters.DateFilter(
+        field_name="date_paiement", lookup_expr="exact"
+    )
+    date_paiement__gte = django_filters.DateFilter(
+        field_name="date_paiement", lookup_expr="gte"
+    )
+    date_paiement__lte = django_filters.DateFilter(
+        field_name="date_paiement", lookup_expr="lte"
+    )
+
+    date_notification = django_filters.DateFilter(
+        field_name="date_notification", lookup_expr="exact"
+    )
+    date_notification__gte = django_filters.DateFilter(
+        field_name="date_notification", lookup_expr="gte"
+    )
+    date_notification__lte = django_filters.DateFilter(
+        field_name="date_notification", lookup_expr="lte"
+    )
+
+    date_echeance = django_filters.DateFilter(
+        field_name="date_echeance", lookup_expr="exact"
+    )
+    date_echeance__gte = django_filters.DateFilter(
+        field_name="date_echeance", lookup_expr="gte"
+    )
+    date_echeance__lte = django_filters.DateFilter(
+        field_name="date_echeance", lookup_expr="lte"
+    )
+
+    class Meta:
+        model = starlink_facture
+        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id"]
