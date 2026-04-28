@@ -1145,7 +1145,8 @@ def cron_job_notification_client_auto(request):
             subject="Notification de renouvellement – Abonnement Starlink"
 
        
-
+        # ✅ DÉFINIR AVANT UTILISATION
+        echeance_id = get_echeance_id()
         email_test='missionrdcbujumbura@gmail.com'
 
         get_client = get_client_a_notifier(echeance_id)
@@ -1254,7 +1255,6 @@ def cron_job_notification_client_auto(request):
                 num_facture = f"DECL-{today}-{new_index:03d}"
                 
                 typFacture=starlink_facture_type.objects.get(id=1)
-                echeance_id = get_echeance_id()
                 echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
             if send:
