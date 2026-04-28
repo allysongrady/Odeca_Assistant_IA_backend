@@ -1272,7 +1272,7 @@ def cron_job_notification_client_auto(request):
                         client_id_id=item_email['id'],
                         # date_echeance=date_ech,
                         num_facture=num_facture,
-                        type_facture_id_id=typFacture,
+                        type_facture_id=typFacture,
                         statut_id_id=1,
                         abonnement_id_id=item_email['abonnement_id'],
                         montant=item_email['montant'],
