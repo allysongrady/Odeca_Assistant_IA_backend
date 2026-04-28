@@ -930,7 +930,9 @@ def cron_job_notification_client(request):
         )
         dateGet=timezone.now()
         # date_ech = inser.date_insertion
-        date_ech = f"13/{dateGet.month}/{dateGet.year}"
+        # date_ech = f"13/{dateGet.month}/{dateGet.year}"
+        date_ech = date(dateGet.year, dateGet.month, 13)
+ 
         for item_email in get_client:
             i=i+1
             if not get_client:
@@ -1120,7 +1122,30 @@ def get_echeance_id():
         except Exception as ex:
             print("Erreur parsing:", ex)
 
-    return None        
+    return None
+
+
+from datetime import datetime
+from django.db.models import Max
+
+def generate_num_facture():
+
+    today = datetime.now().strftime("%Y%m%d")
+
+    last_facture = starlink_facture.objects.filter(
+        num_facture__startswith=f"DECL-{today}"
+    ).aggregate(Max('num_facture'))
+
+    last_num = last_facture['num_facture__max']
+
+    if last_num:
+        last_index = int(last_num.split('-')[-1])
+        new_index = last_index + 1
+    else:
+        new_index = 1
+
+    num_facture = f"FAC-{today}-{new_index:03d}" 
+    return num_facture       
         
         
 @api_view(['GET'])
@@ -1166,7 +1191,7 @@ def cron_job_notification_client_auto(request):
                 if not get_client:
                     continue
                     
-
+                invoice_number= generate_num_facture(),
                 # 🔹 Récupération articles via SQL
                 get_client_id=item_email['id']
                 articles = get_client_articles(echeance_id,get_client_id)
@@ -1194,7 +1219,7 @@ def cron_job_notification_client_auto(request):
                     
 
                     "invoice_date": timezone.now().strftime("%d/%m/%Y"),
-                    'invoice_number': 'MBX 23/01-03/2026',
+                    'invoice_number': invoice_number,
 
 
                     # Articles (depuis la requête SQL)
@@ -1237,24 +1262,7 @@ def cron_job_notification_client_auto(request):
                     }
                     # send=True
                     send = send_email_auto(context)
-                    from datetime import datetime
-                    from django.db.models import Max
-
-                    today = datetime.now().strftime("%Y%m%d")
-
-                    last_facture = starlink_facture.objects.filter(
-                        num_facture__startswith=f"DECL-{today}"
-                    ).aggregate(Max('num_facture'))
-
-                    last_num = last_facture['num_facture__max']
-
-                    if last_num:
-                        last_index = int(last_num.split('-')[-1])
-                        new_index = last_index + 1
-                    else:
-                        new_index = 1
-
-                    num_facture = f"DECL-{today}-{new_index:03d}"
+                    
                     
                     typFacture=starlink_facture_type.objects.get(id=1)
                     echeance = StarlinkEcheance.objects.get(id=echeance_id)
@@ -1272,7 +1280,8 @@ def cron_job_notification_client_auto(request):
                             date_notification = notif.date_insertion,
                             client_id_id=item_email['id'],
                             # date_echeance=date_ech,
-                            num_facture=num_facture,
+                            num_facture=invoice_number,
+                            path_facture=pdf_file,
                             type_facture_id=typFacture,
                             statut_id_id=1,
                             abonnement_id_id=item_email['abonnement_id'],

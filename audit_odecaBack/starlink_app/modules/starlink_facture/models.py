@@ -11,6 +11,10 @@ def upload_preuve_paiement(instance, filename):
     today = date.today()
     folder = today.strftime("preuve_paiement_%d_%m_%Y")
     return f"{folder}/{filename}"
+def upload_path_facture(instance, filename):
+    today = date.today()
+    folder = today.strftime("facture_%d_%m_%Y")
+    return f"{folder}/{filename}"
 
 #============================================================================
 
@@ -22,6 +26,12 @@ class starlink_facture(models.Model):
         null=True,
         blank=True,
         db_column="preuve_paiement"
+    )
+    path_facture = models.FileField(
+        upload_to=upload_path_facture,
+        null=True,
+        blank=True,
+        db_column="path_facture"
     )
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True,db_column="date_insertion")
     date_paiement = models.DateTimeField(null=True, blank=True,db_column="date_paiement")
