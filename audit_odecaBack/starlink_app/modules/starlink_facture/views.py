@@ -10,4 +10,4 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_starlink_factureSerializer
     serializer_class_write = I_starlink_factureSerializer
     filterset_class = starlink_factureFilter
-    permit_list_expands = ["client_id", "abonnement_id", "statut_id", "type_facture_id"]
+    permit_list_expands = ["client_id", "abonnement_id", "statut_id", "type_facture_id","echeance_id"]

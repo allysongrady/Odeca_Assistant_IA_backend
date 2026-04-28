@@ -3,6 +3,7 @@ from ..starlink_facture_type.models import starlink_facture_type
 from ..starlink_facture_statut.models import starlink_facture_statut
 from ..starlink_client.models import StarlinkClient
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+from starlink_app.modules.starlink_echeance.models import StarlinkEcheance
 
 from datetime import date
 
@@ -30,6 +31,7 @@ class starlink_facture(models.Model):
     type_facture_id = models.ForeignKey(starlink_facture_type,on_delete=models.CASCADE,null=True,blank=True,db_column="type_facture_id")
     statut_id = models.ForeignKey(starlink_facture_statut,on_delete=models.CASCADE,null=True,blank=True,db_column="statut_id")
     abonnement_id = models.ForeignKey(StarlinkClientKitAbonnement,on_delete=models.CASCADE,null=True,blank=True,db_column="abonnement_id")
+    echeance_id = models.ForeignKey(StarlinkEcheance,on_delete=models.CASCADE,null=True,blank=True,db_column="echeance_id")
     montant = models.FloatField(null=True,blank=True,db_column="montant")
   
     class Meta:
