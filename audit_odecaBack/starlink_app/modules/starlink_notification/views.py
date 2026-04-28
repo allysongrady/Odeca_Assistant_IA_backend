@@ -1135,8 +1135,8 @@ def cron_job_notification_client_auto(request):
                 'bimotiva1@gmail.com',
                 # 'martin@mediabox.bi',
                 # 'alexis@mediabox.bi'
-                # 'jean.luc@mediabox.bi',
-                # 'chriscedrick4@gmail.com',
+                'jean.luc@mediabox.bi',
+                'chriscedrick4@gmail.com',
                 # 'christa@mediabox.bi',
             ]
 
