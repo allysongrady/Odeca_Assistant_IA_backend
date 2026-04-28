@@ -295,7 +295,7 @@ def generate_proforma_invoice_django(data):
         print("❌ logo introuvable :", logo_path)
 
     title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
-    invoice_num = Paragraph("MBX 23/01-03/2026", invoice_number_style)
+    invoice_num = Paragraph(data['invoice_number'], invoice_number_style)
     date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
 
     header_table = Table(
