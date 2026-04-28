@@ -1133,7 +1133,7 @@ def generate_num_facture():
     today = datetime.now().strftime("%Y%m%d")
 
     last_facture = starlink_facture.objects.filter(
-        num_facture__startswith=f"DECL-{today}"
+        num_facture__startswith=f"FAC-{today}"
     ).aggregate(Max('num_facture'))
 
     last_num = last_facture['num_facture__max']
@@ -1191,7 +1191,7 @@ def cron_job_notification_client_auto(request):
                 if not get_client:
                     continue
                     
-                invoice_number= generate_num_facture(),
+                invoice_number= generate_num_facture()
                 # 🔹 Récupération articles via SQL
                 get_client_id=item_email['id']
                 articles = get_client_articles(echeance_id,get_client_id)
