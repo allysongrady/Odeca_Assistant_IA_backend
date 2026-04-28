@@ -1185,7 +1185,6 @@ def cron_job_notification_client_auto(request):
             dateGet=timezone.now()
             # date_ech = inser.date_insertion
             date_ech = f"13/{dateGet.month}/{dateGet.year}"
-            date_echF = f"13/{dateGet.month}/{dateGet.year}"
             for item_email in get_client:
                 i=i+1
                 if not get_client:
@@ -1255,7 +1254,7 @@ def cron_job_notification_client_auto(request):
                         "TEMPLATE": template,
                         "SUBJECT": subject,
                         "ATTACHMENT": pdf_file,
-                        "DATE_ECHEANCE":date_ech,
+                        "DATE_ECHEANCE":invoice_number,
                         "NOM_CLIENT":item_email['nom'],
                         "CONTACT":"info@mediabox.bi / www.mediabox.bi",
                         "YEAR":timezone.now().year,
