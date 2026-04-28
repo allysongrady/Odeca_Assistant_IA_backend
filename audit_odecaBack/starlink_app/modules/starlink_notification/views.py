@@ -1268,7 +1268,7 @@ def cron_job_notification_client_auto(request):
                     )
                     starlink_facture.objects.create(
                         date_notification = notif.date_insertion,
-                        client_id=item_email['id'],
+                        client_id_id=item_email['id'],
                         date_echeance=date_ech,
                         num_facture=num_facture,
                         type_facture_id_id=typFacture,
