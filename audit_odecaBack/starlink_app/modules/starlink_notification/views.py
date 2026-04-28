@@ -1159,6 +1159,7 @@ def cron_job_notification_client_auto(request):
         dateGet=timezone.now()
         # date_ech = inser.date_insertion
         date_ech = f"13/{dateGet.month}/{dateGet.year}"
+        date_echF = f"13/{dateGet.month}/{dateGet.year}"
         for item_email in get_client:
             i=i+1
             if not get_client:
@@ -1269,7 +1270,7 @@ def cron_job_notification_client_auto(request):
                     starlink_facture.objects.create(
                         date_notification = notif.date_insertion,
                         client_id_id=item_email['id'],
-                        date_echeance=date_ech,
+                        # date_echeance=date_ech,
                         num_facture=num_facture,
                         type_facture_id_id=typFacture,
                         statut_id_id=1,
