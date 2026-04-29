@@ -24,7 +24,7 @@ from starlink_app.modules.starlink_support_sujet_demande.views import starlink_s
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
 from starlink_app.modules.starlink_support_appel_canal.views import starlink_support_appel_canalAPIView
 from starlink_app.modules.starlink_client_nature.views import StarlinkClientNatureAPIView
-from starlink_app.modules.starlink_abonnement_paiement.views import NonPayesListAPIView, StarlinkAbonnementPaiementAPIView,StarlinkDashboardStatAPIView
+from starlink_app.modules.starlink_abonnement_paiement.views import *
 from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
@@ -227,6 +227,7 @@ urlpatterns = [
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
     path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
+    path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
     
     #=================================================================
 

@@ -24,6 +24,8 @@ from rest_framework.views import APIView
 from .models import starlink_abonnement_paiement
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
+from starlink_app.modules.starlink_facture.serialisers import I_starlink_factureSerializer
+from starlink_app.modules.starlink_facture.models import starlink_facture
 
 """
     endpoint pour abonnement payement 
@@ -31,6 +33,66 @@ from starlink_app.modules.starlink_client_kit_abonnement.serialisers import Star
     
     """
 
+from django.db import transaction
+from django.utils import timezone
+from rest_framework.decorators import api_view
+
+
+@api_view(['POST'])
+def insert_abonnement_paiement_starlink(request):
+    try:
+        with transaction.atomic():
+
+            dataAll = request.data
+            kits = dataAll.get("kits", [])
+            facture_id = int(dataAll.get("facture_id"))
+
+            for item in kits:
+                data = {
+                    "client_kit_abonnement_id": int(item.get("kit_id")),
+                    "montant": float(item.get("price_ttc")),
+                    "client_id": int(dataAll.get("client_id")),
+                    "echeance_id": int(dataAll.get("echeance_id")),
+                    "statut_validation_paiement_id": 2,
+                    "commentaire": dataAll.get("commentaire"),
+                    "source": dataAll.get("source"),
+                    "path": request.FILES.get("preuve_paiement")
+                }
+
+                serializer_ = SimpleStarlinkAbonnementPaiementSerializer(data=data)
+                serializer_.is_valid(raise_exception=True)
+                serializer_.save()
+
+            # ✅ Update facture
+            data_ = {
+                "montant_total": int(dataAll.get("montant_payer")),
+                "preuve_paiement": request.FILES.get("preuve_paiement"),
+                "date_paiement": timezone.now(),
+                "statut_id": 2,
+            }
+
+            getFacture = starlink_facture.objects.get(id=facture_id)
+
+            serializer_ = I_starlink_factureSerializer(
+                getFacture,
+                data=data_,
+                partial=True
+            )
+            serializer_.is_valid(raise_exception=True)
+            serializer_.save()
+
+            return Response(
+                {"message": "Paiement enregistré avec succès"},
+                status=status.HTTP_201_CREATED
+            )
+
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+                
+                
 
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
