@@ -824,7 +824,7 @@ def get_client_a_notifier(echeance_id):
                     AND p.echeance_id = %s
                     AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
                 ) LIMIT 5;
-        """, [echeance_id])
+        """, [echeance_id]) # LIMIT 5 c'est en enlever dans pro,
 
         columns = [col[0] for col in cursor.description]
         rows = cursor.fetchall()
