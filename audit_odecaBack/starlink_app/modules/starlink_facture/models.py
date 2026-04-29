@@ -43,6 +43,7 @@ class starlink_facture(models.Model):
     abonnement_id = models.ForeignKey(StarlinkClientKitAbonnement,on_delete=models.CASCADE,null=True,blank=True,db_column="abonnement_id")
     echeance_id = models.ForeignKey(StarlinkEcheance,on_delete=models.CASCADE,null=True,blank=True,db_column="echeance_id")
     montant = models.FloatField(null=True,blank=True,db_column="montant")
+    montant_payer = models.FloatField(null=True,blank=True,db_column="montant_payer")
   
     class Meta:
         db_table = "starlink_facture"
