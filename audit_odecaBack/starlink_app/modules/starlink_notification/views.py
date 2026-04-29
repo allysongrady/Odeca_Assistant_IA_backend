@@ -1184,7 +1184,7 @@ def cron_job_notification_client_auto(request):
             )
             dateGet=timezone.now()
             # date_ech = inser.date_insertion
-            date_ech = f"13-{dateGet.month}-{dateGet.year}"
+            date_ech = f"13/{dateGet.month}/{dateGet.year}"
             for item_email in get_client:
                 i=i+1
                 if not get_client:
