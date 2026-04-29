@@ -393,7 +393,8 @@ def generate_proforma_invoice_django(data):
 
     for item in data['items']:
         prix_htva = parse_money(item['prix_htva'])
-        sous_total += prix_htva
+        prix_ttc = parse_money(item['prix_ttc'])
+        sous_total += prix_ttc
 
         items_rows.append([
             item['type_abonnement'],
