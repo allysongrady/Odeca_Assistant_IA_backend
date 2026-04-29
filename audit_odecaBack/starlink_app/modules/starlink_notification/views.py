@@ -794,7 +794,7 @@ def get_client_articles(echeance_id,client_id):
                 AND p.echeance_id = %s
                 AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
             )
-            AND scka.client_id = %s
+            AND scka.client_id = %s AND scka.statut=1
             GROUP BY 
                 ssta.description, scka.code_client, scka.client_id
             ORDER BY scka.client_id ASC;
@@ -1194,7 +1194,11 @@ def cron_job_notification_client_auto(request):
                 # 🔹 Récupération articles via SQL
                 get_client_id=item_email['id']
                 articles = get_client_articles(echeance_id,get_client_id)
-
+#=============================================
+#=============================================
+                taxe_ott = 100000.0
+                total_ttc=0
+                sous_total=0
                 items = []
                 for art in articles:
                     items.append({
@@ -1205,6 +1209,9 @@ def cron_job_notification_client_auto(request):
                         "prix_tva": art["prix_tva"],
                         "prix_ttc": art["prix_ttc"],
                     })
+                    prix_htva = parse_money(art['prix_htva'])
+                    sous_total += prix_htva
+                total_ttc = sous_total + taxe_ott   
 
                 data = {
                     # Infos client (ACCÈS CORRECT)
@@ -1283,8 +1290,8 @@ def cron_job_notification_client_auto(request):
                             path_facture=pdf_file,
                             type_facture_id=typFacture,
                             statut_id_id=1,
-                            abonnement_id_id=item_email['abonnement_id'],
-                            montant=item_email['montant'],
+                            # abonnement_id_id=item_email['abonnement_id'],
+                            montant=total_ttc,
                             echeance_id=echeance
                         )
                         
