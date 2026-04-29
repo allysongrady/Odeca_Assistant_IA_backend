@@ -333,7 +333,7 @@ def generate_proforma_invoice_django(data):
         [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style), Paragraph('Secteur d\'activités : <b>Informatique</b>', normal_style)],
         [Paragraph('NIF : <b>4000631509</b>', normal_style), Paragraph('Centre Fiscal : <b>DGC</b>', normal_style)],
         [Paragraph('Registre de commerce : <b>N° 05887</b>', normal_style), Paragraph('<b>(+257) 76 126 000</b>', normal_style)],
-        [Paragraph('Commune : <b>Mukaza</b>', normal_style), Paragraph('<b>64, Boulevard MWEZiGISABO</b>', normal_style)],
+        [Paragraph('Commune : <b>Mukaza</b>', normal_style), Paragraph('<b>64, Boulevard MWEZI GISABO</b>', normal_style)],
         [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u> / <u><font color="blue">www.mediabox.bi</font></u>', normal_style), '']
     ]
     
@@ -1224,8 +1224,8 @@ def cron_job_notification_client_auto(request):
             
             getAllEmail = [
                 'bimotiva1@gmail.com',
-                # 'martin@mediabox.bi',
-                # 'alexis@mediabox.bi'
+                'martin@mediabox.bi',
+                'alexis@mediabox.bi'
                 'jean.luc@mediabox.bi',
                 'chriscedrick4@gmail.com',
                 # 'christa@mediabox.bi',
