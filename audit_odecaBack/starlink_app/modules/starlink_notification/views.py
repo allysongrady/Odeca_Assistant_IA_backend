@@ -1275,7 +1275,6 @@ def cron_job_notification_client_auto(request):
                         "prix_tva": art["prix_tva"],
                         "prix_ttc": art["prix_ttc"],
                     })
-                    prix_htva = parse_money(art['prix_htva'])
                     prix_ttc = parse_money(item['prix_ttc'])
                     sous_total += prix_ttc
                 total_ttc = sous_total + taxe_ott   
@@ -1358,7 +1357,7 @@ def cron_job_notification_client_auto(request):
                             type_facture_id=typFacture,
                             statut_id_id=1,
                             # abonnement_id_id=item_email['abonnement_id'],
-                            montant=total_ttc,
+                            montant=float(total_ttc),
                             echeance_id=echeance
                         )
                         
