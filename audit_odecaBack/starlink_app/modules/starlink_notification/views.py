@@ -1085,6 +1085,9 @@ MOIS = {
     "Septembre": 9, "Octobre": 10, "Novembre": 11, "Décembre": 12
 }
 
+def mois_plus_un(mois):
+    return 1 if mois == 12 else mois + 1
+
 def get_echeance_id():
     today = datetime.now()
     jour = today.day
@@ -1105,14 +1108,18 @@ def get_echeance_id():
             d_mois = MOIS[d_mois]
             f_mois = MOIS[f_mois]
 
-            # Cas normal (ex: Mars → Avril)
+            # ✅ Décalage d’un mois
+            d_mois = mois_plus_un(d_mois)
+            f_mois = mois_plus_un(f_mois)
+
+            # Cas normal
             if d_mois <= f_mois:
                 if (mois == d_mois and jour >= d_jour) or \
                    (mois == f_mois and jour <= f_jour) or \
                    (mois > d_mois and mois < f_mois):
                     return e.id
 
-            # Cas chevauchement année (Décembre → Janvier)
+            # Cas chevauchement année
             else:
                 if (mois == d_mois and jour >= d_jour) or \
                    (mois == f_mois and jour <= f_jour) or \
@@ -1183,7 +1190,6 @@ def cron_job_notification_client_auto(request):
                 # user_id_id=id_user
             )
             dateGet=timezone.now()
-            # date_ech = inser.date_insertion
             date_ech = f"13/{dateGet.month}/{dateGet.year}"
             for item_email in get_client:
                 i=i+1
