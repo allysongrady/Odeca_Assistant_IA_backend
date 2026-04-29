@@ -25,6 +25,13 @@ from .models import starlink_abonnement_paiement
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 
+"""
+    endpoint pour abonnement payement 
+    id facture, echeace id, client id,user_id
+    
+    """
+
+
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
 
