@@ -1077,6 +1077,64 @@ def cron_job_notification_client(request):
         )
         
 
+
+
+
+#------------------------------------------------------------------
+#------------------------------------------------------------------
+from django.db import connection
+
+def sql_get_next_echeance_id():
+    query = """
+    WITH parsed AS (
+        SELECT 
+            id,
+            CAST(split_part(description, ' ', 1) AS INTEGER) AS jour,
+            CASE split_part(description, ' ', 2)
+                WHEN 'Janvier' THEN 1
+                WHEN 'Février' THEN 2
+                WHEN 'Mars' THEN 3
+                WHEN 'Avril' THEN 4
+                WHEN 'Mai' THEN 5
+                WHEN 'Juin' THEN 6
+                WHEN 'Juillet' THEN 7
+                WHEN 'Août' THEN 8
+                WHEN 'Septembre' THEN 9
+                WHEN 'Octobre' THEN 10
+                WHEN 'Novembre' THEN 11
+                WHEN 'Décembre' THEN 12
+            END AS mois
+        FROM starlink.starlink_echeance
+    ),
+    dates AS (
+        SELECT 
+            id,
+            MAKE_DATE(EXTRACT(YEAR FROM CURRENT_DATE)::int, mois, jour) AS date_debut
+        FROM parsed
+    ),
+    adjusted AS (
+        SELECT 
+            id,
+            CASE 
+                WHEN date_debut <= CURRENT_DATE 
+                    THEN date_debut + INTERVAL '1 year'
+                ELSE date_debut
+            END AS prochaine_date
+        FROM dates
+    )
+    SELECT id
+    FROM adjusted
+    ORDER BY prochaine_date ASC
+    LIMIT 1;
+    """
+
+    with connection.cursor() as cursor:
+        cursor.execute(query)
+        row = cursor.fetchone()
+
+    return row[0] if row else None
+#------------------------------------------------------------------
+#------------------------------------------------------------------
 from datetime import datetime
 
 MOIS = {
@@ -1179,7 +1237,7 @@ def cron_job_notification_client_auto(request):
 
             
             # ✅ DÉFINIR AVANT UTILISATION
-            echeance_id = get_echeance_id()
+            echeance_id = sql_get_next_echeance_id()
             email_test='missionrdcbujumbura@gmail.com'
 
             get_client = get_client_a_notifier(echeance_id)
@@ -1191,6 +1249,7 @@ def cron_job_notification_client_auto(request):
             )
             dateGet=timezone.now()
             date_ech = f"13/{dateGet.month}/{dateGet.year}"
+            date_ech_new = date(dateGet.year, dateGet.month, 13)
             for item_email in get_client:
                 i=i+1
                 if not get_client:
@@ -1291,7 +1350,7 @@ def cron_job_notification_client_auto(request):
                         starlink_facture.objects.create(
                             date_notification = notif.date_insertion,
                             client_id_id=item_email['id'],
-                            # date_echeance=date_ech,
+                            date_echeance=date_ech_new,
                             num_facture=invoice_number,
                             path_facture=pdf_file,
                             type_facture_id=typFacture,
