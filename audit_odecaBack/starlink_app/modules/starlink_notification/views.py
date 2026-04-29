@@ -1276,7 +1276,8 @@ def cron_job_notification_client_auto(request):
                         "prix_ttc": art["prix_ttc"],
                     })
                     prix_htva = parse_money(art['prix_htva'])
-                    sous_total += prix_htva
+                    prix_ttc = parse_money(item['prix_ttc'])
+                    sous_total += prix_ttc
                 total_ttc = sous_total + taxe_ott   
 
                 data = {
