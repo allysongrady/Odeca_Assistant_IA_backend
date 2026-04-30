@@ -38,6 +38,8 @@ from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
+import re
+
 
 @api_view(['POST'])
 def insert_abonnement_paiement_starlink(request):
@@ -65,24 +67,42 @@ def insert_abonnement_paiement_starlink(request):
                 facture_id = int(facture_id)
                 echeance_id = int(echeance_id)
                 montant_total = float(montant_total or 0)
-            except ValueError:
+            except (ValueError, TypeError):
                 return Response(
                     {"error": "Format des champs invalide"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
             # =========================
-            # PARSE KITS (IMPORTANT)
+            # PARSE KITS (SUPPORT 2 CAS)
             # =========================
-            kits_raw = dataAll.get("kits")
 
-            try:
-                kits = json.loads(kits_raw) if isinstance(kits_raw, str) else kits_raw
-            except Exception:
-                return Response(
-                    {"error": "Format de kits invalide"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            kits = []
+
+            # 🔹 CAS 1 : JSON.stringify(kits)
+            kits_raw = dataAll.get("kits")
+            if kits_raw:
+                try:
+                    kits = json.loads(kits_raw) if isinstance(kits_raw, str) else kits_raw
+                except Exception:
+                    kits = []
+
+            # 🔹 CAS 2 : multipart style → kits[0][kit_id]
+            if not kits:
+                pattern = re.compile(r"kits\[(\d+)\]\[(\w+)\]")
+                temp = {}
+
+                for key, value in dataAll.items():
+                    match = pattern.match(key)
+                    if match:
+                        index, field = match.groups()
+
+                        if index not in temp:
+                            temp[index] = {}
+
+                        temp[index][field] = value
+
+                kits = list(temp.values())
 
             if not kits:
                 return Response(
@@ -94,15 +114,15 @@ def insert_abonnement_paiement_starlink(request):
             # INSERT PAIEMENTS
             # =========================
             for item in kits:
-                kit_id = item.get("kit_id")
-                price_ttc = item.get("price_ttc")
-
-                if not kit_id or not price_ttc:
+                try:
+                    kit_id = int(item.get("kit_id"))
+                    price_ttc = float(item.get("price_ttc"))
+                except (TypeError, ValueError):
                     continue
 
                 data = {
-                    "client_kit_abonnement_id": int(kit_id),
-                    "montant": float(price_ttc),
+                    "client_kit_abonnement_id": kit_id,
+                    "montant": price_ttc,
                     "client_id": client_id,
                     "echeance_id": echeance_id,
                     "statut_validation_paiement_id": 2,
@@ -118,7 +138,13 @@ def insert_abonnement_paiement_starlink(request):
             # =========================
             # UPDATE FACTURE
             # =========================
-            getFacture = starlink_facture.objects.get(id=facture_id)
+            try:
+                getFacture = starlink_facture.objects.get(id=facture_id)
+            except starlink_facture.DoesNotExist:
+                return Response(
+                    {"error": "Facture introuvable"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
 
             data_facture = {
                 "montant_total": montant_total,
@@ -144,8 +170,7 @@ def insert_abonnement_paiement_starlink(request):
         return Response(
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )       
-                
+        )    
 
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
