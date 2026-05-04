@@ -795,7 +795,7 @@ def get_client_articles(echeance_id,client_id):
                 AND p.echeance_id = %s
                 AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
             )
-            AND scka.client_id = %s AND scka.statut=1
+            AND scka.client_id = %s
             GROUP BY 
                 ssta.description, scka.code_client, scka.client_id
             ORDER BY scka.client_id ASC;
@@ -822,7 +822,7 @@ def get_client_a_notifier(echeance_id):
                 SELECT 1
                 FROM starlink.starlink_abonnement_paiement p
                 WHERE p.client_kit_abonnement_id = a.id
-                    AND p.echeance_id = %s
+                    AND p.echeance_id = %s  AND a.statut=1
                     AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
                 ) LIMIT 5;
         """, [echeance_id]) # LIMIT 5 c'est en enlever dans pro,
@@ -1223,7 +1223,7 @@ def cron_job_notification_client_auto(request):
 
             
             getAllEmail = [
-                'bimotiva1@gmail.com',
+                # 'bimotiva1@gmail.com',
                 'martin@mediabox.bi',
                 'alexis@mediabox.bi'
                 'jean.luc@mediabox.bi',
