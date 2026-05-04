@@ -231,7 +231,7 @@ urlpatterns = [
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
     
-    #=================================================================
+    #==========================================================================================
 
     #STARLINK ========================
     path("account/", account_info_view),
