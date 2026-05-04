@@ -99,9 +99,11 @@ from .modules.starlink_facture_type.views import *
 from .modules.starlink_facture_statut.views import *
 from .modules.starlink_facture.views import *
 from .modules.historique_consommation.views import *
+from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
  
 
 router = routers.DefaultRouter()
+router.register("starlink_installation_raison_migration", StarlinkInstallationRaisonMigrationAPIView)
 router.register("starlink_archivage", starlink_archivageAPIView)
 router.register("starlink_notification_consommation", starlink_notification_consommationAPIView)
 router.register("starlink_achivage_type_document", starlink_achivage_type_documentAPIView)
