@@ -419,7 +419,7 @@ def traitement_starlink_installation_auto(request):
                     # ==========================================
                     # INSTALLATION PARTIELLE
                     # ==========================================
-                    raisons_data = k.get("installation_starlink/installation_partcielle/raison_installation_partielle", "")
+                    raisons_data = k.get("installation_starlink/installation_partcielle/raison_installation", "")
                     raisons = parse_space_separated_values(raisons_data)
 
                     for raison_id in raisons:
