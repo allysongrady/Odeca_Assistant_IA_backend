@@ -425,7 +425,7 @@ def traitement_starlink_installation_auto(request):
                     for raison_id in raisons:
                         starlink_installation_raison_instalation_partielle.objects.create(
                             starlink_installation_id=installation,
-                            id_raison_insta_partielle=raison_id
+                            id_raison_insta_partielle=int(raison_id)
                         )
 
                     # ==========================================
