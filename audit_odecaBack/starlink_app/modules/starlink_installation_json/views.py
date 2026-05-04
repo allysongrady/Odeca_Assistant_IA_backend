@@ -139,7 +139,7 @@ from rest_framework import status
 from starlink_app.modules.starlink_installation_image_kit.models import starlink_installation_image_kit
 from starlink_app.modules.starlink_installation_technicien.models import starlink_installation_technicien
 from starlink_app.modules.starlink_installation_validation_kit.models import starlink_installation_validation_kit
-
+from starlink_app.modules.starlink_installation_raison_instalation_partielle.models import starlink_installation_raison_instalation_partielle
 import requests
 from django.core.files.base import ContentFile
 from django.conf import settings
@@ -310,8 +310,10 @@ def traitement_starlink_installation_auto(request):
                         'situation': k.get("installation_starlink/info_complementaire/situation_trouve", ""),
                         'autre_situation': None,  # Non présent dans le JSON
                         'etat_installation_id': k.get("installation_starlink/info_general/etat_installation", ""),
-                        'autre_raison_installation': None,  # Non présent dans le JSON
-                        'autre_equipement': None,  # Non présent dans le JSON
+                        # 'autre_raison_installation': None,  # Non présent dans le JSON
+                        'autre_raison_installation': k.get("installation_starlink/installation_partcielle/autre_raison", ""),
+                        # 'autre_equipement': None,  # Non présent dans le JSON
+                        'autre_equipement': k.get("installation_starlink/installation_partcielle/autre_equipement", ""),
                         'element_restant': None,  # Non présent dans le JSON (erreur de syntaxe dans votre code ::)
                         'remarque_id': k.get("installation_starlink/info_complementaire/remarque_id", ""),
                         'autre_remarque': k.get("installation_starlink/info_complementaire/autre_remarque", ""),
@@ -345,6 +347,7 @@ def traitement_starlink_installation_auto(request):
                         
                         # Niveau signal
                         'niveau_signale': k.get("installation_starlink/info_complementaire/niveau_siganl", ""),
+                        
                     }
                     # =========================
                     # SIGNATURE CLIENT
@@ -413,7 +416,18 @@ def traitement_starlink_installation_auto(request):
                             installation_starlink_id=installation,
                             id_validation_id=util_id
                         )
-                    
+                    # ==========================================
+                    # INSTALLATION PARTIELLE
+                    # ==========================================
+                    raisons_data = k.get("installation_starlink/installation_partcielle/raison_installation_partielle", "")
+                    raisons = parse_space_separated_values(raisons_data)
+
+                    for raison_id in raisons:
+                        starlink_installation_raison_instalation_partielle.objects.create(
+                            starlink_installation_id=installation,
+                            id_raison_insta_partielle=raison_id
+                        )
+
                     # ==========================================
                     # IMAGES - CORRIGÉ
                     # ==========================================
