@@ -55,6 +55,7 @@ class StarlinkHistoriquePaiementFilter(django_filters.FilterSet):
         fields = [
             'date_action',
             'paiement_id',
+            'paiement_id__client_id',
             'action',
             'user_id',
             'year',
