@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_installation_equipement_kit.views import starlink_installation_equipement_kitAPIView
 from starlink_app.modules.starlink_installation_raison_instalation_partielle.views import starlink_installation_raison_instalation_partielleAPIView
 from starlink_app.modules.starlink_installation_raisons_insta_partielle.views import StarlinkInstallationRaisonsInstaPartielleAPIView
 from starlink_app.modules.starlink_notification_consommation.views import starlink_notification_consommationAPIView
@@ -105,6 +106,7 @@ from starlink_app.modules.starlink_installation_raison_migration.views import St
  
 
 router = routers.DefaultRouter()
+router.register("starlink_installation_equipement_kit", starlink_installation_equipement_kitAPIView)
 router.register("starlink_installation_raison_instalation_partielle",starlink_installation_raison_instalation_partielleAPIView)
 router.register( "starlink_installation_raisons_insta_partielle",
     StarlinkInstallationRaisonsInstaPartielleAPIView)

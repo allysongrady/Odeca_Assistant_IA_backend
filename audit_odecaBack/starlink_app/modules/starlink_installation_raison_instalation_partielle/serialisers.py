@@ -15,7 +15,7 @@ class J_StarlinkInstallationRaisonInstalationPartielleSerializer(FlexFieldsModel
         model = starlink_installation_raison_instalation_partielle
         fields = '__all__'
         expandable_fields = {
-            'installation_id': J_starlink_installationSerializer,
+            'starlink_installation_id': J_starlink_installationSerializer,
             'id_raison_insta_partielle': I_StarlinkInstallationRaisonsInstaPartielleSerializer,
             
         }
