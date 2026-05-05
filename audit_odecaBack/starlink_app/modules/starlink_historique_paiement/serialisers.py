@@ -1,14 +1,14 @@
 """Serializers pour l'historique des paiements."""
 from rest_framework import serializers
 from .models import StarlinkHistoriquePaiement
-from gestionUtilisateur.models import User
+from gestionUtilisateur.models import admin_user
 
 
 class UserSimpleSerializer(serializers.ModelSerializer):
     """Serializer simple pour l'utilisateur."""
     class Meta:
-        model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name']
+        model = admin_user
+        fields = ['admin_id', 'nom', 'prenom', 'log_in', 'email_pro']
 
 
 class StarlinkHistoriquePaiementSerializer(serializers.ModelSerializer):
