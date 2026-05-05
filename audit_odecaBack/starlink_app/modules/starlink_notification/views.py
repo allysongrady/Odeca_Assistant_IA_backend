@@ -812,19 +812,28 @@ def get_client_articles(echeance_id,client_id):
 def get_client_a_notifier(echeance_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT DISTINCT c.id, trim(c.email) AS email,c.telephone,c.nom,c.code, a.id as abonnement_id, sat.prix_ttc as montant
+            SELECT DISTINCT 
+                    c.id,
+                    trim(c.email) AS email,
+                    c.telephone,
+                    c.nom,
+                    c.code,
+                    a.id AS abonnement_id,
+                    sat.prix_ttc AS montant
                 FROM starlink.starlink_client c
                 JOIN starlink.starlink_client_kit_abonnement a
-                ON a.client_id = c.id
-				JOIN starlink.starlink_type_abonnement sat
-				ON sat.id=a.type_abonnement_id
-                WHERE NOT EXISTS (
-                SELECT 1
-                FROM starlink.starlink_abonnement_paiement p
-                WHERE p.client_kit_abonnement_id = a.id
-                    AND p.echeance_id = %s  AND a.statut=1
+                    ON a.client_id = c.id
+                JOIN starlink.starlink_type_abonnement sat
+                    ON sat.id = a.type_abonnement_id
+                WHERE a.statut = 1
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM starlink.starlink_abonnement_paiement p
+                    WHERE p.client_kit_abonnement_id = a.id
+                    AND p.echeance_id = %s
                     AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
-                ) LIMIT 5;
+                )
+                LIMIT 5;
         """, [echeance_id]) # LIMIT 5 c'est en enlever dans pro,
 
         columns = [col[0] for col in cursor.description]
