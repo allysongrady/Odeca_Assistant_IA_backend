@@ -1419,7 +1419,7 @@ def cron_job_notification_client_auto(request):
         )
         
 @api_view(['GET'])
-def cron_job_notification_by_client(request):
+def send_payment_reminder_to_client(request):
     try:
         type_notification = 3
         id_client = request.data.get("client_id")
