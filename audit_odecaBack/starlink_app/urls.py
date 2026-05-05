@@ -29,6 +29,7 @@ from starlink_app.modules.starlink_support_appel_canal.views import starlink_sup
 from starlink_app.modules.starlink_client_nature.views import StarlinkClientNatureAPIView
 from starlink_app.modules.starlink_abonnement_paiement.views import *
 from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
+from starlink_app.modules.starlink_historique_paiement.views import StarlinkHistoriquePaiementViewSet
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
 from starlink_app.modules.starlink_achivage_type_document.views import starlink_achivage_type_documentAPIView
@@ -103,7 +104,7 @@ from .modules.starlink_facture_statut.views import *
 from .modules.starlink_facture.views import *
 from .modules.historique_consommation.views import *
 from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
- 
+
 
 router = routers.DefaultRouter()
 router.register("starlink_installation_equipement_kit", starlink_installation_equipement_kitAPIView)
@@ -128,6 +129,7 @@ router.register("starlink_survey_type_utilisation", starlink_survey_type_utilisa
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
 router.register("starlink_statut_validation_paiement", StarlinkStatutValidationPaiementAPIView)
+router.register("starlink_historique_paiement", StarlinkHistoriquePaiementViewSet)
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
 router.register("starlink_client", StarlinkClientAPIView)
 router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr_avantAPIView)
@@ -238,7 +240,7 @@ urlpatterns = [
     path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
-    
+
     #==========================================================================================
 
     #STARLINK ========================
