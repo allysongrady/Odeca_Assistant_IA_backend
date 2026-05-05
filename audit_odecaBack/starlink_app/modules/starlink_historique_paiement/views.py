@@ -5,12 +5,17 @@ from rest_framework.decorators import action
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.db.models import Count, Q
+from rest_flex_fields.views import FlexFieldsModelViewSet
+from gestionUtilisateur.utils import DynamicExpandMixin
 from .models import StarlinkHistoriquePaiement
 from .serialisers import StarlinkHistoriquePaiementSerializer
 from .filters import StarlinkHistoriquePaiementFilter
 
 
-class StarlinkHistoriquePaiementViewSet(viewsets.ReadOnlyModelViewSet):
+class StarlinkHistoriquePaiementViewSet(
+    DynamicExpandMixin,
+    FlexFieldsModelViewSet
+):
     """
     ViewSet en lecture seule pour l'historique des paiements.
     L'historique est créé automatiquement, pas de création manuelle.
@@ -22,9 +27,30 @@ class StarlinkHistoriquePaiementViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = StarlinkHistoriquePaiementSerializer
     filterset_class = StarlinkHistoriquePaiementFilter
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    search_fields = ['commentaire_action']
+    search_fields = ['commentaire_action', 'num_facture']
     ordering_fields = ['date_action', 'id']
     ordering = ['-date_action']
+    http_method_names = ['get', 'head', 'options']  # Lecture seule
+
+    # Champs autorisés pour l'expansion
+    permit_list_expands = [
+        'paiement_id',
+        'paiement_id.client_id',
+        'paiement_id.client_id.type_client',
+        'paiement_id.client_id.nature_client_id',
+        'paiement_id.user_id',
+        'paiement_id.user_id.profil_id',
+        'paiement_id.user_id.fonction_id',
+        'paiement_id.client_kit_abonnement_id',
+        'paiement_id.client_kit_abonnement_id.type_kit',
+        'paiement_id.client_kit_abonnement_id.type_abonnement',
+        'paiement_id.client_kit_abonnement_id.client_id',
+        'paiement_id.echeance_id',
+        'paiement_id.statut_validation_paiement_id',
+        'user_id',
+        'user_id.profil_id',
+        'user_id.fonction_id',
+    ]
 
     def list(self, request):
         """Liste tous les historiques avec filtres et pagination."""

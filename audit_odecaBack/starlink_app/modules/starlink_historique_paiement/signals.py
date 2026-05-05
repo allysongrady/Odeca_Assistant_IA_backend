@@ -5,9 +5,31 @@ import logging
 from django.db.models.signals import post_save, post_delete, pre_save
 from django.dispatch import receiver
 from ..starlink_abonnement_paiement.models import starlink_abonnement_paiement
+from ..starlink_facture.models import starlink_facture
 from .models import StarlinkHistoriquePaiement
 
 logger = logging.getLogger(__name__)
+
+
+def get_num_facture_from_paiement(paiement):
+    """
+    Récupère le numéro de facture associé au paiement.
+    Cherche via client_id, echeance_id et abonnement_id.
+    """
+    try:
+        # Chercher la facture correspondante
+        facture = starlink_facture.objects.filter(
+            client_id=paiement.client_id,
+            echeance_id=paiement.echeance_id,
+            abonnement_id=paiement.client_kit_abonnement_id
+        ).first()
+
+        if facture:
+            return facture.num_facture
+        return None
+    except Exception as e:
+        logger.warning(f"Impossible de récupérer num_facture: {str(e)}")
+        return None
 
 
 def get_paiement_data(paiement):
@@ -36,6 +58,7 @@ def get_paiement_data(paiement):
             paiement.date_insertion.isoformat()
             if paiement.date_insertion else None
         ),
+        'num_facture': get_num_facture_from_paiement(paiement),
     }
 
 
@@ -60,9 +83,13 @@ def capture_paiement_avant_modification(sender, instance, **kwargs):
 def enregistrer_historique_paiement(sender, instance, created, **kwargs):
     """Enregistre l'historique lors de la création ou modification."""
     try:
-        logger.info(f"Signal post_save déclenché pour paiement {instance.id}, created={created}")
+        logger.info(
+            f"Signal post_save déclenché pour paiement {instance.id}, "
+            f"created={created}"
+        )
 
         donnees_apres = get_paiement_data(instance)
+        num_facture = donnees_apres.get('num_facture')
 
         if created:
             # Création d'un nouveau paiement
@@ -76,6 +103,7 @@ def enregistrer_historique_paiement(sender, instance, created, **kwargs):
                     if instance.statut_validation_paiement_id else None
                 ),
                 user_id=instance.user_id,
+                num_facture=num_facture,
             )
             logger.info(f"Historique créé avec succès: {historique.id}")
         else:
@@ -105,26 +133,36 @@ def enregistrer_historique_paiement(sender, instance, created, **kwargs):
                 donnees_apres=donnees_apres,
                 montant_avant=donnees_avant.get('montant'),
                 montant_apres=instance.montant,
-                statut_avant=donnees_avant.get('statut_validation_paiement_id'),
+                statut_avant=donnees_avant.get(
+                    'statut_validation_paiement_id'
+                ),
                 statut_apres=(
                     instance.statut_validation_paiement_id.id
                     if instance.statut_validation_paiement_id else None
                 ),
                 user_id=instance.user_id,
+                num_facture=num_facture,
             )
-            logger.info(f"Historique mis à jour avec succès: {historique.id}, action={action}")
+            logger.info(
+                f"Historique mis à jour avec succès: {historique.id}, "
+                f"action={action}"
+            )
 
             # Nettoyer le cache
             if instance.pk in _paiement_avant_modification:
                 del _paiement_avant_modification[instance.pk]
     except Exception as e:
-        logger.error(f"Erreur lors de l'enregistrement de l'historique: {str(e)}", exc_info=True)
+        logger.error(
+            f"Erreur lors de l'enregistrement de l'historique: {str(e)}",
+            exc_info=True
+        )
 
 
 @receiver(post_delete, sender=starlink_abonnement_paiement)
 def enregistrer_suppression_paiement(sender, instance, **kwargs):
     """Enregistre l'historique lors de la suppression."""
     donnees_avant = get_paiement_data(instance)
+    num_facture = donnees_avant.get('num_facture')
 
     StarlinkHistoriquePaiement.objects.create(
         paiement_id=None,
@@ -137,4 +175,5 @@ def enregistrer_suppression_paiement(sender, instance, **kwargs):
         ),
         user_id=instance.user_id,
         commentaire_action=f"Paiement #{instance.id} supprimé",
+        num_facture=num_facture,
     )
