@@ -1,3 +1,4 @@
+from starlink_app.modules.starlink_installation_equipement_kit.models import starlink_installation_equipement_kit
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from starlink_app.modules.starlink_installation.models import starlink_installation
 
@@ -308,12 +309,13 @@ def traitement_starlink_installation_auto(request):
                         
                         # Situation
                         'situation': k.get("installation_starlink/info_complementaire/situation_trouve", ""),
-                        'autre_situation': None,  # Non présent dans le JSON
+                        # precise_situation
+                        'autre_situation': k.get("installation_starlink/info_complementaire/precise_situation", ""),
                         'etat_installation_id': k.get("installation_starlink/info_general/etat_installation", ""),
                         # 'autre_raison_installation': None,  # Non présent dans le JSON
                         'autre_raison_installation': k.get("installation_starlink/installation_partcielle/autre_raison", ""),
                         # 'autre_equipement': None,  # Non présent dans le JSON
-                        'autre_equipement': k.get("installation_starlink/installation_partcielle/autre_equipement", ""),
+                        'autre_equipement': k.get("installation_starlink/installation_partcielle/element_reste", ""),
                         'element_restant': None,  # Non présent dans le JSON (erreur de syntaxe dans votre code ::)
                         'remarque_id': k.get("installation_starlink/info_complementaire/remarque_id", ""),
                         'autre_remarque': k.get("installation_starlink/info_complementaire/autre_remarque", ""),
@@ -338,12 +340,14 @@ def traitement_starlink_installation_auto(request):
                         'is_pv': False,  # Non présent, valeur par défaut
                         
                         # Achat et fournisseur
-                        'achat_chez_qui': None,  # Non présent dans le JSON
-                        'autre_achat_chezqui': None,  # Non présent dans le JSON
+                        'achat_chez_qui': k.get("installation_starlink/detail_info/service_demande/achat_chezqui_id", ""),
+                        # 'achat_chez_qui': None,  # Non présent dans le JSON
+                        'autre_achat_chezqui': k.get("installation_starlink/detail_info/service_demande/autre_achant", ""),
+                        # 'autre_achat_chezqui': None,  # Non présent dans le JSON
                         
                         # Secteur d'activité
                         'id_secteur_activite_id': k.get("installation_starlink/detail_info/verification_kit/secteur_activite", ""),
-                        'autre_secteur_activite': None,  # Non présent dans le JSON
+                        'autre_secteur_activite': k.get("installation_starlink/detail_info/verification_kit/autre_secteur", ""),
                         
                         # Niveau signal
                         'niveau_signale': k.get("installation_starlink/info_complementaire/niveau_siganl", ""),
@@ -426,6 +430,19 @@ def traitement_starlink_installation_auto(request):
                         starlink_installation_raison_instalation_partielle.objects.create(
                             starlink_installation_id=installation,
                             id_raison_insta_partielle_id=int(raison_id)
+                        )
+
+                    # ==========================================
+                    #  EQUIPEMENTS INSTALLES 
+                    # ==========================================
+
+                    equipmts_data = k.get("installation_starlink/installation_partcielle/equipement_installe", "")
+                    equipements = parse_space_separated_values(equipmts_data)
+
+                    for equipement_id in equipements:
+                        starlink_installation_equipement_kit.objects.create(
+                            installation_starlink_id=installation,
+                            id_equipement_id=int(equipement_id)
                         )
 
                     # ==========================================
