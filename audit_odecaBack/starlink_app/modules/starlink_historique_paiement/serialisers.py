@@ -36,7 +36,6 @@ class StarlinkHistoriquePaiementSerializer(FlexFieldsModelSerializer):
             'montant_apres',
             'statut_avant',
             'statut_apres',
-            'num_facture',
             'modifications',
         ]
         read_only_fields = ['id', 'date_action']

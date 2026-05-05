@@ -97,14 +97,6 @@ class StarlinkHistoriquePaiement(models.Model):
         help_text="ID du statut après modification"
     )
 
-    # Numéro de facture associé (pour faciliter les recherches)
-    num_facture = models.CharField(
-        max_length=50,
-        blank=True,
-        null=True,
-        help_text="Numéro de facture associé au paiement"
-    )
-
     class Meta:
         db_table = 'starlink_historique_paiement'
         ordering = ['-date_action']

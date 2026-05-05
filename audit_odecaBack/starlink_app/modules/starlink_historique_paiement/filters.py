@@ -50,12 +50,6 @@ class StarlinkHistoriquePaiementFilter(django_filters.FilterSet):
         lookup_expr='gte'
     )
 
-    # Filtre par numéro de facture
-    num_facture = django_filters.CharFilter(
-        field_name='num_facture',
-        lookup_expr='icontains'
-    )
-
     class Meta:
         model = StarlinkHistoriquePaiement
         fields = [
@@ -65,5 +59,4 @@ class StarlinkHistoriquePaiementFilter(django_filters.FilterSet):
             'user_id',
             'year',
             'month',
-            'num_facture',
         ]

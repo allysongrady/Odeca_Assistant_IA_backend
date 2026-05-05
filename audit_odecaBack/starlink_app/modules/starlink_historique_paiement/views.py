@@ -27,7 +27,7 @@ class StarlinkHistoriquePaiementViewSet(
     serializer_class = StarlinkHistoriquePaiementSerializer
     filterset_class = StarlinkHistoriquePaiementFilter
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
-    search_fields = ['commentaire_action', 'num_facture']
+    search_fields = ['commentaire_action']
     ordering_fields = ['date_action', 'id']
     ordering = ['-date_action']
     http_method_names = ['get', 'head', 'options']  # Lecture seule
