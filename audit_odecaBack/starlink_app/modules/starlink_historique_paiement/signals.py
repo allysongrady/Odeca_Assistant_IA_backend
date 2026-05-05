@@ -17,6 +17,13 @@ def get_num_facture_from_paiement(paiement):
     Cherche via client_id, echeance_id et abonnement_id.
     """
     try:
+        logger.info(
+            f"Recherche facture pour paiement {paiement.id}: "
+            f"client_id={paiement.client_id.id if paiement.client_id else None}, "
+            f"echeance_id={paiement.echeance_id.id if paiement.echeance_id else None}, "
+            f"abonnement_id={paiement.client_kit_abonnement_id.id if paiement.client_kit_abonnement_id else None}"
+        )
+
         # Chercher la facture correspondante
         facture = starlink_facture.objects.filter(
             client_id=paiement.client_id,
@@ -24,11 +31,27 @@ def get_num_facture_from_paiement(paiement):
             abonnement_id=paiement.client_kit_abonnement_id
         ).first()
 
-        if facture and facture.num_facture:
-            return facture.num_facture
+        if facture:
+            logger.info(
+                f"Facture trouvée: id={facture.id}, "
+                f"num_facture={facture.num_facture}"
+            )
+            if facture.num_facture:
+                return facture.num_facture
+            else:
+                logger.warning(
+                    f"Facture {facture.id} trouvée mais num_facture est vide"
+                )
+        else:
+            logger.warning(
+                f"Aucune facture trouvée pour paiement {paiement.id}"
+            )
         return None
     except Exception as e:
-        logger.warning(f"Impossible de récupérer num_facture: {str(e)}")
+        logger.error(
+            f"Erreur lors de la récupération du num_facture: {str(e)}",
+            exc_info=True
+        )
         return None
 
 
@@ -58,12 +81,8 @@ def get_paiement_data(paiement):
             paiement.date_insertion.isoformat()
             if paiement.date_insertion else None
         ),
+        'num_facture': get_num_facture_from_paiement(paiement),
     }
-
-    # Ajouter num_facture seulement s'il existe
-    num_facture = get_num_facture_from_paiement(paiement)
-    if num_facture:
-        data['num_facture'] = num_facture
 
     return data
 
