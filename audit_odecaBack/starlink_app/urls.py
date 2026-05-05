@@ -218,6 +218,7 @@ urlpatterns = [
     path('create_users_from_clients/', create_users_from_clients, name='create_users_from_clients'),
     path('test/', ultra_minimal_view, name='starlink-test'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
+    path('cron_job_notification_by_client/', cron_job_notification_by_client, name='cron_job_notification_by_client'),
     path('cron_job_notification_client_auto/', cron_job_notification_client_auto, name='cron_job_notification_client_auto'),
     path('preview_def/', preview_def, name='preview_def'),
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
