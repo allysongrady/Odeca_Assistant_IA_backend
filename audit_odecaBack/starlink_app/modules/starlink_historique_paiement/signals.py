@@ -1,0 +1,130 @@
+"""
+Signaux pour enregistrer automatiquement l'historique des paiements.
+"""
+from django.db.models.signals import post_save, post_delete, pre_save
+from django.dispatch import receiver
+from ..starlink_abonnement_paiement.models import starlink_abonnement_paiement
+from .models import StarlinkHistoriquePaiement
+
+
+def get_paiement_data(paiement):
+    """Convertit un objet paiement en dictionnaire."""
+    return {
+        'id': paiement.id,
+        'client_id': paiement.client_id.id if paiement.client_id else None,
+        'code_client': paiement.code_client,
+        'montant': paiement.montant,
+        'commentaire': paiement.commentaire,
+        'user_id': paiement.user_id.id if paiement.user_id else None,
+        'client_kit_abonnement_id': (
+            paiement.client_kit_abonnement_id.id
+            if paiement.client_kit_abonnement_id else None
+        ),
+        'echeance_id': (
+            paiement.echeance_id.id if paiement.echeance_id else None
+        ),
+        'statut_validation_paiement_id': (
+            paiement.statut_validation_paiement_id.id
+            if paiement.statut_validation_paiement_id else None
+        ),
+        'source': paiement.source,
+        'path': str(paiement.path) if paiement.path else None,
+        'date_insertion': (
+            paiement.date_insertion.isoformat()
+            if paiement.date_insertion else None
+        ),
+    }
+
+
+# Variable globale pour stocker l'état avant modification
+_paiement_avant_modification = {}
+
+
+@receiver(pre_save, sender=starlink_abonnement_paiement)
+def capture_paiement_avant_modification(sender, instance, **kwargs):
+    """Capture l'état du paiement avant modification."""
+    if instance.pk:
+        try:
+            ancien = starlink_abonnement_paiement.objects.get(pk=instance.pk)
+            _paiement_avant_modification[instance.pk] = get_paiement_data(
+                ancien
+            )
+        except starlink_abonnement_paiement.DoesNotExist:
+            pass
+
+
+@receiver(post_save, sender=starlink_abonnement_paiement)
+def enregistrer_historique_paiement(sender, instance, created, **kwargs):
+    """Enregistre l'historique lors de la création ou modification."""
+    donnees_apres = get_paiement_data(instance)
+
+    if created:
+        # Création d'un nouveau paiement
+        StarlinkHistoriquePaiement.objects.create(
+            paiement_id=instance,
+            action='CREATE',
+            donnees_apres=donnees_apres,
+            montant_apres=instance.montant,
+            statut_apres=(
+                instance.statut_validation_paiement_id.id
+                if instance.statut_validation_paiement_id else None
+            ),
+            user_id=instance.user_id,
+        )
+    else:
+        # Modification d'un paiement existant
+        donnees_avant = _paiement_avant_modification.get(instance.pk, {})
+
+        # Déterminer le type d'action
+        action = 'UPDATE'
+        if donnees_avant and donnees_apres:
+            statut_avant_id = donnees_avant.get(
+                'statut_validation_paiement_id'
+            )
+            statut_apres_id = donnees_apres.get(
+                'statut_validation_paiement_id'
+            )
+
+            if statut_avant_id != statut_apres_id:
+                if statut_apres_id == 1:
+                    action = 'VALIDATE'
+                elif statut_apres_id == 3:
+                    action = 'REJECT'
+
+        StarlinkHistoriquePaiement.objects.create(
+            paiement_id=instance,
+            action=action,
+            donnees_avant=donnees_avant,
+            donnees_apres=donnees_apres,
+            montant_avant=donnees_avant.get('montant'),
+            montant_apres=instance.montant,
+            statut_avant=donnees_avant.get('statut_validation_paiement_id'),
+            statut_apres=(
+                instance.statut_validation_paiement_id.id
+                if instance.statut_validation_paiement_id else None
+            ),
+            user_id=instance.user_id,
+        )
+
+        # Nettoyer le cache
+        if instance.pk in _paiement_avant_modification:
+            del _paiement_avant_modification[instance.pk]
+
+
+@receiver(post_delete, sender=starlink_abonnement_paiement)
+def enregistrer_suppression_paiement(sender, instance, **kwargs):
+    """Enregistre l'historique lors de la suppression."""
+    donnees_avant = get_paiement_data(instance)
+
+    StarlinkHistoriquePaiement.objects.create(
+        paiement_id=None,
+        action='DELETE',
+        donnees_avant=donnees_avant,
+        montant_avant=instance.montant,
+        statut_avant=(
+            instance.statut_validation_paiement_id.id
+            if instance.statut_validation_paiement_id else None
+        ),
+        user_id=instance.user_id,
+        commentaire_action=f"Paiement #{instance.id} supprimé",
+    )
