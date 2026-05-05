@@ -1,10 +1,13 @@
 """
 Signaux pour enregistrer automatiquement l'historique des paiements.
 """
+import logging
 from django.db.models.signals import post_save, post_delete, pre_save
 from django.dispatch import receiver
 from ..starlink_abonnement_paiement.models import starlink_abonnement_paiement
 from .models import StarlinkHistoriquePaiement
+
+logger = logging.getLogger(__name__)
 
 
 def get_paiement_data(paiement):
@@ -56,59 +59,66 @@ def capture_paiement_avant_modification(sender, instance, **kwargs):
 @receiver(post_save, sender=starlink_abonnement_paiement)
 def enregistrer_historique_paiement(sender, instance, created, **kwargs):
     """Enregistre l'historique lors de la création ou modification."""
-    donnees_apres = get_paiement_data(instance)
+    try:
+        logger.info(f"Signal post_save déclenché pour paiement {instance.id}, created={created}")
 
-    if created:
-        # Création d'un nouveau paiement
-        StarlinkHistoriquePaiement.objects.create(
-            paiement_id=instance,
-            action='CREATE',
-            donnees_apres=donnees_apres,
-            montant_apres=instance.montant,
-            statut_apres=(
-                instance.statut_validation_paiement_id.id
-                if instance.statut_validation_paiement_id else None
-            ),
-            user_id=instance.user_id,
-        )
-    else:
-        # Modification d'un paiement existant
-        donnees_avant = _paiement_avant_modification.get(instance.pk, {})
+        donnees_apres = get_paiement_data(instance)
 
-        # Déterminer le type d'action
-        action = 'UPDATE'
-        if donnees_avant and donnees_apres:
-            statut_avant_id = donnees_avant.get(
-                'statut_validation_paiement_id'
+        if created:
+            # Création d'un nouveau paiement
+            historique = StarlinkHistoriquePaiement.objects.create(
+                paiement_id=instance,
+                action='CREATE',
+                donnees_apres=donnees_apres,
+                montant_apres=instance.montant,
+                statut_apres=(
+                    instance.statut_validation_paiement_id.id
+                    if instance.statut_validation_paiement_id else None
+                ),
+                user_id=instance.user_id,
             )
-            statut_apres_id = donnees_apres.get(
-                'statut_validation_paiement_id'
+            logger.info(f"Historique créé avec succès: {historique.id}")
+        else:
+            # Modification d'un paiement existant
+            donnees_avant = _paiement_avant_modification.get(instance.pk, {})
+
+            # Déterminer le type d'action
+            action = 'UPDATE'
+            if donnees_avant and donnees_apres:
+                statut_avant_id = donnees_avant.get(
+                    'statut_validation_paiement_id'
+                )
+                statut_apres_id = donnees_apres.get(
+                    'statut_validation_paiement_id'
+                )
+
+                if statut_avant_id != statut_apres_id:
+                    if statut_apres_id == 1:
+                        action = 'VALIDATE'
+                    elif statut_apres_id == 3:
+                        action = 'REJECT'
+
+            historique = StarlinkHistoriquePaiement.objects.create(
+                paiement_id=instance,
+                action=action,
+                donnees_avant=donnees_avant,
+                donnees_apres=donnees_apres,
+                montant_avant=donnees_avant.get('montant'),
+                montant_apres=instance.montant,
+                statut_avant=donnees_avant.get('statut_validation_paiement_id'),
+                statut_apres=(
+                    instance.statut_validation_paiement_id.id
+                    if instance.statut_validation_paiement_id else None
+                ),
+                user_id=instance.user_id,
             )
+            logger.info(f"Historique mis à jour avec succès: {historique.id}, action={action}")
 
-            if statut_avant_id != statut_apres_id:
-                if statut_apres_id == 1:
-                    action = 'VALIDATE'
-                elif statut_apres_id == 3:
-                    action = 'REJECT'
-
-        StarlinkHistoriquePaiement.objects.create(
-            paiement_id=instance,
-            action=action,
-            donnees_avant=donnees_avant,
-            donnees_apres=donnees_apres,
-            montant_avant=donnees_avant.get('montant'),
-            montant_apres=instance.montant,
-            statut_avant=donnees_avant.get('statut_validation_paiement_id'),
-            statut_apres=(
-                instance.statut_validation_paiement_id.id
-                if instance.statut_validation_paiement_id else None
-            ),
-            user_id=instance.user_id,
-        )
-
-        # Nettoyer le cache
-        if instance.pk in _paiement_avant_modification:
-            del _paiement_avant_modification[instance.pk]
+            # Nettoyer le cache
+            if instance.pk in _paiement_avant_modification:
+                del _paiement_avant_modification[instance.pk]
+    except Exception as e:
+        logger.error(f"Erreur lors de l'enregistrement de l'historique: {str(e)}", exc_info=True)
 
 
 @receiver(post_delete, sender=starlink_abonnement_paiement)
