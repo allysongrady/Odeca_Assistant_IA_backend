@@ -11,47 +11,44 @@ jobs:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     steps:
-      - name: Deploy to DEV via SSH
+      - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          
-          # Sauvegarder la clé SSH
           echo "${{ secrets.KEY_DEV }}" > ~/.ssh/deploy_key_dev
           chmod 600 ~/.ssh/deploy_key_dev
-          
-          # Ajouter le serveur aux known_hosts
-          ssh-keyscan -p ${{ secrets.PORT_DEV }} ${{ secrets.HOST_DEV }} >> ~/.ssh/known_hosts 2>/dev/null
-          
-          # Exécuter les commandes sur le serveur
+          ssh-keyscan -p ${{ secrets.PORT_DEV }} -H ${{ secrets.HOST_DEV }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy to DEV
+        run: |
           ssh -i ~/.ssh/deploy_key_dev -p ${{ secrets.PORT_DEV }} \
             -o StrictHostKeyChecking=yes \
-            ${{ secrets.USERNAME_PROD }}@${{ secrets.HOST_DEV }} '
+            ${{ secrets.USERNAME_PROD }}@${{ secrets.HOST_DEV }} "
               set -e
-              cd '"${{ secrets.REMOTE_PATH_DEV }}"'
+              cd ${{ secrets.REMOTE_PATH_DEV }}
               git pull origin develop
-              echo " Deploy DEV successful"
-            '
+              echo ' Deploy DEV successful'
+            "
 
   deploy:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - name: Deploy to PROD via SSH
+      - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          
           echo "${{ secrets.KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          
-          ssh-keyscan -p ${{ secrets.PORT }} ${{ secrets.HOST }} >> ~/.ssh/known_hosts 2>/dev/null
-          
+          ssh-keyscan -p ${{ secrets.PORT }} -H ${{ secrets.HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy to PROD
+        run: |
           ssh -i ~/.ssh/deploy_key -p ${{ secrets.PORT }} \
             -o StrictHostKeyChecking=yes \
-            ${{ secrets.USERNAME }}@${{ secrets.HOST }} '
+            ${{ secrets.USERNAME }}@${{ secrets.HOST }} "
               set -e
-              cd '"${{ secrets.REMOTE_PATH }}"'
+              cd ${{ secrets.REMOTE_PATH }}
               git pull origin main
-              echo " Deploy PROD successful"
-            '
+              echo 'Deploy PROD successful'
+            "
