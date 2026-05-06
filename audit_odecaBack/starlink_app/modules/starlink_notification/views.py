@@ -1417,13 +1417,15 @@ def cron_job_notification_client_auto(request):
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-        
+ 
+
+
 @api_view(['GET'])
 def send_payment_reminder_to_client(request):
     try:
         type_notification = 3
         id_client = request.query_params.get("client_id")
-        
+
         if not id_client:
             return Response(
                 {
@@ -1432,13 +1434,11 @@ def send_payment_reminder_to_client(request):
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         getAllEmail = [
-            'martin@mediabox.bi',
-            'alexis@mediabox.bi',
             'jean.luc@mediabox.bi',
             'chriscedrick4@gmail.com',
-            'christa@mediabox.bi',
+            'bimotiva1@gmail.com',
         ]
 
         if type_notification == 3:
@@ -1446,18 +1446,26 @@ def send_payment_reminder_to_client(request):
             subject = "Relance – Paiement en attente de votre abonnement Starlink"
 
         echeance_id = sql_get_next_echeance_id()
-        
+
         client = get_one_client_a_notifier(echeance_id, id_client)
-        
+
         if not client:
             return Response(
                 {"error": "Aucun client trouvé pour cette échéance"},
                 status=status.HTTP_404_NOT_FOUND
             )
-        
+
+        # Si la fonction retourne une liste, prendre le premier élément
+        if isinstance(client, list):
+            if len(client) == 0:
+                return Response(
+                    {"error": "Aucun client trouvé"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            client = client[0]
+
         dateGet = timezone.now()
-        date_ech = f"11/{dateGet.month}/{dateGet.year}" 
-       
+        date_ech = f"11/{dateGet.month}/{dateGet.year}"
 
         for email in getAllEmail:
             context = {
@@ -1465,14 +1473,18 @@ def send_payment_reminder_to_client(request):
                 "TEMPLATE": template,
                 "SUBJECT": subject,
                 "DATE_ECHEANCE": date_ech,
-                "NOM_CLIENT": client['nom'],
+                "NOM_CLIENT": client.get('nom', 'N/A'),
                 "CONTACT": "info@mediabox.bi / www.mediabox.bi",
-                "YEAR": timezone.now().year,
+                "YEAR": dateGet.year,
             }
-            send = send_email_auto(context)
-        
+
+            send_email_auto(context)
+
         return Response(
-            {"status": "Notifications de relance envoyées avec succès"},
+            {
+                "status": "Notifications de relance envoyées avec succès",
+                "client": client.get('nom', '')
+            },
             status=status.HTTP_200_OK
         )
 
