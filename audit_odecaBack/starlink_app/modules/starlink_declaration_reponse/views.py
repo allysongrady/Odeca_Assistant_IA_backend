@@ -182,13 +182,13 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         # Numéro ticket formaté
         NUMERO_TICKET = (
-            f"{reponse.declaration_id.id:04d}"
+            f"#{reponse.declaration_id.id:04d}"
             if reponse.declaration_id else None
         )
 
         object_email = (
             f"Confirmation de résolution de votre demande – "
-            f"Ticket #{NUMERO_TICKET}"
+            f"Ticket {NUMERO_TICKET}"
         )
 
         # Vérification client
@@ -214,7 +214,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 if reponse.date_reponse else None
             ),
             'SOLUTION': reponse.reponse if reponse.reponse else None,
-            'NUMERO_TICKET': f"#{NUMERO_TICKET}" if NUMERO_TICKET else None,
+            'NUMERO_TICKET': f"{NUMERO_TICKET}" if NUMERO_TICKET else None,
             'TEMPLATE': 'starlink_declaration_reponse_resolution_ticket.html',
             'YEAR': timezone.now().year
         }
