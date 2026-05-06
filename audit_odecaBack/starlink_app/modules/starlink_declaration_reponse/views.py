@@ -205,6 +205,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'EMAIL': "christa@mediabox.bi",
             'SUJET_TICKET': object_email,
             'CC': emailCopie,
+            'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
             'CONTACT': "(+257) 76 126 000",
             'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
             'DATE_OUVERTURE': (

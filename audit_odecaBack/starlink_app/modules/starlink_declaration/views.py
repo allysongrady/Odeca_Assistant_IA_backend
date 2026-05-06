@@ -185,6 +185,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             'SUJET_TICKET': object_email,
             'CC': emailCopie,
             'CONTACT': "(+257) 76 126 000",
+            'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
             'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
             'DATE_CREATION': (
                 reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
