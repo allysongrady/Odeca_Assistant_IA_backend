@@ -207,6 +207,7 @@ router.register("starlink_installation_secteur_activite",StarlinkInstallationSec
 router.register("starlink_ancien_client_spidernet_frauduleux", StarlinkAncienClientSpidernetFrauduleuxAPIView, basename="starlink_ancien_client_spidernet_frauduleux")
 router.register("starlink_audit_log", AuditLogViewSet, basename="starlink_audit_log")
 
+
 urlpatterns = [
     path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
