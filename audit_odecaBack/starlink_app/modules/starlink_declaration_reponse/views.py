@@ -122,7 +122,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         ]
 
 from other_modules.email_config import *
-
+from django.utils import timezone
 class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkDeclarationReponse.objects.all()
     serializer_class_read = J_StarlinkDeclarationReponseSerializer
@@ -169,31 +169,57 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     
     def perform_create(self, serializer):
         """
-        Lors de la création d'une réponse, met à jour automatiquement 
+        Lors de la création d'une réponse, met à jour automatiquement
         le statut de la déclaration avec le statut de la réponse
         """
-        # with transaction.atomic():
         reponse = serializer.save()
-        emailCopie=['bimotiva1@gmail.com','chriscedrick4@gmail.com']
-        # emailCopie=['starlink@mediabox.bi','alexis@mediabox.bi']
-        NUMERO_TICKET= f"#{reponse.declaration_id.id:04d}" if reponse.declaration_id else None
-        object_email = f"Confirmation de résolution de votre demande – Ticket #[NUMÉRO] {NUMERO_TICKET}"
 
-        # send un email to client et en copier le gestionnaire 
-        emailClient= StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
-        context={
+        emailCopie = [
+            'bimotiva1@gmail.com',
+            'chriscedrick4@gmail.com',
+            'jean.luc@mediabox.bi',
+        ]
+
+        # Numéro ticket formaté : 0001, 0002...
+        NUMERO_TICKET = (
+            f"{reponse.declaration_id.id:04d}"
+            if reponse.declaration_id else None
+        )
+
+        object_email = (
+            f"Confirmation de résolution de votre demande – "
+            f"Ticket #{NUMERO_TICKET}"
+        )
+
+        # Récupération client
+        emailClient = StarlinkClient.objects.filter(
+            id=int(reponse.client_id)
+        ).first()
+
+        context = {
             'SUBJECT': object_email,
             # 'EMAIL': emailClient.email if emailClient else None,
             'EMAIL': "marcellinlukindula@gmail.com",
+            'SUJET_TICKET': object_email,
             'CC': emailCopie,
             'CONTACT': "(+257) 76 126 000",
-            'PRENOM_CLIENT':emailClient.nom if emailClient else None,
-            'DATE_CREATION': reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
-            'NUMERO_TICKET': reponse.declaration_id.id if reponse.declaration_id else None,
-            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-            }
-        send = send_email_auto_with_copie(context)
-        
+            'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
+            'DATE_OUVERTURE': (
+                reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                if reponse.declaration_id else None
+            ),
+            'DATE_CLOTURE': (
+                reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S")
+                if reponse.date_reponse else None
+            ),
+            'SOLUTION': reponse.reponse if reponse.reponse else None,
+            'NUMERO_TICKET': f"#{NUMERO_TICKET}" if NUMERO_TICKET else None,
+            'TEMPLATE': 'starlink_declaration_reponse_resolution_ticket.html',
+            'YEAR': timezone.now().year
+        }
+
+        send_email_auto_with_copie(context)
+    
             # Mettre à jour le statut de la déclaration
         if reponse.declaration_statut_id:
             declaration = reponse.declaration_id

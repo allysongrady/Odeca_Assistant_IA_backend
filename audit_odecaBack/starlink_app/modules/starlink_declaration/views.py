@@ -130,6 +130,8 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         ]
 
 from other_modules.email_config import *
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+
 class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkDeclaration.objects.all()
     serializer_class_read = J_StarlinkDeclarationSerializer
@@ -172,9 +174,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
 
         # Récupération du client
-        emailClient = StarlinkClient.objects.filter(
-            id=int(reponse.client_id)
-        ).first()
+        emailClient = reponse.kit_id.client_id
 
         context = {
             'SUBJECT': object_email,
