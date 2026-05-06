@@ -12,6 +12,78 @@ import logging
 logger = logging.getLogger(__name__)
 import os
 
+def send_email_auto_with_copie(context):
+    """Envoie l'email avec pièce jointe (supporte fichier en mémoire et chemin disque)"""
+    try:
+        subject = context['SUBJECT']
+        from_email = settings.EMAIL_HOST_USER
+        html_message = render_to_string(context['TEMPLATE'], context)
+
+        # Destinataires
+        to_emails = [context['EMAIL']] if isinstance(context['EMAIL'], str) else context['EMAIL']
+        
+        # ✅ Gestion des CC (carbon copy)
+        cc_emails = context.get('CC', [])
+        if isinstance(cc_emails, str):
+            cc_emails = [cc_emails]
+        
+        # ✅ Gestion des CCI (blind carbon copy)
+        bcc_emails = context.get('BCC', [])
+        if isinstance(bcc_emails, str):
+            bcc_emails = [bcc_emails]
+
+        message = EmailMultiAlternatives(
+            subject=subject,
+            body="",
+            from_email=from_email,
+            to=to_emails,
+            cc=cc_emails,
+            bcc=bcc_emails
+        )
+        message.attach_alternative(html_message, "text/html")
+
+        # Gestion des pièces jointes
+        attachment = context.get('ATTACHMENT')
+        
+        if attachment:
+            try:
+                if isinstance(attachment, (list, tuple)):
+                    attachments = attachment
+                else:
+                    attachments = [attachment]
+
+                for att in attachments:
+                    if isinstance(att, str) and os.path.exists(att):
+                        filename = os.path.basename(att)
+                        with open(att, 'rb') as f:
+                            message.attach(filename, f.read(), "application/pdf")
+
+                    elif hasattr(att, "read"):
+                        if hasattr(att, "open"):
+                            att.open("rb")
+                        file_content = att.read()
+                        filename = getattr(att, "name", "document.pdf")
+                        message.attach(os.path.basename(filename), file_content, "application/pdf")
+                    else:
+                        print(f"⚠️ Type d'attachement non supporté : {type(att)}")
+            except Exception as e:
+                print(f"❌ Erreur lors de l'attachement : {e}")
+
+        # Envoi
+        message.send()
+        
+        # Log détaillé
+        logger.info(f"Email envoyé à: {to_emails}")
+        if cc_emails:
+            logger.info(f"CC: {cc_emails}")
+        if bcc_emails:
+            logger.info(f"BCC: {bcc_emails}")
+        
+        return True
+
+    except Exception as e:
+        logger.error(f"Erreur lors de l'envoi de l'email: {e}")
+        return False
 
 
 def send_email_auto(context):

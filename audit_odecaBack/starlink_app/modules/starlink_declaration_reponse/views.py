@@ -121,6 +121,8 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
             'id_min', 'id_max', 'date_reponse_min', 'date_reponse_max', 'search'
         ]
 
+from other_modules.email_config import *
+
 class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkDeclarationReponse.objects.all()
     serializer_class_read = J_StarlinkDeclarationReponseSerializer
@@ -171,6 +173,17 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         le statut de la déclaration avec le statut de la réponse
         """
         reponse = serializer.save()
+        emailCopie=['starlink@mediabox.bi','alexis@mediabox.bi']
+        object_email = f"Résolution de votre demande - Ticket #"
+        # send un email to client et en copier le gestionnaire 
+        emailClient= StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
+        context={
+            'SUBJECT': object_email,
+            'EMAIL': emailClient.email if emailClient else None,
+            'CC': emailCopie,
+            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+            }
+        # send = send_email_auto_with_copie(context)
         
         # Mettre à jour le statut de la déclaration
         if reponse.declaration_statut_id:

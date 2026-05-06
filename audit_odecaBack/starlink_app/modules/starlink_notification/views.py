@@ -1422,7 +1422,7 @@ def cron_job_notification_client_auto(request):
 def send_payment_reminder_to_client(request):
     try:
         type_notification = 3
-        id_client = request.data.get("client_id")
+        id_client = request.query_params.get("client_id")
         
         if not id_client:
             return Response(
