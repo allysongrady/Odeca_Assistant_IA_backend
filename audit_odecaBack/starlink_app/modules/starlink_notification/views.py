@@ -1049,7 +1049,7 @@ def cron_job_notification_client(request):
                     "ATTACHMENT": pdf_file,
                     "DATE_ECHEANCE":date_ech,
                     "NOM_CLIENT":item_email['nom'],
-                    "CONTACT":"info@mediabox.bi / www.mediabox.bi",
+                    "CONTACT":"info@mediabox.bi",
                     "YEAR":timezone.now().year,
                 }
                 # send=True
@@ -1374,7 +1374,7 @@ def cron_job_notification_client_auto(request):
                             "ATTACHMENT": pdf_file,
                             "DATE_ECHEANCE":date_ech,
                             "NOM_CLIENT":item_email['nom'],
-                            "CONTACT":"info@mediabox.bi / www.mediabox.bi",
+                            "CONTACT":"info@mediabox.bi",
                             "YEAR":timezone.now().year,
                         }
                         # send=True
@@ -1537,7 +1537,7 @@ def send_payment_reminder_to_client(request):
                 "ATTACHMENT": pdf_file,
                 "DATE_ECHEANCE": date_ech,
                 "NOM_CLIENT": client.get('nom', 'N/A'),
-                "CONTACT": "info@mediabox.bi / www.mediabox.bi",
+                "CONTACT": "info@mediabox.bi",
                 "YEAR": dateGet.year,
             }
             
