@@ -172,27 +172,34 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         Lors de la création d'une réponse, met à jour automatiquement 
         le statut de la déclaration avec le statut de la réponse
         """
-        reponse = serializer.save()
-        emailCopie=['starlink@mediabox.bi','alexis@mediabox.bi']
-        object_email = f"Résolution de votre demande - Ticket #"
-        # send un email to client et en copier le gestionnaire 
-        emailClient= StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
-        context={
-            'SUBJECT': object_email,
-            'EMAIL': emailClient.email if emailClient else None,
-            'CC': emailCopie,
-            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-            }
-        # send = send_email_auto_with_copie(context)
+        with transaction.atomic():
+            reponse = serializer.save()
+            emailCopie=['bimotiva1@gmail.com','chriscedrick4@gmail.com']
+            # emailCopie=['starlink@mediabox.bi','alexis@mediabox.bi']
+            object_email = f"Confirmation de prise en charge de votre demande – Ticket #[NUMÉRO]"
+            # send un email to client et en copier le gestionnaire 
+            emailClient= StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
+            context={
+                'SUBJECT': object_email,
+                # 'EMAIL': emailClient.email if emailClient else None,
+                'EMAIL': "marcellinlukindula@gmail.com",
+                'CC': emailCopie,
+                'CONTACT': "(+257) 76 126 000",
+                'PRENOM_CLIENT':emailClient.nom if emailClient else None,
+                'DATE_CREATION': reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
+                'NUMERO_TICKET': reponse.declaration_id.id if reponse.declaration_id else None,
+                'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+                }
+            send = send_email_auto_with_copie(context)
         
-        # Mettre à jour le statut de la déclaration
-        if reponse.declaration_statut_id:
-            declaration = reponse.declaration_id
-            declaration.declaration_statut_id = reponse.declaration_statut_id
-            declaration.save(update_fields=['declaration_statut_id'])
+            # Mettre à jour le statut de la déclaration
+            if reponse.declaration_statut_id:
+                declaration = reponse.declaration_id
+                declaration.declaration_statut_id = reponse.declaration_statut_id
+                declaration.save(update_fields=['declaration_statut_id'])
+            
+            return reponse
         
-        return reponse
-    
     def perform_update(self, serializer):
         """
         Lors de la mise à jour d'une réponse, met à jour automatiquement 

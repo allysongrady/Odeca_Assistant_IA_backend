@@ -1,0 +1,199 @@
+{% load static %}
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>{{SUBJECT}}</title>
+
+    <style type="text/css">
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f4f6f8;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        table {
+            border-spacing: 0;
+            border-collapse: collapse;
+        }
+
+        img {
+            border: 0;
+            outline: none;
+            text-decoration: none;
+            display: block;
+        }
+
+        .container {
+            width: 100%;
+            background-color: #f4f6f8;
+            padding: 30px 0;
+        }
+
+        .content {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .header-img,
+        .footer-img {
+            width: 100%;
+            max-width: 600px;
+            height: auto;
+        }
+
+        .body {
+            padding: 35px 30px;
+            color: #333333;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .body p {
+            margin: 0 0 18px 0;
+        }
+
+        .details-box {
+            background-color: #f1f5ff;
+            border: 1px solid #dbe4ff;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 6px;
+        }
+
+        .details-box h3 {
+            margin: 0 0 15px 0;
+            color: #0b5ed7;
+            font-size: 16px;
+        }
+
+        .details-box ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .details-box ul li {
+            margin-bottom: 10px;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        .details-box ul li:before {
+            content: "•";
+            color: #0b5ed7;
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        .highlight {
+            color: #0b5ed7;
+            font-weight: bold;
+        }
+
+        .signature {
+            margin-top: 25px;
+        }
+
+        .footer {
+            background-color: #f8f9fa;
+            text-align: center;
+            font-size: 11px;
+            color: #777777;
+            padding: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <table class="container" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center">
+                <table class="content" width="100%" cellpadding="0" cellspacing="0">
+
+                    <!-- HEADER IMAGE -->
+                    <tr>
+                        <td>
+                            <img
+                                src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
+                                alt="Starlink Header"
+                                class="header-img"
+                            />
+                        </td>
+                    </tr>
+
+                    <!-- BODY -->
+                    <tr>
+                        <td class="body">
+                            <p>Bonjour {{PRENOM_CLIENT}},</p>
+
+                            <p>
+                                Nous vous remercions d'avoir contacté le support technique de <strong>Mediabox</strong>.<br>
+                                Votre demande a bien été enregistrée dans notre système et un ticket d'assistance a été créé avec succès.
+                            </p>
+
+                            <p>
+                                Notre équipe technique procédera à son analyse et assurera son traitement dans les meilleurs délais.
+                            </p>
+
+                            <!-- DÉTAILS DU TICKET -->
+                            <div class="details-box">
+                                <h3>Détails de votre demande</h3>
+                                <ul>
+                                    <li><strong>Référence du ticket :</strong> <span class="highlight">#{{NUMERO_TICKET}}</span></li>
+                                    <li><strong>Objet :</strong> {{SUJET_TICKET}}</li>
+                                    <li><strong>Date de création :</strong> {{DATE_CREATION}}</li>
+                                    <li><strong>Statut actuel :</strong> <span class="highlight">En cours de prise en charge</span></li>
+                                </ul>
+                            </div>
+
+                            <p>
+                                Vous recevrez automatiquement une notification à chaque évolution de votre dossier jusqu'à sa résolution complète.
+                            </p>
+
+                            <p>
+                                Afin de garantir un suivi structuré, transparent et centralisé, nous vous invitons à consulter l'avancement de votre demande directement depuis votre espace client sur notre plateforme.
+                            </p>
+
+                            <p>
+                                Si vous souhaitez apporter des informations complémentaires, répondre directement à cet e-mail permettra leur ajout automatique à votre dossier.
+                            </p>
+
+                            <p>
+                                Nous vous remercions pour votre confiance et restons pleinement mobilisés pour vous apporter une solution dans les meilleurs délais.
+                            </p>
+
+                            <p class="signature">
+                                Cordialement,<br />
+                                <strong>
+                                    L'équipe Support Technique<br />
+                                    Mediabox
+                                </strong><br />
+                                <i>starlink@mediabox.bi</i><br />
+                                <i>{{CONTACT}}</i>
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- FOOTER -->
+                    <tr>
+                        <td class="footer">
+                            ©{{YEAR}} MediaBox – Tous droits réservés
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
