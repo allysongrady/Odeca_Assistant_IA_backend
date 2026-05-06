@@ -180,7 +180,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'jean.luc@mediabox.bi',
         ]
 
-        # Numéro ticket formaté : 0001, 0002...
+        # Numéro ticket formaté
         NUMERO_TICKET = (
             f"{reponse.declaration_id.id:04d}"
             if reponse.declaration_id else None
@@ -191,14 +191,15 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             f"Ticket #{NUMERO_TICKET}"
         )
 
-        # Récupération client
-        emailClient = StarlinkClient.objects.filter(
-            id=int(reponse.client_id)
-        ).first()
+        # Vérification client
+        emailClient = None
+        if reponse.client_id:
+            emailClient = StarlinkClient.objects.filter(
+                id=reponse.client_id
+            ).first()
 
         context = {
             'SUBJECT': object_email,
-            # 'EMAIL': emailClient.email if emailClient else None,
             'EMAIL': "marcellinlukindula@gmail.com",
             'SUJET_TICKET': object_email,
             'CC': emailCopie,
@@ -219,13 +220,13 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         }
 
         send_email_auto_with_copie(context)
-    
-            # Mettre à jour le statut de la déclaration
-        if reponse.declaration_statut_id:
+
+        # Mise à jour statut déclaration
+        if reponse.declaration_statut_id and reponse.declaration_id:
             declaration = reponse.declaration_id
             declaration.declaration_statut_id = reponse.declaration_statut_id
             declaration.save(update_fields=['declaration_statut_id'])
-        
+
         return reponse
         
     def perform_update(self, serializer):
