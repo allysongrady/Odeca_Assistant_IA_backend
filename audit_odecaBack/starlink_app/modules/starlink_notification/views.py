@@ -1468,8 +1468,6 @@ def send_payment_reminder_to_client(request):
         date_ech = f"13/{dateGet.month}/{dateGet.year}"
         date_ech_new = date(dateGet.year, dateGet.month, 13)
         
-        i=i+1
-        
         invoice_number= generate_num_facture()
         # 🔹 Récupération articles via SQL
         get_client_id=client['id']
@@ -1489,9 +1487,9 @@ def send_payment_reminder_to_client(request):
                 "prix_tva": art["prix_tva"],
                 "prix_ttc": art["prix_ttc"],
             })
-            prix_ttc = parse_money(art['prix_ttc'])
-            sous_total += prix_ttc
-        total_ttc = sous_total + taxe_ott   
+        #     prix_ttc = parse_money(art['prix_ttc'])
+        #     sous_total += prix_ttc
+        # total_ttc = sous_total + taxe_ott   
 
         data = {
             # Infos client (ACCÈS CORRECT)
