@@ -1294,8 +1294,8 @@ def cron_job_notification_client_auto(request):
                     # user_id_id=id_user
                 )
                 dateGet=timezone.now()
-                date_ech = f"11/{dateGet.month}/{dateGet.year}"
-                date_ech_new = date(dateGet.year, dateGet.month, 11)
+                date_ech = f"13/{dateGet.month}/{dateGet.year}"
+                date_ech_new = date(dateGet.year, dateGet.month, 13)
                 for item_email in get_client:
                     i=i+1
                     if not get_client:
@@ -1465,18 +1465,85 @@ def send_payment_reminder_to_client(request):
             client = client[0]
 
         dateGet = timezone.now()
-        date_ech = f"11/{dateGet.month}/{dateGet.year}"
+        date_ech = f"13/{dateGet.month}/{dateGet.year}"
+        date_ech_new = date(dateGet.year, dateGet.month, 13)
+        
+        i=i+1
+        
+        invoice_number= generate_num_facture()
+        # 🔹 Récupération articles via SQL
+        get_client_id=client['id']
+        articles = get_client_articles(echeance_id,get_client_id)
+#=============================================
+#=============================================
+        taxe_ott = 100000.0
+        total_ttc=0
+        sous_total=0
+        items = []
+        for art in articles:
+            items.append({
+                "type_abonnement": art["type_abonnement"],
+                "nb": art["nb"],
+                "prix_bif": art["prix_bif"],
+                "prix_htva": art["prix_htva"],
+                "prix_tva": art["prix_tva"],
+                "prix_ttc": art["prix_ttc"],
+            })
+            prix_ttc = parse_money(art['prix_ttc'])
+            sous_total += prix_ttc
+        total_ttc = sous_total + taxe_ott   
+
+        data = {
+            # Infos client (ACCÈS CORRECT)
+            "client_name": client['nom'] or 'N/A',
+            "client_contact_person":  'N/A',
+            "client_nif": 'N/A',
+            "client_address":  'N/A',
+            "client_phone": client['telephone'] or 'N/A',
+            "client_code": client['code'] or 'N/A',
+            "client_email": client['email'] or 'N/A',
+
+            "invoice_date": timezone.now().strftime("%d/%m/%Y"),
+            'invoice_number': invoice_number,
+
+
+            # Articles (depuis la requête SQL)
+            "items": items,
+
+            # Conditions de paiement
+            'payment_terms': {
+                'validity_days': '7 JOURS',
+                'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
+                'bank': 'CRDB Bank Burundi',
+                'beneficiary': 'Mediabox Burundi',
+                'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
+            },
+            
+            # Informations abonnement
+            'subscription_info': {
+                'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
+                'activation_note': 'autre date que le 14',
+                'data_volume': '250 – 300 Mbps',
+                'speed_down': '1 Mbps',
+                'speed_up': '0.5 Mbps'
+            }
+        }
 
         for email in getAllEmail:
+            pdf_file = generate_proforma_invoice_django(data)
+            
             context = {
                 "EMAIL": email,
                 "TEMPLATE": template,
                 "SUBJECT": subject,
+                "ATTACHMENT": pdf_file,
                 "DATE_ECHEANCE": date_ech,
                 "NOM_CLIENT": client.get('nom', 'N/A'),
                 "CONTACT": "info@mediabox.bi / www.mediabox.bi",
                 "YEAR": dateGet.year,
             }
+            
+            
 
             send_email_auto(context)
 
