@@ -11,34 +11,47 @@ jobs:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     steps:
-      - name: Executing remote SSH commands
-        uses: appleboy/ssh-action@v1.2.0  # ← Version plus récente
-        with:
-          host: ${{ secrets.HOST_DEV }}
-          username: ${{ secrets.USERNAME_PROD }}
-          key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_DEV }}
-          script_stop: true  # ← Ajouté : stop on error
-          script: |
-            set -e  # ← Ajouté : stop on error dans script
-            cd ${{ secrets.REMOTE_PATH_DEV }}
-            git pull origin develop
-            echo "Deploy DEV successful"
+      - name: Deploy to DEV via SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          
+          # Sauvegarder la clé SSH
+          echo "${{ secrets.KEY_DEV }}" > ~/.ssh/deploy_key_dev
+          chmod 600 ~/.ssh/deploy_key_dev
+          
+          # Ajouter le serveur aux known_hosts
+          ssh-keyscan -p ${{ secrets.PORT_DEV }} ${{ secrets.HOST_DEV }} >> ~/.ssh/known_hosts 2>/dev/null
+          
+          # Exécuter les commandes sur le serveur
+          ssh -i ~/.ssh/deploy_key_dev -p ${{ secrets.PORT_DEV }} \
+            -o StrictHostKeyChecking=yes \
+            ${{ secrets.USERNAME_PROD }}@${{ secrets.HOST_DEV }} '
+              set -e
+              cd '"${{ secrets.REMOTE_PATH_DEV }}"'
+              git pull origin develop
+              echo " Deploy DEV successful"
+            '
 
   deploy:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - name: Executing remote SSH commands
-        uses: appleboy/ssh-action@v1.2.0  # ← Version plus récente
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.KEY }}
-          port: ${{ secrets.PORT }}
-          script_stop: true  # ← Ajouté : stop on error
-          script: |
-            set -e  # ← Ajouté : stop on error dans script
-            cd ${{ secrets.REMOTE_PATH }}
-            git pull origin main
-            echo "Deploy PROD successful"
+      - name: Deploy to PROD via SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          
+          echo "${{ secrets.KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          
+          ssh-keyscan -p ${{ secrets.PORT }} ${{ secrets.HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+          
+          ssh -i ~/.ssh/deploy_key -p ${{ secrets.PORT }} \
+            -o StrictHostKeyChecking=yes \
+            ${{ secrets.USERNAME }}@${{ secrets.HOST }} '
+              set -e
+              cd '"${{ secrets.REMOTE_PATH }}"'
+              git pull origin main
+              echo " Deploy PROD successful"
+            '
