@@ -168,7 +168,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             'jean.luc@mediabox.bi',
         ]
         # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
-        NUMERO_TICKET= f"#{reponse.declaration_id.id:04d}" if reponse.declaration_id else None
+        NUMERO_TICKET= f"#{reponse.id:04d}" if reponse else None
         object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
 
         # Récupération du client
@@ -185,8 +185,8 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             'CONTACT': "(+257) 76 126 000",
             'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
             'DATE_CREATION': (
-                reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-                if reponse.declaration_id else None
+                reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                if reponse else None
             ),
             'NUMERO_TICKET':NUMERO_TICKET,
             'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',

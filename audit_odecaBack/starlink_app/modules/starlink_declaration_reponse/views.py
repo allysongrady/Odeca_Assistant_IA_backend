@@ -174,23 +174,25 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         """
         # with transaction.atomic():
         reponse = serializer.save()
-            # emailCopie=['bimotiva1@gmail.com','chriscedrick4@gmail.com']
-            # # emailCopie=['starlink@mediabox.bi','alexis@mediabox.bi']
-            # object_email = f"Confirmation de prise en charge de votre demande – Ticket #[NUMÉRO]"
-            # # send un email to client et en copier le gestionnaire 
-            # emailClient= StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
-            # context={
-            #     'SUBJECT': object_email,
-            #     # 'EMAIL': emailClient.email if emailClient else None,
-            #     'EMAIL': "marcellinlukindula@gmail.com",
-            #     'CC': emailCopie,
-            #     'CONTACT': "(+257) 76 126 000",
-            #     'PRENOM_CLIENT':emailClient.nom if emailClient else None,
-            #     'DATE_CREATION': reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
-            #     'NUMERO_TICKET': reponse.declaration_id.id if reponse.declaration_id else None,
-            #     'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-            #     }
-            # send = send_email_auto_with_copie(context)
+        emailCopie=['bimotiva1@gmail.com','chriscedrick4@gmail.com']
+        # emailCopie=['starlink@mediabox.bi','alexis@mediabox.bi']
+        NUMERO_TICKET= f"#{reponse.declaration_id.id:04d}" if reponse.declaration_id else None
+        object_email = f"Confirmation de résolution de votre demande – Ticket #[NUMÉRO] {NUMERO_TICKET}"
+
+        # send un email to client et en copier le gestionnaire 
+        emailClient= StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
+        context={
+            'SUBJECT': object_email,
+            # 'EMAIL': emailClient.email if emailClient else None,
+            'EMAIL': "marcellinlukindula@gmail.com",
+            'CC': emailCopie,
+            'CONTACT': "(+257) 76 126 000",
+            'PRENOM_CLIENT':emailClient.nom if emailClient else None,
+            'DATE_CREATION': reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
+            'NUMERO_TICKET': reponse.declaration_id.id if reponse.declaration_id else None,
+            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+            }
+        send = send_email_auto_with_copie(context)
         
             # Mettre à jour le statut de la déclaration
         if reponse.declaration_statut_id:
