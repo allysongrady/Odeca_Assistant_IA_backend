@@ -11,28 +11,52 @@ jobs:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     steps:
-      - name: Executing remote SSH commands using password
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST_DEV }}
-          username: ${{ secrets.USERNAME_PROD }}
-          key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_DEV }}
-          script: |
-            cd ${{ secrets.REMOTE_PATH_DEV }} &&
-            git pull origin develop
+      - name: Setup SSH and Deploy to DEV
+        run: |
+          # Créer le dossier SSH
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          
+          # Sauvegarder la clé SSH
+          echo "${{ secrets.KEY_DEV }}" > ~/.ssh/deploy_key_dev
+          chmod 600 ~/.ssh/deploy_key_dev
+          
+          # Ajouter le serveur aux known_hosts pour éviter la vérification interactive
+          ssh-keyscan -p ${{ secrets.PORT_DEV }} ${{ secrets.HOST_DEV }} >> ~/.ssh/known_hosts 2>/dev/null
+          
+          # Exécuter les commandes sur le serveur distant
+          ssh -i ~/.ssh/deploy_key_dev -p ${{ secrets.PORT_DEV }} \
+            -o StrictHostKeyChecking=yes \
+            ${{ secrets.USERNAME_PROD }}@${{ secrets.HOST_DEV }} "
+              set -e
+              cd ${{ secrets.REMOTE_PATH_DEV }}
+              git pull origin develop
+              echo ' Deployment to DEV completed successfully'
+            "
 
   deploy:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - name: Executing remote SSH commands using password
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.KEY }}
-          port: ${{ secrets.PORT }}
-          script: |
-            cd ${{ secrets.REMOTE_PATH }} &&
-            git pull origin main
+      - name: Setup SSH and Deploy to PROD
+        run: |
+          # Créer le dossier SSH
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          
+          # Sauvegarder la clé SSH
+          echo "${{ secrets.KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          
+          # Ajouter le serveur aux known_hosts pour éviter la vérification interactive
+          ssh-keyscan -p ${{ secrets.PORT }} ${{ secrets.HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+          
+          # Exécuter les commandes sur le serveur distant
+          ssh -i ~/.ssh/deploy_key -p ${{ secrets.PORT }} \
+            -o StrictHostKeyChecking=yes \
+            ${{ secrets.USERNAME }}@${{ secrets.HOST }} "
+              set -e
+              cd ${{ secrets.REMOTE_PATH }}
+              git pull origin main
+              echo ' Deployment to PROD completed successfully'
+            "
