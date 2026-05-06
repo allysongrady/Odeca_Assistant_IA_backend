@@ -5,7 +5,7 @@ from django_filters import rest_framework as filters
 from django.db.models import Q, Count
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
-
+from ..starlink_client.models import StarlinkClient
 class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres de recherche
     sujet = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par sujet")
@@ -129,6 +129,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
         ]
 
+from other_modules.email_config import *
 class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkDeclaration.objects.all()
     serializer_class_read = J_StarlinkDeclarationSerializer
@@ -152,6 +153,46 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id',
         'kit_id',
     ]
+    
+    
+    def perform_create(self, serializer):
+        """
+        Lors de la création d'une déclaration, génère automatiquement un code unique
+        et associe l'utilisateur connecté à la déclaration
+        """
+        reponse = serializer.save()
+
+        emailCopie = [
+            'bimotiva1@gmail.com',
+            'chriscedrick4@gmail.com',
+            'jean.luc@mediabox.bi',
+        ]
+        # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
+        NUMERO_TICKET= f"#{reponse.declaration_id.id:04d}" if reponse.declaration_id else None
+        object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
+
+        # Récupération du client
+        emailClient = StarlinkClient.objects.filter(
+            id=int(reponse.client_id)
+        ).first()
+
+        context = {
+            'SUBJECT': object_email,
+            # 'EMAIL': emailClient.email if emailClient else None,
+            'EMAIL': "marcellinlukindula@gmail.com",
+            'SUJET_TICKET': object_email,
+            'CC': emailCopie,
+            'CONTACT': "(+257) 76 126 000",
+            'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
+            'DATE_CREATION': (
+                reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                if reponse.declaration_id else None
+            ),
+            'NUMERO_TICKET':NUMERO_TICKET,
+            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+        }
+
+        send_email_auto_with_copie(context)
     
     def get_serializer_class(self):
         if self.action in ['list', 'retrieve']:
