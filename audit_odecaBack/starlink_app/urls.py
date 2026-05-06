@@ -104,6 +104,7 @@ from .modules.starlink_facture_statut.views import *
 from .modules.starlink_facture.views import *
 from .modules.historique_consommation.views import *
 from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
+from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
 
 
 router = routers.DefaultRouter()
@@ -204,6 +205,7 @@ router.register("starlink_programme_mission_terrain", StarlinkProgrammeMissionTe
 router.register("starlink_survey_utilisation_prevue", starlink_survey_utilisation_prevueAPIView)
 router.register("starlink_installation_secteur_activite",StarlinkInstallationSecteurActiviteAPIView)
 router.register("starlink_ancien_client_spidernet_frauduleux", StarlinkAncienClientSpidernetFrauduleuxAPIView, basename="starlink_ancien_client_spidernet_frauduleux")
+router.register("starlink_audit_log", AuditLogViewSet, basename="starlink_audit_log")
 
 urlpatterns = [
     path('', include(router.urls)),
