@@ -175,9 +175,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         reponse = serializer.save()
 
         emailCopie = [
-            'bimotiva1@gmail.com',
-            'chriscedrick4@gmail.com',
+            # 'bimotiva1@gmail.com',
+            # 'chriscedrick4@gmail.com',
             'jean.luc@mediabox.bi',
+            'alexis@mediabox.bi',
+            'martin@mediabox.bi',
         ]
 
         # Numéro ticket formaté
@@ -200,7 +202,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         context = {
             'SUBJECT': object_email,
-            'EMAIL': "marcellinlukindula@gmail.com",
+            'EMAIL': "christa@mediabox.bi",
             'SUJET_TICKET': object_email,
             'CC': emailCopie,
             'CONTACT': "(+257) 76 126 000",
