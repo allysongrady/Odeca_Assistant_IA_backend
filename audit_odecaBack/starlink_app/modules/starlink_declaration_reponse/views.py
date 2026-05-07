@@ -269,13 +269,16 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         declaration_id = request.query_params.get('declaration_id')
         client_id = request.query_params.get('client_id')
         user_id = request.query_params.get('user_id')
-        
+        reponse_client_id = request.query_params.get('reponse_client_id')
+
         if declaration_id:
             declarations = declarations.filter(id=declaration_id)
         if client_id:
             declarations = declarations.filter(user_id__client_id=client_id)
         if user_id:
             declarations = declarations.filter(user_id__admin_id=user_id)
+        if reponse_client_id:
+            declarations = declarations.filter(reponses__client_id=reponse_client_id).distinct()
         
         # Construire la réponse personnalisée
         results = []
