@@ -339,7 +339,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             result = {
                 'declaration': declaration_data,
                 'reponses': reponses_data,
-                'nombre_reponses': len(reponses_data)
+                'nombre_reponses': len(reponses_data),
+                'nombre_reponses_non_lues': sum(1 for r in reponses_data if r.get('statut') == 0 or r.get('statut') is None),
             }
             results.append(result)
         
