@@ -391,7 +391,14 @@ class NonPayesListAPIView(APIView):
 
         non_payes_qs = StarlinkClientKitAbonnement.objects.exclude(
             id__in=kits_payes_ids
-        ).select_related("type_abonnement", "type_kit", "client_id")
+        ).select_related(
+            "type_abonnement",
+            "type_kit",
+            "client_id",
+            "client_id__type_client",
+            "client_id__nature_client_id",
+            "gestionnaire_id",
+        )
 
         filtre_ = Q()
 
@@ -410,7 +417,8 @@ class NonPayesListAPIView(APIView):
         serializer = StarlinkClientKitAbonnementSerializer(
             page,
             many=True,
-            context={"request": request}
+            context={"request": request},
+            expand=['type_kit', 'type_abonnement', 'client_id', 'gestionnaire_id']
         )
 
         return paginator.get_paginated_response(serializer.data)
