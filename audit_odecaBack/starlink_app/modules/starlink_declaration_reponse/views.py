@@ -16,6 +16,8 @@ from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from ..starlink_declaration.serialisers import AdminUserSimpleSerializer
 
 class StarlinkDeclarationReponseFilter(filters.FilterSet):
+    statut = filters.NumberFilter(field_name='statut', help_text="Filtrer par statut (0=non lu, 1=lu...)")
+
     # Filtres de recherche
     reponse = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par réponse")
     docu_path = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par chemin document")
@@ -113,7 +115,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
     class Meta:
         model = StarlinkDeclarationReponse
         fields = [
-            'reponse', 'docu_path', 'declaration_id', 'declaration_sujet',
+            'statut', 'reponse', 'docu_path', 'declaration_id', 'declaration_sujet',
             'declaration_statut_id', 'declaration_statut_description',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
             'telephone', 'code_societe', 'client_id', 'client_id_direct',
@@ -304,6 +306,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     'reponse': reponse.reponse,
                     'date_reponse': reponse.date_reponse,
                     'docu_path': reponse.docu_path,
+                    'statut': reponse.statut,
                     'client_id': clients_map.get(reponse.client_id) if reponse.client_id else None,
                     'declaration_statut_id': {
                         'id': reponse.declaration_statut_id.id,

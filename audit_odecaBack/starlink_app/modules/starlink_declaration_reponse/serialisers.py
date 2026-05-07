@@ -44,12 +44,13 @@ class I_StarlinkDeclarationReponseSerializer(serializers.ModelSerializer):
         model = StarlinkDeclarationReponse
         fields = [
             'id', 'declaration_id', 'declaration_statut_id', 'reponse',
-            'user_id', 'date_reponse', 'client_id', 'docu_path', 'docu_file'
+            'user_id', 'date_reponse', 'client_id', 'docu_path', 'docu_file', 'statut'
         ]
         extra_kwargs = {
             'id': {'read_only': True},
             'date_reponse': {'read_only': True},
-            'docu_path': {'read_only': True},  # rempli automatiquement via docu_file
+            'docu_path': {'read_only': True},
+            'statut': {'required': False},
         }
 
     def create(self, validated_data):
