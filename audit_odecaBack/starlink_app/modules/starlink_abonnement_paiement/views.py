@@ -24,6 +24,153 @@ from rest_framework.views import APIView
 from .models import starlink_abonnement_paiement
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
+from starlink_app.modules.starlink_facture.serialisers import I_starlink_factureSerializer
+from starlink_app.modules.starlink_facture.models import starlink_facture
+
+"""
+    endpoint pour abonnement payement 
+    id facture, echeace id, client id,user_id
+    
+    """
+import json
+from django.db import transaction
+from django.utils import timezone
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+import re
+
+
+@api_view(['POST'])
+def insert_abonnement_paiement_starlink(request):
+    try:
+        with transaction.atomic():
+
+            dataAll = request.data
+
+            # =========================
+            # VALIDATION DES CHAMPS
+            # =========================
+            client_id = dataAll.get("client_id")
+            facture_id = dataAll.get("facture_id")
+            echeance_id = dataAll.get("echeance_id")
+            montant_total = dataAll.get("montant_total")
+
+            if not all([client_id, facture_id, echeance_id]):
+                return Response(
+                    {"error": "client_id, facture_id et echeance_id sont requis"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            try:
+                client_id = int(client_id)
+                facture_id = int(facture_id)
+                echeance_id = int(echeance_id)
+                montant_total = float(montant_total or 0)
+            except (ValueError, TypeError):
+                return Response(
+                    {"error": "Format des champs invalide"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # =========================
+            # PARSE KITS (SUPPORT 2 CAS)
+            # =========================
+
+            kits = []
+
+            # 🔹 CAS 1 : JSON.stringify(kits)
+            kits_raw = dataAll.get("kits")
+            if kits_raw:
+                try:
+                    kits = json.loads(kits_raw) if isinstance(kits_raw, str) else kits_raw
+                except Exception:
+                    kits = []
+
+            # 🔹 CAS 2 : multipart style → kits[0][kit_id]
+            if not kits:
+                pattern = re.compile(r"kits\[(\d+)\]\[(\w+)\]")
+                temp = {}
+
+                for key, value in dataAll.items():
+                    match = pattern.match(key)
+                    if match:
+                        index, field = match.groups()
+
+                        if index not in temp:
+                            temp[index] = {}
+
+                        temp[index][field] = value
+
+                kits = list(temp.values())
+
+            if not kits:
+                return Response(
+                    {"error": "Aucun kit fourni"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # =========================
+            # INSERT PAIEMENTS
+            # =========================
+            for item in kits:
+                try:
+                    kit_id = int(item.get("kit_id"))
+                    price_ttc = float(item.get("price_ttc"))
+                except (TypeError, ValueError):
+                    continue
+
+                data = {
+                    "client_kit_abonnement_id": kit_id,
+                    "montant": price_ttc,
+                    "client_id": client_id,
+                    "echeance_id": echeance_id,
+                    "statut_validation_paiement_id": 2,
+                    "commentaire": dataAll.get("commentaire"),
+                    "source": dataAll.get("source"),
+                    "path": request.FILES.get("preuve_paiement"),
+                }
+
+                serializer_ = SimpleStarlinkAbonnementPaiementSerializer(data=data)
+                serializer_.is_valid(raise_exception=True)
+                serializer_.save()
+
+            # =========================
+            # UPDATE FACTURE
+            # =========================
+            try:
+                getFacture = starlink_facture.objects.get(id=facture_id)
+            except starlink_facture.DoesNotExist:
+                return Response(
+                    {"error": "Facture introuvable"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            data_facture = {
+                "montant_total": montant_total,
+                "preuve_paiement": request.FILES.get("preuve_paiement"),
+                "date_paiement": timezone.now(),
+                "statut_id": 2,
+            }
+
+            serializer_facture = I_starlink_factureSerializer(
+                getFacture,
+                data=data_facture,
+                partial=True
+            )
+            serializer_facture.is_valid(raise_exception=True)
+            serializer_facture.save()
+
+            return Response(
+                {"message": "Paiement enregistré avec succès"},
+                status=status.HTTP_201_CREATED
+            )
+
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )    
 
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 

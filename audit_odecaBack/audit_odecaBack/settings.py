@@ -103,6 +103,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'starlink_app.middleware.audit_middleware.AuditMiddleware',  # Middleware d'audit
 ]
 SILENCED_SYSTEM_CHECKS = [
     "models.E028",
@@ -295,7 +296,7 @@ CACHES = {
 }
 
 # ************************* CONFIGURATION STARLINK API *********************************
-    
+
 # Configuration directe dans settings.py (plus fiable que .env en production)
 STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
 STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v2/account"
@@ -306,3 +307,20 @@ STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
 KOBO_API_TOKEN = os.getenv("KOBO_API_TOKEN", "")
 KOBO_DOWNLOAD_TIMEOUT = 30  # secondes avant timeout lors du téléchargement des médias
 KOBO_XFORM_ID_ODK = os.getenv("KOBO_XFORM_ID_ODK", "")
+
+# ************************* CONFIGURATION AUDIT LOGGING *********************************
+# Activer/désactiver l'audit logging
+AUDIT_LOG_ENABLED = True
+
+# Modèles à exclure de l'audit (en plus des modèles système)
+AUDIT_LOG_EXCLUDE_MODELS = [
+    'Session',
+    'LogEntry',
+    'ContentType',
+    'Permission',
+    'Group',
+    # Ajoutez ici d'autres modèles à exclure si nécessaire
+]
+
+# Actions à exclure de l'audit (si nécessaire)
+AUDIT_LOG_EXCLUDE_ACTIONS = []

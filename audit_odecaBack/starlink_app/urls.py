@@ -1,5 +1,8 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_installation_equipement_kit.views import starlink_installation_equipement_kitAPIView
+from starlink_app.modules.starlink_installation_raison_instalation_partielle.views import starlink_installation_raison_instalation_partielleAPIView
+from starlink_app.modules.starlink_installation_raisons_insta_partielle.views import StarlinkInstallationRaisonsInstaPartielleAPIView
 from starlink_app.modules.starlink_notification_consommation.views import starlink_notification_consommationAPIView
 from starlink_app.modules.starlink_installation_secteur_activite.views import StarlinkInstallationSecteurActiviteAPIView
 from starlink_app.modules.starlink_survey_utilisation_prevue.views import starlink_survey_utilisation_prevueAPIView
@@ -24,8 +27,9 @@ from starlink_app.modules.starlink_support_sujet_demande.views import starlink_s
 from starlink_app.modules.starlink_support_client_request.views import starlink_support_client_requestAPIView
 from starlink_app.modules.starlink_support_appel_canal.views import starlink_support_appel_canalAPIView
 from starlink_app.modules.starlink_client_nature.views import StarlinkClientNatureAPIView
-from starlink_app.modules.starlink_abonnement_paiement.views import NonPayesListAPIView, StarlinkAbonnementPaiementAPIView,StarlinkDashboardStatAPIView
+from starlink_app.modules.starlink_abonnement_paiement.views import *
 from starlink_app.modules.starlink_statut_validation_paiement.views import StarlinkStatutValidationPaiementAPIView
+from starlink_app.modules.starlink_historique_paiement.views import StarlinkHistoriquePaiementViewSet
 from starlink_app.modules.starlink_type_notification.views import starlink_type_notificationAPIView
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
 from starlink_app.modules.starlink_achivage_type_document.views import starlink_achivage_type_documentAPIView
@@ -95,9 +99,20 @@ from .modules.starlink_ticket_type_intervention.views import starlink_ticket_typ
 from .modules.starlink_ticket_but_intervention.views import starlink_ticket_but_interventionAPIView
 from .modules.starlink_ticket_contrainte_intervention.views import starlink_ticket_contrainte_interventionAPIView
 from .modules.starlink_ticket_type_demande_package.views import starlink_ticket_type_demande_packageAPIView
- 
+from .modules.starlink_facture_type.views import *
+from .modules.starlink_facture_statut.views import *
+from .modules.starlink_facture.views import *
+from .modules.historique_consommation.views import *
+from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
+from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
+
 
 router = routers.DefaultRouter()
+router.register("starlink_installation_equipement_kit", starlink_installation_equipement_kitAPIView)
+router.register("starlink_installation_raison_instalation_partielle",starlink_installation_raison_instalation_partielleAPIView)
+router.register( "starlink_installation_raisons_insta_partielle",
+    StarlinkInstallationRaisonsInstaPartielleAPIView)
+router.register("starlink_installation_raison_migration", StarlinkInstallationRaisonMigrationAPIView)
 router.register("starlink_archivage", starlink_archivageAPIView)
 router.register("starlink_notification_consommation", starlink_notification_consommationAPIView)
 router.register("starlink_achivage_type_document", starlink_achivage_type_documentAPIView)
@@ -115,12 +130,16 @@ router.register("starlink_survey_type_utilisation", starlink_survey_type_utilisa
 router.register("starlink_echeance", StarlinkEcheanceAPIView)
 router.register("starlink_abonnement_paiement", StarlinkAbonnementPaiementAPIView)
 router.register("starlink_statut_validation_paiement", StarlinkStatutValidationPaiementAPIView)
+router.register("starlink_historique_paiement", StarlinkHistoriquePaiementViewSet)
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
 router.register("starlink_client", StarlinkClientAPIView)
 router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr_avantAPIView)
 
 router.register("starlink_notification_13_jr_apres", starlink_notification_13_jr_apresAPIView)
 router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_avantAPIView)
+router.register("starlink_facture_type", starlink_facture_typeAPIView)
+router.register("starlink_facture_statut", starlink_facture_statutAPIView)
+router.register("starlink_facture", starlink_factureAPIView)
 
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)
@@ -167,6 +186,7 @@ router.register("starlink_extension_materiels", StarlinkExtensionMaterielsAPIVie
 router.register("starlink_proforma_autre_frais", StarlinkProformaAutreFraisAPIView)
 router.register("starlink_proforma_extension", StarlinkProformaExtensionAPIView)
 
+router.register("historique_consommation", historique_consommationAPIView)
 router.register("starlink_installation_validation", starlink_installation_validationAPIView)
 router.register("starlink_installation_json", starlink_installation_jsonAPIView)
 router.register("starlink_gestionnaires", StarlinkGestionnairesAPIView)
@@ -185,6 +205,8 @@ router.register("starlink_programme_mission_terrain", StarlinkProgrammeMissionTe
 router.register("starlink_survey_utilisation_prevue", starlink_survey_utilisation_prevueAPIView)
 router.register("starlink_installation_secteur_activite",StarlinkInstallationSecteurActiviteAPIView)
 router.register("starlink_ancien_client_spidernet_frauduleux", StarlinkAncienClientSpidernetFrauduleuxAPIView, basename="starlink_ancien_client_spidernet_frauduleux")
+router.register("starlink_audit_log", AuditLogViewSet, basename="starlink_audit_log")
+
 
 urlpatterns = [
     path('', include(router.urls)),
@@ -201,6 +223,8 @@ urlpatterns = [
     path('create_users_from_clients/', create_users_from_clients, name='create_users_from_clients'),
     path('test/', ultra_minimal_view, name='starlink-test'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
+    path('send_payment_reminder_to_client/', send_payment_reminder_to_client, name='send_payment_reminder_to_client'),
+    path('cron_job_notification_client_auto/', cron_job_notification_client_auto, name='cron_job_notification_client_auto'),
     path('preview_def/', preview_def, name='preview_def'),
     path('starlink_survey_json_insert/', starlink_survey_json_insert, name='starlink_survey_json_insert'),
     path('starlink_dash_client_kit/', StarlinkDashClientKitAPIView.as_view(), name='dash-client-kit'),
@@ -214,11 +238,13 @@ urlpatterns = [
     path('starlink_maintenance_json_insert/', starlink_maintenance_json_insert, name='starlink_maintenance_json_insert'),
 
     #=================================================================
+    path("get_historique_consommation_auto_sl/",get_historique_consommation_auto_sl, name="get_historique_consommation_auto_sl"),
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),
     path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
-    
-    #=================================================================
+    path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
+
+    #==========================================================================================
 
     #STARLINK ========================
     path("account/", account_info_view),
