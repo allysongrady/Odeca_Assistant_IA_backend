@@ -26,12 +26,6 @@ from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from starlink_app.modules.starlink_facture.serialisers import I_starlink_factureSerializer
 from starlink_app.modules.starlink_facture.models import starlink_facture
-
-"""
-    endpoint pour abonnement payement 
-    id facture, echeace id, client id,user_id
-    
-    """
 import json
 from django.db import transaction
 from django.utils import timezone
@@ -446,6 +440,24 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
 @api_view(['POST'])
 def traiter_paiement(request):
+    """
+    Traite un paiement (validation ou refus) :
+
+    Action 'valider' :
+      - paiement.statut_validation_paiement_id → 1
+      - facture.statut_id → 3
+
+    Action 'refuser' :
+      - paiement.statut_validation_paiement_id → 3
+      - facture.statut_id → 5
+
+    Dans tous les cas : le signal post_save insère automatiquement dans
+    starlink_historique_paiement. Le commentaire du payload est stocké
+    sur l'instance via un attribut temporaire (_commentaire_action) que
+    le signal peut lire.
+
+    Payload : paiement_id, facture_id, action ('valider' ou 'refuser'), commentaire
+    """
     try:
         with transaction.atomic():
             paiement_id = request.data.get("paiement_id")
@@ -453,7 +465,6 @@ def traiter_paiement(request):
             action      = request.data.get("action", "").lower()
             commentaire = request.data.get("commentaire", "")
 
-            # Validation des champs requis
             if not paiement_id or not facture_id:
                 return Response(
                     {"error": "paiement_id et facture_id sont requis"},
@@ -470,41 +481,31 @@ def traiter_paiement(request):
             try:
                 paiement = starlink_abonnement_paiement.objects.get(id=paiement_id)
             except starlink_abonnement_paiement.DoesNotExist:
-                return Response(
-                    {"error": "Paiement introuvable"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
+                return Response({"error": "Paiement introuvable"}, status=status.HTTP_404_NOT_FOUND)
 
             # --- Récupération de la facture ---
             try:
                 facture = starlink_facture.objects.get(id=facture_id)
             except starlink_facture.DoesNotExist:
-                return Response(
-                    {"error": "Facture introuvable"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
+                return Response({"error": "Facture introuvable"}, status=status.HTTP_404_NOT_FOUND)
 
             # --- Traitement selon l'action ---
             if action == 'valider':
                 paiement.statut_validation_paiement_id_id = 1
                 facture.statut_id_id = 3
                 message = "Paiement validé avec succès"
-            else:  # refuser
+            else:
                 paiement.statut_validation_paiement_id_id = 3
                 facture.statut_id_id = 5
                 message = "Paiement refusé avec succès"
 
+            # Attacher le commentaire et l'user sur l'instance pour que le signal le lise
+            paiement._commentaire_action = f"[{action}] {commentaire}".strip()
+            paiement._user_action = request.user if request.user.is_authenticated else None
+
             paiement.save(update_fields=["statut_validation_paiement_id"])
             facture.save(update_fields=["statut_id"])
-
-            # --- Insertion dans l'historique ---
-            from starlink_app.modules.starlink_historique_paiement.models import StarlinkHistoriquePaiement
-            StarlinkHistoriquePaiement.objects.create(
-                paiement_id=paiement,
-                user_id=request.user if request.user.is_authenticated else None,
-                commentaire=f"[{action}] {commentaire}".strip(),
-                date_validation=timezone.now(),
-            )
+            # ↑ Le signal post_save sur paiement insère automatiquement l'historique
 
             return Response(
                 {"message": message, "action": action},
@@ -512,10 +513,7 @@ def traiter_paiement(request):
             )
 
     except Exception as e:
-        return Response(
-            {"error": str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class FacturesPaiementPartielAPIView(APIView):

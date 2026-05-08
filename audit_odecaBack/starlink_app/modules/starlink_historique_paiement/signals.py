@@ -27,9 +27,20 @@ def _build_commentaire(instance, action):
 
 @receiver(post_save, sender=starlink_abonnement_paiement)
 def enregistrer_historique_paiement(sender, instance, created, **kwargs):
-    """Enregistre automatiquement l'historique à chaque création/modification."""
+    """Enregistre automatiquement l'historique à chaque création/modification.
+    
+    Si l'instance porte _commentaire_action (posé par traiter_paiement),
+    on l'utilise comme commentaire. Sinon on génère un commentaire automatique.
+    """
     try:
         action = 'CREATION' if created else 'MODIFICATION'
+
+        # Commentaire : priorité au commentaire manuel posé sur l'instance
+        commentaire_custom = getattr(instance, '_commentaire_action', None)
+        commentaire = commentaire_custom if commentaire_custom else _build_commentaire(instance, action)
+
+        # User : priorité au user posé sur l'instance
+        user = getattr(instance, '_user_action', instance.user_id)
 
         # date_validation = maintenant si statut = validé (id=1)
         date_validation = None
@@ -41,8 +52,8 @@ def enregistrer_historique_paiement(sender, instance, created, **kwargs):
 
         StarlinkHistoriquePaiement.objects.create(
             paiement_id=instance,
-            user_id=instance.user_id,
-            commentaire=_build_commentaire(instance, action),
+            user_id=user,
+            commentaire=commentaire,
             date_validation=date_validation,
         )
         logger.info(f"Historique enregistré pour paiement #{instance.id} ({action})")
