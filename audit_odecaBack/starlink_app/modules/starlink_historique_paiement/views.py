@@ -8,6 +8,10 @@ from .serialisers import StarlinkHistoriquePaiementSerializer
 
 class StarlinkHistoriquePaiementFilter(filters.FilterSet):
     paiement_id = filters.NumberFilter(help_text="Filtrer par ID du paiement")
+    paiement_id__facture_id = filters.NumberFilter(
+        field_name='paiement_id__facture_id',
+        help_text="Filtrer par ID de la facture liée au paiement"
+    )
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
     commentaire = filters.CharFilter(lookup_expr='icontains', help_text="Recherche dans le commentaire")
     date_insertion_min = filters.DateTimeFilter(field_name='date_insertion', lookup_expr='gte')
@@ -24,7 +28,7 @@ class StarlinkHistoriquePaiementFilter(filters.FilterSet):
     class Meta:
         model = StarlinkHistoriquePaiement
         fields = [
-            'paiement_id', 'user_id', 'commentaire',
+            'paiement_id', 'paiement_id__facture_id', 'user_id', 'commentaire',
             'date_insertion_min', 'date_insertion_max',
             'date_validation_min', 'date_validation_max', 'search',
         ]
