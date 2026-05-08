@@ -665,27 +665,29 @@ class NonPayesListAPIView(APIView):
 
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
-        annee = request.GET.get("annee")
-        client_id = request.GET.get("client_id")
+        annee       = request.GET.get("annee")
+        client_id   = request.GET.get("client_id")
         type_abonnement = request.GET.get("type_abonnement")
-        statut_validation_paiement_id = 1
+        # statut kit : par défaut on prend uniquement les kits actifs (1)
+        statut_kit  = request.GET.get("statut", 1)
 
-        filtres = Q()
+        # Paiements déjà validés (statut_validation_paiement_id=1)
+        filtres_paiement = Q(statut_validation_paiement_id=1)
         if echeance_id:
-            filtres &= Q(echeance_id=echeance_id)
+            filtres_paiement &= Q(echeance_id=echeance_id)
         if annee:
-            filtres &= Q(date_insertion__year=annee)
+            filtres_paiement &= Q(date_insertion__year=annee)
 
-        if statut_validation_paiement_id:
-            filtres &= Q(statut_validation_paiement_id=statut_validation_paiement_id)
-
-        # IDs des kits payés
+        # IDs des kits déjà payés
         kits_payes_ids = starlink_abonnement_paiement.objects.filter(
-            filtres
+            filtres_paiement
         ).values_list("client_kit_abonnement_id", flat=True).distinct()
 
+        # Kits non payés — uniquement les kits actifs (statut=1 par défaut)
         non_payes_qs = StarlinkClientKitAbonnement.objects.exclude(
             id__in=kits_payes_ids
+        ).filter(
+            statut=statut_kit  # ← filtre sur les kits actifs
         ).select_related(
             "type_abonnement",
             "type_kit",
@@ -696,24 +698,27 @@ class NonPayesListAPIView(APIView):
         )
 
         filtre_ = Q()
-
         if client_id:
             filtre_ &= Q(client_id=client_id)
-
         if type_abonnement:
             filtre_ &= Q(type_abonnement=type_abonnement)
 
-        np_qs=non_payes_qs.filter(filtre_).order_by("id")
+        np_qs = non_payes_qs.filter(filtre_).order_by("id")
+
+        # Gestion des expands
+        expand_param = request.GET.get('expand', '')
+        expands = [e.strip() for e in expand_param.split(',') if e.strip()] if expand_param else [
+            'type_kit', 'type_abonnement', 'client_id', 'gestionnaire_id'
+        ]
 
         paginator = self.Pagination()
-
         page = paginator.paginate_queryset(np_qs, request)
 
         serializer = StarlinkClientKitAbonnementSerializer(
             page,
             many=True,
             context={"request": request},
-            expand=['type_kit', 'type_abonnement', 'client_id', 'gestionnaire_id']
+            expand=expands
         )
 
         return paginator.get_paginated_response(serializer.data)
