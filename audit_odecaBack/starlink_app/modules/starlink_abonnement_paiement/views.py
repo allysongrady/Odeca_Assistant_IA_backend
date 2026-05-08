@@ -446,21 +446,6 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
 @api_view(['POST'])
 def traiter_paiement(request):
-    """
-    Traite un paiement (validation ou refus) :
-    
-    Action 'valider' :
-      - paiement.statut_validation_paiement_id → 1
-      - facture.statut_id → 3
-      
-    Action 'refuser' :
-      - paiement.statut_validation_paiement_id → 3
-      - facture.statut_id → 5
-      
-    Dans tous les cas : insère un enregistrement dans starlink_historique_paiement
-    
-    Payload : paiement_id, facture_id, action ('valider' ou 'refuser'), commentaire
-    """
     try:
         with transaction.atomic():
             paiement_id = request.data.get("paiement_id")
