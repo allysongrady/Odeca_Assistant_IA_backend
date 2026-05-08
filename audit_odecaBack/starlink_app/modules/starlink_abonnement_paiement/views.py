@@ -124,6 +124,7 @@ def insert_abonnement_paiement_starlink(request):
                     "client_kit_abonnement_id": kit_id,
                     "montant": price_ttc,
                     "client_id": client_id,
+                    "facture_id": facture_id,
                     "echeance_id": echeance_id,
                     "statut_validation_paiement_id": 2,
                     "commentaire": dataAll.get("commentaire"),
