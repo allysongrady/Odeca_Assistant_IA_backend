@@ -9,6 +9,9 @@ class J_StarlinkStatutValidationPaiementSerializer(FlexFieldsModelSerializer):
         model = StarlinkStatutValidationPaiement
         fields = '__all__'
 
+# Alias pour compatibilité avec les imports existants
+StarlinkStatutValidationPaiementSerializer = J_StarlinkStatutValidationPaiementSerializer
+
 
 class I_StarlinkStatutValidationPaiementSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""

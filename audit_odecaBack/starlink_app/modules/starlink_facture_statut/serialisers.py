@@ -9,6 +9,9 @@ class J_starlink_facture_statutSerializer(FlexFieldsModelSerializer):
         model = starlink_facture_statut
         fields = '__all__'
 
+# Alias pour compatibilité avec les imports existants
+starlink_facture_statutSerializer = J_starlink_facture_statutSerializer
+
 
 class I_starlink_facture_statutSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""
