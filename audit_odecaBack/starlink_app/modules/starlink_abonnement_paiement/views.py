@@ -148,7 +148,7 @@ def insert_abonnement_paiement_starlink(request):
                 )
 
             data_facture = {
-                "montant_payer": montant_total,
+                "montant_payer": getFacture.montant_payer + montant_total,
                 "preuve_paiement": request.FILES.get("preuve_paiement"),
                 "date_paiement": timezone.now(),
                 "statut_id": 2,
