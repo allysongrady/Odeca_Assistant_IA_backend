@@ -7,6 +7,7 @@ class StarlinkStatutValidationPaiement(models.Model):
 
     class Meta:
         db_table = 'starlink_statut_validation_paiement'
+        managed = False
         ordering = ['id']
 
     def __str__(self):
