@@ -142,7 +142,7 @@ def insert_abonnement_paiement_starlink(request):
                 )
 
             data_facture = {
-                "montant_payer": getFacture.montant_payer + montant_total,
+                "montant_payer": (getFacture.montant_payer or 0) + montant_total,
                 "preuve_paiement": request.FILES.get("preuve_paiement"),
                 "date_paiement": timezone.now(),
                 "statut_id": 2,
@@ -595,25 +595,29 @@ class StarlinkDashboardStatAPIView(APIView):
 
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
-        annee = request.GET.get("annee")
-        statut_validation_paiement_id = 1
+        annee       = request.GET.get("annee")
+        client_id   = request.GET.get("client_id")
 
         # ------------------------------------------------------------------
-        # FILTRES COMMUNS POUR LES PAIEMENTS
+        # FILTRES COMMUNS POUR LES PAIEMENTS VALIDÉS
         # ------------------------------------------------------------------
-        filtres = Q()
+        filtres_paiement = Q(statut_validation_paiement_id=1)
         if echeance_id:
-            filtres &= Q(echeance_id=echeance_id)
+            filtres_paiement &= Q(echeance_id=echeance_id)
         if annee:
-            filtres &= Q(date_insertion__year=annee)
-
-        if statut_validation_paiement_id:
-            filtres &= Q(statut_validation_paiement_id=statut_validation_paiement_id)
+            filtres_paiement &= Q(date_insertion__year=annee)
+        if client_id:
+            filtres_paiement &= Q(client_id=client_id)
 
         # ------------------------------------------------------------------
-        # 1️⃣ STATISTIQUES KITS
+        # 1️⃣ STATISTIQUES KITS — uniquement kits ACTIFS (statut=1)
         # ------------------------------------------------------------------
-        kits_qs = StarlinkClientKitAbonnement.objects.select_related("type_abonnement")
+        kits_qs = StarlinkClientKitAbonnement.objects.filter(
+            statut=1  # kits actifs uniquement
+        ).select_related("type_abonnement")
+
+        if client_id:
+            kits_qs = kits_qs.filter(client_id=client_id)
 
         kits_total = kits_qs.aggregate(
             total_kits=Count("id"),
@@ -623,11 +627,9 @@ class StarlinkDashboardStatAPIView(APIView):
         # ------------------------------------------------------------------
         # 2️⃣ PAIEMENTS PAYÉS (DISTINCT CLIENT KIT)
         # ------------------------------------------------------------------
-        paiements_filtres = starlink_abonnement_paiement.objects.filter(filtres)
-
-        kits_payes_ids = paiements_filtres.values_list(
-            "client_kit_abonnement_id", flat=True
-        ).distinct()
+        kits_payes_ids = starlink_abonnement_paiement.objects.filter(
+            filtres_paiement
+        ).values_list("client_kit_abonnement_id", flat=True).distinct()
 
         paiements_total = kits_qs.filter(id__in=kits_payes_ids).aggregate(
             total_paiements=Count("id"),
@@ -635,7 +637,7 @@ class StarlinkDashboardStatAPIView(APIView):
         )
 
         # ------------------------------------------------------------------
-        # 3️⃣ NON PAYÉS
+        # 3️⃣ NON PAYÉS — kits actifs qui n'ont pas de paiement validé
         # ------------------------------------------------------------------
         non_payes = kits_qs.exclude(id__in=kits_payes_ids).aggregate(
             total_non_payes=Count("id"),
