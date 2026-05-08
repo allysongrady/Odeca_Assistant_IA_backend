@@ -243,6 +243,7 @@ urlpatterns = [
     path("traitement_starlink_installation_auto/",traitement_starlink_installation_auto, name="traitement_starlink_installation_auto"),
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
+    path("traiter_paiement/", traiter_paiement, name="traiter_paiement"),
 
     #==========================================================================================
 

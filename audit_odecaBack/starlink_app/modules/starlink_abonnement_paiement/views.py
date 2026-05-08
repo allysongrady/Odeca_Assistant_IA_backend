@@ -444,6 +444,95 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
 
 
+@api_view(['POST'])
+def traiter_paiement(request):
+    """
+    Traite un paiement (validation ou refus) :
+    
+    Action 'valider' :
+      - paiement.statut_validation_paiement_id → 1
+      - facture.statut_id → 3
+      
+    Action 'refuser' :
+      - paiement.statut_validation_paiement_id → 3
+      - facture.statut_id → 5
+      
+    Dans tous les cas : insère un enregistrement dans starlink_historique_paiement
+    
+    Payload : paiement_id, facture_id, action ('valider' ou 'refuser'), commentaire
+    """
+    try:
+        with transaction.atomic():
+            paiement_id = request.data.get("paiement_id")
+            facture_id  = request.data.get("facture_id")
+            action      = request.data.get("action", "").lower()
+            commentaire = request.data.get("commentaire", "")
+
+            # Validation des champs requis
+            if not paiement_id or not facture_id:
+                return Response(
+                    {"error": "paiement_id et facture_id sont requis"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if action not in ['valider', 'refuser']:
+                return Response(
+                    {"error": "action doit être 'valider' ou 'refuser'"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # --- Récupération du paiement ---
+            try:
+                paiement = starlink_abonnement_paiement.objects.get(id=paiement_id)
+            except starlink_abonnement_paiement.DoesNotExist:
+                return Response(
+                    {"error": "Paiement introuvable"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # --- Récupération de la facture ---
+            try:
+                facture = starlink_facture.objects.get(id=facture_id)
+            except starlink_facture.DoesNotExist:
+                return Response(
+                    {"error": "Facture introuvable"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # --- Traitement selon l'action ---
+            if action == 'valider':
+                paiement.statut_validation_paiement_id_id = 1
+                facture.statut_id_id = 3
+                message = "Paiement validé avec succès"
+            else:  # refuser
+                paiement.statut_validation_paiement_id_id = 3
+                facture.statut_id_id = 5
+                message = "Paiement refusé avec succès"
+
+            paiement.save(update_fields=["statut_validation_paiement_id"])
+            facture.save(update_fields=["statut_id"])
+
+            # --- Insertion dans l'historique ---
+            from starlink_app.modules.starlink_historique_paiement.models import StarlinkHistoriquePaiement
+            StarlinkHistoriquePaiement.objects.create(
+                paiement_id=paiement,
+                user_id=request.user if request.user.is_authenticated else None,
+                commentaire=f"[{action}] {commentaire}".strip(),
+                date_validation=timezone.now(),
+            )
+
+            return Response(
+                {"message": message, "action": action},
+                status=status.HTTP_200_OK
+            )
+
+    except Exception as e:
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
 class StarlinkDashboardStatAPIView(APIView):
 
     def get(self, request):
