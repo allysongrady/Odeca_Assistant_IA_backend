@@ -519,18 +519,6 @@ def traiter_paiement(request):
 
 
 class FacturesPaiementPartielAPIView(APIView):
-    """
-    Retourne les factures payées partiellement :
-      - statut_id IN [2, 3]
-      - montant_payer < montant (montant dû)
-
-    Filtres optionnels via query params :
-      - client_id
-      - echeance_id
-      - type_facture_id
-      - abonnement_id
-      - expand (ex: ?expand=client_id,statut_id,echeance_id)
-    """
     
     class Pagination(PageNumberPagination):
         page_size = 20
