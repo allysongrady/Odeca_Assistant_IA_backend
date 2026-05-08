@@ -21,6 +21,6 @@ class StarlinkHistoriquePaiementSerializer(FlexFieldsModelSerializer):
             'paiement_id': (
                 'starlink_app.modules.starlink_abonnement_paiement'
                 '.serialisers.StarlinkAbonnementPaiementSerializer',
-                {'source': 'paiement_id', 'read_only': True}
+                {'read_only': True}
             ),
         }
