@@ -244,6 +244,7 @@ urlpatterns = [
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
     path("traiter_paiement/", traiter_paiement, name="traiter_paiement"),
+    path("factures_paiement_partiel/", FacturesPaiementPartielAPIView.as_view(), name="factures_paiement_partiel"),
 
     #==========================================================================================
 

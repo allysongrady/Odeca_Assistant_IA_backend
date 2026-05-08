@@ -18,7 +18,7 @@ from .serialisers import (
 )
 
 from rest_framework.pagination import PageNumberPagination
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, F
 from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from .models import starlink_abonnement_paiement
@@ -516,6 +516,93 @@ def traiter_paiement(request):
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+class FacturesPaiementPartielAPIView(APIView):
+    """
+    Retourne les factures payées partiellement :
+      - statut_id IN [2, 3]
+      - montant_payer < montant (montant dû)
+
+    Filtres optionnels via query params :
+      - client_id
+      - echeance_id
+      - type_facture_id
+      - abonnement_id
+      - expand (ex: ?expand=client_id,statut_id,echeance_id)
+    """
+    
+    class Pagination(PageNumberPagination):
+        page_size = 20
+        page_size_query_param = "page_size"
+        max_page_size = 100
+
+    def get(self, request):
+        try:
+            from starlink_app.modules.starlink_facture.models import starlink_facture
+            from starlink_app.modules.starlink_facture.serialisers import J_starlink_factureSerializer
+
+            # Queryset de base avec filtres métier
+            qs = starlink_facture.objects.filter(
+                statut_id__in=[2, 3],
+                montant_payer__isnull=False,
+                montant__isnull=False,
+            ).filter(
+                montant_payer__lt=F('montant')
+            )
+
+            # Filtres optionnels
+            client_id = request.GET.get('client_id')
+            echeance_id = request.GET.get('echeance_id')
+            type_facture_id = request.GET.get('type_facture_id')
+            abonnement_id = request.GET.get('abonnement_id')
+
+            filtre = Q()
+            if client_id:
+                filtre &= Q(client_id=client_id)
+            if echeance_id:
+                filtre &= Q(echeance_id=echeance_id)
+            if type_facture_id:
+                filtre &= Q(type_facture_id=type_facture_id)
+            if abonnement_id:
+                filtre &= Q(abonnement_id=abonnement_id)
+
+            qs = qs.filter(filtre)
+
+            # Gestion des expands
+            expand_param = request.GET.get('expand', '')
+            expands = []
+            if expand_param:
+                expands = [e.strip() for e in expand_param.split(',') if e.strip()]
+                # Convertir les expands en select_related
+                orm_paths = [e.replace('.', '__') for e in expands]
+                if orm_paths:
+                    qs = qs.select_related(*orm_paths)
+            else:
+                # Expands par défaut
+                qs = qs.select_related('client_id', 'statut_id', 'type_facture_id', 'echeance_id', 'abonnement_id')
+                expands = ['client_id', 'statut_id', 'type_facture_id', 'echeance_id', 'abonnement_id']
+
+            qs = qs.order_by('-date_insertion')
+
+            # Pagination
+            paginator = self.Pagination()
+            page = paginator.paginate_queryset(qs, request)
+
+            serializer = J_starlink_factureSerializer(
+                page,
+                many=True,
+                context={'request': request},
+                expand=expands
+            )
+
+            return paginator.get_paginated_response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class StarlinkDashboardStatAPIView(APIView):
