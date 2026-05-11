@@ -340,7 +340,7 @@ def traitement_starlink_installation_auto(request):
                         'is_pv': False,  # Non présent, valeur par défaut
                         
                         # Achat et fournisseur
-                        'achat_chez_qui': k.get("installation_starlink/detail_info/service_demande/achat_chezqui_id", ""),
+                        'abonnement_id': int(k.get("installation_starlink/detail_info/service_demande/achat_chezqui_id")) if k.get("installation_starlink/detail_info/service_demande/achat_chezqui_id") else None,
                         # 'achat_chez_qui': None,  # Non présent dans le JSON
                         'autre_achat_chezqui': k.get("installation_starlink/detail_info/service_demande/autre_achant", ""),
                         # 'autre_achat_chezqui': None,  # Non présent dans le JSON
