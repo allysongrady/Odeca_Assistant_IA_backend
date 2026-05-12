@@ -437,7 +437,7 @@ def generate_proforma_invoice_django(data):
     # Lignes de totaux
     items_rows.append([
         Paragraph('<b>SOUS TOTAL</b>', total_style),
-        '', '', '', '',
+        '', '', '', '', '',
         Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
     ])
 
