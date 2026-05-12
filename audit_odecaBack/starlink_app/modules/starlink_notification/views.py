@@ -390,7 +390,8 @@ def generate_proforma_invoice_django(data):
     items_rows = []
 
     sous_total = 0.0
-    taxe_ott = 100000.0
+    nombre_lignes = len(data['items'])   # ← nombre d'abonnements
+    taxe_ott = 100000.0 * nombre_lignes 
 
     for item in data['items']:
         prix_htva = parse_money(item['prix_htva'])
@@ -1312,7 +1313,8 @@ def cron_job_notification_client_auto(request):
                 articles = get_client_articles(echeance_id,get_client_id)
 #=============================================
 #=============================================
-                taxe_ott = 100000.0
+                # taxe_ott = 100000.0
+                taxe_ott = 100000.0 * len(articles)
                 total_ttc=0
                 sous_total=0
                 items = []
