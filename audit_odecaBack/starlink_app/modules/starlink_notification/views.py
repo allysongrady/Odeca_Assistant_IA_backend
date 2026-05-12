@@ -1275,11 +1275,11 @@ def cron_job_notification_client_auto(request):
             type_notification=1 
             getAllEmail = [
                 # 'bimotiva1@gmail.com',
-                'martin@mediabox.bi',
-                'alexis@mediabox.bi',
-                'jean.luc@mediabox.bi',
-                'chriscedrick4@gmail.com',
-                # 'christa@mediabox.bi',
+                # 'martin@mediabox.bi',
+                # 'alexis@mediabox.bi',
+                # 'jean.luc@mediabox.bi',
+                # 'chriscedrick4@gmail.com',
+                'christa@mediabox.bi',
             ]
 
             #1 Notification — 10 jours avant l’échéance
@@ -1320,6 +1320,7 @@ def cron_job_notification_client_auto(request):
                 items = []
                 for art in articles:
                     items.append({
+                        "site": art.get("site", "-"),   # ← ajouter
                         "type_abonnement": art["type_abonnement"],
                         "nb": art["nb"],
                         "prix_bif": art["prix_bif"],
