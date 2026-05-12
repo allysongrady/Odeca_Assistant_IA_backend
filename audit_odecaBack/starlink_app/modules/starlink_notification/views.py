@@ -398,8 +398,12 @@ def generate_proforma_invoice_django(data):
         prix_ttc = parse_money(item['prix_ttc'])
         sous_total += prix_ttc
 
+        # ✅ APRÈS : Paragraph avec wrapping automatique
+        cell_style = ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT, wordWrap='LTR')
+
         items_rows.append([
-            item['site'],
+            # item['site'],
+            Paragraph(str(item.get('site', '-')), cell_style),  
             item['type_abonnement'],
             item['nb'],
             format_money(parse_money(item['prix_bif'])),
