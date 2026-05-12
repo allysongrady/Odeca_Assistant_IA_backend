@@ -443,13 +443,13 @@ def generate_proforma_invoice_django(data):
 
     items_rows.append([
         Paragraph('<b>TAXE OTT</b>', total_style),
-        '', '', '', '',
+        '', '', '', '', '',
         Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
     ])
 
     items_rows.append([
         Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
-        '', '', '', '',
+        '', '', '', '', '',
         Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
     ])
 
