@@ -1320,7 +1320,7 @@ def cron_job_notification_client_auto(request):
                 items = []
                 for art in articles:
                     items.append({
-                        "site": art.get("site", "-"),   # ← ajouter
+                        "site": art["site"],
                         "type_abonnement": art["type_abonnement"],
                         "nb": art["nb"],
                         "prix_bif": art["prix_bif"],
