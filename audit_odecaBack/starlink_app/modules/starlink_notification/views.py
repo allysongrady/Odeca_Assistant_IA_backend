@@ -801,7 +801,7 @@ def get_client_articles(echeance_id,client_id):
             )
             AND scka.client_id = %s
             GROUP BY 
-                ssta.description, scka.code_client, scka.client_id
+                ssta.description, scka.code_client, scka.client_id,scka.site
             ORDER BY scka.client_id ASC;
         """, [echeance_id,client_id])
 
