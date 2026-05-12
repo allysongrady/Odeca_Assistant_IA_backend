@@ -373,6 +373,7 @@ def generate_proforma_invoice_django(data):
     # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
     items_header = [
         [
+            Paragraph('<b>Site</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),  # ← nouveau
             Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
@@ -397,6 +398,7 @@ def generate_proforma_invoice_django(data):
         sous_total += prix_ttc
 
         items_rows.append([
+            item['site'],
             item['type_abonnement'],
             item['nb'],
             format_money(parse_money(item['prix_bif'])),
@@ -449,7 +451,7 @@ def generate_proforma_invoice_django(data):
     
     items_data = items_header + items_rows
     
-    items_table = Table(items_data, colWidths=[120, 80, 70, 70, 70, 70])
+    items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
     items_table.setStyle(TableStyle([
         # En-tête (fond noir, texte blanc)
         ('BACKGROUND', (0, 0), (-1, 0), colors.black),
@@ -481,9 +483,9 @@ def generate_proforma_invoice_django(data):
         ('FONTSIZE', (0, -1), (-1, -1), 10),
         
         # Spans pour les totaux
-        ('SPAN', (0, -3), (4, -3)),
-        ('SPAN', (0, -2), (4, -2)),
-        ('SPAN', (0, -1), (4, -1)),
+        ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
         
         ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
     ]))
@@ -779,6 +781,7 @@ def get_client_articles(echeance_id,client_id):
             SELECT 
                 scka.client_id,
                 scka.code_client,
+                scka.site,
                 ssta.description AS type_abonnement,
                 COUNT(*) AS nb,
                 SUM(ssta.prix_bif)  AS prix_bif,
@@ -819,7 +822,8 @@ def get_client_a_notifier(echeance_id):
                     c.nom,
                     c.code,
                     a.id AS abonnement_id,
-                    sat.prix_ttc AS montant
+                    sat.prix_ttc AS montant,
+                    a.site
                 FROM starlink.starlink_client c
                 JOIN starlink.starlink_client_kit_abonnement a
                     ON a.client_id = c.id
@@ -936,10 +940,10 @@ def cron_job_notification_client(request):
         
         getAllEmail = [
             # 'marcellinlukindula@gmail.com',
-            'martin@mediabox.bi',
-            'alexis@mediabox.bi'
-            'jean.luc@mediabox.bi',
-            'chriscedrick4@gmail.com',
+            # 'martin@mediabox.bi',
+            # 'alexis@mediabox.bi'
+            # 'jean.luc@mediabox.bi',
+            # 'chriscedrick4@gmail.com',
             'christa@mediabox.bi',
         ]
 
@@ -997,6 +1001,7 @@ def cron_job_notification_client(request):
                     "prix_htva": art["prix_htva"],
                     "prix_tva": art["prix_tva"],
                     "prix_ttc": art["prix_ttc"],
+                    "site": art["site"]
                 })
 
             data = {
@@ -1486,6 +1491,7 @@ def send_payment_reminder_to_client(request):
                 "prix_htva": art["prix_htva"],
                 "prix_tva": art["prix_tva"],
                 "prix_ttc": art["prix_ttc"],
+                "site": art["site"]
             })
         #     prix_ttc = parse_money(art['prix_ttc'])
         #     sous_total += prix_ttc
@@ -1584,6 +1590,7 @@ def preview_def(request):
                 "prix_htva": "1 000 000",
                 "prix_tva": "180 000",
                 "prix_ttc": "1 180 000",
+                "site": "Bujumbura"
             }
         ],
 
