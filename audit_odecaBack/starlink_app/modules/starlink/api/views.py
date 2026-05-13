@@ -721,7 +721,7 @@ def starlink_notification_abonnement_cron(request):
                 notification_type = None
                 if percentage >= 100:
                     notification_type = 'CRITICAL'
-                elif percentage >= 80 and percentage < 100:
+                elif percentage >= 70 and percentage < 100:
                     notification_type = 'WARNING'
                 else:
                     continue  # Pas de notification nécessaire
