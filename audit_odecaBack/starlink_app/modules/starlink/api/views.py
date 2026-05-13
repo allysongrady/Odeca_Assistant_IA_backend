@@ -618,7 +618,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 def starlink_notification_abonnement_cron(request):
     try:
         # Récupérer les abonnements actifs
-        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')[:5]  # Trier par ID pour un ordre prévisible
+        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')[:10]  # Trier par ID pour un ordre prévisible
         
         notifications_envoyees = []
         current_cycle_data = []
@@ -631,6 +631,7 @@ def starlink_notification_abonnement_cron(request):
                 site = abonnement.site
                 code_client = abonnement.code_client
                 client = abonnement.client_id
+                clientEmail = abonnement.client_id.email if abonnement.client_id else None
 
                 personne_contact = (
                     client.personne_contact or client.nom
@@ -745,8 +746,8 @@ def starlink_notification_abonnement_cron(request):
                     template="starlink_notification_consommation_100.html"
                     subject=f"Action requise – Abonnement Starlink arrivé à 100 %"
                     
-                # getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
-                getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com']
+                getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
+                # getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com']
                 
                 for email in getAllEmail:
                     # Envoyer l'email
