@@ -13,18 +13,30 @@ from django.conf import settings
 from other_modules.email_config import *
 
 
+# def generate_code_declaration(declaration_type_id):
+#     """
+#     Génère un code unique : DECL-YYYYMMDD-{sequence 3 chiffres}
+#     Exemple : DECL-20260423-001, DECL-20260423-002
+#     """
+#     today = date.today().strftime('%Y%m%d')
+#     prefix = f"DECL-{today}-"
+#     count = StarlinkDeclaration.objects.filter(
+#         code_declaration__startswith=prefix
+#     ).count()
+#     return f"{prefix}{str(count + 1).zfill(3)}"
+
+from django.db import IntegrityError, transaction
+
 def generate_code_declaration(declaration_type_id):
-    """
-    Génère un code unique : DECL-YYYYMMDD-{sequence 3 chiffres}
-    Exemple : DECL-20260423-001, DECL-20260423-002
-    """
     today = date.today().strftime('%Y%m%d')
     prefix = f"DECL-{today}-"
-    count = StarlinkDeclaration.objects.filter(
-        code_declaration__startswith=prefix
-    ).count()
-    return f"{prefix}{str(count + 1).zfill(3)}"
 
+    for i in range(1, 1000):
+        code = f"{prefix}{str(i).zfill(3)}"
+        if not StarlinkDeclaration.objects.filter(code_declaration=code).exists():
+            return code
+
+    raise Exception("Impossible de générer un code unique")
 
 def save_declaration_file(uploaded_file, code_declaration):
     """Sauvegarde le fichier et retourne le chemin relatif"""
