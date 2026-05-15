@@ -44,7 +44,7 @@ class AdminUserSimpleSerializer(serializers.ModelSerializer):
         fields = [
             'admin_id', 'nom', 'prenom', 'log_in', 'email_pro', 'telephone',
             'photo', 'profil_id', 'fonction_id', 'is_active', 'code_societe',
-            'is_superuser', 'date_create', 'color', 'client_id','created_by'
+            'is_superuser', 'date_create', 'color', 'client_id'
         ]
 
 
