@@ -10,6 +10,7 @@ from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from datetime import date
 import os
 from django.conf import settings
+from other_modules.email_config import *
 
 
 def generate_code_declaration(declaration_type_id):
@@ -107,7 +108,47 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             validated_data['docu_path'] = save_declaration_file(
                 uploaded_file, validated_data['code_declaration']
             )
-        return super().create(validated_data)
+        reponse=super().create(validated_data)   
+        emailCopie = [
+            # 'bimotiva1@gmail.com',
+            # 'chriscedrick4@gmail.com',
+            'jean.luc@mediabox.bi',
+            'alexis@mediabox.bi',
+            'martin@mediabox.bi'
+        ]
+        # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
+        NUMERO_TICKET= f"#{reponse.id:04d}" if reponse else None
+        object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
+
+        # Récupération du client
+        emailClient = reponse.kit_id.client_id
+
+        context = {
+            'SUBJECT': object_email,
+            # 'EMAIL': emailClient.email if emailClient else None,
+            'EMAIL': "christa@mediabox.bi",
+            'SUJET_TICKET': object_email,
+            'CC': emailCopie,
+            'CONTACT': "(+257) 76 126 000",
+            'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
+            'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
+            'DATE_CREATION': (
+                reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                if reponse else None
+            ),
+            'NUMERO_TICKET':NUMERO_TICKET,
+            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+        }
+
+        # Envoi email
+        try:
+            send_email_auto_with_copie(context)
+        except Exception as e:
+            print("Erreur envoi email :", e)
+
+        return reponse
+            
+         
 
     def update(self, instance, validated_data):
         uploaded_file = validated_data.pop('docu_file', None)
