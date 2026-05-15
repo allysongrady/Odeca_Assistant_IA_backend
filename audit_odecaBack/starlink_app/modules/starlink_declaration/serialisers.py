@@ -151,7 +151,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 ),
                 'NUMERO_TICKET':NUMERO_TICKET,
                 'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-                'ATTACHMENT': uploaded_file if uploaded_file else None,
+                'ATTACHMENT': save_declaration_file(uploaded_file, validated_data['code_declaration']
+            ) if uploaded_file else None
             }
 
             # Envoi email
