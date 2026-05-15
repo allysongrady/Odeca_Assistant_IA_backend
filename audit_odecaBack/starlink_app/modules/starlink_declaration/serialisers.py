@@ -38,17 +38,34 @@ def generate_code_declaration(declaration_type_id):
 
     raise Exception("Impossible de générer un code unique")
 
+# def save_declaration_file(uploaded_file, code_declaration):
+#     """Sauvegarde le fichier et retourne le chemin relatif"""
+#     ext = os.path.splitext(uploaded_file.name)[1]
+#     filename = f"{code_declaration}{ext}"
+#     relative_path = os.path.join('declarations', filename)
+#     absolute_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+#     os.makedirs(os.path.dirname(absolute_path), exist_ok=True)
+#     with open(absolute_path, 'wb+') as f:
+#         for chunk in uploaded_file.chunks():
+#             f.write(chunk)
+#     return f"{settings.MEDIA_URL}{relative_path}"
+
 def save_declaration_file(uploaded_file, code_declaration):
-    """Sauvegarde le fichier et retourne le chemin relatif"""
     ext = os.path.splitext(uploaded_file.name)[1]
     filename = f"{code_declaration}{ext}"
+
     relative_path = os.path.join('declarations', filename)
     absolute_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+
     os.makedirs(os.path.dirname(absolute_path), exist_ok=True)
+
     with open(absolute_path, 'wb+') as f:
         for chunk in uploaded_file.chunks():
             f.write(chunk)
-    return f"{settings.MEDIA_URL}{relative_path}"
+
+    # ✅ retourne CHEMIN ABSOLU (important pour email)
+    return absolute_path
+
 
 class AdminUserSimpleSerializer(serializers.ModelSerializer):
     """Serializer complet pour afficher toutes les infos de l'utilisateur"""
@@ -112,26 +129,31 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         }
 
     def create(self, validated_data):
+
         uploaded_file = validated_data.pop('docu_file', None)
+
         type_id = validated_data.get('declaration_type_id')
         type_pk = type_id.pk if hasattr(type_id, 'pk') else type_id
+
         validated_data['code_declaration'] = generate_code_declaration(type_pk)
+
+        attachment_path = None
+
         if uploaded_file:
-            validated_data['docu_path'] = save_declaration_file(
-                uploaded_file, validated_data['code_declaration']
+            attachment_path = save_declaration_file(
+                uploaded_file,
+                validated_data['code_declaration']
             )
-        reponse=super().create(validated_data)   
-        
-        # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
-        NUMERO_TICKET= f"#{reponse.id:04d}" if reponse else None
+            validated_data['docu_path'] = attachment_path
+
+        reponse = super().create(validated_data)
+
+        NUMERO_TICKET = f"#{reponse.id:04d}"
         object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
-        emailClient=reponse.kit_id.client_id if reponse.kit_id else None
-        # Récupération du client
-        emailClient = reponse.kit_id.client_id
+
+        emailClient = reponse.kit_id.client_id if reponse.kit_id else None
+
         emailCopie = [
-            # emailClient,
-            # 'starlink_client_support@mediabox.bi',
-            # 'alexis@mediabox.bi',
             'bimotiva1@gmail.com',
             'christa@mediabox.bi',
         ]
@@ -145,17 +167,12 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'CONTACT': "(+257) 76 126 000",
                 'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
                 'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
-                'DATE_CREATION': (
-                    reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-                    if reponse else None
-                ),
-                'NUMERO_TICKET':NUMERO_TICKET,
+                'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+                'NUMERO_TICKET': NUMERO_TICKET,
                 'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-                'ATTACHMENT': save_declaration_file(uploaded_file, validated_data['code_declaration']
-            ) if uploaded_file else None
+                'ATTACHMENT': attachment_path if uploaded_file else None
             }
 
-            # Envoi email
             try:
                 send_email_auto_with_copie(context)
             except Exception as e:
