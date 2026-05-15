@@ -124,7 +124,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
-            'telephone', 'client_id',
+            'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
         ]
@@ -153,6 +153,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'declaration_type_id',
         'declaration_statut_id',
         'user_id',
+        'created_by',
         'kit_id',
     ]
     

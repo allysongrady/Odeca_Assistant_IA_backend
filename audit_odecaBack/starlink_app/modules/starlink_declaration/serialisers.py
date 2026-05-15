@@ -44,7 +44,7 @@ class AdminUserSimpleSerializer(serializers.ModelSerializer):
         fields = [
             'admin_id', 'nom', 'prenom', 'log_in', 'email_pro', 'telephone',
             'photo', 'profil_id', 'fonction_id', 'is_active', 'code_societe',
-            'is_superuser', 'date_create', 'color', 'client_id'
+            'is_superuser', 'date_create', 'color', 'client_id','created_by'
         ]
 
 
@@ -71,6 +71,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             'declaration_type_id': J_StarlinkDeclarationTypeSerializer,
             'declaration_statut_id': J_StarlinkDeclarationStatutSerializer,
             'user_id': AdminUserSimpleSerializer,
+            'created_by': AdminUserSimpleSerializer,
             'kit_id': KitWithClientSerializer,
         }
 
@@ -87,7 +88,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'declaration_type_id', 'sujet', 'declaration_statut_id',
             'commentaire', 'user_id', 'date_creation', 'code_declaration',
-            'docu_path', 'docu_file', 'kit_id'
+            'docu_path', 'docu_file', 'kit_id','created_by'
         ]
         extra_kwargs = {
             'id': {'read_only': True},
