@@ -6,6 +6,7 @@ from django.db.models import Q, Count
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
 from ..starlink_client.models import StarlinkClient
+
 class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres de recherche
     sujet = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par sujet")

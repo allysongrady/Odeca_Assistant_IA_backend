@@ -40,7 +40,8 @@ class StarlinkDeclaration(models.Model):
     )
     date_creation = models.DateTimeField(auto_now_add=True)
     code_declaration = models.CharField(max_length=100, null=True, blank=True, unique=True)
-    docu_path = models.TextField(null=True, blank=True)
+    # docu_path = models.TextField(null=True, blank=True)
+    docu_path=models.FileField(upload_to='declarations/', null=True, blank=True,db_column='docu_path')
     kit_id = models.ForeignKey(
         StarlinkClientKitAbonnement,
         on_delete=models.SET_NULL,
