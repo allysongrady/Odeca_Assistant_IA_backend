@@ -160,7 +160,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         return self.serializer_class_write
     
     def get_queryset(self):
-        queryset = super().get_queryset()
+        if getattr(self, 'action', None) == 'groupees_par_declaration':
+            queryset = self.queryset.all()
+        else:
+            queryset = super().get_queryset()
         return queryset.select_related(
             'declaration_id',
             'declaration_id__declaration_type_id',
