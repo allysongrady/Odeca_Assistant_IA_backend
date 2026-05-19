@@ -149,6 +149,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         'declaration_id.declaration_type_id',
         'declaration_id.declaration_statut_id',
         'declaration_id.user_id',
+        'declaration_id.created_by',
         'declaration_statut_id',
         'user_id',
     ]
@@ -165,6 +166,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'declaration_id__declaration_type_id',
             'declaration_id__declaration_statut_id',
             'declaration_id__user_id',
+            'declaration_id__created_by',
             'declaration_statut_id',
             'user_id'
         )
@@ -258,6 +260,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'declaration_type_id',
             'declaration_statut_id',
             'user_id',
+            'created_by',
             'kit_id',
             'kit_id__client_id',
             'kit_id__type_kit',
@@ -284,7 +287,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         results = []
         for declaration in declarations:
             # Sérialiser la déclaration
-            declaration_data = J_StarlinkDeclarationSerializer(declaration).data
+            declaration_data = J_StarlinkDeclarationSerializer(
+                declaration,
+                expand=['created_by']
+            ).data
             
             # Récupérer toutes les réponses pour cette déclaration
             reponses = StarlinkDeclarationReponse.objects.filter(
