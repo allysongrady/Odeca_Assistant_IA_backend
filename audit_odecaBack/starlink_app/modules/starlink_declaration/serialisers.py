@@ -174,7 +174,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             }
 
             try:
-                send_email_auto_with_copie(context)
+                send_email_auto(context)
             except Exception as e:
                 print("Erreur envoi email :", e)
 
