@@ -991,7 +991,7 @@ def cron_job_notification_client(request):
             i=i+1
             if not get_client:
                 continue
-                
+               
 
             # 🔹 Récupération articles via SQL
             get_client_id=item_email['id']
