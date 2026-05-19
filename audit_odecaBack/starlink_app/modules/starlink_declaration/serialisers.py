@@ -50,21 +50,42 @@ def generate_code_declaration(declaration_type_id):
 #             f.write(chunk)
 #     return f"{settings.MEDIA_URL}{relative_path}"
 
+import os
+from django.conf import settings
+
+
 def save_declaration_file(uploaded_file, code_declaration):
+    """
+    Sauvegarde un fichier dans MEDIA_ROOT/declarations/
+    
+    Retourne :
+    {
+        "relative_path": "/declarations/fichier.png",
+        "absolute_path": "/var/www/.../media/declarations/fichier.png"
+    }
+    """
+
     ext = os.path.splitext(uploaded_file.name)[1]
     filename = f"{code_declaration}{ext}"
 
+    # ✅ chemin relatif (DB / URL)
     relative_path = os.path.join('declarations', filename)
+
+    # ✅ chemin absolu (physique serveur)
     absolute_path = os.path.join(settings.MEDIA_ROOT, relative_path)
 
+    # ✅ créer dossier si inexistant
     os.makedirs(os.path.dirname(absolute_path), exist_ok=True)
 
+    # ✅ sauvegarde physique
     with open(absolute_path, 'wb+') as f:
         for chunk in uploaded_file.chunks():
             f.write(chunk)
 
-    # ✅ retourne CHEMIN ABSOLU (important pour email)
-    return absolute_path
+    return {
+        "relative_path": f"/{relative_path}",
+        "absolute_path": absolute_path
+    }
 
 
 class AdminUserSimpleSerializer(serializers.ModelSerializer):
@@ -137,49 +158,76 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         validated_data['code_declaration'] = generate_code_declaration(type_pk)
 
-        attachment_path = None
+        attachment_data = None
 
+        # ✅ Gestion fichier
         if uploaded_file:
-            attachment_path = save_declaration_file(
+
+            attachment_data = save_declaration_file(
                 uploaded_file,
                 validated_data['code_declaration']
             )
-            validated_data['docu_path'] = attachment_path
 
+            # ✅ Enregistrer chemin relatif en DB
+            validated_data['docu_path'] = attachment_data["relative_path"]
+
+        # ✅ Création objet
         reponse = super().create(validated_data)
 
         NUMERO_TICKET = f"#{reponse.id:04d}"
-        object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
+
+        object_email = (
+            f"Confirmation de prise en charge de votre demande – "
+            f"Ticket {NUMERO_TICKET}"
+        )
 
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
 
         emailCopie = [
-            # 'bimotiva1@gmail.com',
+            'bimotiva1@gmail.com',
             'christa@mediabox.bi',
+            'chriscedrick4@gmail.com',
         ]
 
+        # ✅ Envoi emails
         for itemEmail in emailCopie:
+
             context = {
                 'SUBJECT': object_email,
                 'EMAIL': itemEmail,
                 'SUJET_TICKET': object_email,
                 'CC': emailCopie,
                 'CONTACT': "(+257) 76 126 000",
-                'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
-                'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
-                'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+                'STATUS': (
+                    reponse.declaration_statut_id.description
+                    if reponse.declaration_statut_id
+                    else None
+                ),
+                'PRENOM_CLIENT': (
+                    emailClient.nom
+                    if emailClient
+                    else "Client"
+                ),
+                'DATE_CREATION': (
+                    reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                ),
                 'NUMERO_TICKET': NUMERO_TICKET,
                 'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-                'ATTACHMENT': attachment_path if uploaded_file else None
+
+                # ✅ chemin absolu pour pièce jointe email
+                'ATTACHMENT': uploaded_file
             }
 
             try:
-                send_email_auto(context)
+                success, error = send_email_auto(context)
+
+                if not success:
+                    print("Erreur email :", error)
+
             except Exception as e:
                 print("Erreur envoi email :", e)
 
         return reponse
-            
          
 
     def update(self, instance, validated_data):
