@@ -7,7 +7,7 @@ class admin_userFilter(django_filters.FilterSet):
     
     class Meta:
         model = admin_user
-        fields = ['admin_id', 'profil_id', 'log_in', 'code_societe', 'fonction_id']
+        fields = ['admin_id', 'profil_id', 'log_in', 'code_societe', 'fonction_id', 'client_id__type_client']
 
     def filter_exclude_profil(self, queryset, name, value):
         return queryset.exclude(profil_id=value)
