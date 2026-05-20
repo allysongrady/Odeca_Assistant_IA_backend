@@ -796,7 +796,7 @@ def starlink_notification_abonnement_cron(request):
         return Response({
             'status': 'success',
             'total_abonnements': len(abonnements),
-            'data': current_cycle_data,
+            # 'data': current_cycle_data,
             'notifications_envoyees': len(notifications_envoyees),
             'erreurs': len(erreurs),
             'details_notifications': notifications_envoyees,
