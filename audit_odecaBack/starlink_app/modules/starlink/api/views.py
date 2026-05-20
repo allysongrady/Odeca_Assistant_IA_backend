@@ -731,6 +731,7 @@ def starlink_notification_abonnement_cron(request):
                 derniere_notification = starlink_notification_consommation.objects.filter(
                     service_line=service_line,
                     type=notification_type,
+                    client_id=client.id
                 ).first()
                 
                 if not derniere_notification:
@@ -765,7 +766,7 @@ def starlink_notification_abonnement_cron(request):
                     notification = starlink_notification_consommation.objects.create(
                         service_line=service_line,
                         site=site,
-                        client_id=client.id if client else None,
+                        client_id_id=client.id if client else None,
                         code_client=code_client,
                         type=notification_type,
                         percentage=round(percentage, 1),
@@ -796,7 +797,7 @@ def starlink_notification_abonnement_cron(request):
         return Response({
             'status': 'success',
             'total_abonnements': len(abonnements),
-            'data': current_cycle_data,
+            # 'data': current_cycle_data,
             'notifications_envoyees': len(notifications_envoyees),
             'erreurs': len(erreurs),
             'details_notifications': notifications_envoyees,
