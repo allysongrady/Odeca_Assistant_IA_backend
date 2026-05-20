@@ -13,4 +13,5 @@ class starlink_notification_consommationAPIView(DynamicExpandMixin, FlexFieldsMo
     filter_backends = [DjangoFilterBackend,SearchFilter]
     filterset_fields = ["id","type","service_line","site","client_id","code_client"]
     search_fields = ["service_line","code_client"]
+    permit_list_expands = ['client_id']
     
