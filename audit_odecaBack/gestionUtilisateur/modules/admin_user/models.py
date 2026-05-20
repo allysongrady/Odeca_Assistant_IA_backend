@@ -4,6 +4,8 @@ from gestionUtilisateur.modules.module_route.models import module_route
 from gestionUtilisateur.modules.admin_profil_user.models import admin_profil_user
 from localisation_app.modules.syst_fonction.models import SystFonction
 
+from starlink_app.modules.starlink_client.models import StarlinkClient
+
 class admin_user_new(models.Model):
     admin_id = models.BigAutoField(primary_key=True, db_column='admin_id')
     nom = models.TextField(null=False, db_column='nom')
@@ -27,7 +29,8 @@ class admin_user_new(models.Model):
     is_superuser = models.BooleanField(default=False, db_column='is_superuser')
     date_create = models.DateTimeField(auto_now_add=True, db_column='date_create')
     color = models.CharField(max_length=50, null=True, db_column='color')
-    client_id = models.IntegerField(null=True, db_column='client_id')
+    # client_id = models.IntegerField(null=True, db_column='client_id')
+    client_id = models.ForeignKey(StarlinkClient, null=True, on_delete=models.SET_NULL, db_column='client_id', related_name='admin_users')
 
     class Meta:
         db_table = 'admin_user'

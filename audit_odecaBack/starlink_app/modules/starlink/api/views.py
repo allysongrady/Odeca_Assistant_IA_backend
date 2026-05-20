@@ -631,11 +631,10 @@ def starlink_notification_abonnement_cron(request):
                 site = abonnement.site
                 code_client = abonnement.code_client
                 client = abonnement.client_id
-                clientEmail = client.email if client else None
+                clientEmail = abonnement.client_id.email if abonnement.client_id else None
 
-                personne_contact = (
-                        client.personne_contact or client.nom
-                    ) if client else ""                
+                personne_contact = client.personne_contact if client.personne_contact else  client.nom
+                  
                 
                 # CORRECTION: URL sans espace
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
@@ -730,7 +729,6 @@ def starlink_notification_abonnement_cron(request):
                 derniere_notification = starlink_notification_consommation.objects.filter(
                     service_line=service_line,
                     type=notification_type,
-                    # created_at__gte=timezone.now() - timedelta(hours=24)
                 ).first()
                 
                 if not derniere_notification:
@@ -796,7 +794,7 @@ def starlink_notification_abonnement_cron(request):
         return Response({
             'status': 'success',
             'total_abonnements': len(abonnements),
-            # 'data': current_cycle_data,
+            'data': current_cycle_data,
             'notifications_envoyees': len(notifications_envoyees),
             'erreurs': len(erreurs),
             'details_notifications': notifications_envoyees,
