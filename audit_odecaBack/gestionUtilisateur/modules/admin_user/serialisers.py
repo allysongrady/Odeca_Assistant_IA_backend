@@ -21,6 +21,7 @@ class J_AdminUserSerializer2(FlexFieldsModelSerializer):
     password = serializers.CharField(write_only=True)
     profil_id = I_admin_profil_userSerializers()
     fonction_id = I_SystFonctionSerializer()
+   
     class Meta:
         model = admin_user_new
         # model = admin_user
