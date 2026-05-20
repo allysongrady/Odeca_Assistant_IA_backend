@@ -825,7 +825,7 @@ def get_client_a_notifier(echeance_id):
                     trim(c.email) AS email,
                     c.telephone,
                     c.nom,
-                    c.code,
+                    c.code_new AS code,
                     a.id AS abonnement_id,
                     sat.prix_ttc AS montant,
                     a.site
