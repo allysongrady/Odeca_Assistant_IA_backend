@@ -184,9 +184,9 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
 
         emailCopie = [
-            'bimotiva1@gmail.com',
+            # 'bimotiva1@gmail.com',
             'christa@mediabox.bi',
-            'chriscedrick4@gmail.com',
+            # 'chriscedrick4@gmail.com',
         ]
 
         # ✅ Envoi emails
