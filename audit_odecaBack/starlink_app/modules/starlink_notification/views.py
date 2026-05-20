@@ -1450,7 +1450,7 @@ def send_payment_reminder_to_client(request):
         getAllEmail = [
             'jean.luc@mediabox.bi',
             'chriscedrick4@gmail.com',
-            'bimotiva1@gmail.com',
+            # 'bimotiva1@gmail.com',
         ]
 
         if type_notification == 3:
