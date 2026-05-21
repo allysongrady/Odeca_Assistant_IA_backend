@@ -14,105 +14,100 @@ def send_otp_email(email, otp, user_name=None):
     """Send OTP via email"""
     try:
         subject = 'Code de vérification - Réinitialisation mot de passe'
+        greeting = f"Bonjour {user_name}," if user_name else "Bonjour,"
 
         html_message = f"""
-        <html>
-        <body style="font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5;">
+        <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+          "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+        <html xmlns="http://www.w3.org/1999/xhtml">
+        <head>
+            <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+            <title>{subject}</title>
+        </head>
+        <body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, Helvetica, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="width:100%; background-color:#f4f6f8; padding:30px 0; border-spacing:0; border-collapse:collapse;">
+                <tr>
+                    <td align="center">
+                        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.05); border-spacing:0; border-collapse:collapse;">
 
-            <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                            <tr>
+                                <td>
+                                    <img
+                                        src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
+                                        alt="Mediabox Starlink"
+                                        style="width:100%; max-width:600px; height:auto; border:0; outline:none; text-decoration:none; display:block;"
+                                    />
+                                </td>
+                            </tr>
 
-                <div style="text-align: center; margin-bottom: 30px;">
-                    <h1 style="color: #1a1a1a; margin-bottom: 10px;">
-                        Réinitialisation de votre compte Starlink
-                    </h1>
+                            <tr>
+                                <td style="padding:35px 30px; color:#333333; font-size:14px; line-height:1.7;">
+                                    <h1 style="margin:0 0 20px 0; color:#1a1a1a; font-size:22px; line-height:1.3; font-weight:bold;">
+                                        Réinitialisation de votre compte Starlink
+                                    </h1>
 
-                    <p style="color: #666666; font-size: 16px;">
-                        Mediabox Burundi
-                    </p>
-                </div>
+                                    <p style="margin:0 0 18px 0;">
+                                        {greeting}
+                                    </p>
 
-                <div style="background-color: #f8f9fa; padding: 25px; border-radius: 8px; margin: 20px 0; text-align: center;">
+                                    <p style="margin:0 0 18px 0;">
+                                        Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Starlink.
+                                    </p>
 
-                    <h2 style="color: #1a1a1a; margin-bottom: 15px;">
-                        Code de vérification
-                    </h2>
+                                    <p style="margin:0 0 18px 0;">
+                                        Veuillez utiliser le code de vérification ci-dessous afin de poursuivre le processus de réinitialisation.
+                                    </p>
 
-                    <div style="
-                        display: inline-block;
-                        font-size: 32px;
-                        font-weight: bold;
-                        color: #000000;
-                        letter-spacing: 8px;
-                        background-color: #ffffff;
-                        padding: 15px 25px;
-                        border-radius: 8px;
-                        border: 2px solid #dcdcdc;
-                    ">
-                        {otp}
-                    </div>
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="border-spacing:0; border-collapse:collapse; margin:24px 0;">
+                                        <tr>
+                                            <td align="center" style="background-color:#f1f5ff; border:1px solid #dbe4ff; padding:22px; border-radius:8px;">
+                                                <div style="color:#1a1a1a; font-size:14px; font-weight:bold; margin-bottom:12px;">
+                                                    Code de vérification
+                                                </div>
+                                                <div style="display:inline-block; color:#000000; background-color:#ffffff; border:2px solid #dcdcdc; border-radius:8px; padding:14px 24px; font-size:32px; line-height:1; font-weight:bold; letter-spacing:8px;">
+                                                    {otp}
+                                                </div>
+                                                <div style="color:#666666; font-size:13px; margin-top:14px;">
+                                                    Ce code est valable pendant 15 minutes.
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </table>
 
-                    <p style="color: #666666; font-size: 14px; margin-top: 15px;">
-                        Ce code est valable pendant 15 minutes.
-                    </p>
-                </div>
+                                    <div style="background-color:#fff3cd; border:1px solid #ffe69c; padding:15px; border-radius:6px; margin:24px 0;">
+                                        <p style="margin:0; color:#856404; font-size:13px; line-height:1.5;">
+                                            <strong>Conseil de sécurité :</strong>
+                                            Ne partagez jamais ce code avec une autre personne, même si elle prétend travailler pour Mediabox ou Starlink.
+                                        </p>
+                                    </div>
 
-                <div style="margin-top: 30px; color: #333333; font-size: 16px; line-height: 1.7;">
+                                    <p style="margin:0 0 18px 0;">
+                                        Si vous n'êtes pas à l'origine de cette demande, vous pouvez simplement ignorer cet email.
+                                        Aucun changement ne sera effectué sur votre compte.
+                                    </p>
 
-                    <p>
-                        {"Bonjour " + user_name + "," if user_name else "Bonjour,"}
-                    </p>
+                                    <p style="margin:25px 0 0 0;">
+                                        Cordialement,<br />
+                                        <strong>
+                                            Mediabox<br />
+                                            Service Starlink
+                                        </strong>
+                                    </p>
+                                </td>
+                            </tr>
 
-                    <p>
-                        Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Starlink.
-                    </p>
+                            <tr>
+                                <td style="background-color:#f8f9fa; text-align:center; font-size:11px; color:#777777; padding:15px;">
+                                    © 2026 MediaBox - Tous droits réservés
+                                </td>
+                            </tr>
 
-                    <p>
-                        Veuillez utiliser le code de vérification ci-dessus afin de poursuivre le processus de réinitialisation.
-                    </p>
-
-                    <p>
-                        Si vous n'êtes pas à l'origine de cette demande, vous pouvez simplement ignorer cet email.
-                        Aucun changement ne sera effectué sur votre compte.
-                    </p>
-
-                </div>
-
-                <div style="
-                    background-color: #fff3cd;
-                    border: 1px solid #ffe69c;
-                    padding: 15px;
-                    border-radius: 6px;
-                    margin-top: 30px;
-                ">
-
-                    <p style="margin: 0; color: #856404; font-size: 14px; line-height: 1.5;">
-                        <strong>Conseil de sécurité :</strong>
-                        Ne partagez jamais ce code avec une autre personne,
-                        même si elle prétend travailler pour Mediabox ou Starlink.
-                    </p>
-
-                </div>
-
-                <div style="
-                    text-align: center;
-                    margin-top: 35px;
-                    padding-top: 20px;
-                    border-top: 1px solid #eeeeee;
-                ">
-
-                    <p style="color: #999999; font-size: 12px; margin-bottom: 5px;">
-                        Cet email a été envoyé automatiquement.
-                        Merci de ne pas y répondre.
-                    </p>
-
-                    <p style="color: #999999; font-size: 12px;">
-                        © 2026 Mediabox Burundi - Tous droits réservés.
-                    </p>
-
-                </div>
-
-            </div>
-
+                        </table>
+                    </td>
+                </tr>
+            </table>
         </body>
         </html>
         """
@@ -120,7 +115,7 @@ def send_otp_email(email, otp, user_name=None):
         plain_message = f"""
         Réinitialisation de votre compte Starlink
 
-        {"Bonjour " + user_name + "," if user_name else "Bonjour,"}
+        {greeting}
 
         Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Starlink.
         Voici votre code de vérification:
@@ -132,7 +127,7 @@ def send_otp_email(email, otp, user_name=None):
         Si vous n'avez pas demandé cette réinitialisation, veuillez ignorer cet email.
 
         Cordialement,
-        Mediabox Burundi
+        Mediabox - Service Starlink
         """
 
         send_mail(
