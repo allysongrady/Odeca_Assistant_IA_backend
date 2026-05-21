@@ -637,6 +637,11 @@ def starlink_notification_abonnement_cron(request):
                     client.personne_contact or client.nom
                 ) if client else None
                 
+                nom_condition = (
+                    client.nom
+                    if not client.personne_contact
+                    else f"{client.personne_contact}-{client.nom}"
+                )
                 
                 # CORRECTION: URL sans espace
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
@@ -756,7 +761,7 @@ def starlink_notification_abonnement_cron(request):
                             "SUBJECT": subject,
                             "NOM_SITE":site,
                             # "NOM_CLIENT":personne_contact,
-                            "NOM_ENTREPRISE":personne_contact,  
+                            "NOM_ENTREPRISE":nom_condition,  
                             "YEAR":timezone.now().year,
                         }
                         # send=True
