@@ -184,9 +184,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         emailCopie = [
             # 'bimotiva1@gmail.com',
             # 'chriscedrick4@gmail.com',
-            'jean.luc@mediabox.bi',
+            # 'jean.luc@mediabox.bi',
             'alexis@mediabox.bi',
-            'martin@mediabox.bi',
+            'starlink_client_support@mediabox.bi',
+            # 'martin@mediabox.bi',
         ]
 
         # Numéro ticket formaté
@@ -209,6 +210,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         context = {
             'SUBJECT': object_email,
+            # 'EMAIL': emailClient,
             'EMAIL': "christa@mediabox.bi",
             'SUJET_TICKET': object_email,
             'CC': emailCopie,
