@@ -196,8 +196,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
             context = {
                 'SUBJECT': object_email,
-                # 'EMAIL': itemEmail,
-                'EMAIL': "christa@mediabox.bi",
+                'EMAIL': itemEmail,
+                # 'EMAIL': "christa@mediabox.bi",
                 'SUJET_TICKET': object_email,
                 'CC': emailCopie,
                 'CONTACT': "(+257) 76 126 000",
