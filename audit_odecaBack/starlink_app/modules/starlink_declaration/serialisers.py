@@ -176,6 +176,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         NUMERO_TICKET = f"#{reponse.id:04d}"
 
+
         object_email = (
             f"Confirmation de prise en charge de votre demande – "
             f"Ticket {NUMERO_TICKET}"
@@ -185,7 +186,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         clientEmail = emailClient.email if emailClient else None
         
         emailCopie = [
-            clientEmail,
+            # clientEmail,
             'alexis@mediabox.bi',
             'starlink_client_support@mediabox.bi',
         ]
@@ -196,6 +197,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             context = {
                 'SUBJECT': object_email,
                 'EMAIL': itemEmail,
+                # 'EMAIL': "christa@mediabox.bi",
                 'SUJET_TICKET': object_email,
                 'CC': emailCopie,
                 'CONTACT': "(+257) 76 126 000",
@@ -213,6 +215,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                     reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
                 ),
                 'NUMERO_TICKET': NUMERO_TICKET,
+                'DESCRIPTION': reponse.commentaire,
                 'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
 
                 # ✅ chemin absolu pour pièce jointe email

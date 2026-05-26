@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -174,6 +176,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'user_id'
         )
     
+      
     def perform_create(self, serializer):
         """
         Lors de la création d'une réponse, met à jour automatiquement
@@ -181,12 +184,24 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         """
         reponse = serializer.save()
 
+        # =========================
+        # PIECE JOINTE
+        # =========================
+        attachment_path = None
+
+        if reponse.docu_path:
+            attachment_path = os.path.join(
+                settings.MEDIA_ROOT,
+                reponse.docu_path.lstrip('/')
+            )
+
         emailCopie = [
             # 'bimotiva1@gmail.com',
             # 'chriscedrick4@gmail.com',
-            'jean.luc@mediabox.bi',
+            # 'jean.luc@mediabox.bi',
             'alexis@mediabox.bi',
-            'martin@mediabox.bi',
+            'starlink_client_support@mediabox.bi',
+            # 'martin@mediabox.bi',
         ]
 
         # Numéro ticket formaté
@@ -209,7 +224,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         context = {
             'SUBJECT': object_email,
-            'EMAIL': "christa@mediabox.bi",
+            'EMAIL': emailClient,
+            # 'EMAIL': "christa@mediabox.bi",
             'SUJET_TICKET': object_email,
             'CC': emailCopie,
             'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
@@ -226,7 +242,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'SOLUTION': reponse.reponse if reponse.reponse else None,
             'NUMERO_TICKET': f"{NUMERO_TICKET}" if NUMERO_TICKET else None,
             'TEMPLATE': 'starlink_declaration_reponse_resolution_ticket.html',
-            'YEAR': timezone.now().year
+            'YEAR': timezone.now().year,
+
+            # ✅ chemin absolu pour pièce jointe email
+            'ATTACHMENT': attachment_path
         }
 
         send_email_auto_with_copie(context)
