@@ -709,7 +709,7 @@ def starlink_notification_abonnement_cron(request):
                 # Consommation totale (priority + standard + opt-in)
                 # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
                 total_consumed_gb = consumedAmountGB
-               
+                
 
                 # Calculer le pourcentage
                 percentage = (total_consumed_gb / totalAmountGB * 100) if totalAmountGB > 0 else 0
@@ -749,8 +749,8 @@ def starlink_notification_abonnement_cron(request):
                         template="starlink_notification_consommation_100.html"
                         subject=f"Action requise – Abonnement Starlink arrivé à 100 %"
                         
-                    # getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
-                    getAllEmail = [clientEmail,'alexis@mediabox.bi','starlink_client_support@mediabox.bi']
+                    getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','alexis@mediabox.bi']
+                    # getAllEmail = [clientEmail,'alexis@mediabox.bi','starlink_client_support@mediabox.bi']
                     
                     for email in getAllEmail:
                         # Envoyer l'email
@@ -758,6 +758,8 @@ def starlink_notification_abonnement_cron(request):
                             # "MESSAGE":message,
                             "EMAIL": email, # par defaut, on peut récupérer l'email du client si disponible
                             "TEMPLATE": template,
+                            "TOT_CONSOMMATION": total_consumed_gb,
+                            "MON_BOUQUET": totalAmountGB,
                             "SUBJECT": subject,
                             "NOM_SITE":site,
                             # "NOM_CLIENT":personne_contact,
