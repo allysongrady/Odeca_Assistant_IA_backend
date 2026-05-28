@@ -186,7 +186,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         clientEmail = emailClient.email if emailClient else None
         
         emailCopie = [
-            # clientEmail,
+            clientEmail,
             'alexis@mediabox.bi',
             'starlink_client_support@mediabox.bi',
         ]
