@@ -125,8 +125,262 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
             'id_min', 'id_max', 'date_reponse_min', 'date_reponse_max', 'search'
         ]
 
+# from other_modules.email_config import *
+# from django.utils import timezone
+# class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+#     queryset = StarlinkDeclarationReponse.objects.all()
+#     serializer_class_read = J_StarlinkDeclarationReponseSerializer
+#     serializer_class_write = I_StarlinkDeclarationReponseSerializer
+#     filterset_class = StarlinkDeclarationReponseFilter
+#     search_fields = [
+#         'reponse', 'docu_path',
+#         'declaration_id__sujet',
+#         'declaration_id__commentaire',
+#         'declaration_statut_id__description',
+#         'user_id__nom',
+#         'user_id__prenom',
+#         'user_id__email_pro',
+#         'user_id__log_in',
+#         'user_id__telephone',
+#         'user_id__code_societe'
+#     ]
+#     ordering_fields = ['id', 'date_reponse', 'declaration_id', 'declaration_statut_id', 'user_id']
+#     ordering = ['-date_reponse', '-id']  # Ordre décroissant: les plus récentes en premier
+#     permit_list_expands = [
+#         'declaration_id',
+#         'declaration_id.declaration_type_id',
+#         'declaration_id.declaration_statut_id',
+#         'declaration_id.user_id',
+#         'declaration_id.created_by',
+#         'declaration_statut_id',
+#         'user_id',
+#     ]
+    
+#     def get_serializer_class(self):
+#         if self.action in ['list', 'retrieve']:
+#             return self.serializer_class_read
+#         return self.serializer_class_write
+    
+#     def get_queryset(self):
+#         if getattr(self, 'action', None) == 'groupees_par_declaration':
+#             queryset = self.queryset.all()
+#         else:
+#             queryset = super().get_queryset()
+#         return queryset.select_related(
+#             'declaration_id',
+#             'declaration_id__declaration_type_id',
+#             'declaration_id__declaration_statut_id',
+#             'declaration_id__user_id',
+#             'declaration_id__created_by',
+#             'declaration_statut_id',
+#             'user_id'
+#         )
+    
+      
+#     def perform_create(self, serializer):
+#         """
+#         Lors de la création d'une réponse, met à jour automatiquement
+#         le statut de la déclaration avec le statut de la réponse
+#         """
+#         reponse = serializer.save()
+
+#         # =========================
+#         # PIECE JOINTE
+#         # =========================
+#         attachment_path = None
+
+#         if reponse.docu_path:
+#             attachment_path = os.path.join(
+#                 settings.MEDIA_ROOT,
+#                 reponse.docu_path.lstrip('/')
+#             )
+
+#         emailCopie = [
+#             # 'bimotiva1@gmail.com',
+#             # 'chriscedrick4@gmail.com',
+#             # 'jean.luc@mediabox.bi',
+#             'alexis@mediabox.bi',
+#             'starlink_client_support@mediabox.bi',
+#             # 'martin@mediabox.bi',
+#         ]
+
+#         # Numéro ticket formaté
+#         NUMERO_TICKET = (
+#             f"#{reponse.declaration_id.id:04d}"
+#             if reponse.declaration_id else None
+#         )
+
+#         object_email = (
+#             f"Confirmation de résolution de votre demande – "
+#             f"Ticket {NUMERO_TICKET}"
+#         )
+
+#         # Vérification client
+#         emailClient = None
+#         if reponse.client_id:
+#             emailClient = StarlinkClient.objects.filter(
+#                 id=reponse.client_id
+#             ).first()
+
+#         context = {
+#             'SUBJECT': object_email,
+#             'EMAIL': emailClient,
+#             'SUJET_TICKET': object_email,
+#             'CC': emailCopie,
+#             'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
+#             'CONTACT': "(+257) 76 126 000",
+#             'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
+#             'DATE_OUVERTURE': (
+#                 reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+#                 if reponse.declaration_id else None
+#             ),
+#             'DATE_CLOTURE': (
+#                 reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S")
+#                 if reponse.date_reponse else None
+#             ),
+#             'SOLUTION': reponse.reponse if reponse.reponse else None,
+#             'NUMERO_TICKET': f"{NUMERO_TICKET}" if NUMERO_TICKET else None,
+#             'TEMPLATE': 'starlink_declaration_reponse_resolution_ticket.html',
+#             'YEAR': timezone.now().year,
+
+#             # ✅ chemin absolu pour pièce jointe email
+#             'ATTACHMENT': attachment_path
+#         }
+
+#         send_email_auto_with_copie(context)
+
+#         # Mise à jour statut déclaration
+#         if reponse.declaration_statut_id and reponse.declaration_id:
+#             declaration = reponse.declaration_id
+#             declaration.declaration_statut_id = reponse.declaration_statut_id
+#             declaration.save(update_fields=['declaration_statut_id'])
+
+#         return reponse
+        
+#     def perform_update(self, serializer):
+#         """
+#         Lors de la mise à jour d'une réponse, met à jour automatiquement 
+#         le statut de la déclaration si le statut de la réponse change
+#         """
+#         reponse = serializer.save()
+        
+#         # Mettre à jour le statut de la déclaration
+#         if reponse.declaration_statut_id:
+#             declaration = reponse.declaration_id
+#             declaration.declaration_statut_id = reponse.declaration_statut_id
+#             declaration.save(update_fields=['declaration_statut_id'])
+        
+#         return reponse
+
+#     @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
+#     def groupees_par_declaration(self, request):
+#         # Récupérer toutes les déclarations qui ont des réponses
+#         declarations = StarlinkDeclaration.objects.filter(
+#             reponses__isnull=False
+#         ).distinct().select_related(
+#             'declaration_type_id',
+#             'declaration_statut_id',
+#             'user_id',
+#             'created_by',
+#             'kit_id',
+#             'kit_id__client_id',
+#             'kit_id__type_kit',
+#             'kit_id__type_abonnement',
+#             'kit_id__gestionnaire_id',
+#         ).prefetch_related('reponses__user_id', 'reponses__declaration_statut_id')
+        
+#         # Appliquer les filtres si nécessaires
+#         declaration_id = request.query_params.get('declaration_id')
+#         client_id = request.query_params.get('client_id')
+#         user_id = request.query_params.get('user_id')
+#         reponse_client_id = request.query_params.get('reponse_client_id')
+
+#         if declaration_id:
+#             declarations = declarations.filter(id=declaration_id)
+#         if client_id:
+#             declarations = declarations.filter(user_id__client_id=client_id)
+#         if user_id:
+#             declarations = declarations.filter(user_id__admin_id=user_id)
+#         if reponse_client_id:
+#             declarations = declarations.filter(reponses__client_id=reponse_client_id).distinct()
+        
+#         # Construire la réponse personnalisée
+#         results = []
+#         for declaration in declarations:
+#             # Sérialiser la déclaration
+#             declaration_data = J_StarlinkDeclarationSerializer(
+#                 declaration,
+#                 expand=['created_by']
+#             ).data
+            
+#             # Récupérer toutes les réponses pour cette déclaration
+#             reponses = StarlinkDeclarationReponse.objects.filter(
+#                 declaration_id=declaration.id
+#             ).select_related(
+#                 'user_id',
+#                 'declaration_statut_id'
+#             ).order_by('-date_reponse')
+
+#             # Pré-charger les admin_users référencés par client_id
+#             client_ids = [r.client_id for r in reponses if r.client_id is not None]
+#             clients_map = {
+#                 u.admin_id: AdminUserSimpleSerializer(u).data
+#                 for u in admin_user_new.objects.filter(admin_id__in=client_ids)
+#             } if client_ids else {}
+
+#             # Sérialiser les réponses
+#             reponses_data = []
+#             for reponse in reponses:
+#                 reponse_data = {
+#                     'id': reponse.id,
+#                     'reponse': reponse.reponse,
+#                     'date_reponse': reponse.date_reponse,
+#                     'docu_path': reponse.docu_path,
+#                     'statut': reponse.statut,
+#                     'client_id': clients_map.get(reponse.client_id) if reponse.client_id else None,
+#                     'declaration_statut_id': {
+#                         'id': reponse.declaration_statut_id.id,
+#                         'description': reponse.declaration_statut_id.description
+#                     } if reponse.declaration_statut_id else None,
+#                     'user_id': {
+#                         'admin_id': reponse.user_id.admin_id,
+#                         'nom': reponse.user_id.nom,
+#                         'prenom': reponse.user_id.prenom,
+#                         'log_in': reponse.user_id.log_in,
+#                         'email_pro': reponse.user_id.email_pro,
+#                         'telephone': reponse.user_id.telephone,
+#                         'photo': reponse.user_id.photo.url if reponse.user_id.photo else None,
+#                         'profil_id': reponse.user_id.profil_id_id,
+#                         'fonction_id': reponse.user_id.fonction_id_id,
+#                         'is_active': reponse.user_id.is_active,
+#                         'code_societe': reponse.user_id.code_societe,
+#                         'is_superuser': reponse.user_id.is_superuser,
+#                         'date_create': reponse.user_id.date_create,
+#                         'color': reponse.user_id.color,
+#                         'client_id': reponse.user_id.client_id
+#                     } if reponse.user_id else None
+#                 }
+#                 reponses_data.append(reponse_data)
+            
+#             # Construire l'objet final
+#             result = {
+#                 'declaration': declaration_data,
+#                 'reponses': reponses_data,
+#                 'nombre_reponses': len(reponses_data),
+#                 'nombre_reponses_non_lues': sum(1 for r in reponses_data if r.get('statut') == 0 or r.get('statut') is None),
+#             }
+#             results.append(result)
+        
+#         return Response({
+#             'count': len(results),
+#             'results': results
+#         }, status=status.HTTP_200_OK)
+
+
+
 from other_modules.email_config import *
 from django.utils import timezone
+
 class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkDeclarationReponse.objects.all()
     serializer_class_read = J_StarlinkDeclarationReponseSerializer
@@ -145,7 +399,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         'user_id__code_societe'
     ]
     ordering_fields = ['id', 'date_reponse', 'declaration_id', 'declaration_statut_id', 'user_id']
-    ordering = ['-date_reponse', '-id']  # Ordre décroissant: les plus récentes en premier
+    ordering = ['-date_reponse', '-id']
     permit_list_expands = [
         'declaration_id',
         'declaration_id.declaration_type_id',
@@ -155,12 +409,12 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         'declaration_statut_id',
         'user_id',
     ]
-    
+
     def get_serializer_class(self):
         if self.action in ['list', 'retrieve']:
             return self.serializer_class_read
         return self.serializer_class_write
-    
+
     def get_queryset(self):
         if getattr(self, 'action', None) == 'groupees_par_declaration':
             queryset = self.queryset.all()
@@ -175,107 +429,87 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'declaration_statut_id',
             'user_id'
         )
-    
-      
-    def perform_create(self, serializer):
-        """
-        Lors de la création d'une réponse, met à jour automatiquement
-        le statut de la déclaration avec le statut de la réponse
-        """
-        reponse = serializer.save()
 
-        # =========================
-        # PIECE JOINTE
-        # =========================
-        attachment_path = None
+    # ============================================================
+    # LOGIQUE MÉTIER PARTAGÉE
+    # ============================================================
 
-        if reponse.docu_path:
-            attachment_path = os.path.join(
-                settings.MEDIA_ROOT,
-                reponse.docu_path.lstrip('/')
-            )
-
-        emailCopie = [
-            # 'bimotiva1@gmail.com',
-            # 'chriscedrick4@gmail.com',
-            # 'jean.luc@mediabox.bi',
-            'alexis@mediabox.bi',
-            'starlink_client_support@mediabox.bi',
-            # 'martin@mediabox.bi',
-        ]
-
-        # Numéro ticket formaté
-        NUMERO_TICKET = (
-            f"#{reponse.declaration_id.id:04d}"
-            if reponse.declaration_id else None
-        )
-
-        object_email = (
-            f"Confirmation de résolution de votre demande – "
-            f"Ticket {NUMERO_TICKET}"
-        )
-
-        # Vérification client
-        emailClient = None
-        if reponse.client_id:
-            emailClient = StarlinkClient.objects.filter(
-                id=reponse.client_id
-            ).first()
-
-        context = {
-            'SUBJECT': object_email,
-            'EMAIL': emailClient,
-            # 'EMAIL': "christa@mediabox.bi",
-            'SUJET_TICKET': object_email,
-            'CC': emailCopie,
-            'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
-            'CONTACT': "(+257) 76 126 000",
-            'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
-            'DATE_OUVERTURE': (
-                reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-                if reponse.declaration_id else None
-            ),
-            'DATE_CLOTURE': (
-                reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S")
-                if reponse.date_reponse else None
-            ),
-            'SOLUTION': reponse.reponse if reponse.reponse else None,
-            'NUMERO_TICKET': f"{NUMERO_TICKET}" if NUMERO_TICKET else None,
-            'TEMPLATE': 'starlink_declaration_reponse_resolution_ticket.html',
-            'YEAR': timezone.now().year,
-
-            # ✅ chemin absolu pour pièce jointe email
-            'ATTACHMENT': attachment_path
-        }
-
-        send_email_auto_with_copie(context)
-
+    def _handle_post_save(self, reponse, send_email=False):
         # Mise à jour statut déclaration
         if reponse.declaration_statut_id and reponse.declaration_id:
             declaration = reponse.declaration_id
             declaration.declaration_statut_id = reponse.declaration_statut_id
             declaration.save(update_fields=['declaration_statut_id'])
 
-        return reponse
-        
-    def perform_update(self, serializer):
-        """
-        Lors de la mise à jour d'une réponse, met à jour automatiquement 
-        le statut de la déclaration si le statut de la réponse change
-        """
+        # Email uniquement à la création
+        if send_email:
+            attachment_path = None
+            if reponse.docu_path:
+                attachment_path = os.path.join(
+                    settings.MEDIA_ROOT,
+                    reponse.docu_path.lstrip('/')
+                )
+
+            emailCopie = [
+                'alexis@mediabox.bi',
+                'starlink_client_support@mediabox.bi',
+            ]
+
+            NUMERO_TICKET = (
+                f"#{reponse.declaration_id.id:04d}"
+                if reponse.declaration_id else None
+            )
+
+            object_email = (
+                f"Confirmation de résolution de votre demande – "
+                f"Ticket {NUMERO_TICKET}"
+            )
+
+            emailClient = None
+            if reponse.client_id:
+                emailClient = StarlinkClient.objects.filter(
+                    id=reponse.client_id
+                ).first()
+
+            context = {
+                'SUBJECT':        object_email,
+                'EMAIL':          emailClient,
+                'SUJET_TICKET':   object_email,
+                'CC':             emailCopie,
+                'STATUS':         reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
+                'CONTACT':        "(+257) 76 126 000",
+                'PRENOM_CLIENT':  emailClient.nom if emailClient else "Client",
+                'DATE_OUVERTURE': (
+                    reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                    if reponse.declaration_id else None
+                ),
+                'DATE_CLOTURE':   (
+                    reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S")
+                    if reponse.date_reponse else None
+                ),
+                'SOLUTION':       reponse.reponse or None,
+                'NUMERO_TICKET':  NUMERO_TICKET,
+                'TEMPLATE':       'starlink_declaration_reponse_resolution_ticket.html',
+                'YEAR':           timezone.now().year,
+                'ATTACHMENT':     attachment_path,
+            }
+
+            send_email_auto_with_copie(context)
+
+    def perform_create(self, serializer):
         reponse = serializer.save()
-        
-        # Mettre à jour le statut de la déclaration
-        if reponse.declaration_statut_id:
-            declaration = reponse.declaration_id
-            declaration.declaration_statut_id = reponse.declaration_statut_id
-            declaration.save(update_fields=['declaration_statut_id'])
-        
-        return reponse
+        self._handle_post_save(reponse, send_email=True)
+
+    def perform_update(self, serializer):
+        reponse = serializer.save()
+        self._handle_post_save(reponse, send_email=False)
+
+    # ============================================================
+    # ACTION GROUPÉES PAR DÉCLARATION
+    # ============================================================
 
     @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
     def groupees_par_declaration(self, request):
-        # Récupérer toutes les déclarations qui ont des réponses
         declarations = StarlinkDeclaration.objects.filter(
             reponses__isnull=False
         ).distinct().select_related(
@@ -289,11 +523,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'kit_id__type_abonnement',
             'kit_id__gestionnaire_id',
         ).prefetch_related('reponses__user_id', 'reponses__declaration_statut_id')
-        
-        # Appliquer les filtres si nécessaires
-        declaration_id = request.query_params.get('declaration_id')
-        client_id = request.query_params.get('client_id')
-        user_id = request.query_params.get('user_id')
+
+        declaration_id    = request.query_params.get('declaration_id')
+        client_id         = request.query_params.get('client_id')
+        user_id           = request.query_params.get('user_id')
         reponse_client_id = request.query_params.get('reponse_client_id')
 
         if declaration_id:
@@ -304,17 +537,14 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             declarations = declarations.filter(user_id__admin_id=user_id)
         if reponse_client_id:
             declarations = declarations.filter(reponses__client_id=reponse_client_id).distinct()
-        
-        # Construire la réponse personnalisée
+
         results = []
         for declaration in declarations:
-            # Sérialiser la déclaration
             declaration_data = J_StarlinkDeclarationSerializer(
                 declaration,
                 expand=['created_by']
             ).data
-            
-            # Récupérer toutes les réponses pour cette déclaration
+
             reponses = StarlinkDeclarationReponse.objects.filter(
                 declaration_id=declaration.id
             ).select_related(
@@ -322,57 +552,53 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'declaration_statut_id'
             ).order_by('-date_reponse')
 
-            # Pré-charger les admin_users référencés par client_id
             client_ids = [r.client_id for r in reponses if r.client_id is not None]
             clients_map = {
                 u.admin_id: AdminUserSimpleSerializer(u).data
                 for u in admin_user_new.objects.filter(admin_id__in=client_ids)
             } if client_ids else {}
 
-            # Sérialiser les réponses
             reponses_data = []
             for reponse in reponses:
                 reponse_data = {
-                    'id': reponse.id,
-                    'reponse': reponse.reponse,
-                    'date_reponse': reponse.date_reponse,
-                    'docu_path': reponse.docu_path,
-                    'statut': reponse.statut,
-                    'client_id': clients_map.get(reponse.client_id) if reponse.client_id else None,
+                    'id':                    reponse.id,
+                    'reponse':               reponse.reponse,
+                    'date_reponse':          reponse.date_reponse,
+                    'docu_path':             reponse.docu_path,
+                    'statut':                reponse.statut,
+                    'client_id':             clients_map.get(reponse.client_id) if reponse.client_id else None,
                     'declaration_statut_id': {
-                        'id': reponse.declaration_statut_id.id,
+                        'id':          reponse.declaration_statut_id.id,
                         'description': reponse.declaration_statut_id.description
                     } if reponse.declaration_statut_id else None,
                     'user_id': {
-                        'admin_id': reponse.user_id.admin_id,
-                        'nom': reponse.user_id.nom,
-                        'prenom': reponse.user_id.prenom,
-                        'log_in': reponse.user_id.log_in,
-                        'email_pro': reponse.user_id.email_pro,
-                        'telephone': reponse.user_id.telephone,
-                        'photo': reponse.user_id.photo.url if reponse.user_id.photo else None,
-                        'profil_id': reponse.user_id.profil_id_id,
+                        'admin_id':    reponse.user_id.admin_id,
+                        'nom':         reponse.user_id.nom,
+                        'prenom':      reponse.user_id.prenom,
+                        'log_in':      reponse.user_id.log_in,
+                        'email_pro':   reponse.user_id.email_pro,
+                        'telephone':   reponse.user_id.telephone,
+                        'photo':       reponse.user_id.photo.url if reponse.user_id.photo else None,
+                        'profil_id':   reponse.user_id.profil_id_id,
                         'fonction_id': reponse.user_id.fonction_id_id,
-                        'is_active': reponse.user_id.is_active,
-                        'code_societe': reponse.user_id.code_societe,
-                        'is_superuser': reponse.user_id.is_superuser,
+                        'is_active':   reponse.user_id.is_active,
+                        'code_societe':reponse.user_id.code_societe,
+                        'is_superuser':reponse.user_id.is_superuser,
                         'date_create': reponse.user_id.date_create,
-                        'color': reponse.user_id.color,
-                        'client_id': reponse.user_id.client_id
+                        'color':       reponse.user_id.color,
+                        'client_id':   reponse.user_id.client_id
                     } if reponse.user_id else None
                 }
                 reponses_data.append(reponse_data)
-            
-            # Construire l'objet final
-            result = {
-                'declaration': declaration_data,
-                'reponses': reponses_data,
-                'nombre_reponses': len(reponses_data),
-                'nombre_reponses_non_lues': sum(1 for r in reponses_data if r.get('statut') == 0 or r.get('statut') is None),
-            }
-            results.append(result)
-        
+
+            results.append({
+                'declaration':               declaration_data,
+                'reponses':                  reponses_data,
+                'nombre_reponses':           len(reponses_data),
+                'nombre_reponses_non_lues':  sum(1 for r in reponses_data if r.get('statut') == 0 or r.get('statut') is None),
+            })
+
         return Response({
-            'count': len(results),
+            'count':   len(results),
             'results': results
         }, status=status.HTTP_200_OK)
