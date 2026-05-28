@@ -144,7 +144,7 @@ def create_users_from_clients(request):
                 fonction_id_id=14,
                 code_societe='UID22010016',
                 color='#0F056B',
-                client_id=item.id
+                client_id_id=item.id
             )
             created_users.append(user.log_in)
 
