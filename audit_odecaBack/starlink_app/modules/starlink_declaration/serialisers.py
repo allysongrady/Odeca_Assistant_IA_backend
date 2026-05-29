@@ -206,11 +206,14 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             else None
         )
 
-        PERSONNE_CONTACT_NOM = (
-            f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
-            if PERSONNE_CONTACT and PRENOM_CLIENT
-            else PRENOM_CLIENT
-        )
+     
+        
+        if PERSONNE_CONTACT and PRENOM_CLIENT:
+            PERSONNE_CONTACT_NOM=f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+        else:
+            PERSONNE_CONTACT_NOM=PRENOM_CLIENT
+            
+                
 
         TYPE_DEMANDE = (
             reponse.declaration_type_id.description

@@ -463,11 +463,17 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             else None
         )
 
-        PERSONNE_CONTACT_NOM = (
-            f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
-            if PERSONNE_CONTACT and PRENOM_CLIENT
-            else PRENOM_CLIENT
-        )
+        # PERSONNE_CONTACT_NOM = (
+        #     f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+        #     if PERSONNE_CONTACT and PRENOM_CLIENT
+        #     else PRENOM_CLIENT
+        # )
+        
+        if PERSONNE_CONTACT and PRENOM_CLIENT:
+            PERSONNE_CONTACT_NOM=f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+        else:
+            PERSONNE_CONTACT_NOM=PRENOM_CLIENT
+        
         clientTel = emailClient.telephone if emailClient else None
 
         TYPE_DEMANDE = (
@@ -480,8 +486,13 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         if not reponse.user_id:
             template = "starlink_declaration_reponse_resolution_ticket.html"
+            object_email = (
+                f"Confirmation de résolution de votre demande – "
+                f"Ticket {code_declaration}"
+            )
         else:
-            template = "starlink_declaration_reponse_creation_ticket_01.html"   
+            template = "starlink_declaration_reponse_creation_ticket_01.html" 
+            object_email=  TYPE_DEMANDE
         #--------------------------------------------------------------------------    
 
         # Email uniquement à la création
@@ -503,15 +514,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 if reponse.declaration_id else None
             )
 
-            object_email = (
-                f"Confirmation de résolution de votre demande – "
-                f"Ticket {code_declaration}"
-            )
 
            
 
             context = {
-                'SUBJECT':        f"Ticket {TYPE_DEMANDE}",
+                'SUBJECT':        object_email,
                 'EMAIL':          'chriscedrick4@gmail.com',
                 # 'EMAIL':          emailClient,
                 'SUJET_TICKET':   object_email,
