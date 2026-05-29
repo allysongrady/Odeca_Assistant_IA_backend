@@ -444,10 +444,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         #-------------------------------------------------------------------------- 
         
         emailClient = None
-        if reponse.client_id:
-            emailClient = StarlinkClient.objects.filter(
-                id=reponse.client_id
-            ).first()
+        if reponse.declaration_id:
+            emailClient = reponse.declaration_id.kit_id.client_id
             
         template = None
 
@@ -463,16 +461,13 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             else None
         )
 
-        # PERSONNE_CONTACT_NOM = (
-        #     f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
-        #     if PERSONNE_CONTACT and PRENOM_CLIENT
-        #     else PRENOM_CLIENT
-        # )
+        PERSONNE_CONTACT_NOM = (
+            f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+            if PERSONNE_CONTACT and PRENOM_CLIENT
+            else PRENOM_CLIENT
+        )
         
-        if PERSONNE_CONTACT and PRENOM_CLIENT:
-            PERSONNE_CONTACT_NOM=f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
-        else:
-            PERSONNE_CONTACT_NOM=PRENOM_CLIENT
+     
         
         clientTel = emailClient.telephone if emailClient else None
 
@@ -528,6 +523,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'CONTACT':        "(+257) 76 126 000",
                 'PRENOM_CLIENT':  emailClient.nom if emailClient else None,
                 'DATE_OUVERTURE': (
+                    reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                    if reponse.declaration_id else None
+                ),
+                'DATE_CREATION': (
                     reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
                     if reponse.declaration_id else None
                 ),
