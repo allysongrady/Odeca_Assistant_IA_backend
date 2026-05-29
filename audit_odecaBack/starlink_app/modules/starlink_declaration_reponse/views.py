@@ -510,7 +510,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             context = {
                 'SUBJECT':        TYPE_DEMANDE,
-                'EMAIL':          emailClient,
+                'EMAIL':          'chriscedrick4@gmail.com',
+                # 'EMAIL':          emailClient,
                 'SUJET_TICKET':   object_email,
                 'CC':             emailCopie,
                 'STATUS':         reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
