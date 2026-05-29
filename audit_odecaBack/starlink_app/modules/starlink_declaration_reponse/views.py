@@ -476,7 +476,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             else None
         )
 
-        if not reponse.get("user_id"):
+        if not reponse.user_id:
             template = "starlink_declaration_reponse_resolution_ticket.html"
         else:
             template = "starlink_declaration_reponse_creation_ticket_01.html"   
@@ -509,7 +509,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
            
 
             context = {
-                'SUBJECT':        object_email,
+                'SUBJECT':        TYPE_DEMANDE,
                 'EMAIL':          emailClient,
                 'SUJET_TICKET':   object_email,
                 'CC':             emailCopie,
