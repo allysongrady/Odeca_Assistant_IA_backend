@@ -232,7 +232,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         else:
             # mediabox
             template = "starlink_declaration_reponse_creation_ticket_01.html"
-            object_email=f"Ticket {TYPE_DEMANDE}"
+            object_email=f"Ticket {code_declaration}"
             
    
         
