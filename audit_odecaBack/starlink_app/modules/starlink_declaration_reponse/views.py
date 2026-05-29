@@ -470,6 +470,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
      
         
         clientTel = emailClient.telephone if emailClient else None
+        clientEmail = emailClient.email if emailClient else None
+        
 
         TYPE_DEMANDE = (
             reponse.declaration_id.declaration_type_id.description
@@ -531,6 +533,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     if reponse.declaration_id else None
                 ),
                 "TEL_CLIENT":clientTel,
+                'EMAIL_CLIENT': clientEmail,
                 "CODE_DECLARATION":code_declaration,
                 "PERSONNE_CONTACT_NOM":PERSONNE_CONTACT_NOM,
                 "TYPE_DEMANDE":TYPE_DEMANDE,

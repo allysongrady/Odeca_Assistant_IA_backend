@@ -258,6 +258,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'PERSONNE_CONTACT': PERSONNE_CONTACT,
                 'TYPE_DEMANDE': TYPE_DEMANDE,
                 'TEL_CLIENT': clientTel,
+                'EMAIL_CLIENT': clientEmail,
                 'DATE_CREATION': (
                     reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
                 ),
