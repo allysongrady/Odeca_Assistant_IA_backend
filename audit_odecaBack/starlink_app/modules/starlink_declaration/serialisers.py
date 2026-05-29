@@ -228,7 +228,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         else:
             # mediabox
             template = "starlink_declaration_reponse_creation_ticket_01.html"
-            object_email=TYPE_DEMANDE
+            object_email=f"Ticket {TYPE_DEMANDE}"
             
    
         
@@ -241,6 +241,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'EMAIL': itemEmail,
                 # 'EMAIL': "chriscedrick4@gmail.com",
                 'SUJET_TICKET': object_email,
+                'CODE_DECLARATION': code_declaration,
                 'CC': emailCopie,
                 'CONTACT': "(+257) 76 126 000",
                 'STATUS': (

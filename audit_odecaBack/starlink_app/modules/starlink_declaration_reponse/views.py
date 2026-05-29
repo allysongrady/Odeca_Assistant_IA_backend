@@ -511,7 +511,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
            
 
             context = {
-                'SUBJECT':        TYPE_DEMANDE,
+                'SUBJECT':        f"Ticket {TYPE_DEMANDE}",
                 'EMAIL':          'chriscedrick4@gmail.com',
                 # 'EMAIL':          emailClient,
                 'SUJET_TICKET':   object_email,
@@ -525,6 +525,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     if reponse.declaration_id else None
                 ),
                 "TEL_CLIENT":clientTel,
+                "CODE_DECLARATION":code_declaration,
                 "PERSONNE_CONTACT_NOM":PERSONNE_CONTACT_NOM,
                 "TYPE_DEMANDE":TYPE_DEMANDE,
                 'DESCRIPTION': reponse.declaration_id.commentaire if reponse.declaration_id else None,
