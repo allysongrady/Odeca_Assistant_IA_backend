@@ -503,7 +503,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             emailCopie = [
                 'alexis@mediabox.bi',
-                'starlink_client_support@mediabox.bi',
+                # 'starlink_client_support@mediabox.bi',
             ]
 
             NUMERO_TICKET = (
@@ -519,8 +519,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'EMAIL':          'chriscedrick4@gmail.com',
                 # 'EMAIL':          emailClient,
                 'SUJET_TICKET':   object_email,
-                'CC':             [],
-                # 'CC':             emailCopie,
+                'CC':             emailCopie,
                 'STATUS':         reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
                 'CONTACT':        "(+257) 76 126 000",
                 'PRENOM_CLIENT':  emailClient.nom if emailClient else None,

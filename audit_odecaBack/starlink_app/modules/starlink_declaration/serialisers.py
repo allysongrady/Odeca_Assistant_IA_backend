@@ -191,6 +191,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         # ]
         emailCopie = [
             'chriscedrick4@gmail.com',
+            'alexis@mediabox.bi',
         ]
         template = None
 
@@ -225,14 +226,16 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         if not validated_data.get("user_id"):
             # client 
             template = "starlink_declaration_reponse_creation_ticket.html"
-            object_email = (
-            f"Confirmation de prise en charge de votre demande – "
-            f"Ticket {code_declaration}"
-        )
+            object_email=f"Ticket {code_declaration}"
+            
+       
         else:
             # mediabox
             template = "starlink_declaration_reponse_creation_ticket_01.html"
-            object_email=f"Ticket {code_declaration}"
+            
+            object_email = (
+            f"Confirmation de prise en charge de votre demande – "
+            f"Ticket {code_declaration}" )
             
    
         
