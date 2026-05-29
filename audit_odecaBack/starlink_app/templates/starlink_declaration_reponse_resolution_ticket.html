@@ -1,7 +1,8 @@
 {% load static %}
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!DOCTYPE html
+    PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
+
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -40,7 +41,7 @@
             background-color: #ffffff;
             border-radius: 8px;
             overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
 
         .header-img {
@@ -139,11 +140,8 @@
                     <!-- HEADER IMAGE -->
                     <tr>
                         <td>
-                            <img
-                                src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
-                                alt="Starlink Header"
-                                class="header-img"
-                            />
+                            <img src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
+                                alt="Starlink Header" class="header-img" />
                         </td>
                     </tr>
 
@@ -151,53 +149,39 @@
                     <tr>
                         <td class="body">
 
-                         
-                            <p>Bonjour {{PRENOM_CLIENT}},</p>
+
+                            <p>Bonjour Support Client,</p>
 
                             <p>
-                                Nous vous informons que votre demande relative à <strong>{{SUJET_TICKET}}</strong> a été entièrement traitée par notre équipe technique.
+                                Nous vous prions de bien vouloir trouver votre ticket en rapport avec {{TYPE_DEMANDE}} émis
+                                par {{PRENOM_CLIENT}}.
                             </p>
 
-                            <p>
-                                Après analyse et intervention, le ticket référencé <span class="highlight">{{NUMERO_TICKET}}</span> a été résolu avec succès et est désormais clôturé dans notre système.
-                            </p>
 
                             <!-- RÉCAPITULATIF -->
                             <div class="details-box">
-                                <h3>Récapitulatif de l'intervention</h3>
+                                <h3>Détails du ticket :</h3>
                                 <ul>
-                                    <li><strong>Référence du ticket :</strong> <span class="highlight">{{NUMERO_TICKET}}</span></li>
-                                    <li><strong>Date d'ouverture :</strong> {{DATE_OUVERTURE}}</li>
-                                    <li><strong>Date de clôture :</strong> {{DATE_CLOTURE}}</li>
+                                    <li><strong>Référence:</strong> <span class="highlight">{{NUMERO_TICKET}}</span>
+                                    </li>
+                                    <li><strong>Objet :</strong> {{SUJET_TICKET}}</li>
+                                    <li><strong>Date d’émission :</strong> {{DATE_OUVERTURE}}</li>
                                     <li><strong>Statut :</strong> <span class="status-resolved">{{STATUS}}</span></li>
-                                    <li><strong>Solution apportée :</strong> {{SOLUTION}}</li>
+                                    <li><strong>Description :</strong> {{DESCRIPTION}}</li>
                                 </ul>
                             </div>
 
-                            <p>
-                                Nous vous invitons à vérifier le bon fonctionnement de votre service.
-                            </p>
+
 
                             <p>
-                                Si vous constatez une anomalie persistante ou souhaitez nous transmettre des informations complémentaires, vous pouvez accéder à votre espace client afin de rouvrir ce dossier ou soumettre une nouvelle demande.
-                            </p>
-
-                            <p>
-                                Cette procédure nous permet d'assurer un suivi centralisé, structuré et traçable de l'ensemble de vos échanges avec nos équipes.
-                            </p>
-
-                            <p>
-                                Nous vous remercions pour votre confiance et restons à votre entière disposition pour toute assistance complémentaire.
-                            </p>
+                                Nous vous remercions pour votre collaboration. </p>
 
                             <p class="signature">
                                 Cordialement,<br />
-                                <strong>
-                                    L'équipe Support Technique<br />
-                                    Mediabox
-                                </strong><br />
-                                <i>starlink@mediabox.bi</i><br />
-                                <i>{{CONTACT}}</i>
+
+                                <i>{{PERSONNE_CONTACT_NOM}}</i><br />
+                                <i>{{EMAIL}}</i>
+                                <i>{{TEL_CLIENT}}</i>
                             </p>
                         </td>
                     </tr>
@@ -214,4 +198,5 @@
         </tr>
     </table>
 </body>
+
 </html>

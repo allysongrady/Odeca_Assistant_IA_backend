@@ -440,6 +440,47 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             declaration = reponse.declaration_id
             declaration.declaration_statut_id = reponse.declaration_statut_id
             declaration.save(update_fields=['declaration_statut_id'])
+            
+        #-------------------------------------------------------------------------- 
+        
+        emailClient = None
+        if reponse.client_id:
+            emailClient = StarlinkClient.objects.filter(
+                id=reponse.client_id
+            ).first()
+            
+        template = None
+
+        PRENOM_CLIENT = (
+            emailClient.nom
+            if emailClient
+            else None
+        )
+
+        PERSONNE_CONTACT = (
+            emailClient.personne_contact
+            if emailClient and emailClient.personne_contact
+            else None
+        )
+
+        PERSONNE_CONTACT_NOM = (
+            f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+            if PERSONNE_CONTACT and PRENOM_CLIENT
+            else PRENOM_CLIENT
+        )
+        clientTel = emailClient.telephone if emailClient else None
+
+        TYPE_DEMANDE = (
+            reponse.declaration_id.declaration_type_id.description
+            if reponse.declaration_id.declaration_type_id
+            else None
+        )
+
+        if not reponse.get("user_id"):
+            template = "starlink_declaration_reponse_resolution_ticket.html"
+        else:
+            template = "starlink_declaration_reponse_creation_ticket_01.html"   
+        #--------------------------------------------------------------------------    
 
         # Email uniquement à la création
         if send_email:
@@ -465,11 +506,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 f"Ticket {NUMERO_TICKET}"
             )
 
-            emailClient = None
-            if reponse.client_id:
-                emailClient = StarlinkClient.objects.filter(
-                    id=reponse.client_id
-                ).first()
+           
 
             context = {
                 'SUBJECT':        object_email,
@@ -478,18 +515,22 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'CC':             emailCopie,
                 'STATUS':         reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
                 'CONTACT':        "(+257) 76 126 000",
-                'PRENOM_CLIENT':  emailClient.nom if emailClient else "Client",
+                'PRENOM_CLIENT':  emailClient.nom if emailClient else None,
                 'DATE_OUVERTURE': (
                     reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
                     if reponse.declaration_id else None
                 ),
+                "TEL_CLIENT":clientTel,
+                "PERSONNE_CONTACT_NOM":PERSONNE_CONTACT_NOM,
+                "TYPE_DEMANDE":TYPE_DEMANDE,
+                'DESCRIPTION': reponse.declaration_id.commentaire if reponse.declaration_id else None,
                 'DATE_CLOTURE':   (
                     reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S")
                     if reponse.date_reponse else None
                 ),
                 'SOLUTION':       reponse.reponse or None,
                 'NUMERO_TICKET':  NUMERO_TICKET,
-                'TEMPLATE':       'starlink_declaration_reponse_resolution_ticket.html',
+                'TEMPLATE':       template,
                 'YEAR':           timezone.now().year,
                 'ATTACHMENT':     attachment_path,
             }
