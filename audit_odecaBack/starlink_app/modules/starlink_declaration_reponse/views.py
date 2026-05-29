@@ -475,6 +475,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             if reponse.declaration_id.declaration_type_id
             else None
         )
+        code_declaration=reponse.declaration_id.code_declaration if reponse.declaration_id else None
+        
 
         if not reponse.user_id:
             template = "starlink_declaration_reponse_resolution_ticket.html"
@@ -503,7 +505,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             object_email = (
                 f"Confirmation de résolution de votre demande – "
-                f"Ticket {NUMERO_TICKET}"
+                f"Ticket {code_declaration}"
             )
 
            
@@ -513,7 +515,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'EMAIL':          'chriscedrick4@gmail.com',
                 # 'EMAIL':          emailClient,
                 'SUJET_TICKET':   object_email,
-                'CC':             emailCopie,
+                'CC':             [],
+                # 'CC':             emailCopie,
                 'STATUS':         reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
                 'CONTACT':        "(+257) 76 126 000",
                 'PRENOM_CLIENT':  emailClient.nom if emailClient else None,

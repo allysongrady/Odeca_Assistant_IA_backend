@@ -177,19 +177,20 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         NUMERO_TICKET = f"#{reponse.id:04d}"
 
 
-        object_email = (
-            f"Confirmation de prise en charge de votre demande – "
-            f"Ticket {NUMERO_TICKET}"
-        )
+        
 
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
         clientEmail = emailClient.email if emailClient else None
         clientTel = emailClient.telephone if emailClient else None
+        code_declaration=reponse.code_declaration if reponse.code_declaration else None
         
+        # emailCopie = [
+        #     clientEmail,
+        #     'alexis@mediabox.bi',
+        #     'starlink_client_support@mediabox.bi',
+        # ]
         emailCopie = [
-            clientEmail,
-            'alexis@mediabox.bi',
-            'starlink_client_support@mediabox.bi',
+            'chriscedrick4@gmail.com',
         ]
         template = None
 
@@ -218,9 +219,17 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         )
 
         if not validated_data.get("user_id"):
+            # client 
             template = "starlink_declaration_reponse_creation_ticket.html"
+            object_email = (
+            f"Confirmation de prise en charge de votre demande – "
+            f"Ticket {code_declaration}"
+        )
         else:
+            # mediabox
             template = "starlink_declaration_reponse_creation_ticket_01.html"
+            object_email=TYPE_DEMANDE
+            
    
         
 
@@ -229,8 +238,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
             context = {
                 'SUBJECT': object_email,
-                # 'EMAIL': itemEmail,
-                'EMAIL': "chriscedrick4@gmail.com",
+                'EMAIL': itemEmail,
+                # 'EMAIL': "chriscedrick4@gmail.com",
                 'SUJET_TICKET': object_email,
                 'CC': emailCopie,
                 'CONTACT': "(+257) 76 126 000",
