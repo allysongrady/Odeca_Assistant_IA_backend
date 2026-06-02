@@ -198,6 +198,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         emailCopie = [
             'chriscedrick4@gmail.com',
             'alexis@mediabox.bi',
+            'jeanluckashindi812@gmail.com',
         ]
         template = None
 
