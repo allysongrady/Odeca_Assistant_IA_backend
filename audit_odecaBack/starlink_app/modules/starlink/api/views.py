@@ -637,6 +637,11 @@ def starlink_notification_abonnement_cron(request):
                     client.personne_contact or client.nom
                 ) if client else None
                 
+                nom_condition = (
+                    client.nom
+                    if not client.personne_contact
+                    else f"{client.personne_contact}-{client.nom}"
+                )
                 
                 # CORRECTION: URL sans espace
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
@@ -704,7 +709,7 @@ def starlink_notification_abonnement_cron(request):
                 # Consommation totale (priority + standard + opt-in)
                 # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
                 total_consumed_gb = consumedAmountGB
-               
+                
 
                 # Calculer le pourcentage
                 percentage = (total_consumed_gb / totalAmountGB * 100) if totalAmountGB > 0 else 0
@@ -744,7 +749,7 @@ def starlink_notification_abonnement_cron(request):
                         template="starlink_notification_consommation_100.html"
                         subject=f"Action requise – Abonnement Starlink arrivé à 100 %"
                         
-                    # getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','martin@mediabox.bi','alexis@mediabox.bi']
+                    # getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','alexis@mediabox.bi']
                     getAllEmail = [clientEmail,'alexis@mediabox.bi','starlink_client_support@mediabox.bi']
                     
                     for email in getAllEmail:
@@ -753,10 +758,12 @@ def starlink_notification_abonnement_cron(request):
                             # "MESSAGE":message,
                             "EMAIL": email, # par defaut, on peut récupérer l'email du client si disponible
                             "TEMPLATE": template,
+                            "TOT_CONSOMMATION": total_consumed_gb,
+                            "MON_BOUQUET": totalAmountGB,
                             "SUBJECT": subject,
                             "NOM_SITE":site,
                             # "NOM_CLIENT":personne_contact,
-                            "NOM_ENTREPRISE":personne_contact,  
+                            "NOM_ENTREPRISE":nom_condition,  
                             "YEAR":timezone.now().year,
                         }
                         # send=True
