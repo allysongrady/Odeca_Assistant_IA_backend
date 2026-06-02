@@ -223,25 +223,16 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             
                 
 
-        TYPE_DEMANDE = (
-            reponse.declaration_type_id.description
-            if reponse.declaration_type_id
-            else None
-        )
+        TYPE_DEMANDE = type_demande
 
         if not validated_data.get("user_id"):
             # client 
             template = "starlink_declaration_reponse_creation_ticket.html"
-            object_email=f"Ticket {code_declaration}"
             
        
         else:
             # mediabox
             template = "starlink_declaration_reponse_creation_ticket_01.html"
-            
-            object_email = (
-            f"Confirmation de prise en charge de votre demande – "
-            f"Ticket {code_declaration}" )
             
    
         
