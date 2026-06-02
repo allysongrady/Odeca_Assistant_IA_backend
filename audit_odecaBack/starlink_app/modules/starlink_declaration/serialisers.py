@@ -176,10 +176,12 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         NUMERO_TICKET = f"#{reponse.id:04d}"
 
-        object_email = (
-            f"Confirmation de prise en charge de votre demande – "
-            f"Ticket {NUMERO_TICKET}"
+        type_demande = (
+            reponse.declaration_type_id.description
+            if reponse.declaration_type_id
+            else None
         )
+        object_email = type_demande or f"Ticket {NUMERO_TICKET}"
 
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
         clientEmail = emailClient.email if emailClient else None
