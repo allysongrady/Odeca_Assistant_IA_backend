@@ -190,16 +190,16 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         clientTel = emailClient.telephone if emailClient else None
         code_declaration=reponse.code_declaration if reponse.code_declaration else None
         
-        # emailCopie = [
-        #     clientEmail,
-        #     'alexis@mediabox.bi',
-        #     'starlink_client_support@mediabox.bi',
-        # ]
         emailCopie = [
-            'chriscedrick4@gmail.com',
+            clientEmail,
             'alexis@mediabox.bi',
-            # 'jeanluckashindi812@gmail.com',
+            'starlink_client_support@mediabox.bi',
         ]
+        # emailCopie = [
+        #     'chriscedrick4@gmail.com',
+        #     'alexis@mediabox.bi',
+        #     # 'jeanluckashindi812@gmail.com',
+        # ]
         template = None
 
         PRENOM_CLIENT = (

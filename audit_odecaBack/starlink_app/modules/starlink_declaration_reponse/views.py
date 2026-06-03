@@ -609,7 +609,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     reponse.docu_path.lstrip('/')
                 )
 
-            emailCopie = ['alexis@mediabox.bi']
+            emailCopie = ['alexis@mediabox.bi','starlink_client_support@mediabox.bi']
 
             NUMERO_TICKET = (
                 f"#{reponse.declaration_id.id:04d}"

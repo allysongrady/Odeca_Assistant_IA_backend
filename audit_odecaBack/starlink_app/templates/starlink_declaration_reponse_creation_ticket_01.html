@@ -1,7 +1,8 @@
 {% load static %}
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!DOCTYPE html
+    PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
+
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -40,7 +41,7 @@
             background-color: #ffffff;
             border-radius: 8px;
             overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
 
         .header-img,
@@ -123,11 +124,8 @@
                     <!-- HEADER IMAGE -->
                     <tr>
                         <td>
-                            <img
-                                src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
-                                alt="Starlink Header"
-                                class="header-img"
-                            />
+                            <img src="https://prodev.mediabox.bi:2802/public/upload/Images/bgnew.jpg"
+                                alt="Starlink Header" class="header-img" />
                         </td>
                     </tr>
 
@@ -137,42 +135,42 @@
                             <p>Bonjour {{PERSONNE_CONTACT_NOM}},</p>
 
                             <p>
-                                Nous vous prions de bien vouloir trouver votre ticket en rapport avec {{TYPE_DEMANDE}} émis par <strong>MEDIABOX</strong>.
+                                Nous vous prions de bien vouloir trouver votre ticket en rapport avec {{TYPE_DEMANDE}}
+                                émis par <strong>MEDIABOX</strong>.
                             </p>
 
-                            <p>
-                                Notre équipe technique procédera à son analyse et assurera son traitement dans les meilleurs délais.
-                            </p>
 
                             <!-- DÉTAILS DU TICKET -->
                             <div class="details-box">
-                                <h3>Détails de votre demande</h3>
+                                <h3>Détails du ticket :</h3>
                                 <ul>
-                                    <li><strong>Référence du ticket :</strong> <span class="highlight">{{CODE_DECLARATION}}</span></li>
-                                    <li><strong>Objet :</strong> {{SUJET_TICKET}}</li>
+                                    <li><strong>Référence :</strong> <span class="highlight">{{CODE_DECLARATION}}</span>
+                                    </li>
+                                    <li><strong>Objet :</strong> {{TYPE_DEMANDE}}</li>
                                     <li><strong>Date d’émission :</strong> {{DATE_CREATION}}</li>
-                                    <li><strong>Statut actuel :</strong> <span class="highlight">{{STATUS}}</span></li>
+                                    <li><strong>Statut :</strong> <span class="highlight">{{STATUS}}</span></li>
                                     <li><strong>Description :</strong> {{DESCRIPTION}}</li>
-                                   
+
                                 </ul>
                             </div>
 
                             <p>
-                                Afin de garantir un suivi structuré, transparent et centralisé, nous vous invitons à privilégier l’utilisation de votre espace client sur notre plateforme pour toute information ou assistance. 
-                            </p>
+                                Afin de garantir un suivi structuré, transparent et centralisé, nous vous invitons à
+                                privilégier l’utilisation de votre espace client sur notre plateforme pour toute
+                                information ou assistance. </p>
 
 
                             <p>
-                                Dans une démarche de qualité de service et de transparence, notre équipe reste entièrement disponible pour toute information complémentaire. </p>
-
+                                Dans une démarche de qualité de service et de transparence, notre équipe reste
+                                entièrement disponible pour toute information complémentaire.
                             <p>
-                             Nous vous remercions pour votre confiance et pour la collaboration que vous accordez à MEDIABOX. </p>
+                                Nous vous remercions pour votre confiance et pour la collaboration que vous accordez à MEDIABOX. </p>
 
                             <p class="signature">
                                 Cordialement,<br />
                                 <strong>
-                                    L'équipe Support Technique<br />
-                                    Mediabox
+                                    L’équipe Support Client<br />
+                                    MEDIABOX - STARLINK
                                 </strong><br />
                                 <i>starlink@mediabox.bi</i><br />
                                 <i>{{CONTACT}}</i>
@@ -192,4 +190,5 @@
         </tr>
     </table>
 </body>
+
 </html>
