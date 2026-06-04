@@ -194,6 +194,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             clientEmail,
             'alexis@mediabox.bi',
             'starlink_client_support@mediabox.bi',
+            'christa@mediabox.bi',
         ]
         # emailCopie = [
         #     'chriscedrick4@gmail.com',
