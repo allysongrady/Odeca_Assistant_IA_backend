@@ -607,10 +607,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         if not reponse.user_id:
             template     = "starlink_declaration_reponse_resolution_ticket.html"
-            object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
+            object_email = TYPE_DEMANDE
         else:
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
-            object_email = TYPE_DEMANDE
+            object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
 
         # --------------------------------------------------------------------------
         if send_email:
@@ -655,6 +655,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             send_email_auto_with_copie(context)
 
     def perform_create(self, serializer):
+        serializer['statut'] = 2
         reponse = serializer.save()
         self._handle_post_save(reponse, send_email=True)
 
