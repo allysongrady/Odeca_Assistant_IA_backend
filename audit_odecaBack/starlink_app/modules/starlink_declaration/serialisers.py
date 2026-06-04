@@ -230,13 +230,15 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         if not validated_data.get("user_id"):
             # client 
-            template = "starlink_declaration_reponse_resolution_ticket.html"
             # template = "starlink_declaration_reponse_creation_ticket.html"
+            template = "starlink_declaration_reponse_creation_ticket_01.html"
+            
             
        
         else:
             # mediabox
-            template = "starlink_declaration_reponse_creation_ticket_01.html"
+            template = "starlink_declaration_reponse_resolution_ticket.html"
+            
             
    
         
