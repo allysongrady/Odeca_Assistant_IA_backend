@@ -580,6 +580,16 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             if PERSONNE_CONTACT and PRENOM_CLIENT
             else PRENOM_CLIENT
         )
+        
+        status_description = None
+        if reponse.statut:
+            try:
+                statut_obj = StarlinkDeclarationStatut.objects.filter(id=int(reponse.statut)).first()
+                status_description = statut_obj.description if statut_obj else None
+            except (ValueError, TypeError):
+                status_description = None
+
+        
 
         clientTel   = emailClient.telephone if emailClient else None
         clientEmail = emailClient.email     if emailClient else None
@@ -623,7 +633,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'EMAIL':                 clientEmail,
                 'SUJET_TICKET':          object_email,
                 'CC':                    emailCopie,
-                'STATUS':                StarlinkDeclarationStatut.objects.filter(id=int(reponse.statut)).first().description if reponse.statut else None,
+                'STATUS':                status_description,
                 'CONTACT':               "(+257) 76 126 000",
                 'PRENOM_CLIENT':         PRENOM_CLIENT,
                 'DATE_OUVERTURE':        reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
@@ -633,9 +643,9 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'CODE_DECLARATION':      code_declaration,
                 'PERSONNE_CONTACT_NOM':  PERSONNE_CONTACT_NOM,
                 'TYPE_DEMANDE':          TYPE_DEMANDE,
-                'DESCRIPTION':           reponse.declaration_id.commentaire if reponse.declaration_id else None,
+                'SOLUTION':           reponse.declaration_id.commentaire if reponse.declaration_id else None,
                 'DATE_CLOTURE':          reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_reponse else None,
-                'SOLUTION':              reponse.reponse or None,
+                'DESCRIPTION':              reponse.reponse or None,
                 'NUMERO_TICKET':         NUMERO_TICKET,
                 'TEMPLATE':              template,
                 'YEAR':                  timezone.now().year,
