@@ -226,6 +226,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 
 
         TYPE_DEMANDE = type_demande
+        statut_desc=False
 
         if not validated_data.get("user_id"):
             # client 
