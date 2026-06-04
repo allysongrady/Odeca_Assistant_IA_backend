@@ -17,6 +17,8 @@ from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from ..starlink_declaration.serialisers import AdminUserSimpleSerializer
 
+from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+
 class StarlinkDeclarationReponseFilter(filters.FilterSet):
     statut = filters.NumberFilter(field_name='statut', help_text="Filtrer par statut (0=non lu, 1=lu...)")
 
@@ -595,7 +597,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         if not reponse.user_id:
             template     = "starlink_declaration_reponse_resolution_ticket.html"
-            object_email = f"Confirmation de résolution de votre demande – Ticket {code_declaration}"
+            object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
         else:
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
             object_email = TYPE_DEMANDE
@@ -621,7 +623,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'EMAIL':                 clientEmail,
                 'SUJET_TICKET':          object_email,
                 'CC':                    emailCopie,
-                'STATUS':                reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
+                'STATUS':                StarlinkDeclarationStatut.objects.filter(id=int(reponse.statut)).first().description if reponse.statut else None,
                 'CONTACT':               "(+257) 76 126 000",
                 'PRENOM_CLIENT':         PRENOM_CLIENT,
                 'DATE_OUVERTURE':        reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
