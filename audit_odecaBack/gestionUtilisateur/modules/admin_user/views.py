@@ -35,6 +35,10 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
             data['password'] = make_password(request.data.get('password'))
             data["is_active"] = True
 
+            # Ajouter le fichier piece_justificatif s'il est fourni
+            if 'piece_justificatif' in request.FILES:
+                data['piece_justificatif'] = request.FILES.get('piece_justificatif')
+
             serializer = I_AdminUserSerializer2(data=data)
             serializer.is_valid(raise_exception=True)
             user_created = serializer.save()
