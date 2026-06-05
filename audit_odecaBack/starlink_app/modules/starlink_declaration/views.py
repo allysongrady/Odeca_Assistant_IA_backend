@@ -171,6 +171,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             # 'chriscedrick4@gmail.com',
             'jean.luc@mediabox.bi',
             'alexis@mediabox.bi',
+            'christa@mediabox.bi',
             'martin@mediabox.bi'
         ]
         # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
