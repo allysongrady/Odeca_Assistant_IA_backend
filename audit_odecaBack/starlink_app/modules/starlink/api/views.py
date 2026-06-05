@@ -1011,7 +1011,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 def starlink_notification_abonnement_cron(request):
     try:
         # Récupérer les abonnements actifs
-        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id') 
+        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')[:100]  # Limiter à 100 pour éviter les appels API massifs
         
         notifications_envoyees = []
         current_cycle_data = []
@@ -1041,7 +1041,7 @@ def starlink_notification_abonnement_cron(request):
                 
                 # URL de l'API
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
-                response = requests.get(base_url, timeout=30)
+                response = requests.get(base_url, timeout=120)
                 
                 if response.status_code != 200:
                     erreurs.append({
