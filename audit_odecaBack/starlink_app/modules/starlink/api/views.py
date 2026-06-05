@@ -619,12 +619,12 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #     try:
 #         # Récupérer les abonnements actifs
 #         abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')  # Trier par ID pour un ordre prévisible
-        
+
 #         notifications_envoyees = []
 #         current_cycle_data = []
-        
+
 #         erreurs = []
-        
+
 #         for abonnement in abonnements:
 #             try:
 #                 service_line = abonnement.service_line
@@ -636,44 +636,44 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                 personne_contact = (
 #                     client.personne_contact or client.nom
 #                 ) if client else None
-                
+
 #                 nom_condition = (
 #                     client.nom
 #                     if not client.personne_contact
 #                     else f"{client.personne_contact}-{client.nom}"
 #                 )
-                
+
 #                 # CORRECTION: URL sans espace
 #                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
-                
+
 #                 response = requests.get(base_url, timeout=30)
-                
+
 #                 if response.status_code != 200:
 #                     erreurs.append({
 #                         'service_line': service_line,
 #                         'error': f'HTTP {response.status_code}'
 #                     })
 #                     continue
-                
+
 #                 data = response.json()
-                
+
 #                 # Vérifier si la réponse contient des résultats
 #                 content = data.get('content', {})
 #                 results = content.get('results', [])
-                
+
 #                 if not results:
 #                     erreurs.append({
 #                         'service_line': service_line,
 #                         'error': 'Aucune donnée de consommation trouvée'
 #                     })
 #                     continue
-                
+
 #                 # Prendre le premier résultat (service line)
 #                 service_data = results[0]
-                
+
 #                 # Récupérer le plan de service et la limite
 #                 service_plan = service_data.get('servicePlan', {})
-                
+
 #                 # Récupérer les cycles de facturation (prendre le plus récent)
 #                 billing_cycles = service_data.get('billingCycles', [])
 #                 if not billing_cycles:
@@ -682,12 +682,12 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                         'error': 'Aucun cycle de facturation trouvé'
 #                     })
 #                     continue
-                
+
 #                 # Prendre le cycle en cours (dernier de la liste)
 #                 current_cycle = billing_cycles[-1]
-                
+
 #                 # Calculer la consommation totale du cycle actuel
-    
+
 #                 data_pool_usage = service_plan.get('dataPoolUsage', {})
 #                 data_blocks = data_pool_usage.get('dataBlocks', [])
 
@@ -704,16 +704,16 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                     consumedAmountGB = 0
 #                     startDateUtc = None
 #                     expirationDateUtc = None
-               
-                
+
+
 #                 # Consommation totale (priority + standard + opt-in)
 #                 # total_consumed_gb = total_priority_gb + total_standard_gb + total_opt_in_gb
 #                 total_consumed_gb = consumedAmountGB
-                
+
 
 #                 # Calculer le pourcentage
 #                 percentage = (total_consumed_gb / totalAmountGB * 100) if totalAmountGB > 0 else 0
-                
+
 #                 current_cycle_data.append({
 #                     'service_line': service_line,
 #                     'total_consumed_gb': total_consumed_gb,
@@ -722,7 +722,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                     'startDateUtc': startDateUtc,
 #                     'expirationDateUtc': expirationDateUtc
 #                 })
-                
+
 #                 # Déterminer le type de notification
 #                 notification_type = None
 #                 if percentage >= 100:
@@ -731,27 +731,27 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                     notification_type = 'WARNING'
 #                 else:
 #                     continue  # Pas de notification nécessaire
-                
+
 #                 # Vérifier si notification déjà envoyée récemment (24h)
 #                 derniere_notification = starlink_notification_consommation.objects.filter(
 #                     service_line=service_line,
 #                     type=notification_type,
 #                     client_id=client.id
 #                 ).first()
-                
+
 #                 if not derniere_notification:
 #                     # Préparer le message selon le type
 #                     if notification_type == 'WARNING':
 #                         template="starlink_notification_consommation_80.html"
 #                         subject=f"Alerte – Utilisation à 70 % de votre abonnement Starlink"
-                        
+
 #                     else:  # CRITICAL
 #                         template="starlink_notification_consommation_100.html"
 #                         subject=f"Action requise – Abonnement Starlink arrivé à 100 %"
-                        
+
 #                     # getAllEmail = ['christa@mediabox.bi','bimotiva1@gmail.com','alexis@mediabox.bi']
 #                     getAllEmail = [clientEmail,'alexis@mediabox.bi','starlink_client_support@mediabox.bi']
-                    
+
 #                     for email in getAllEmail:
 #                         # Envoyer l'email
 #                         context = {
@@ -763,12 +763,12 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                             "SUBJECT": subject,
 #                             "NOM_SITE":site,
 #                             # "NOM_CLIENT":personne_contact,
-#                             "NOM_ENTREPRISE":nom_condition,  
+#                             "NOM_ENTREPRISE":nom_condition,
 #                             "YEAR":timezone.now().year,
 #                         }
 #                         # send=True
 #                         send = send_email_auto(context)
-                    
+
 #                     # Stocker la notification en base
 #                     notification = starlink_notification_consommation.objects.create(
 #                         service_line=service_line,
@@ -784,7 +784,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                         startDateUtc=startDateUtc,
 #                         expirationDateUtc=expirationDateUtc
 #                     )
-                    
+
 #                     notifications_envoyees.append({
 #                         'service_line': service_line,
 #                         'site': site,
@@ -793,14 +793,14 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                         'consumed_gb': round(total_consumed_gb, 2),
 #                         'limit_gb': totalAmountGB
 #                     })
-                
+
 #             except Exception as e:
 #                 erreurs.append({
 #                     'service_line': abonnement.service_line,
 #                     'error': str(e)
 #                 })
 #                 continue
-        
+
 #         return Response({
 #             'status': 'success',
 #             'total_abonnements': len(abonnements),
@@ -810,7 +810,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #             'details_notifications': notifications_envoyees,
 #             'details_erreurs': erreurs
 #         })
-        
+
 #     except Exception as e:
 #         return Response({
 #             'status': 'error',
@@ -919,7 +919,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                 print(f"[{service_line}] {total_consumed_gb}/{total_amount_gb} GB ({percentage}%) — {len(blocks_to_use)} blocs actifs")
 
 #                 # ── Seuil de notification ────────────────────────────────────
-              
+
 #                 if percentage >= 100:
 #                     notification_type = 'CRITICAL'
 #                 elif percentage >= 70 and percentage < 100:
@@ -933,10 +933,10 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #                     type=notification_type,
 #                     client_id=client.id if client else None,
 #                 ).first()
-                
-               
 
-#                 if not deja_notifie:  
+
+
+#                 if not deja_notifie:
 
 #                     # ── Préparer et envoyer l'email ──────────────────────────────
 #                     if notification_type == 'WARNING':
@@ -1014,33 +1014,33 @@ from datetime import datetime, timedelta
 @api_view(['GET'])
 def starlink_notification_abonnement_cron(request):
     start_time = datetime.now()
-    
+
     try:
         # Récupérer les abonnements actifs
         abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')
-        
+
         notifications_envoyees = []
         current_cycle_data = []
         erreurs = []
-        
+
         # ✅ 1. Traitement par lots (batch) pour éviter de surcharger l'API
         batch_size = 10
         abonnements_list = list(abonnements)
         total_abonnements = len(abonnements_list)
-        
+
         print(f"Début du traitement de {total_abonnements} abonnements...")
-        
+
         for i in range(0, total_abonnements, batch_size):
             batch = abonnements_list[i:i+batch_size]
             print(f"Traitement du lot {i//batch_size + 1}/{(total_abonnements + batch_size - 1)//batch_size}")
-            
+
             # ✅ 2. Utiliser ThreadPoolExecutor pour les appels API parallèles
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
                 future_to_abonnement = {
-                    executor.submit(traiter_abonnement, abonnement): abonnement 
+                    executor.submit(traiter_abonnement, abonnement): abonnement
                     for abonnement in batch
                 }
-                
+
                 for future in concurrent.futures.as_completed(future_to_abonnement):
                     abonnement = future_to_abonnement[future]
                     try:
@@ -1055,9 +1055,9 @@ def starlink_notification_abonnement_cron(request):
                             'error': str(e),
                             'type_erreur': type(e).__name__
                         })
-        
+
         elapsed_time = (datetime.now() - start_time).total_seconds()
-        
+
         return Response({
             'status': 'success',
             'total_abonnements': total_abonnements,
@@ -1069,7 +1069,7 @@ def starlink_notification_abonnement_cron(request):
             'details_notifications': notifications_envoyees,
             'details_erreurs': erreurs
         })
-        
+
     except Exception as e:
         return Response({
             'status': 'error',
@@ -1084,11 +1084,11 @@ def traiter_abonnement(abonnement):
         site = abonnement.site
         code_client = abonnement.code_client
         client = abonnement.client_id
-        
+
         # ✅ 3. Vérifier le cache avant appel API
         cache_key = f"starlink_usage_{service_line}"
         cached_data = cache.get(cache_key)
-        
+
         if cached_data:
             print(f"Cache hit pour {service_line}")
             data = cached_data
@@ -1096,25 +1096,25 @@ def traiter_abonnement(abonnement):
             # Appel API
             base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
             response = requests.get(base_url, timeout=15)  # Timeout réduit
-            
+
             if response.status_code != 200:
                 return {'type': 'error', 'error': f'HTTP {response.status_code}'}
-            
+
             data = response.json()
-            
+
             # ✅ 4. Mettre en cache pour 1 heure (3600 secondes)
             cache.set(cache_key, data, 3600)
-        
+
         # Vérifier les résultats
         content = data.get('content', {})
         results = content.get('results', [])
-        
+
         if not results:
             return {'type': 'error', 'error': 'Aucune donnée de consommation trouvée'}
-        
+
         service_data = results[0]
         service_plan = service_data.get('servicePlan', {})
-        
+
         # ✅ 5. Optimisation : Récupérer directement le total du cycle actuel
         billing_cycles = service_data.get('billingCycles', [])
         if billing_cycles:
@@ -1124,13 +1124,13 @@ def traiter_abonnement(abonnement):
             total_standard_gb = current_cycle.get('totalStandardGB', 0)
             total_optin_gb = current_cycle.get('totalOptInPriorityGB', 0)
             total_consumed_gb = total_priority_gb + total_standard_gb + total_optin_gb
-            
+
             # Récupérer la limite depuis le dataPoolUsage
             data_pool_usage_raw = service_plan.get('dataPoolUsage', {})
-            
+
             total_amount_gb = 0
             all_blocks = []
-            
+
             if isinstance(data_pool_usage_raw, dict):
                 data_blocks = data_pool_usage_raw.get('dataBlocks', [])
                 all_blocks = data_blocks if isinstance(data_blocks, list) else []
@@ -1140,17 +1140,17 @@ def traiter_abonnement(abonnement):
                         blocks = pool.get('dataBlocks', [])
                         if isinstance(blocks, list):
                             all_blocks.extend(blocks)
-            
+
             total_amount_gb = sum(block.get('totalAmountGB', 0) for block in all_blocks)
-            
+
             # Si total_amount_gb est 0, utiliser usageLimitGB
             if total_amount_gb == 0:
                 total_amount_gb = service_plan.get('usageLimitGB', 0)
-            
+
             # Dates
             start_date_utc = current_cycle.get('startDate')
             expiration_date_utc = current_cycle.get('endDate')
-        
+
         else:
             # Fallback: méthode originale
             data_pool_usage_raw = service_plan.get('dataPoolUsage', {})
@@ -1159,41 +1159,41 @@ def traiter_abonnement(abonnement):
             all_start_dates = []
             all_expiration_dates = []
             total_blocks_count = 0
-            
+
             if isinstance(data_pool_usage_raw, dict):
                 data_pool_usage_list = [data_pool_usage_raw]
             elif isinstance(data_pool_usage_raw, list):
                 data_pool_usage_list = data_pool_usage_raw
             else:
                 data_pool_usage_list = []
-            
+
             for data_pool_usage in data_pool_usage_list:
                 if not isinstance(data_pool_usage, dict):
                     continue
-                
+
                 data_blocks = data_pool_usage.get('dataBlocks', [])
                 if not isinstance(data_blocks, list):
                     continue
-                
+
                 for data_block in data_blocks:
                     if not isinstance(data_block, dict):
                         continue
-                    
+
                     total_amount_gb += data_block.get('totalAmountGB', 0)
                     total_consumed_gb += data_block.get('consumedAmountGB', 0)
                     total_blocks_count += 1
-                    
+
                     if data_block.get('startDateUtc'):
                         all_start_dates.append(data_block.get('startDateUtc'))
                     if data_block.get('expirationDateUtc'):
                         all_expiration_dates.append(data_block.get('expirationDateUtc'))
-            
+
             start_date_utc = min(all_start_dates) if all_start_dates else None
             expiration_date_utc = max(all_expiration_dates) if all_expiration_dates else None
-        
+
         # Calculer le pourcentage
         percentage = (total_consumed_gb / total_amount_gb * 100) if total_amount_gb > 0 else 0
-        
+
         data_info = {
             'service_line': service_line,
             'total_consumed_gb': round(total_consumed_gb, 2),
@@ -1202,17 +1202,17 @@ def traiter_abonnement(abonnement):
             'startDateUtc': start_date_utc,
             'expirationDateUtc': expiration_date_utc
         }
-        
+
         # Déterminer si notification nécessaire
         notification_type = None
         if percentage >= 100:
             notification_type = 'CRITICAL'
         elif percentage >= 70:
             notification_type = 'WARNING'
-        
+
         # Gestion des emails
         clientEmail = abonnement.client_id.email if abonnement.client_id else None
-        
+
         if client:
             personne_contact = getattr(client, 'personne_contact', None) or client.nom
             nom_condition = (
@@ -1222,7 +1222,7 @@ def traiter_abonnement(abonnement):
             )
         else:
             nom_condition = "N/A"
-        
+
         # Vérifier notification déjà envoyée
         if notification_type:
             derniere_notification = starlink_notification_consommation.objects.filter(
@@ -1230,7 +1230,7 @@ def traiter_abonnement(abonnement):
                 type=notification_type,
                 client_id=client.id if client else None
             ).first()
-            
+
             if not derniere_notification:
                 # Envoyer notification
                 if notification_type == 'WARNING':
@@ -1239,10 +1239,10 @@ def traiter_abonnement(abonnement):
                 else:
                     template = "starlink_notification_consommation_100.html"
                     subject = f"Action requise – Abonnement Starlink arrivé à 100%"
-                
+
                 # Envoyer emails (limiter à 2 max pour performance)
-                emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
-                
+                emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi',"alexis@mediabox.bi"]
+
                 for email in emails:
                     if email:
                         context = {
@@ -1257,7 +1257,7 @@ def traiter_abonnement(abonnement):
                             "YEAR": timezone.now().year,
                         }
                         send_email_auto(context)
-                
+
                 # Stocker notification
                 if client and client.id:
                     starlink_notification_consommation.objects.create(
@@ -1274,7 +1274,7 @@ def traiter_abonnement(abonnement):
                         startDateUtc=start_date_utc,
                         expirationDateUtc=expiration_date_utc
                     )
-                
+
                 return {
                     'type': 'notification',
                     'data': {
@@ -1286,9 +1286,9 @@ def traiter_abonnement(abonnement):
                         'limit_gb': round(total_amount_gb, 2),
                     }
                 }
-        
+
         return {'type': 'data', 'data': data_info}
-        
+
     except Exception as e:
         return {'type': 'error', 'error': str(e)}
 
