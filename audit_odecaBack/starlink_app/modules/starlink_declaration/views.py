@@ -5,6 +5,7 @@ from django_filters import rest_framework as filters
 from django.db.models import Q, Count
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
+from ..starlink_client.models import StarlinkClient
 
 class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres de recherche
@@ -124,10 +125,13 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
-            'telephone', 'client_id',
+            'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
         ]
+
+from other_modules.email_config import *
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 
 class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkDeclaration.objects.all()
@@ -150,8 +154,50 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'declaration_type_id',
         'declaration_statut_id',
         'user_id',
+        'created_by',
         'kit_id',
     ]
+    
+    
+    # def perform_create(self, serializer):
+    #     """
+    #     Lors de la création d'une déclaration, génère automatiquement un code unique
+    #     et associe l'utilisateur connecté à la déclaration
+    #     """
+    #     reponse = serializer.save()
+
+    #     emailCopie = [
+    #         # 'bimotiva1@gmail.com',
+    #         # 'chriscedrick4@gmail.com',
+    #         'jean.luc@mediabox.bi',
+    #         'alexis@mediabox.bi',
+    #         'martin@mediabox.bi'
+    #     ]
+    #     # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
+    #     NUMERO_TICKET= f"#{reponse.id:04d}" if reponse else None
+    #     object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
+
+    #     # Récupération du client
+    #     emailClient = reponse.kit_id.client_id
+
+    #     context = {
+    #         'SUBJECT': object_email,
+    #         # 'EMAIL': emailClient.email if emailClient else None,
+    #         'EMAIL': "christa@mediabox.bi",
+    #         'SUJET_TICKET': object_email,
+    #         'CC': emailCopie,
+    #         'CONTACT': "(+257) 76 126 000",
+    #         'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
+    #         'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
+    #         'DATE_CREATION': (
+    #             reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+    #             if reponse else None
+    #         ),
+    #         'NUMERO_TICKET':NUMERO_TICKET,
+    #         'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+    #     }
+
+    #     send_email_auto_with_copie(context)
     
     def get_serializer_class(self):
         if self.action in ['list', 'retrieve']:

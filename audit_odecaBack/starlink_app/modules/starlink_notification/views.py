@@ -373,6 +373,7 @@ def generate_proforma_invoice_django(data):
     # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
     items_header = [
         [
+            Paragraph('<b>Site</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),  # ← nouveau
             Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
             Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
@@ -389,14 +390,20 @@ def generate_proforma_invoice_django(data):
     items_rows = []
 
     sous_total = 0.0
-    taxe_ott = 100000.0
+    nombre_lignes = len(data['items'])   # ← nombre d'abonnements
+    taxe_ott = 100000.0 * nombre_lignes 
 
     for item in data['items']:
         prix_htva = parse_money(item['prix_htva'])
         prix_ttc = parse_money(item['prix_ttc'])
         sous_total += prix_ttc
 
+        # ✅ APRÈS : Paragraph avec wrapping automatique
+        cell_style = ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT, wordWrap='LTR')
+
         items_rows.append([
+            # item['site'],
+            Paragraph(str(item.get('site', '-')), cell_style),  
             item['type_abonnement'],
             item['nb'],
             format_money(parse_money(item['prix_bif'])),
@@ -430,26 +437,26 @@ def generate_proforma_invoice_django(data):
     # Lignes de totaux
     items_rows.append([
         Paragraph('<b>SOUS TOTAL</b>', total_style),
-        '', '', '', '',
+        '', '', '', '', '',
         Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
     ])
 
     items_rows.append([
         Paragraph('<b>TAXE OTT</b>', total_style),
-        '', '', '', '',
+        '', '', '', '', '',
         Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
     ])
 
     items_rows.append([
         Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
-        '', '', '', '',
+        '', '', '', '', '',
         Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
     ])
 
     
     items_data = items_header + items_rows
     
-    items_table = Table(items_data, colWidths=[120, 80, 70, 70, 70, 70])
+    items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
     items_table.setStyle(TableStyle([
         # En-tête (fond noir, texte blanc)
         ('BACKGROUND', (0, 0), (-1, 0), colors.black),
@@ -481,9 +488,9 @@ def generate_proforma_invoice_django(data):
         ('FONTSIZE', (0, -1), (-1, -1), 10),
         
         # Spans pour les totaux
-        ('SPAN', (0, -3), (4, -3)),
-        ('SPAN', (0, -2), (4, -2)),
-        ('SPAN', (0, -1), (4, -1)),
+        ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
         
         ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
     ]))
@@ -779,6 +786,7 @@ def get_client_articles(echeance_id,client_id):
             SELECT 
                 scka.client_id,
                 scka.code_client,
+                scka.site,
                 ssta.description AS type_abonnement,
                 COUNT(*) AS nb,
                 SUM(ssta.prix_bif)  AS prix_bif,
@@ -797,7 +805,7 @@ def get_client_articles(echeance_id,client_id):
             )
             AND scka.client_id = %s
             GROUP BY 
-                ssta.description, scka.code_client, scka.client_id
+                ssta.description, scka.code_client, scka.client_id,scka.site
             ORDER BY scka.client_id ASC;
         """, [echeance_id,client_id])
 
@@ -817,9 +825,10 @@ def get_client_a_notifier(echeance_id):
                     trim(c.email) AS email,
                     c.telephone,
                     c.nom,
-                    c.code,
+                    c.code_new AS code,
                     a.id AS abonnement_id,
-                    sat.prix_ttc AS montant
+                    sat.prix_ttc AS montant,
+                    a.site
                 FROM starlink.starlink_client c
                 JOIN starlink.starlink_client_kit_abonnement a
                     ON a.client_id = c.id
@@ -936,10 +945,10 @@ def cron_job_notification_client(request):
         
         getAllEmail = [
             # 'marcellinlukindula@gmail.com',
-            'martin@mediabox.bi',
-            'alexis@mediabox.bi'
-            'jean.luc@mediabox.bi',
-            'chriscedrick4@gmail.com',
+            # 'martin@mediabox.bi',
+            # 'alexis@mediabox.bi'
+            # 'jean.luc@mediabox.bi',
+            # 'chriscedrick4@gmail.com',
             'christa@mediabox.bi',
         ]
 
@@ -982,7 +991,7 @@ def cron_job_notification_client(request):
             i=i+1
             if not get_client:
                 continue
-                
+               
 
             # 🔹 Récupération articles via SQL
             get_client_id=item_email['id']
@@ -997,6 +1006,7 @@ def cron_job_notification_client(request):
                     "prix_htva": art["prix_htva"],
                     "prix_tva": art["prix_tva"],
                     "prix_ttc": art["prix_ttc"],
+                    "site": art["site"]
                 })
 
             data = {
@@ -1049,7 +1059,7 @@ def cron_job_notification_client(request):
                     "ATTACHMENT": pdf_file,
                     "DATE_ECHEANCE":date_ech,
                     "NOM_CLIENT":item_email['nom'],
-                    "CONTACT":"info@mediabox.bi / www.mediabox.bi",
+                    "CONTACT":"info@mediabox.bi",
                     "YEAR":timezone.now().year,
                 }
                 # send=True
@@ -1264,166 +1274,170 @@ def generate_num_facture():
 def cron_job_notification_client_auto(request):
     try:
         with transaction.atomic():
-            dataCheck=datetime.now().day
-            if dataCheck==3:
-                type_notification=1 
-                getAllEmail = [
-                    # 'bimotiva1@gmail.com',
-                    'martin@mediabox.bi',
-                    'alexis@mediabox.bi',
-                    'jean.luc@mediabox.bi',
-                    'chriscedrick4@gmail.com',
-                    # 'christa@mediabox.bi',
-                ]
+            # dataCheck=datetime.now().day
+            # if dataCheck==3:
+            type_notification=1 
+            getAllEmail = [
+                # 'bimotiva1@gmail.com',
+                # 'martin@mediabox.bi',
+                # 'alexis@mediabox.bi',
+                # 'jean.luc@mediabox.bi',
+                # 'chriscedrick4@gmail.com',
+                'christa@mediabox.bi',
+            ]
 
-                #1 Notification — 10 jours avant l’échéance
-                if type_notification==1:
-                    template="starlink_notification_10_jr_avant.html"
-                    subject="Notification de renouvellement – Abonnement Starlink"
+            #1 Notification — 10 jours avant l’échéance
+            if type_notification==1:
+                template="starlink_notification_10_jr_avant.html"
+                subject="Notification de renouvellement – Abonnement Starlink"
+
+            
+            # ✅ DÉFINIR AVANT UTILISATION
+            echeance_id = sql_get_next_echeance_id()
+            email_test='missionrdcbujumbura@gmail.com'
+
+            get_client = get_client_a_notifier(echeance_id)
+            i=0
+            inser=starlink_notification_request.objects.create(
+                echeance_id_id=echeance_id,
+                type_notification_id_id=type_notification,
+                # user_id_id=id_user
+            )
+            dateGet=timezone.now()
+            date_ech = f"13/{dateGet.month}/{dateGet.year}"
+            date_ech_new = date(dateGet.year, dateGet.month, 13)
+            for item_email in get_client:
+                i=i+1
+                if not get_client:
+                    continue
+                    
+                invoice_number= generate_num_facture()
+                # 🔹 Récupération articles via SQL
+                get_client_id=item_email['id']
+                articles = get_client_articles(echeance_id,get_client_id)
+#=============================================
+#=============================================
+                # taxe_ott = 100000.0
+                taxe_ott = 100000.0 * len(articles)
+                total_ttc=0
+                sous_total=0
+                items = []
+                for art in articles:
+                    items.append({
+                        "site": art["site"],
+                        "type_abonnement": art["type_abonnement"],
+                        "nb": art["nb"],
+                        "prix_bif": art["prix_bif"],
+                        "prix_htva": art["prix_htva"],
+                        "prix_tva": art["prix_tva"],
+                        "prix_ttc": art["prix_ttc"],
+                    })
+                    prix_ttc = parse_money(art['prix_ttc'])
+                    sous_total += prix_ttc
+                total_ttc = sous_total + taxe_ott   
+
+                data = {
+                    # Infos client (ACCÈS CORRECT)
+                    "client_name": item_email['nom'] or 'N/A',
+                    "client_contact_person":  'N/A',
+                    "client_nif": 'N/A',
+                    "client_address":  'N/A',
+                    "client_phone": item_email['telephone'] or 'N/A',
+                    "client_code": item_email['code'] or 'N/A',
+                    "client_email": item_email['email'] or 'N/A',
+                    
+
+                    "invoice_date": timezone.now().strftime("%d/%m/%Y"),
+                    'invoice_number': invoice_number,
+
+
+                    # Articles (depuis la requête SQL)
+                    "items": items,
+
+                    # Conditions de paiement
+                    'payment_terms': {
+                        'validity_days': '7 JOURS',
+                        'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
+                        'bank': 'CRDB Bank Burundi',
+                        'beneficiary': 'Mediabox Burundi',
+                        'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
+                    },
+                    
+                    # Informations abonnement
+                    'subscription_info': {
+                        'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
+                        'activation_note': 'autre date que le 14',
+                        'data_volume': '250 – 300 Mbps',
+                        'speed_down': '1 Mbps',
+                        'speed_up': '0.5 Mbps'
+                    }
+                }
 
                 
-                # ✅ DÉFINIR AVANT UTILISATION
-                echeance_id = sql_get_next_echeance_id()
-                email_test='missionrdcbujumbura@gmail.com'
+                for item in getAllEmail:
 
-                get_client = get_client_a_notifier(echeance_id)
-                i=0
-                inser=starlink_notification_request.objects.create(
-                    echeance_id_id=echeance_id,
-                    type_notification_id_id=type_notification,
-                    # user_id_id=id_user
-                )
-                dateGet=timezone.now()
-                date_ech = f"11/{dateGet.month}/{dateGet.year}"
-                date_ech_new = date(dateGet.year, dateGet.month, 11)
-                for item_email in get_client:
-                    i=i+1
-                    if not get_client:
-                        continue
-                        
-                    invoice_number= generate_num_facture()
-                    # 🔹 Récupération articles via SQL
-                    get_client_id=item_email['id']
-                    articles = get_client_articles(echeance_id,get_client_id)
-    #=============================================
-    #=============================================
-                    taxe_ott = 100000.0
-                    total_ttc=0
-                    sous_total=0
-                    items = []
-                    for art in articles:
-                        items.append({
-                            "type_abonnement": art["type_abonnement"],
-                            "nb": art["nb"],
-                            "prix_bif": art["prix_bif"],
-                            "prix_htva": art["prix_htva"],
-                            "prix_tva": art["prix_tva"],
-                            "prix_ttc": art["prix_ttc"],
-                        })
-                        prix_ttc = parse_money(art['prix_ttc'])
-                        sous_total += prix_ttc
-                    total_ttc = sous_total + taxe_ott   
+                    pdf_file = generate_proforma_invoice_django(data)
 
-                    data = {
-                        # Infos client (ACCÈS CORRECT)
-                        "client_name": item_email['nom'] or 'N/A',
-                        "client_contact_person":  'N/A',
-                        "client_nif": 'N/A',
-                        "client_address":  'N/A',
-                        "client_phone": item_email['telephone'] or 'N/A',
-                        "client_code": item_email['code'] or 'N/A',
-                        "client_email": item_email['email'] or 'N/A',
-                        
-
-                        "invoice_date": timezone.now().strftime("%d/%m/%Y"),
-                        'invoice_number': invoice_number,
-
-
-                        # Articles (depuis la requête SQL)
-                        "items": items,
-
-                        # Conditions de paiement
-                        'payment_terms': {
-                            'validity_days': '7 JOURS',
-                            'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
-                            'bank': 'CRDB Bank Burundi',
-                            'beneficiary': 'Mediabox Burundi',
-                            'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
-                        },
-                        
-                        # Informations abonnement
-                        'subscription_info': {
-                            'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
-                            'activation_note': 'autre date que le 14',
-                            'data_volume': '250 – 300 Mbps',
-                            'speed_down': '1 Mbps',
-                            'speed_up': '0.5 Mbps'
-                        }
+                    context = {
+                        # "MESSAGE":message,
+                        "EMAIL": item,
+                        "TEMPLATE": template,
+                        "SUBJECT": subject,
+                        "ATTACHMENT": pdf_file,
+                        "DATE_ECHEANCE":date_ech,
+                        "NOM_CLIENT":item_email['nom'],
+                        "CONTACT":"info@mediabox.bi",
+                        "YEAR":timezone.now().year,
                     }
-
+                    # send=True
+                    send = send_email_auto(context)
                     
-                    for item in getAllEmail:
+                    
+                    typFacture=starlink_facture_type.objects.get(id=1)
+                    echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
-                        pdf_file = generate_proforma_invoice_django(data)
+                if send:
+                    if type_notification==1 :
 
-                        context = {
-                            # "MESSAGE":message,
-                            "EMAIL": item,
-                            "TEMPLATE": template,
-                            "SUBJECT": subject,
-                            "ATTACHMENT": pdf_file,
-                            "DATE_ECHEANCE":date_ech,
-                            "NOM_CLIENT":item_email['nom'],
-                            "CONTACT":"info@mediabox.bi / www.mediabox.bi",
-                            "YEAR":timezone.now().year,
-                        }
-                        # send=True
-                        send = send_email_auto(context)
+                        notif=starlink_notification_10_jr_avant.objects.create(
+                            message=message_get(item_email['nom'], date_ech,type_notification),
+                            email=item_email['email'],
+                            document=pdf_file,
+                            id_client_id=item_email['id']
+                        )
+                        starlink_facture.objects.create(
+                            date_notification = notif.date_insertion,
+                            client_id_id=item_email['id'],
+                            date_echeance=date_ech_new,
+                            num_facture=invoice_number,
+                            path_facture=pdf_file,
+                            type_facture_id=typFacture,
+                            statut_id_id=1,
+                            # abonnement_id_id=item_email['abonnement_id'],
+                            montant=float(total_ttc),
+                            echeance_id=echeance
+                        )
                         
-                        
-                        typFacture=starlink_facture_type.objects.get(id=1)
-                        echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
-                    if send:
-                        if type_notification==1 :
-
-                            notif=starlink_notification_10_jr_avant.objects.create(
-                                message=message_get(item_email['nom'], date_ech,type_notification),
-                                email=item_email['email'],
-                                document=pdf_file,
-                                id_client_id=item_email['id']
-                            )
-                            starlink_facture.objects.create(
-                                date_notification = notif.date_insertion,
-                                client_id_id=item_email['id'],
-                                date_echeance=date_ech_new,
-                                num_facture=invoice_number,
-                                path_facture=pdf_file,
-                                type_facture_id=typFacture,
-                                statut_id_id=1,
-                                # abonnement_id_id=item_email['abonnement_id'],
-                                montant=float(total_ttc),
-                                echeance_id=echeance
-                            )
-                            
-
-                return Response(
-                    {"status": "Notifications envoyées avec succès"},
-                    status=status.HTTP_200_OK
-                )
+            return Response(
+                {"status": "Notifications envoyées avec succès"},
+                status=status.HTTP_200_OK
+            )
 
     except Exception as e:
         return Response(
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-        
+ 
+
+
 @api_view(['GET'])
 def send_payment_reminder_to_client(request):
     try:
         type_notification = 3
-        id_client = request.data.get("client_id")
-        
+        id_client = request.query_params.get("client_id")
+
         if not id_client:
             return Response(
                 {
@@ -1432,13 +1446,11 @@ def send_payment_reminder_to_client(request):
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         getAllEmail = [
-            'martin@mediabox.bi',
-            'alexis@mediabox.bi',
             'jean.luc@mediabox.bi',
             'chriscedrick4@gmail.com',
-            'christa@mediabox.bi',
+            # 'bimotiva1@gmail.com',
         ]
 
         if type_notification == 3:
@@ -1446,33 +1458,111 @@ def send_payment_reminder_to_client(request):
             subject = "Relance – Paiement en attente de votre abonnement Starlink"
 
         echeance_id = sql_get_next_echeance_id()
-        
+
         client = get_one_client_a_notifier(echeance_id, id_client)
-        
+
         if not client:
             return Response(
                 {"error": "Aucun client trouvé pour cette échéance"},
                 status=status.HTTP_404_NOT_FOUND
             )
-        
+
+        # Si la fonction retourne une liste, prendre le premier élément
+        if isinstance(client, list):
+            if len(client) == 0:
+                return Response(
+                    {"error": "Aucun client trouvé"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            client = client[0]
+
         dateGet = timezone.now()
-        date_ech = f"11/{dateGet.month}/{dateGet.year}" 
-       
+        date_ech = f"13/{dateGet.month}/{dateGet.year}"
+        date_ech_new = date(dateGet.year, dateGet.month, 13)
+        
+        invoice_number= generate_num_facture()
+        # 🔹 Récupération articles via SQL
+        get_client_id=client['id']
+        articles = get_client_articles(echeance_id,get_client_id)
+#=============================================
+#=============================================
+        taxe_ott = 100000.0
+        total_ttc=0
+        sous_total=0
+        items = []
+        for art in articles:
+            items.append({
+                "type_abonnement": art["type_abonnement"],
+                "nb": art["nb"],
+                "prix_bif": art["prix_bif"],
+                "prix_htva": art["prix_htva"],
+                "prix_tva": art["prix_tva"],
+                "prix_ttc": art["prix_ttc"],
+                "site": art["site"]
+            })
+        #     prix_ttc = parse_money(art['prix_ttc'])
+        #     sous_total += prix_ttc
+        # total_ttc = sous_total + taxe_ott   
+
+        data = {
+            # Infos client (ACCÈS CORRECT)
+            "client_name": client['nom'] or 'N/A',
+            "client_contact_person":  'N/A',
+            "client_nif": 'N/A',
+            "client_address":  'N/A',
+            "client_phone": client['telephone'] or 'N/A',
+            "client_code": client['code'] or 'N/A',
+            "client_email": client['email'] or 'N/A',
+
+            "invoice_date": timezone.now().strftime("%d/%m/%Y"),
+            'invoice_number': invoice_number,
+
+
+            # Articles (depuis la requête SQL)
+            "items": items,
+
+            # Conditions de paiement
+            'payment_terms': {
+                'validity_days': '7 JOURS',
+                'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
+                'bank': 'CRDB Bank Burundi',
+                'beneficiary': 'Mediabox Burundi',
+                'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
+            },
+            
+            # Informations abonnement
+            'subscription_info': {
+                'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
+                'activation_note': 'autre date que le 14',
+                'data_volume': '250 – 300 Mbps',
+                'speed_down': '1 Mbps',
+                'speed_up': '0.5 Mbps'
+            }
+        }
 
         for email in getAllEmail:
+            pdf_file = generate_proforma_invoice_django(data)
+            
             context = {
                 "EMAIL": email,
                 "TEMPLATE": template,
                 "SUBJECT": subject,
+                "ATTACHMENT": pdf_file,
                 "DATE_ECHEANCE": date_ech,
-                "NOM_CLIENT": client['nom'],
-                "CONTACT": "info@mediabox.bi / www.mediabox.bi",
-                "YEAR": timezone.now().year,
+                "NOM_CLIENT": client.get('nom', 'N/A'),
+                "CONTACT": "info@mediabox.bi",
+                "YEAR": dateGet.year,
             }
-            send = send_email_auto(context)
-        
+            
+            
+
+            send_email_auto(context)
+
         return Response(
-            {"status": "Notifications de relance envoyées avec succès"},
+            {
+                "status": "Notifications de relance envoyées avec succès",
+                "client": client.get('nom', '')
+            },
             status=status.HTTP_200_OK
         )
 
@@ -1507,6 +1597,7 @@ def preview_def(request):
                 "prix_htva": "1 000 000",
                 "prix_tva": "180 000",
                 "prix_ttc": "1 180 000",
+                "site": "Bujumbura"
             }
         ],
 

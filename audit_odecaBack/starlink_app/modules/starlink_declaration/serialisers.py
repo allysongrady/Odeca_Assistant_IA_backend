@@ -10,32 +10,83 @@ from gestionUtilisateur.modules.admin_user.models import admin_user_new
 from datetime import date
 import os
 from django.conf import settings
+from other_modules.email_config import *
 
+
+# def generate_code_declaration(declaration_type_id):
+#     """
+#     Génère un code unique : DECL-YYYYMMDD-{sequence 3 chiffres}
+#     Exemple : DECL-20260423-001, DECL-20260423-002
+#     """
+#     today = date.today().strftime('%Y%m%d')
+#     prefix = f"DECL-{today}-"
+#     count = StarlinkDeclaration.objects.filter(
+#         code_declaration__startswith=prefix
+#     ).count()
+#     return f"{prefix}{str(count + 1).zfill(3)}"
+
+from django.db import IntegrityError, transaction
 
 def generate_code_declaration(declaration_type_id):
-    """
-    Génère un code unique : DECL-YYYYMMDD-{sequence 3 chiffres}
-    Exemple : DECL-20260423-001, DECL-20260423-002
-    """
     today = date.today().strftime('%Y%m%d')
     prefix = f"DECL-{today}-"
-    count = StarlinkDeclaration.objects.filter(
-        code_declaration__startswith=prefix
-    ).count()
-    return f"{prefix}{str(count + 1).zfill(3)}"
+
+    for i in range(1, 1000):
+        code = f"{prefix}{str(i).zfill(3)}"
+        if not StarlinkDeclaration.objects.filter(code_declaration=code).exists():
+            return code
+
+    raise Exception("Impossible de générer un code unique")
+
+# def save_declaration_file(uploaded_file, code_declaration):
+#     """Sauvegarde le fichier et retourne le chemin relatif"""
+#     ext = os.path.splitext(uploaded_file.name)[1]
+#     filename = f"{code_declaration}{ext}"
+#     relative_path = os.path.join('declarations', filename)
+#     absolute_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+#     os.makedirs(os.path.dirname(absolute_path), exist_ok=True)
+#     with open(absolute_path, 'wb+') as f:
+#         for chunk in uploaded_file.chunks():
+#             f.write(chunk)
+#     return f"{settings.MEDIA_URL}{relative_path}"
+
+import os
+from django.conf import settings
 
 
 def save_declaration_file(uploaded_file, code_declaration):
-    """Sauvegarde le fichier et retourne le chemin relatif"""
+    """
+    Sauvegarde un fichier dans MEDIA_ROOT/declarations/
+    
+    Retourne :
+    {
+        "relative_path": "/declarations/fichier.png",
+        "absolute_path": "/var/www/.../media/declarations/fichier.png"
+    }
+    """
+
     ext = os.path.splitext(uploaded_file.name)[1]
     filename = f"{code_declaration}{ext}"
+
+    # ✅ chemin relatif (DB / URL)
     relative_path = os.path.join('declarations', filename)
+
+    # ✅ chemin absolu (physique serveur)
     absolute_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+
+    # ✅ créer dossier si inexistant
     os.makedirs(os.path.dirname(absolute_path), exist_ok=True)
+
+    # ✅ sauvegarde physique
     with open(absolute_path, 'wb+') as f:
         for chunk in uploaded_file.chunks():
             f.write(chunk)
-    return f"{settings.MEDIA_URL}{relative_path}"
+
+    return {
+        "relative_path": f"/{relative_path}",
+        "absolute_path": absolute_path
+    }
+
 
 class AdminUserSimpleSerializer(serializers.ModelSerializer):
     """Serializer complet pour afficher toutes les infos de l'utilisateur"""
@@ -71,6 +122,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             'declaration_type_id': J_StarlinkDeclarationTypeSerializer,
             'declaration_statut_id': J_StarlinkDeclarationStatutSerializer,
             'user_id': AdminUserSimpleSerializer,
+            'created_by': AdminUserSimpleSerializer,
             'kit_id': KitWithClientSerializer,
         }
 
@@ -87,7 +139,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'declaration_type_id', 'sujet', 'declaration_statut_id',
             'commentaire', 'user_id', 'date_creation', 'code_declaration',
-            'docu_path', 'docu_file', 'kit_id'
+            'docu_path', 'docu_file', 'kit_id','created_by'
         ]
         extra_kwargs = {
             'id': {'read_only': True},
@@ -98,15 +150,143 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         }
 
     def create(self, validated_data):
+
         uploaded_file = validated_data.pop('docu_file', None)
+
         type_id = validated_data.get('declaration_type_id')
         type_pk = type_id.pk if hasattr(type_id, 'pk') else type_id
+
         validated_data['code_declaration'] = generate_code_declaration(type_pk)
+
+        attachment_data = None
+
+        # ✅ Gestion fichier
         if uploaded_file:
-            validated_data['docu_path'] = save_declaration_file(
-                uploaded_file, validated_data['code_declaration']
+
+            attachment_data = save_declaration_file(
+                uploaded_file,
+                validated_data['code_declaration']
             )
-        return super().create(validated_data)
+
+            # ✅ Enregistrer chemin relatif en DB
+            validated_data['docu_path'] = attachment_data["relative_path"]
+
+        # ✅ Création objet
+        reponse = super().create(validated_data)
+
+        NUMERO_TICKET = f"#{reponse.id:04d}"
+
+        type_demande = (
+            reponse.declaration_type_id.description
+            if reponse.declaration_type_id
+            else None
+        )
+        object_email = type_demande or f"Ticket {NUMERO_TICKET}"
+
+        
+
+        emailClient = reponse.kit_id.client_id if reponse.kit_id else None
+        clientEmail = emailClient.email if emailClient else None
+        clientTel = emailClient.telephone if emailClient else None
+        code_declaration=reponse.code_declaration if reponse.code_declaration else None
+        
+        emailCopie = [
+            clientEmail,
+            'alexis@mediabox.bi',
+            'starlink_client_support@mediabox.bi',
+            'christa@mediabox.bi',
+        ]
+        # emailCopie = [
+        #     'chriscedrick4@gmail.com',
+        #     'alexis@mediabox.bi',
+        #     # 'jeanluckashindi812@gmail.com',
+        # ]
+        template = None
+
+        PRENOM_CLIENT = (
+            emailClient.nom
+            if emailClient
+            else None
+        )
+
+        PERSONNE_CONTACT = (
+            emailClient.personne_contact
+            if emailClient and emailClient.personne_contact
+            else None
+        )
+
+        PERSONNE_CONTACT_NOM = (
+            f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+            if PERSONNE_CONTACT and PRENOM_CLIENT
+            else PRENOM_CLIENT
+        )
+        
+
+            
+                
+
+        TYPE_DEMANDE = type_demande
+        statut_desc=False
+
+        if not validated_data.get("user_id"):
+            # client 
+            # template = "starlink_declaration_reponse_creation_ticket.html"
+            template = "starlink_declaration_reponse_creation_ticket_01.html"
+            
+            
+       
+        else:
+            # mediabox
+            template = "starlink_declaration_reponse_resolution_ticket.html"
+            
+            
+   
+        
+
+        # ✅ Envoi emails
+        for itemEmail in emailCopie:
+
+            context = {
+                'SUBJECT': object_email,
+                'EMAIL': itemEmail,
+                # 'EMAIL': "chriscedrick4@gmail.com",
+                'SUJET_TICKET': object_email,
+                'CODE_DECLARATION': code_declaration,
+                'CC': emailCopie,
+                'CONTACT': "(+257) 76 126 000",
+                'STATUS': (
+                    reponse.declaration_statut_id.description
+                    if reponse.declaration_statut_id
+                    else None
+                ),
+                'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM,
+                'PRENOM_CLIENT': PRENOM_CLIENT,
+                'PERSONNE_CONTACT': PERSONNE_CONTACT,
+                'TYPE_DEMANDE': TYPE_DEMANDE,
+                'TEL_CLIENT': clientTel,
+                'EMAIL_CLIENT': clientEmail,
+                'DATE_CREATION': (
+                    reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                ),
+                'NUMERO_TICKET': NUMERO_TICKET,
+                'DESCRIPTION': reponse.commentaire,
+                'TEMPLATE': template,
+
+                # ✅ chemin absolu pour pièce jointe email
+                'ATTACHMENT': uploaded_file
+            }
+
+            try:
+                success, error = send_email_auto(context)
+
+                if not success:
+                    print("Erreur email :", error)
+
+            except Exception as e:
+                print("Erreur envoi email :", e)
+
+        return reponse
+         
 
     def update(self, instance, validated_data):
         uploaded_file = validated_data.pop('docu_file', None)

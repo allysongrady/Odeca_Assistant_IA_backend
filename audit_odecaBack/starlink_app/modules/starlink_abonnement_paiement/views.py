@@ -18,7 +18,7 @@ from .serialisers import (
 )
 
 from rest_framework.pagination import PageNumberPagination
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, F
 from django.db.models.functions import Coalesce
 from rest_framework.views import APIView
 from .models import starlink_abonnement_paiement
@@ -26,12 +26,6 @@ from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from starlink_app.modules.starlink_facture.serialisers import I_starlink_factureSerializer
 from starlink_app.modules.starlink_facture.models import starlink_facture
-
-"""
-    endpoint pour abonnement payement 
-    id facture, echeace id, client id,user_id
-    
-    """
 import json
 from django.db import transaction
 from django.utils import timezone
@@ -124,6 +118,7 @@ def insert_abonnement_paiement_starlink(request):
                     "client_kit_abonnement_id": kit_id,
                     "montant": price_ttc,
                     "client_id": client_id,
+                    "facture_id": facture_id,
                     "echeance_id": echeance_id,
                     "statut_validation_paiement_id": 2,
                     "commentaire": dataAll.get("commentaire"),
@@ -147,7 +142,7 @@ def insert_abonnement_paiement_starlink(request):
                 )
 
             data_facture = {
-                "montant_total": montant_total,
+                "montant_payer": (getFacture.montant_payer or 0) + montant_total,
                 "preuve_paiement": request.FILES.get("preuve_paiement"),
                 "date_paiement": timezone.now(),
                 "statut_id": 2,
@@ -443,29 +438,186 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
 
 
+@api_view(['POST'])
+def traiter_paiement(request):
+    """
+    Traite un paiement (validation ou refus) :
+
+    Action 'valider' :
+      - paiement.statut_validation_paiement_id → 1
+      - facture.statut_id → 3
+
+    Action 'refuser' :
+      - paiement.statut_validation_paiement_id → 3
+      - facture.statut_id → 5
+
+    Dans tous les cas : le signal post_save insère automatiquement dans
+    starlink_historique_paiement. Le commentaire du payload est stocké
+    sur l'instance via un attribut temporaire (_commentaire_action) que
+    le signal peut lire.
+
+    Payload : paiement_id, facture_id, action ('valider' ou 'refuser'), commentaire
+    """
+    try:
+        with transaction.atomic():
+            paiement_id = request.data.get("paiement_id")
+            facture_id  = request.data.get("facture_id")
+            action      = request.data.get("action", "").lower()
+            commentaire = request.data.get("commentaire", "")
+
+            if not paiement_id or not facture_id:
+                return Response(
+                    {"error": "paiement_id et facture_id sont requis"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if action not in ['valider', 'refuser']:
+                return Response(
+                    {"error": "action doit être 'valider' ou 'refuser'"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # --- Récupération du paiement ---
+            try:
+                paiement = starlink_abonnement_paiement.objects.get(id=paiement_id)
+            except starlink_abonnement_paiement.DoesNotExist:
+                return Response({"error": "Paiement introuvable"}, status=status.HTTP_404_NOT_FOUND)
+
+            # --- Récupération de la facture ---
+            try:
+                facture = starlink_facture.objects.get(id=facture_id)
+            except starlink_facture.DoesNotExist:
+                return Response({"error": "Facture introuvable"}, status=status.HTTP_404_NOT_FOUND)
+
+            # --- Traitement selon l'action ---
+            if action == 'valider':
+                paiement.statut_validation_paiement_id_id = 1
+                facture.statut_id_id = 3
+                message = "Paiement validé avec succès"
+            else:
+                paiement.statut_validation_paiement_id_id = 3
+                facture.statut_id_id = 5
+                message = "Paiement refusé avec succès"
+
+            # Attacher le commentaire et l'user sur l'instance pour que le signal le lise
+            paiement._commentaire_action = f"[{action}] {commentaire}".strip()
+            paiement._user_action = request.user if request.user.is_authenticated else None
+
+            paiement.save(update_fields=["statut_validation_paiement_id"])
+            facture.save(update_fields=["statut_id"])
+            # ↑ Le signal post_save sur paiement insère automatiquement l'historique
+
+            return Response(
+                {"message": message, "action": action},
+                status=status.HTTP_200_OK
+            )
+
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class FacturesPaiementPartielAPIView(APIView):
+    
+    class Pagination(PageNumberPagination):
+        page_size = 20
+        page_size_query_param = "page_size"
+        max_page_size = 100
+
+    def get(self, request):
+        try:
+            from starlink_app.modules.starlink_facture.models import starlink_facture
+            from starlink_app.modules.starlink_facture.serialisers import J_starlink_factureSerializer
+
+            # Queryset de base avec filtres métier
+            qs = starlink_facture.objects.filter(
+                statut_id__in=[2, 3],
+                montant_payer__isnull=False,
+                montant__isnull=False,
+            ).filter(
+                montant_payer__lt=F('montant')
+            )
+
+            # Filtres optionnels
+            client_id = request.GET.get('client_id')
+            echeance_id = request.GET.get('echeance_id')
+            type_facture_id = request.GET.get('type_facture_id')
+            abonnement_id = request.GET.get('abonnement_id')
+
+            filtre = Q()
+            if client_id:
+                filtre &= Q(client_id=client_id)
+            if echeance_id:
+                filtre &= Q(echeance_id=echeance_id)
+            if type_facture_id:
+                filtre &= Q(type_facture_id=type_facture_id)
+            if abonnement_id:
+                filtre &= Q(abonnement_id=abonnement_id)
+
+            qs = qs.filter(filtre)
+
+            # Gestion des expands
+            expand_param = request.GET.get('expand', '')
+            expands = []
+            if expand_param:
+                expands = [e.strip() for e in expand_param.split(',') if e.strip()]
+                # Convertir les expands en select_related
+                orm_paths = [e.replace('.', '__') for e in expands]
+                if orm_paths:
+                    qs = qs.select_related(*orm_paths)
+            else:
+                # Expands par défaut
+                qs = qs.select_related('client_id', 'statut_id', 'type_facture_id', 'echeance_id', 'abonnement_id')
+                expands = ['client_id', 'statut_id', 'type_facture_id', 'echeance_id', 'abonnement_id']
+
+            qs = qs.order_by('-date_insertion')
+
+            # Pagination
+            paginator = self.Pagination()
+            page = paginator.paginate_queryset(qs, request)
+
+            serializer = J_starlink_factureSerializer(
+                page,
+                many=True,
+                context={'request': request},
+                expand=expands
+            )
+
+            return paginator.get_paginated_response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+
 class StarlinkDashboardStatAPIView(APIView):
 
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
-        annee = request.GET.get("annee")
-        statut_validation_paiement_id = 1
+        annee       = request.GET.get("annee")
+        client_id   = request.GET.get("client_id")
 
         # ------------------------------------------------------------------
-        # FILTRES COMMUNS POUR LES PAIEMENTS
+        # FILTRES COMMUNS POUR LES PAIEMENTS VALIDÉS
         # ------------------------------------------------------------------
-        filtres = Q()
+        filtres_paiement = Q(statut_validation_paiement_id=1)
         if echeance_id:
-            filtres &= Q(echeance_id=echeance_id)
+            filtres_paiement &= Q(echeance_id=echeance_id)
         if annee:
-            filtres &= Q(date_insertion__year=annee)
-
-        if statut_validation_paiement_id:
-            filtres &= Q(statut_validation_paiement_id=statut_validation_paiement_id)
+            filtres_paiement &= Q(date_insertion__year=annee)
+        if client_id:
+            filtres_paiement &= Q(client_id=client_id)
 
         # ------------------------------------------------------------------
-        # 1️⃣ STATISTIQUES KITS
+        # 1️⃣ STATISTIQUES KITS — uniquement kits ACTIFS (statut=1)
         # ------------------------------------------------------------------
-        kits_qs = StarlinkClientKitAbonnement.objects.select_related("type_abonnement")
+        kits_qs = StarlinkClientKitAbonnement.objects.filter(
+            statut=1  # kits actifs uniquement
+        ).select_related("type_abonnement")
+
+        if client_id:
+            kits_qs = kits_qs.filter(client_id=client_id)
 
         kits_total = kits_qs.aggregate(
             total_kits=Count("id"),
@@ -475,11 +627,9 @@ class StarlinkDashboardStatAPIView(APIView):
         # ------------------------------------------------------------------
         # 2️⃣ PAIEMENTS PAYÉS (DISTINCT CLIENT KIT)
         # ------------------------------------------------------------------
-        paiements_filtres = starlink_abonnement_paiement.objects.filter(filtres)
-
-        kits_payes_ids = paiements_filtres.values_list(
-            "client_kit_abonnement_id", flat=True
-        ).distinct()
+        kits_payes_ids = starlink_abonnement_paiement.objects.filter(
+            filtres_paiement
+        ).values_list("client_kit_abonnement_id", flat=True).distinct()
 
         paiements_total = kits_qs.filter(id__in=kits_payes_ids).aggregate(
             total_paiements=Count("id"),
@@ -487,7 +637,7 @@ class StarlinkDashboardStatAPIView(APIView):
         )
 
         # ------------------------------------------------------------------
-        # 3️⃣ NON PAYÉS
+        # 3️⃣ NON PAYÉS — kits actifs qui n'ont pas de paiement validé
         # ------------------------------------------------------------------
         non_payes = kits_qs.exclude(id__in=kits_payes_ids).aggregate(
             total_non_payes=Count("id"),
@@ -517,47 +667,60 @@ class NonPayesListAPIView(APIView):
 
     def get(self, request):
         echeance_id = request.GET.get("echeance_id")
-        annee = request.GET.get("annee")
-        client_id = request.GET.get("client_id")
+        annee       = request.GET.get("annee")
+        client_id   = request.GET.get("client_id")
         type_abonnement = request.GET.get("type_abonnement")
-        statut_validation_paiement_id = 1
+        # statut kit : par défaut on prend uniquement les kits actifs (1)
+        statut_kit  = request.GET.get("statut", 1)
 
-        filtres = Q()
+        # Paiements déjà validés (statut_validation_paiement_id=1)
+        filtres_paiement = Q(statut_validation_paiement_id=1)
         if echeance_id:
-            filtres &= Q(echeance_id=echeance_id)
+            filtres_paiement &= Q(echeance_id=echeance_id)
         if annee:
-            filtres &= Q(date_insertion__year=annee)
+            filtres_paiement &= Q(date_insertion__year=annee)
 
-        if statut_validation_paiement_id:
-            filtres &= Q(statut_validation_paiement_id=statut_validation_paiement_id)
-
-        # IDs des kits payés
+        # IDs des kits déjà payés
         kits_payes_ids = starlink_abonnement_paiement.objects.filter(
-            filtres
+            filtres_paiement
         ).values_list("client_kit_abonnement_id", flat=True).distinct()
 
+        # Kits non payés — uniquement les kits actifs (statut=1 par défaut)
         non_payes_qs = StarlinkClientKitAbonnement.objects.exclude(
             id__in=kits_payes_ids
-        ).select_related("type_abonnement", "type_kit", "client_id")
+        ).filter(
+            statut=statut_kit  # ← filtre sur les kits actifs
+        ).select_related(
+            "type_abonnement",
+            "type_kit",
+            "client_id",
+            "client_id__type_client",
+            "client_id__nature_client_id",
+            "gestionnaire_id",
+        )
 
         filtre_ = Q()
-
         if client_id:
             filtre_ &= Q(client_id=client_id)
-
         if type_abonnement:
             filtre_ &= Q(type_abonnement=type_abonnement)
 
-        np_qs=non_payes_qs.filter(filtre_).order_by("id")
+        np_qs = non_payes_qs.filter(filtre_).order_by("id")
+
+        # Gestion des expands
+        expand_param = request.GET.get('expand', '')
+        expands = [e.strip() for e in expand_param.split(',') if e.strip()] if expand_param else [
+            'type_kit', 'type_abonnement', 'client_id', 'gestionnaire_id'
+        ]
 
         paginator = self.Pagination()
-
         page = paginator.paginate_queryset(np_qs, request)
 
         serializer = StarlinkClientKitAbonnementSerializer(
             page,
             many=True,
-            context={"request": request}
+            context={"request": request},
+            expand=expands
         )
 
         return paginator.get_paginated_response(serializer.data)

@@ -5,19 +5,20 @@ from ..starlink_statut_validation_paiement.serialisers import StarlinkStatutVali
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from ..starlink_echeance.serialisers import I_StarlinkEcheanceSerializer
+from ..starlink_facture.serialisers import J_starlink_factureSerializer
 from gestionUtilisateur.modules.admin_user.serialisers import I_AdminUserSerializer2
 
 
 class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
     """Serializer pour la lecture des paiements avec expandable fields"""
-    
-    # Champs en lecture seule pour afficher les IDs
+
     client_id = serializers.PrimaryKeyRelatedField(read_only=True)
     user_id = serializers.PrimaryKeyRelatedField(read_only=True)
     client_kit_abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
     statut_validation_paiement_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    
+    facture_id = serializers.PrimaryKeyRelatedField(read_only=True)
+
     class Meta:
         model = starlink_abonnement_paiement
         fields = '__all__'
@@ -27,6 +28,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
             'client_kit_abonnement_id': StarlinkClientKitAbonnementSerializer,
             'echeance_id': I_StarlinkEcheanceSerializer,
             'statut_validation_paiement_id': StarlinkStatutValidationPaiementSerializer,
+            'facture_id': J_starlink_factureSerializer,
         }
 
 
@@ -45,13 +47,15 @@ class CreateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'client_id',
             'code_client',
             'montant',
-            'document',  # Champ pour recevoir le fichier (affiché dans la doc)
+            'document',
             'commentaire',
             'user_id',
             'client_kit_abonnement_id',
             'echeance_id',
             'statut_validation_paiement_id',
-            'source'
+            'source',
+            'num_facture',
+            'facture_id',
         ]
     
     def create(self, validated_data):
@@ -75,13 +79,15 @@ class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'client_id',
             'code_client',
             'montant',
-            'document',  # Champ pour recevoir le fichier (affiché dans la doc)
+            'document',
             'commentaire',
             'user_id',
             'client_kit_abonnement_id',
             'echeance_id',
             'statut_validation_paiement_id',
-            'source'
+            'source',
+            'num_facture',
+            'facture_id',
         ]
     
     def update(self, instance, validated_data):

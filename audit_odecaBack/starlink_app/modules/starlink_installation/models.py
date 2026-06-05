@@ -26,7 +26,7 @@ class starlink_installation(models.Model):
     starlink_installation_id = models.BigAutoField(primary_key=True)
     
     # Dates d'installation
-    date_installation = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    date_installation = models.DateField(null=True, blank=True)
     date_heure_arrive = models.DateTimeField(null=True, blank=True)
     date_heure_debut = models.DateTimeField(null=True, blank=True)
     date_heure_fin = models.DateTimeField(null=True, blank=True)

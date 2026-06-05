@@ -21,6 +21,7 @@ class J_AdminUserSerializer2(FlexFieldsModelSerializer):
     password = serializers.CharField(write_only=True)
     profil_id = I_admin_profil_userSerializers()
     fonction_id = I_SystFonctionSerializer()
+   
     class Meta:
         model = admin_user_new
         # model = admin_user
@@ -46,6 +47,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['fonction_id'] = getattr(user.fonction_id, 'id', 'N/A') if user.fonction_id else 'N/A'
         token['profil_descr'] = (getattr(user.profil_id, 'profil_descr', 'N/A') if user.profil_id else 'N/A')
         token['fonction_nom'] = (getattr(user.fonction_id, 'description', 'N/A') if user.fonction_id else 'N/A')
-        token['client_id'] = user.client_id if user.client_id else 'N/A'
+        # token['client_id'] = user.client_id if user.client_id else 'N/A'
+        token['client_id'] = getattr(user.client_id, 'id', None)
  
         return token

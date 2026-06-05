@@ -1,4 +1,5 @@
 from django.db import models
+from ..starlink_client.models import StarlinkClient
 
 class starlink_notification_consommation(models.Model):
     id= models.BigAutoField(
@@ -8,7 +9,15 @@ class starlink_notification_consommation(models.Model):
     type = models.CharField(max_length=255,null=True,blank=True,db_column='type')
     service_line = models.CharField(max_length=255,null=True,blank=True,db_column='service_line')
     site = models.CharField(max_length=255,null=True,blank=True,db_column='site')
-    client_id = models.IntegerField(null=True,blank=True,db_column='client_id')
+    client_id = models.ForeignKey(
+        StarlinkClient,
+        on_delete=models.DO_NOTHING,
+        null=True,
+        blank=True,
+        db_column='client_id',
+        related_name='notification_consommations',
+        db_constraint=False
+    )
     code_client = models.CharField(max_length=255,null=True,blank=True,db_column='code_client')
     percentage = models.CharField(max_length=255,null=True,blank=True,db_column='percentage')
     message = models.CharField(max_length=255,null=True,blank=True,db_column='message')
