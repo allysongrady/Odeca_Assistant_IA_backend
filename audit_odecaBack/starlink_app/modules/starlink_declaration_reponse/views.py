@@ -655,8 +655,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             send_email_auto_with_copie(context)
 
     def perform_create(self, serializer):
-        serializer['statut'] = 2
-        reponse = serializer.save()
+        reponse = serializer.save(statut=2)
+
         self._handle_post_save(reponse, send_email=True)
 
     def perform_update(self, serializer):
