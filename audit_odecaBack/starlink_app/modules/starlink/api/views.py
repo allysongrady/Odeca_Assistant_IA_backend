@@ -821,7 +821,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 @api_view(['GET'])
 def starlink_notification_abonnement_cron(request):
     try:
-        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')
+        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')[:20]  # Limiter à 20 pour éviter les surcharges
         
         notifications_envoyees = []
         current_cycle_data = []
@@ -964,7 +964,7 @@ def starlink_notification_abonnement_cron(request):
                         subject = f"Action requise – Abonnement Starlink arrivé à 100%"
                     
                     # getAllEmail = [clientEmail, 'alexis@mediabox.bi', 'starlink_client_support@mediabox.bi', 'christa@mediabox.bi']
-                    getAllEmail = ['bimotiva1@gmail.com','alexis@mediabox.bi', 'starlink_client_support@mediabox.bi', 'christa@mediabox.bi']
+                    getAllEmail = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
                     
                     for email in getAllEmail:
                         context = {
