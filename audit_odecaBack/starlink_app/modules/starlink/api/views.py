@@ -1235,10 +1235,10 @@ def traiter_abonnement(abonnement):
                 # Envoyer notification
                 if notification_type == 'WARNING':
                     template = "starlink_notification_consommation_80.html"
-                    subject = f"Alerte – Utilisation à {round(percentage, 1)}% de votre abonnement Starlink"
+                    subject = f"Alerte – Utilisation à 70% de votre abonnement Starlink"
                 else:
                     template = "starlink_notification_consommation_100.html"
-                    subject = f"Action requise – Abonnement Starlink arrivé à {round(percentage, 1)}%"
+                    subject = f"Action requise – Abonnement Starlink arrivé à 100%"
                 
                 # Envoyer emails (limiter à 2 max pour performance)
                 emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
