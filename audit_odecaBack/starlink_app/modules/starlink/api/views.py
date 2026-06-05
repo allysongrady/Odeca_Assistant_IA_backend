@@ -40,10 +40,10 @@ def data_usage_view(request):
     previous = int(request.GET.get("previous", 1))
     page = int(request.GET.get("page", 0))
     limit = int(request.GET.get("limit", 50))
-    
-   
+
+
     data = get_data_usage(previous, page, limit)
-        
+
     return Response(data)
 
 
@@ -71,10 +71,10 @@ def query_data_usage(
         "previousBillingCycles": previous_billing_cycles,
         "activeServiceLinesOnly": active_only,
     }
-    
+
     # Nettoyer le payload (enlever les clés None)
     payload = {k: v for k, v in payload.items() if v is not None}
-    
+
     path = f"/public/v2/data-usage/query?page={page}&limit={limit}"
     return client.post(path, json=payload)
 
@@ -83,11 +83,11 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
     Récupère les données d'utilisation avec filtres optionnels
     """
     client = StarlinkClient()
-    
+
     # Convertir sl en liste si fourni
     service_line_numbers = [sl] if sl else []
     accountNumber = [acc] if acc else []
-    
+
     return query_data_usage(
         client,
         page=page,
@@ -109,11 +109,11 @@ def data_usage_view_get_new(request):
     previous = int(request.query_params.get("previous", 1))
     page = int(request.query_params.get("page", 0))
     limit = int(request.query_params.get("limit", 100))
-    
+
 
     # Récupérer les données
     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
-    
+
     return Response(data)
 #====================================================================
 #====================================================================
@@ -494,11 +494,11 @@ from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkC
 #             # Vérification des doublons (ignore majuscules/minuscules)
 #             dataAl=StarlinkClientKitAbonnement.objects.filter(service_line__iexact=service_line)
 #             if dataAl.exists():
-#                 skipped_count += 1 
+#                 skipped_count += 1
 #                 st=1 if item.get('active') else 0
 #                 dataAl.update(statut=st)
-            
-                
+
+
 #             else:
 #                 StarlinkClientKitAbonnement.objects.create(
 #                     service_line=service_line,
@@ -601,7 +601,7 @@ def insert_service_line_to_client_kit_abonnement(request):
             'message': str(e),
             'traceback': traceback.format_exc()
         }, status=500)
-        
+
 
 #=======================================================================================================================
 #=======================================================================================================================
@@ -826,7 +826,7 @@ def starlink_notification_abonnement_cron(request):
         notifications_envoyees = []
         current_cycle_data = []
         erreurs = []
-        
+
         for abonnement in abonnements:
             try:
                 service_line = abonnement.service_line
@@ -838,7 +838,7 @@ def starlink_notification_abonnement_cron(request):
                 personne_contact = (
                     client.personne_contact or client.nom
                 ) if client else None
-                
+
                 nom_condition = (
                     client.nom
                     if not client.personne_contact
@@ -847,18 +847,18 @@ def starlink_notification_abonnement_cron(request):
                 
                 base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
                 response = requests.get(base_url, timeout=30)
-                
+
                 if response.status_code != 200:
                     erreurs.append({
                         'service_line': service_line,
                         'error': f'HTTP {response.status_code}'
                     })
                     continue
-                
+
                 data = response.json()
                 content = data.get('content', {})
                 results = content.get('results', [])
-                
+
                 if not results:
                     erreurs.append({
                         'service_line': service_line,
@@ -876,7 +876,7 @@ def starlink_notification_abonnement_cron(request):
                         'error': 'Aucun cycle de facturation trouvé'
                     })
                     continue
-                
+
                 # Prendre le cycle en cours (dernier de la liste)
                 current_cycle = billing_cycles[-1]
                 
@@ -937,7 +937,7 @@ def starlink_notification_abonnement_cron(request):
                     'startDateUtc': start_date_utc,
                     'expirationDateUtc': expiration_date_utc
                 })
-                
+
                 # Déterminer le type de notification
                 notification_type = None
                 if percentage >= 100:
@@ -946,14 +946,14 @@ def starlink_notification_abonnement_cron(request):
                     notification_type = 'WARNING'
                 else:
                     continue  # Pas de notification nécessaire
-                
+
                 # Vérifier si notification déjà envoyée récemment (24h)
                 derniere_notification = starlink_notification_consommation.objects.filter(
                     service_line=service_line,
                     type=notification_type,
                     client_id=client.id
                 ).first()
-                
+
                 if not derniere_notification:
                     # Préparer le message selon le type
                     if notification_type == 'WARNING':
@@ -979,7 +979,7 @@ def starlink_notification_abonnement_cron(request):
                             "NOMBRE_BLOCS": len(data_blocks)
                         }
                         send = send_email_auto(context)
-                    
+
                     # Stocker la notification en base
                     notification = starlink_notification_consommation.objects.create(
                         service_line=service_line,
@@ -995,7 +995,7 @@ def starlink_notification_abonnement_cron(request):
                         startDateUtc=start_date_utc,
                         expirationDateUtc=expiration_date_utc
                     )
-                    
+
                     notifications_envoyees.append({
                         'service_line': service_line,
                         'site': site,
@@ -1005,14 +1005,14 @@ def starlink_notification_abonnement_cron(request):
                         'limit_gb': round(total_amount_gb, 2),
                         'nombre_blocs': len(data_blocks)
                     })
-                
+
             except Exception as e:
                 erreurs.append({
                     'service_line': abonnement.service_line,
                     'error': str(e)
                 })
                 continue
-        
+
         return Response({
             'status': 'success',
             'total_abonnements': len(abonnements),
@@ -1021,7 +1021,7 @@ def starlink_notification_abonnement_cron(request):
             'details_notifications': notifications_envoyees,
             'details_erreurs': erreurs
         })
-        
+
     except Exception as e:
         return Response({
             'status': 'error',

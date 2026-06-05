@@ -24,6 +24,43 @@ from starlink_app.utils.audit_utils import (
 _pre_save_cache = {}
 
 
+def get_user_from_context(request, instance):
+    """
+    Récupère l'utilisateur depuis le contexte de la requête ou depuis l'instance.
+    Retourne (user, username, ip_address, user_agent)
+    """
+    user = None
+    username = None
+    ip_address = None
+    user_agent = None
+
+    if request:
+        # Essayer de récupérer depuis audit_context d'abord (plus fiable)
+        if hasattr(request, 'audit_context'):
+            user = request.audit_context.get('user')
+            username = request.audit_context.get('username')
+            ip_address = request.audit_context.get('ip_address')
+            user_agent = request.audit_context.get('user_agent')
+        else:
+            # Fallback : récupérer directement
+            user = get_current_user(request)
+            username = user.log_in if user and hasattr(user, 'log_in') else None
+            ip_address = get_client_ip(request)
+            user_agent = get_user_agent(request)
+
+    # Si pas de requête HTTP (shell, migration, etc.)
+    # Essayer de récupérer l'utilisateur depuis le modèle
+    if not user and instance:
+        if hasattr(instance, 'user_id') and instance.user_id:
+            user = instance.user_id
+            username = user.log_in if hasattr(user, 'log_in') else str(user)
+        elif hasattr(instance, 'created_by') and instance.created_by:
+            user = instance.created_by
+            username = user.log_in if hasattr(user, 'log_in') else str(user)
+
+    return user, username, ip_address, user_agent
+
+
 @receiver(post_save)
 def log_model_save(sender, instance, created, **kwargs):
     """
@@ -58,16 +95,7 @@ def log_model_save(sender, instance, created, **kwargs):
         old_values = _pre_save_cache.pop(cache_key, None)
 
     # Récupérer les informations utilisateur
-    user = None
-    username = None
-    ip_address = None
-    user_agent = None
-
-    if request:
-        user = get_current_user(request)
-        username = user.log_in if user else None
-        ip_address = get_client_ip(request)
-        user_agent = get_user_agent(request)
+    user, username, ip_address, user_agent = get_user_from_context(request, instance)
 
     # Créer le message d'audit
     message = format_audit_message(action, sender.__name__, instance.pk, user)
@@ -136,16 +164,7 @@ def log_model_delete(sender, instance, **kwargs):
     old_values = _pre_save_cache.pop(cache_key, None)
 
     # Récupérer les informations utilisateur
-    user = None
-    username = None
-    ip_address = None
-    user_agent = None
-
-    if request:
-        user = get_current_user(request)
-        username = user.log_in if user else None
-        ip_address = get_client_ip(request)
-        user_agent = get_user_agent(request)
+    user, username, ip_address, user_agent = get_user_from_context(request, instance)
 
     # Créer le message d'audit
     message = format_audit_message('DELETE', sender.__name__, instance.pk, user)
@@ -280,16 +299,7 @@ def log_custom_action(action, entity_type=None, entity_id=None,
     # Récupérer le contexte de la requête
     request = get_current_request()
 
-    user = None
-    username = None
-    ip_address = None
-    user_agent = None
-
-    if request:
-        user = get_current_user(request)
-        username = user.log_in if user else None
-        ip_address = get_client_ip(request)
-        user_agent = get_user_agent(request)
+    user, username, ip_address, user_agent = get_user_from_context(request, None)
 
     # Créer le log d'audit
     try:

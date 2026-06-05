@@ -23,5 +23,5 @@ class StarlinkClientKitAbonnement(models.Model):
 
     def __str__(self):
         return f"{self.code_client} - {self.site}" if self.code_client and self.site else f"Client Kit {self.id}"
-    
 
+# results.servicePlan.usageLimitGB

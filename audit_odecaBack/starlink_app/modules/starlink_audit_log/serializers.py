@@ -3,7 +3,6 @@ Serializers pour l'API d'audit logging.
 """
 from rest_framework import serializers
 from .models import AuditLog
-from gestionUtilisateur.models import admin_user
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
@@ -11,8 +10,14 @@ class AuditLogSerializer(serializers.ModelSerializer):
     Serializer complet pour les logs d'audit.
     Inclut toutes les informations et relations.
     """
-    action_display = serializers.CharField(source='get_action_display', read_only=True)
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    action_display = serializers.CharField(
+        source='get_action_display',
+        read_only=True
+    )
+    status_display = serializers.CharField(
+        source='get_status_display',
+        read_only=True
+    )
     changes_summary = serializers.SerializerMethodField()
     changed_fields = serializers.SerializerMethodField()
 
@@ -23,7 +28,7 @@ class AuditLogSerializer(serializers.ModelSerializer):
         model = AuditLog
         fields = [
             'id',
-            'user_id',
+            'user_id',  # ID de l'utilisateur (ForeignKey)
             'username',
             'user_details',
             'action',
@@ -68,13 +73,20 @@ class AuditLogListSerializer(serializers.ModelSerializer):
     Serializer simplifié pour la liste des logs d'audit.
     Optimisé pour les performances (moins de champs).
     """
-    action_display = serializers.CharField(source='get_action_display', read_only=True)
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    action_display = serializers.CharField(
+        source='get_action_display',
+        read_only=True
+    )
+    status_display = serializers.CharField(
+        source='get_status_display',
+        read_only=True
+    )
 
     class Meta:
         model = AuditLog
         fields = [
             'id',
+            'user_id',  # ID de l'utilisateur (ForeignKey)
             'username',
             'action',
             'action_display',
