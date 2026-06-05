@@ -5,6 +5,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from localisation_app.modules.syst_fonction.serialisers import I_SystFonctionSerializer
 from gestionUtilisateur.modules.admin_profil_user.serialisers import I_admin_profil_userSerializers
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
+from starlink_app.modules.starlink_client.serialisers import J_StarlinkClientSerializer
 
 class I_AdminUserSerializer2(FlexFieldsModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -16,12 +17,13 @@ class I_AdminUserSerializer2(FlexFieldsModelSerializer):
             'profil_id': I_admin_profil_userSerializers,
             'fonction_id': I_SystFonctionSerializer,
         }
-    
+
 class J_AdminUserSerializer2(FlexFieldsModelSerializer):
     password = serializers.CharField(write_only=True)
     profil_id = I_admin_profil_userSerializers()
     fonction_id = I_SystFonctionSerializer()
-   
+    client_id = J_StarlinkClientSerializer()
+
     class Meta:
         model = admin_user_new
         # model = admin_user
@@ -30,7 +32,7 @@ class J_AdminUserSerializer2(FlexFieldsModelSerializer):
         # expandable_fields = {
         #     'profil': I_admin_profil_userSerializers,
         #     'fonction': I_SystFonctionSerializer,
-        # }  
+        # }
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
     def get_token(cls, user):
@@ -42,12 +44,12 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['telephone'] = user.telephone
         token['code_societe'] = user.code_societe
         token['photo'] = user.photo.url if user.photo else 'N/A'
-        # token['color'] = user.color if user.color else 'N/A'  
+        # token['color'] = user.color if user.color else 'N/A'
         token['profil_id'] = getattr(user.profil_id, 'profil_id', 'N/A') if user.profil_id else 'N/A'
         token['fonction_id'] = getattr(user.fonction_id, 'id', 'N/A') if user.fonction_id else 'N/A'
         token['profil_descr'] = (getattr(user.profil_id, 'profil_descr', 'N/A') if user.profil_id else 'N/A')
         token['fonction_nom'] = (getattr(user.fonction_id, 'description', 'N/A') if user.fonction_id else 'N/A')
         # token['client_id'] = user.client_id if user.client_id else 'N/A'
         token['client_id'] = getattr(user.client_id, 'id', None)
- 
+
         return token
