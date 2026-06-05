@@ -1011,7 +1011,7 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 def starlink_notification_abonnement_cron(request):
     try:
         # Récupérer les abonnements actifs
-        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')[:40]  # Limiter à 40 pour éviter les appels API massifs
+        abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id') 
         
         notifications_envoyees = []
         current_cycle_data = []
