@@ -29,17 +29,17 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     is_superuser = models.BooleanField(default=False, db_column='is_superuser')
     date_create = models.DateTimeField(auto_now_add=True, db_column='date_create')
     color = models.CharField(max_length=50, null=True, db_column='color')
-    # client_id = models.IntegerField(null=True, db_column='client_id')
+    piece_justificatif = models.FileField(null=True, db_column='piece_justificatif')
     client_id = models.ForeignKey(StarlinkClient, null=True, on_delete=models.SET_NULL, db_column='client_id', related_name='admin_users')
-    
-    
+
+
     is_staff = None
     last_login = None
     groups=None
     user_permissions=None
-    
+
     USERNAME_FIELD = 'log_in'
-    
+
     objects = AdminUserManager()
 
     class Meta:
@@ -64,15 +64,15 @@ class admin_user_2(models.Model):
     date_create = models.DateTimeField(auto_now_add=True, db_column='date_create')
     color = models.CharField(max_length=50, null=True, db_column='color')
     client_id = models.IntegerField(null=True, db_column='client_id')
-    
+    piece_justificatif = models.FileField(null=True, db_column='piece_justificatif')
     is_staff = None
     last_login = None
     groups=None
     user_permissions=None
-     
+
     class Meta:
         managed=False
-        db_table = 'admin_user' 
+        db_table = 'admin_user'
 
     def __str__(self):
         return self.nom
