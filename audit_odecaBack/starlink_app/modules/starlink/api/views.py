@@ -919,9 +919,10 @@ def starlink_notification_abonnement_cron(request):
                 print(f"[{service_line}] {total_consumed_gb}/{total_amount_gb} GB ({percentage}%) — {len(blocks_to_use)} blocs actifs")
 
                 # ── Seuil de notification ────────────────────────────────────
+              
                 if percentage >= 100:
                     notification_type = 'CRITICAL'
-                elif percentage >= 70:
+                elif percentage >= 70 and percentage < 100:
                     notification_type = 'WARNING'
                 else:
                     continue  # Pas de notification nécessaire
