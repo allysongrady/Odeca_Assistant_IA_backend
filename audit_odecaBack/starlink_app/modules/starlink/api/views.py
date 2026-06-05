@@ -948,7 +948,7 @@ def starlink_notification_abonnement_cron(request):
                 getAllEmail = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
 
                 for email in getAllEmail:
-                    send_email_auto({
+                   context={
                         "EMAIL":          email,
                         "TEMPLATE":       template,
                         "TOT_CONSOMMATION": total_consumed_gb,
@@ -959,7 +959,8 @@ def starlink_notification_abonnement_cron(request):
                         "YEAR":           timezone.now().year,
                         "POURCENTAGE":    percentage,
                         "NOMBRE_BLOCS":   len(blocks_to_use),
-                    })
+                    }
+                   send_email_auto(context)
 
                 # ── Stocker la notification en base ──────────────────────────
                 starlink_notification_consommation.objects.create(
