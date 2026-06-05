@@ -23,7 +23,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     filterset_class = admin_userFilter
     search_fields = ['telephone','nom','prenom']
     permit_list_expands = ['profil_id','fonction_id']
-    
+
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         try:
@@ -38,7 +38,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
             serializer = I_AdminUserSerializer2(data=data)
             serializer.is_valid(raise_exception=True)
             user_created = serializer.save()
-            
+
             context = {
                 'nom': data.get("nom",""),
                 'prenom': data.get("prenom",""),
@@ -47,7 +47,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
                 'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
             }
 
-  
+
             # subject = 'Creation du compte'
             # from_email = settings.EMAIL_HOST_USER
             # to_email = data.get("log_in")
@@ -65,7 +65,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
                 {"error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-    
+
     def partial_update(self, request, *args, **kwargs):
         admin_id = request.data.get("admin_id")
         a_password = request.data.get("a_password")
@@ -112,9 +112,9 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
         serializer.save()
 
         return Response(serializer.data, status=status.HTTP_200_OK)
-    
-    
-            
+
+
+
 @api_view(['POST'])
 def insert_admin_user(request):
     try:
@@ -145,24 +145,6 @@ def insert_admin_user(request):
         serializer = I_AdminUserSerializer2(data=data)
         if serializer.is_valid():
             user = serializer.save(is_active=True)
-            
-            # try:
-            #     context = {
-            #         'nom': user.nom,
-            #         'prenom': user.prenom,
-            #         'nom_utilisateur': user.log_in,
-            #         'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
-            #     }
-            #     subject = 'Création de votre compte administrateur'
-            #     from_email = settings.EMAIL_HOST_USER
-            #     to_email = user.email_pro
-
-            #     html_message = render_to_string('send_mail.html', context)
-            #     message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
-            #     message.attach_alternative(html_message, "text/html")
-            #     message.send(fail_silently=True)
-            # except Exception as e:
-            #     print(f"[EMAIL ERROR] {e}")
 
             return Response(
                 {
@@ -203,16 +185,16 @@ def admin_user_delete_update(request, pk):
             return Response(status=status.HTTP_204_NO_CONTENT)
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
 
-    
+
+
 @api_view(['PATCH'])
-def change_password_admin(request): 
+def change_password_admin(request):
     try:
         _A_PASS_WORD=request.data.get('A_PASSWORD')
         _N_PASS_WORD=request.data.get('N_PASSWORD')
         _ADMIN_ID=request.data.get("admin_id")
-        
+
         user = admin_user_new.objects.get(admin_id=_ADMIN_ID)
     except admin_user_new.DoesNotExist:
         return Response({"errors": "Utilisateur non trouve"},status=status.HTTP_404_NOT_FOUND)
@@ -220,9 +202,74 @@ def change_password_admin(request):
     if not check_password(_A_PASS_WORD,user.password):
         return Response({"detail":" Ancien mot de passe incorrect "},status=status.HTTP_400_BAD_REQUEST)
     new_hashed_password = make_password(_N_PASS_WORD)
-    
+
     data={"password":new_hashed_password}
     serializer = I_AdminUserSerializer2(user, data=data ,partial=True)
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(['PATCH'])
+def update_admin_user_client(request):
+    """
+    Met à jour le client_id et/ou piece_justificatif d'un utilisateur admin.
+    Paramètres attendus:
+    - user_id (obligatoire): ID de l'utilisateur à mettre à jour
+    - client_id (optionnel): ID du client Starlink à associer
+    - piece_justificatif (optionnel): Fichier de pièce justificative
+    """
+    try:
+        user_id = request.data.get('user_id')
+
+        if not user_id:
+            return Response(
+                {"error": "Le paramètre 'user_id' est obligatoire"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Récupérer l'utilisateur
+        try:
+            user = admin_user_new.objects.get(admin_id=user_id)
+        except admin_user_new.DoesNotExist:
+            return Response(
+                {"error": "Utilisateur non trouvé"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Préparer les données à mettre à jour
+        data = {}
+
+        # Vérifier si client_id est fourni
+        if 'client_id' in request.data:
+            data['client_id'] = request.data.get('client_id')
+
+        # Vérifier si piece_justificatif est fourni
+        if 'piece_justificatif' in request.FILES:
+            data['piece_justificatif'] = request.FILES.get('piece_justificatif')
+
+        # Vérifier qu'au moins un champ est fourni
+        if not data:
+            return Response(
+                {"error": "Aucun champ à mettre à jour (client_id ou piece_justificatif requis)"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Mettre à jour l'utilisateur
+        serializer = I_AdminUserSerializer2(user, data=data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Utilisateur mis à jour avec succès",
+                "data": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+    except Exception as e:
+        return Response(
+            {"error": f"Erreur lors de la mise à jour: {str(e)}"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
