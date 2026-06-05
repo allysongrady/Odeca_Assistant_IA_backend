@@ -25,7 +25,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
     # Filtres de recherche
     reponse = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par réponse")
     docu_path = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par chemin document")
-    
+
     # Filtres exacts
     declaration_id = filters.NumberFilter(help_text="Filtrer par ID de la déclaration")
     declaration_sujet = filters.CharFilter(
@@ -33,14 +33,14 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par sujet de la déclaration"
     )
-    
+
     declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
     declaration_statut_description = filters.CharFilter(
         field_name='declaration_statut_id__description',
         lookup_expr='icontains',
         help_text="Recherche par description du statut"
     )
-    
+
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
     nom = filters.CharFilter(
         field_name='user_id__nom',
@@ -88,17 +88,17 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
         field_name='user_id__fonction_id',
         help_text="Filtrer par fonction_id de l'utilisateur"
     )
-    
+
     # Filtres de plage
     id_min = filters.NumberFilter(field_name='id', lookup_expr='gte', help_text="ID minimum")
     id_max = filters.NumberFilter(field_name='id', lookup_expr='lte', help_text="ID maximum")
-    
+
     date_reponse_min = filters.DateTimeFilter(field_name='date_reponse', lookup_expr='gte', help_text="Date de réponse minimum")
     date_reponse_max = filters.DateTimeFilter(field_name='date_reponse', lookup_expr='lte', help_text="Date de réponse maximum")
-    
+
     # Filtre de recherche globale
     search = filters.CharFilter(method='filter_search', help_text="Recherche globale")
-    
+
     def filter_search(self, queryset, name, value):
         if value:
             return queryset.filter(
@@ -115,7 +115,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
                 Q(user_id__code_societe__icontains=value)
             )
         return queryset
-    
+
     class Meta:
         model = StarlinkDeclarationReponse
         fields = [
@@ -157,12 +157,12 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #         'declaration_statut_id',
 #         'user_id',
 #     ]
-    
+
 #     def get_serializer_class(self):
 #         if self.action in ['list', 'retrieve']:
 #             return self.serializer_class_read
 #         return self.serializer_class_write
-    
+
 #     def get_queryset(self):
 #         if getattr(self, 'action', None) == 'groupees_par_declaration':
 #             queryset = self.queryset.all()
@@ -177,8 +177,8 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #             'declaration_statut_id',
 #             'user_id'
 #         )
-    
-      
+
+
 #     def perform_create(self, serializer):
 #         """
 #         Lors de la création d'une réponse, met à jour automatiquement
@@ -258,20 +258,20 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #             declaration.save(update_fields=['declaration_statut_id'])
 
 #         return reponse
-        
+
 #     def perform_update(self, serializer):
 #         """
-#         Lors de la mise à jour d'une réponse, met à jour automatiquement 
+#         Lors de la mise à jour d'une réponse, met à jour automatiquement
 #         le statut de la déclaration si le statut de la réponse change
 #         """
 #         reponse = serializer.save()
-        
+
 #         # Mettre à jour le statut de la déclaration
 #         if reponse.declaration_statut_id:
 #             declaration = reponse.declaration_id
 #             declaration.declaration_statut_id = reponse.declaration_statut_id
 #             declaration.save(update_fields=['declaration_statut_id'])
-        
+
 #         return reponse
 
 #     @action(detail=False, methods=['get'], url_path='groupees-par-declaration')
@@ -290,7 +290,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #             'kit_id__type_abonnement',
 #             'kit_id__gestionnaire_id',
 #         ).prefetch_related('reponses__user_id', 'reponses__declaration_statut_id')
-        
+
 #         # Appliquer les filtres si nécessaires
 #         declaration_id = request.query_params.get('declaration_id')
 #         client_id = request.query_params.get('client_id')
@@ -305,7 +305,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #             declarations = declarations.filter(user_id__admin_id=user_id)
 #         if reponse_client_id:
 #             declarations = declarations.filter(reponses__client_id=reponse_client_id).distinct()
-        
+
 #         # Construire la réponse personnalisée
 #         results = []
 #         for declaration in declarations:
@@ -314,7 +314,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #                 declaration,
 #                 expand=['created_by']
 #             ).data
-            
+
 #             # Récupérer toutes les réponses pour cette déclaration
 #             reponses = StarlinkDeclarationReponse.objects.filter(
 #                 declaration_id=declaration.id
@@ -363,7 +363,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #                     } if reponse.user_id else None
 #                 }
 #                 reponses_data.append(reponse_data)
-            
+
 #             # Construire l'objet final
 #             result = {
 #                 'declaration': declaration_data,
@@ -372,7 +372,7 @@ class StarlinkDeclarationReponseFilter(filters.FilterSet):
 #                 'nombre_reponses_non_lues': sum(1 for r in reponses_data if r.get('statut') == 0 or r.get('statut') is None),
 #             }
 #             results.append(result)
-        
+
 #         return Response({
 #             'count': len(results),
 #             'results': results
@@ -442,13 +442,13 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     #         declaration = reponse.declaration_id
     #         declaration.declaration_statut_id = reponse.declaration_statut_id
     #         declaration.save(update_fields=['declaration_statut_id'])
-            
-    #     #-------------------------------------------------------------------------- 
-        
+
+    #     #--------------------------------------------------------------------------
+
     #     emailClient = None
     #     if reponse.declaration_id:
     #         emailClient = reponse.declaration_id.kit_id.client_id
-            
+
     #     template = None
 
     #     PRENOM_CLIENT = (
@@ -468,12 +468,12 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     #         if PERSONNE_CONTACT and PRENOM_CLIENT
     #         else PRENOM_CLIENT
     #     )
-        
-     
-        
+
+
+
     #     clientTel = emailClient.telephone if emailClient else None
     #     clientEmail = emailClient.email if emailClient else None
-        
+
 
     #     TYPE_DEMANDE = (
     #         reponse.declaration_id.declaration_type_id.description
@@ -481,7 +481,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     #         else None
     #     )
     #     code_declaration=reponse.declaration_id.code_declaration if reponse.declaration_id else None
-        
+
 
     #     if not reponse.user_id:
     #         template = "starlink_declaration_reponse_resolution_ticket.html"
@@ -490,9 +490,9 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     #             f"Ticket {code_declaration}"
     #         )
     #     else:
-    #         template = "starlink_declaration_reponse_creation_ticket_01.html" 
+    #         template = "starlink_declaration_reponse_creation_ticket_01.html"
     #         object_email=  TYPE_DEMANDE
-    #     #--------------------------------------------------------------------------    
+    #     #--------------------------------------------------------------------------
 
     #     # Email uniquement à la création
     #     if send_email:
@@ -514,7 +514,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
     #         )
 
 
-           
+
 
     #         context = {
     #             'SUBJECT':        object_email,
@@ -580,7 +580,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             if PERSONNE_CONTACT and PRENOM_CLIENT
             else PRENOM_CLIENT
         )
-        
+
         status_description = None
         if reponse.statut:
             try:
@@ -589,7 +589,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             except (ValueError, TypeError):
                 status_description = None
 
-        
+
 
         clientTel   = emailClient.telephone if emailClient else None
         clientEmail = emailClient.email     if emailClient else None
@@ -630,9 +630,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             context = {
                 'SUBJECT':               object_email,
-                'EMAIL':                 clientEmail,
+                'EMAIL':                 "alexis@mediabox.bi",
+                # 'EMAIL':                 clientEmail,
                 'SUJET_TICKET':          object_email,
-                'CC':                    emailCopie,
+                'CC':                    'christa@mediabox.bi',
+                # 'CC':                    emailCopie,
                 'STATUS':                status_description,
                 'CONTACT':               "(+257) 76 126 000",
                 'PRENOM_CLIENT':         PRENOM_CLIENT,

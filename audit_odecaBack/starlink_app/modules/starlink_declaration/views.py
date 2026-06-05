@@ -14,7 +14,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
     code_declaration = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par code déclaration")
     code_declaration_exact = filters.CharFilter(field_name='code_declaration', lookup_expr='exact', help_text="Code déclaration exact")
     docu_path = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par chemin document")
-    
+
     # Filtres sur kit
     kit_id = filters.NumberFilter(help_text="Filtrer par ID du kit")
     kit_code_client = filters.CharFilter(
@@ -40,14 +40,14 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par description du type"
     )
-    
+
     declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
     declaration_statut_description = filters.CharFilter(
         field_name='declaration_statut_id__description',
         lookup_expr='icontains',
         help_text="Recherche par description du statut"
     )
-    
+
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
     nom = filters.CharFilter(
         field_name='user_id__nom',
@@ -86,17 +86,17 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         field_name='user_id__fonction_id',
         help_text="Filtrer par fonction_id de l'utilisateur"
     )
-    
+
     # Filtres de plage
     id_min = filters.NumberFilter(field_name='id', lookup_expr='gte', help_text="ID minimum")
     id_max = filters.NumberFilter(field_name='id', lookup_expr='lte', help_text="ID maximum")
-    
+
     date_creation_min = filters.DateTimeFilter(field_name='date_creation', lookup_expr='gte', help_text="Date de création minimum")
     date_creation_max = filters.DateTimeFilter(field_name='date_creation', lookup_expr='lte', help_text="Date de création maximum")
-    
+
     # Filtre de recherche globale
     search = filters.CharFilter(method='filter_search', help_text="Recherche globale")
-    
+
     def filter_search(self, queryset, name, value):
         if value:
             return queryset.filter(
@@ -116,7 +116,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
                 Q(user_id__telephone__icontains=value)
             )
         return queryset
-    
+
     class Meta:
         model = StarlinkDeclaration
         fields = [
@@ -157,53 +157,53 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'created_by',
         'kit_id',
     ]
-    
-    
-    # def perform_create(self, serializer):
-    #     """
-    #     Lors de la création d'une déclaration, génère automatiquement un code unique
-    #     et associe l'utilisateur connecté à la déclaration
-    #     """
-    #     reponse = serializer.save()
 
-    #     emailCopie = [
-    #         # 'bimotiva1@gmail.com',
-    #         # 'chriscedrick4@gmail.com',
-    #         'jean.luc@mediabox.bi',
-    #         'alexis@mediabox.bi',
-    #         'martin@mediabox.bi'
-    #     ]
-    #     # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
-    #     NUMERO_TICKET= f"#{reponse.id:04d}" if reponse else None
-    #     object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
 
-    #     # Récupération du client
-    #     emailClient = reponse.kit_id.client_id
+    def perform_create(self, serializer):
+        """
+        Lors de la création d'une déclaration, génère automatiquement un code unique
+        et associe l'utilisateur connecté à la déclaration
+        """
+        reponse = serializer.save()
 
-    #     context = {
-    #         'SUBJECT': object_email,
-    #         # 'EMAIL': emailClient.email if emailClient else None,
-    #         'EMAIL': "christa@mediabox.bi",
-    #         'SUJET_TICKET': object_email,
-    #         'CC': emailCopie,
-    #         'CONTACT': "(+257) 76 126 000",
-    #         'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
-    #         'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
-    #         'DATE_CREATION': (
-    #             reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-    #             if reponse else None
-    #         ),
-    #         'NUMERO_TICKET':NUMERO_TICKET,
-    #         'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
-    #     }
+        emailCopie = [
+            # 'bimotiva1@gmail.com',
+            # 'chriscedrick4@gmail.com',
+            'jean.luc@mediabox.bi',
+            'alexis@mediabox.bi',
+            'martin@mediabox.bi'
+        ]
+        # emailCopie = ['starlink@mediabox.bi', 'alexis@mediabox.bi']
+        NUMERO_TICKET= f"#{reponse.id:04d}" if reponse else None
+        object_email = f"Confirmation de prise en charge de votre demande – Ticket {NUMERO_TICKET}"
 
-    #     send_email_auto_with_copie(context)
-    
+        # Récupération du client
+        emailClient = reponse.kit_id.client_id
+
+        context = {
+            'SUBJECT': object_email,
+            # 'EMAIL': emailClient.email if emailClient else None,
+            'EMAIL': "alexis@mediabox.bi",
+            'SUJET_TICKET': object_email,
+            'CC': emailCopie,
+            'CONTACT': "(+257) 76 126 000",
+            'STATUS': reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
+            'PRENOM_CLIENT': emailClient.nom if emailClient else "Client",
+            'DATE_CREATION': (
+                reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
+                if reponse else None
+            ),
+            'NUMERO_TICKET':NUMERO_TICKET,
+            'TEMPLATE': 'starlink_declaration_reponse_creation_ticket.html',
+        }
+
+        send_email_auto_with_copie(context)
+
     def get_serializer_class(self):
         if self.action in ['list', 'retrieve']:
             return self.serializer_class_read
         return self.serializer_class_write
-    
+
     def get_queryset(self):
         queryset = super().get_queryset()
         return queryset.select_related('declaration_type_id', 'declaration_statut_id', 'user_id', 'kit_id')
