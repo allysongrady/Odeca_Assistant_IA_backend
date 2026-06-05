@@ -932,62 +932,63 @@ def starlink_notification_abonnement_cron(request):
                     service_line=service_line,
                     type=notification_type,
                     client_id=client.id if client else None,
-                ).exists()
+                ).first()
+                
+               
 
-                if deja_notifie:
-                    continue
+                if not deja_notifie:  
 
-                # ── Préparer et envoyer l'email ──────────────────────────────
-                if notification_type == 'WARNING':
-                    template = "starlink_notification_consommation_80.html"
-                    subject  = "Alerte – Utilisation à 70% de votre abonnement Starlink"
-                else:
-                    template = "starlink_notification_consommation_100.html"
-                    subject  = "Action requise – Abonnement Starlink arrivé à 100%"
+                    # ── Préparer et envoyer l'email ──────────────────────────────
+                    if notification_type == 'WARNING':
+                        template = "starlink_notification_consommation_80.html"
+                        subject  = "Alerte – Utilisation à 70% de votre abonnement Starlink"
+                    else:
+                        template = "starlink_notification_consommation_100.html"
+                        subject  = "Action requise – Abonnement Starlink arrivé à 100%"
 
-                # getAllEmail = [clientEmail, 'alexis@mediabox.bi', 'starlink_client_support@mediabox.bi', 'christa@mediabox.bi']
-                getAllEmail = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
+                    # getAllEmail = [clientEmail, 'alexis@mediabox.bi', 'starlink_client_support@mediabox.bi', 'christa@mediabox.bi']
+                    getAllEmail = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
 
-                for email in getAllEmail:
-                   context={
-                        "EMAIL":          email,
-                        "TEMPLATE":       template,
-                        "TOT_CONSOMMATION": total_consumed_gb,
-                        "MON_BOUQUET":    total_amount_gb,
-                        "SUBJECT":        subject,
-                        "NOM_SITE":       site,
-                        "NOM_ENTREPRISE": nom_condition,
-                        "YEAR":           timezone.now().year,
-                        "POURCENTAGE":    percentage,
-                        "NOMBRE_BLOCS":   len(blocks_to_use),
-                    }
-                   send_email_auto(context)
+                    for email in getAllEmail:
+                        context={
+                            "EMAIL":          email,
+                            "TEMPLATE":       template,
+                            "TOT_CONSOMMATION": total_consumed_gb,
+                            "MON_BOUQUET":    total_amount_gb,
+                            "SUBJECT":        subject,
+                            "NOM_SITE":       site,
+                            "NOM_ENTREPRISE": nom_condition,
+                            "YEAR":           timezone.now().year,
+                            "POURCENTAGE":    percentage,
+                            "NOMBRE_BLOCS":   len(blocks_to_use),
+                        }
+                        send_email_auto(context)
 
-                # ── Stocker la notification en base ──────────────────────────
-                starlink_notification_consommation.objects.create(
-                    service_line        = service_line,
-                    site                = site,
-                    client_id_id        = client.id if client else None,
-                    code_client         = code_client,
-                    type                = notification_type,
-                    percentage          = percentage,
-                    data_usage          = total_consumed_gb,
-                    data_limit          = total_amount_gb,
-                    message             = subject,
-                    status              = 1,
-                    startDateUtc        = start_date_utc,
-                    expirationDateUtc   = expiration_date_utc,
-                )
+                    # ── Stocker la notification en base ──────────────────────────
+                    starlink_notification_consommation.objects.create(
+                        service_line        = service_line,
+                        site                = site,
+                        client_id_id        = client.id if client else None,
+                        code_client         = code_client,
+                        type                = notification_type,
+                        percentage          = percentage,
+                        data_usage          = total_consumed_gb,
+                        data_limit          = total_amount_gb,
+                        message             = subject,
+                        status              = 1,
+                        startDateUtc        = start_date_utc,
+                        expirationDateUtc   = expiration_date_utc,
+                    )
 
-                notifications_envoyees.append({
-                    'service_line': service_line,
-                    'site':         site,
-                    'type':         notification_type,
-                    'percentage':   percentage,
-                    'consumed_gb':  total_consumed_gb,
-                    'limit_gb':     total_amount_gb,
-                    'nombre_blocs': len(blocks_to_use),
-                })
+                    notifications_envoyees.append({
+                        'service_line': service_line,
+                        'site':         site,
+                        'type':         notification_type,
+                        'percentage':   percentage,
+                        'consumed_gb':  total_consumed_gb,
+                        'limit_gb':     total_amount_gb,
+                        'nombre_blocs': len(blocks_to_use),
+                    })
 
             except Exception as e:
                 erreurs.append({'service_line': abonnement.service_line, 'error': str(e)})
