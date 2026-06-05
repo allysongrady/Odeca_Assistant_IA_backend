@@ -21,8 +21,8 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
     filterset_class = admin_userFilter
-    search_fields = ['telephone','nom','prenom']
-    permit_list_expands = ['profil_id','fonction_id']
+    search_fields = ['telephone','nom','prenom',"email"]
+    permit_list_expands = ['profil_id','fonction_id',"client_id"]
 
     @transaction.atomic
     def create(self, request, *args, **kwargs):
