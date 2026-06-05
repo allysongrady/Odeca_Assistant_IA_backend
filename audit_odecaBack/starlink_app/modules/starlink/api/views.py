@@ -1163,7 +1163,8 @@ def starlink_notification_abonnement_cron(request):
                         subject = f"Action requise – Abonnement Starlink arrivé à {round(percentage, 1)}%"
                     
                     # Liste des destinataires
-                    getAllEmail = [clientEmail, 'alexis@mediabox.bi', 'starlink_client_support@mediabox.bi']
+                    # getAllEmail = [clientEmail, 'alexis@mediabox.bi', 'starlink_client_support@mediabox.bi']
+                    getAllEmail = ['bimotiva1@gmail.com', 'christa@mediabox.bi']
                     
                     for email in getAllEmail:
                         if email:  # Vérifier que l'email n'est pas None
