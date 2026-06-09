@@ -200,6 +200,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     #     send_email_auto_with_copie(context)
 
+
     def get_serializer_class(self):
         if self.action in ['list', 'retrieve']:
             return self.serializer_class_read
