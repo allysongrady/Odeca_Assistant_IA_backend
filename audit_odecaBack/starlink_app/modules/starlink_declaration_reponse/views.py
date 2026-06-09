@@ -630,11 +630,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             context = {
                 'SUBJECT':               object_email,
-                'EMAIL':                 "alexis@mediabox.bi",
+                'EMAIL':                 "bimotiva1@gmail.com",
                 # 'EMAIL':                 clientEmail,
                 'SUJET_TICKET':          object_email,
-                'CC':                    'christa@mediabox.bi',
-                # 'CC':                    emailCopie,
+                # 'CC':                    'christa@mediabox.bi',
+                'CC':                    emailCopie,
                 'STATUS':                status_description,
                 'CONTACT':               "(+257) 76 126 000",
                 'PRENOM_CLIENT':         PRENOM_CLIENT,
