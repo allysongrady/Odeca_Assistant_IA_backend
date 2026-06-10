@@ -230,7 +230,7 @@ def test_email_template(request):
         context = {
             'SUBJECT': 'Email de test',
             'TEMPLATE': 'email_test.html',  # Adaptez votre chemin
-            'EMAIL': ['bimotiva1@gmail.com'],  # Destinataire(s)
+            'EMAIL': 'bimotiva1@gmail.com',  # Destinataire(s)
             # Optionnel: avec pièce jointe
             # 'ATTACHMENT': '/path/to/file.pdf',
             # Ou plusieurs fichiers
