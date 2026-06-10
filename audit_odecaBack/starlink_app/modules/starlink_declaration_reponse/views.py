@@ -323,6 +323,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         PRENOM_CLIENT = emailClient.nom if emailClient else None
         PRENOM_CLIENT_01 = emailClient_01.nom if emailClient_01 else None
 
+        PERSONNE_CONTACT_01 = (
+            emailClient_01.personne_contact
+            if emailClient_01 and emailClient_01.personne_contact
+            else None
+        )
         PERSONNE_CONTACT = (
             emailClient.personne_contact
             if emailClient and emailClient.personne_contact
@@ -333,6 +338,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
             if PERSONNE_CONTACT and PRENOM_CLIENT
             else PRENOM_CLIENT
+        )
+        PERSONNE_CONTACT_NOM_01 = (
+            f"{PERSONNE_CONTACT_01} - {PRENOM_CLIENT_01}"
+            if PERSONNE_CONTACT_01 and PRENOM_CLIENT_01
+            else PRENOM_CLIENT_01
         )
 
         status_description = None
@@ -361,10 +371,10 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
         if not reponse.user_id:
             template     = "starlink_declaration_reponse_resolution_ticket.html"
-            object_email = TYPE_DEMANDE
+            object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
         else:
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
-            object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
+            object_email = TYPE_DEMANDE
 
         # --------------------------------------------------------------------------
         if send_email:
@@ -397,8 +407,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'TEL_CLIENT':            clientTel,
                 'EMAIL_CLIENT':          clientEmail,
                 'CODE_DECLARATION':      code_declaration,
-                # 'PERSONNE_CONTACT_NOM':  PERSONNE_CONTACT_NOM,
-                'PERSONNE_CONTACT_NOM':  PRENOM_CLIENT_01,
+                'PERSONNE_CONTACT_NOM':  PERSONNE_CONTACT_NOM_01,
+                
                 'TYPE_DEMANDE':          TYPE_DEMANDE,
                 'SOLUTION':           reponse.declaration_id.commentaire if reponse.declaration_id else None,
                 'DATE_CLOTURE':          reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_reponse else None,
