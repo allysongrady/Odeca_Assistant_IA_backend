@@ -213,6 +213,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Template selon qui crée ───────────────────────────────────────────
         # user_id absent = côté client, présent = côté Mediabox
+        DATE_OUVERTURE=None
         if not validated_data.get("created_by"):
             # client envois a mediabox (suport)
             template = "starlink_declaration_reponse_resolution_ticket.html"
