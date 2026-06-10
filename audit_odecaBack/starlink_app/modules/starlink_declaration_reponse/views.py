@@ -312,10 +312,16 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         emailClient = None
         if reponse.declaration_id and reponse.declaration_id.kit_id:
             emailClient = reponse.declaration_id.kit_id.client_id  # peut encore être None si client_id est nullable
+        
+        emailClient_01 = None
+        if reponse.user_id and reponse.user_id.client_id:
+            emailClient_01 = reponse.user_id.client_id  # peut encore être None si client_id est nullable
+
 
         template = None
 
         PRENOM_CLIENT = emailClient.nom if emailClient else None
+        PRENOM_CLIENT_01 = emailClient_01.nom if emailClient_01 else None
 
         PERSONNE_CONTACT = (
             emailClient.personne_contact
@@ -385,7 +391,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'CC':                    emailCopie,
                 'STATUS':                status_description,
                 'CONTACT':               "(+257) 76 126 000",
-                'PRENOM_CLIENT':         PRENOM_CLIENT,
+                'PRENOM_CLIENT':         PRENOM_CLIENT_01,
                 'DATE_OUVERTURE':        reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
                 'DATE_CREATION':         reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
                 'TEL_CLIENT':            clientTel,
