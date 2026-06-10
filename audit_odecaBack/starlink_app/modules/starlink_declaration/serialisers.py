@@ -335,11 +335,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             else None
         )
         
-        PERSONNE_CONTACT_NOM_1 = (
-            f"{PERSONNE_CONTACT_1} - {PRENOM_CLIENT_1}"
-            if PERSONNE_CONTACT_1 and PRENOM_CLIENT_1
-            else PRENOM_CLIENT_1
-        )
+        PERSONNE_CONTACT_NOM_1 = PRENOM_CLIENT_1
 #========================================================================
         NUMERO_TICKET    = f"#{reponse.id:04d}"
         code_declaration = reponse.code_declaration
