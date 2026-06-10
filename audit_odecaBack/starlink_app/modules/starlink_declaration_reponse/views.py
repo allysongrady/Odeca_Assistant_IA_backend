@@ -254,9 +254,26 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         )
 
         if not reponse.user_id:
+            # client envois a mediabox (suport)
+            email_to_support=StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
+            PRENOM_CLIENT_01 = email_to_support.nom if email_to_support else None
+            PERSONNE_CONTACT_01 = (
+                email_to_support.personne_contact
+                if email_to_support and email_to_support.personne_contact
+                else None
+            )
+            PERSONNE_CONTACT_NOM_01 = (
+            f"{PERSONNE_CONTACT_01} - {PRENOM_CLIENT_01}"
+            if PERSONNE_CONTACT_01 and PRENOM_CLIENT_01
+            else PRENOM_CLIENT_01
+        )
+            clientEmail=email_to_support.email 
+            clientTel=email_to_support.telephone
+            
             template     = "starlink_declaration_reponse_resolution_ticket.html"
             object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
         else:
+            # mediabox envois au client
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
             object_email = TYPE_DEMANDE
 
@@ -292,6 +309,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'EMAIL_CLIENT':          clientEmail,
                 'CODE_DECLARATION':      code_declaration,
                 'PERSONNE_CONTACT_NOM':  PERSONNE_CONTACT_NOM_01,
+              
                 
                 'TYPE_DEMANDE':          TYPE_DEMANDE,
                 'SOLUTION':           reponse.declaration_id.commentaire if reponse.declaration_id else None,
