@@ -216,6 +216,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         if not validated_data.get("created_by"):
             # client envois a mediabox (suport)
             template = "starlink_declaration_reponse_resolution_ticket.html"
+            DATE_OUVERTURE=reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_creation else None
            
         else:
             template = "starlink_declaration_reponse_creation_ticket_01.html"
@@ -251,6 +252,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'TYPE_DEMANDE':         type_demande,
                 'TEL_CLIENT':           clientTel_1,
                 'EMAIL_CLIENT':         clientEmail_1,
+                'DATE_OUVERTURE':         DATE_OUVERTURE,
                 'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
                 'NUMERO_TICKET':        NUMERO_TICKET,
                 'DESCRIPTION':          reponse.commentaire,
