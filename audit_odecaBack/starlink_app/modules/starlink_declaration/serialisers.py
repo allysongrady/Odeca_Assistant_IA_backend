@@ -340,50 +340,48 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             template = "starlink_declaration_reponse_resolution_ticket.html"
 
         # ── Destinataires (filtrer les None) ──────────────────────────────────
-        tous_emails = [e for e in [
+        tous_emails = [
             # clientEmail,
             # 'alexis@mediabox.bi',
             # 'starlink_client_support@mediabox.bi',
             'christa@mediabox.bi',
             'bimotiva1@mediabox.bi',
-        ] if e]
+        ] 
 
-        if not tous_emails:
-            print(f"[WARNING] Aucun email valide pour {code_declaration}")
-            return reponse
-
+      
+        for email in tous_emails:
         # ── Contexte email ────────────────────────────────────────────────────
         # send_email_auto supporte les Django File objects directement
         # donc on passe uploaded_file tel quel (pas besoin du chemin absolu)
-        context = {
-            'SUBJECT':              object_email,
-            'EMAIL':                tous_emails,        # send_email_auto gère les listes
-            'SUJET_TICKET':         object_email,
-            'CODE_DECLARATION':     code_declaration,
-            'CC':                   [],                 # déjà tous dans EMAIL
-            'CONTACT':              "(+257) 76 126 000",
-            'STATUS': (
-                reponse.declaration_statut_id.description
-                if reponse.declaration_statut_id else None
-            ),
-            'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM,
-            'PRENOM_CLIENT':        PRENOM_CLIENT,
-            'PERSONNE_CONTACT':     PERSONNE_CONTACT,
-            'TYPE_DEMANDE':         type_demande,
-            'TEL_CLIENT':           clientTel,
-            'EMAIL_CLIENT':         clientEmail,
-            'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
-            'NUMERO_TICKET':        NUMERO_TICKET,
-            'DESCRIPTION':          reponse.commentaire,
-            'TEMPLATE':             template,
-            'ATTACHMENT':           uploaded_file,      # Django File — supporté par send_email_auto
-            'YEAR':                 timezone.now().year,
-        }
+            context = {
+                'SUBJECT':              object_email,
+                'EMAIL':                email,        # send_email_auto gère les listes
+                'SUJET_TICKET':         object_email,
+                'CODE_DECLARATION':     code_declaration,
+                'CC':                   [],                 # déjà tous dans EMAIL
+                'CONTACT':              "(+257) 76 126 000",
+                'STATUS': (
+                    reponse.declaration_statut_id.description
+                    if reponse.declaration_statut_id else None
+                ),
+                'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM,
+                'PRENOM_CLIENT':        PRENOM_CLIENT,
+                'PERSONNE_CONTACT':     PERSONNE_CONTACT,
+                'TYPE_DEMANDE':         type_demande,
+                'TEL_CLIENT':           clientTel,
+                'EMAIL_CLIENT':         clientEmail,
+                'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+                'NUMERO_TICKET':        NUMERO_TICKET,
+                'DESCRIPTION':          reponse.commentaire,
+                'TEMPLATE':             template,
+                'ATTACHMENT':           uploaded_file,      # Django File — supporté par send_email_auto
+                'YEAR':                 timezone.now().year,
+            }
 
-        try:
-            send_email_auto(context)
-        except Exception as e:
-            print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+            try:
+                send_email_auto(context)
+            except Exception as e:
+                print(f"[ERREUR EMAIL] {code_declaration} : {e}")
 
         return reponse
     #==============================================================================   
