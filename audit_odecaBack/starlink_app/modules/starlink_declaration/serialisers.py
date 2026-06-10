@@ -215,9 +215,10 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         # user_id absent = côté client, présent = côté Mediabox
         if not validated_data.get("created_by"):
             # client envois a mediabox (suport)
-            template = "starlink_declaration_reponse_creation_ticket_01.html"
-        else:
             template = "starlink_declaration_reponse_resolution_ticket.html"
+           
+        else:
+            template = "starlink_declaration_reponse_creation_ticket_01.html"
 
         # ── Destinataires (filtrer les None) ──────────────────────────────────
         tous_emails = [
