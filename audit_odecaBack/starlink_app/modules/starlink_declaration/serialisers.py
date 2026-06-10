@@ -151,140 +151,6 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             'kit_id': {'required': False, 'allow_null': True},
         }
 
-    # def create(self, validated_data):
-
-    #     uploaded_file = validated_data.pop('docu_file', None)
-
-    #     type_id = validated_data.get('declaration_type_id')
-    #     type_pk = type_id.pk if hasattr(type_id, 'pk') else type_id
-
-    #     validated_data['code_declaration'] = generate_code_declaration(type_pk)
-
-    #     attachment_data = None
-
-    #     # ✅ Gestion fichier
-    #     if uploaded_file:
-
-    #         attachment_data = save_declaration_file(
-    #             uploaded_file,
-    #             validated_data['code_declaration']
-    #         )
-
-    #         # ✅ Enregistrer chemin relatif en DB
-    #         validated_data['docu_path'] = attachment_data["relative_path"]
-
-    #     # ✅ Création objet
-    #     reponse = super().create(validated_data)
-
-    #     NUMERO_TICKET = f"#{reponse.id:04d}"
-
-    #     type_demande = (
-    #         reponse.declaration_type_id.description
-    #         if reponse.declaration_type_id
-    #         else None
-    #     )
-    #     object_email = type_demande or f"Ticket {NUMERO_TICKET}"
-
-        
-
-    #     emailClient = reponse.kit_id.client_id if reponse.kit_id else None
-    #     clientEmail = emailClient.email if emailClient else None
-    #     clientTel = emailClient.telephone if emailClient else None
-    #     code_declaration=reponse.code_declaration if reponse.code_declaration else None
-        
-    #     emailCopie = [
-    #         clientEmail,
-    #         'alexis@mediabox.bi',
-    #         'starlink_client_support@mediabox.bi',
-    #         'christa@mediabox.bi',
-    #     ]
-    #     # emailCopie = [
-    #     #     'chriscedrick4@gmail.com',
-    #     #     'alexis@mediabox.bi',
-    #     #     # 'jeanluckashindi812@gmail.com',
-    #     # ]
-    #     template = None
-
-    #     PRENOM_CLIENT = (
-    #         emailClient.nom
-    #         if emailClient
-    #         else None
-    #     )
-
-    #     PERSONNE_CONTACT = (
-    #         emailClient.personne_contact
-    #         if emailClient and emailClient.personne_contact
-    #         else None
-    #     )
-
-    #     PERSONNE_CONTACT_NOM = (
-    #         f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
-    #         if PERSONNE_CONTACT and PRENOM_CLIENT
-    #         else PRENOM_CLIENT
-    #     )
-        
-
-            
-                
-
-    #     TYPE_DEMANDE = type_demande
-    #     statut_desc=False
-
-    #     if not validated_data.get("user_id"):
-    #         # client 
-    #         # template = "starlink_declaration_reponse_creation_ticket.html"
-    #         template = "starlink_declaration_reponse_creation_ticket_01.html"
-            
-            
-       
-    #     else:
-    #         # mediabox
-    #         template = "starlink_declaration_reponse_resolution_ticket.html"
-            
-            
-   
-        
-
-    #     # ✅ Envoi emails
-    #     for itemEmail in emailCopie:
-
-    #         context = {
-    #             'SUBJECT': object_email,
-    #             'EMAIL': itemEmail,
-    #             # 'EMAIL': "chriscedrick4@gmail.com",
-    #             'SUJET_TICKET': object_email,
-    #             'CODE_DECLARATION': code_declaration,
-    #             'CC': emailCopie,
-    #             'CONTACT': "(+257) 76 126 000",
-    #             'STATUS': (
-    #                 reponse.declaration_statut_id.description
-    #                 if reponse.declaration_statut_id
-    #                 else None
-    #             ),
-    #             'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM,
-    #             'PRENOM_CLIENT': PRENOM_CLIENT,
-    #             'PERSONNE_CONTACT': PERSONNE_CONTACT,
-    #             'TYPE_DEMANDE': TYPE_DEMANDE,
-    #             'TEL_CLIENT': clientTel,
-    #             'EMAIL_CLIENT': clientEmail,
-    #             'DATE_CREATION': (
-    #                 reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-    #             ),
-    #             'NUMERO_TICKET': NUMERO_TICKET,
-    #             'DESCRIPTION': reponse.commentaire,
-    #             'TEMPLATE': template,
-
-    #             # ✅ chemin absolu pour pièce jointe email
-    #             'ATTACHMENT': uploaded_file
-    #         }
-
-    #         try:
-    #             send_email_auto(context)
-
-    #         except Exception as e:
-    #             print("Erreur envoi email :", e)
-
-    #     return reponse
     
     #==============================================================================   
     def create(self, validated_data):
@@ -347,7 +213,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Template selon qui crée ───────────────────────────────────────────
         # user_id absent = côté client, présent = côté Mediabox
-        if not validated_data.get("user_id"):
+        if not validated_data.get("created_by"):
+            # client envois a mediabox (suport)
             template = "starlink_declaration_reponse_creation_ticket_01.html"
         else:
             template = "starlink_declaration_reponse_resolution_ticket.html"
