@@ -180,126 +180,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             'user_id'
         )
 
-    # ============================================================
-    # LOGIQUE MÉTIER PARTAGÉE
-    # ============================================================
-
-    # def _handle_post_save(self, reponse, send_email=False):
-    #     # Mise à jour statut déclaration
-    #     if reponse.declaration_statut_id and reponse.declaration_id:
-    #         declaration = reponse.declaration_id
-    #         declaration.declaration_statut_id = reponse.declaration_statut_id
-    #         declaration.save(update_fields=['declaration_statut_id'])
-
-    #     #--------------------------------------------------------------------------
-
-    #     emailClient = None
-    #     if reponse.declaration_id:
-    #         emailClient = reponse.declaration_id.kit_id.client_id
-
-    #     template = None
-
-    #     PRENOM_CLIENT = (
-    #         emailClient.nom
-    #         if emailClient
-    #         else None
-    #     )
-
-    #     PERSONNE_CONTACT = (
-    #         emailClient.personne_contact
-    #         if emailClient and emailClient.personne_contact
-    #         else None
-    #     )
-
-    #     PERSONNE_CONTACT_NOM = (
-    #         f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
-    #         if PERSONNE_CONTACT and PRENOM_CLIENT
-    #         else PRENOM_CLIENT
-    #     )
-
-
-
-    #     clientTel = emailClient.telephone if emailClient else None
-    #     clientEmail = emailClient.email if emailClient else None
-
-
-    #     TYPE_DEMANDE = (
-    #         reponse.declaration_id.declaration_type_id.description
-    #         if reponse.declaration_id.declaration_type_id
-    #         else None
-    #     )
-    #     code_declaration=reponse.declaration_id.code_declaration if reponse.declaration_id else None
-
-
-    #     if not reponse.user_id:
-    #         template = "starlink_declaration_reponse_resolution_ticket.html"
-    #         object_email = (
-    #             f"Confirmation de résolution de votre demande – "
-    #             f"Ticket {code_declaration}"
-    #         )
-    #     else:
-    #         template = "starlink_declaration_reponse_creation_ticket_01.html"
-    #         object_email=  TYPE_DEMANDE
-    #     #--------------------------------------------------------------------------
-
-    #     # Email uniquement à la création
-    #     if send_email:
-    #         attachment_path = None
-    #         if reponse.docu_path:
-    #             attachment_path = os.path.join(
-    #                 settings.MEDIA_ROOT,
-    #                 reponse.docu_path.lstrip('/')
-    #             )
-
-    #         emailCopie = [
-    #             'alexis@mediabox.bi',
-    #             # 'starlink_client_support@mediabox.bi',
-    #         ]
-
-    #         NUMERO_TICKET = (
-    #             f"#{reponse.declaration_id.id:04d}"
-    #             if reponse.declaration_id else None
-    #         )
-
-
-
-
-    #         context = {
-    #             'SUBJECT':        object_email,
-    #             'EMAIL':          'chriscedrick4@gmail.com',
-    #             # 'EMAIL':          emailClient,
-    #             'SUJET_TICKET':   object_email,
-    #             'CC':             emailCopie,
-    #             'STATUS':         reponse.declaration_statut_id.description if reponse.declaration_statut_id else None,
-    #             'CONTACT':        "(+257) 76 126 000",
-    #             'PRENOM_CLIENT':  emailClient.nom if emailClient else None,
-    #             'DATE_OUVERTURE': (
-    #                 reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-    #                 if reponse.declaration_id else None
-    #             ),
-    #             'DATE_CREATION': (
-    #                 reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S")
-    #                 if reponse.declaration_id else None
-    #             ),
-    #             "TEL_CLIENT":clientTel,
-    #             'EMAIL_CLIENT': clientEmail,
-    #             "CODE_DECLARATION":code_declaration,
-    #             "PERSONNE_CONTACT_NOM":PERSONNE_CONTACT_NOM,
-    #             "TYPE_DEMANDE":TYPE_DEMANDE,
-    #             'DESCRIPTION': reponse.declaration_id.commentaire if reponse.declaration_id else None,
-    #             'DATE_CLOTURE':   (
-    #                 reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S")
-    #                 if reponse.date_reponse else None
-    #             ),
-    #             'SOLUTION':       reponse.reponse or None,
-    #             'NUMERO_TICKET':  NUMERO_TICKET,
-    #             'TEMPLATE':       template,
-    #             'YEAR':           timezone.now().year,
-    #             'ATTACHMENT':     attachment_path,
-    #         }
-
-    #         send_email_auto_with_copie(context)
-
+   
     def _handle_post_save(self, reponse, send_email=False):
     # Mise à jour statut déclaration
         if reponse.declaration_statut_id and reponse.declaration_id:
@@ -315,7 +196,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         
         emailClient_01 = None
         if reponse.user_id and reponse.user_id.client_id:
-            emailClient_01 = reponse.user_id.client_id  # peut encore être None si client_id est nullable
+            emailClient_01 = reponse.user_id.client_id 
 
 
         template = None
@@ -344,6 +225,9 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             if PERSONNE_CONTACT_01 and PRENOM_CLIENT_01
             else PRENOM_CLIENT_01
         )
+        
+        if not PERSONNE_CONTACT_NOM_01:
+            PERSONNE_CONTACT_NOM_01=reponse.user_id.nom if reponse.user_id else None
 
         status_description = None
         if reponse.statut:
