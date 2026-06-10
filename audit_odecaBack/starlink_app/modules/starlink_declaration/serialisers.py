@@ -373,7 +373,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
                 'NUMERO_TICKET':        NUMERO_TICKET,
                 'DESCRIPTION':          reponse.commentaire,
-                'SOLUTION':          reponse.commentaire,
+                'SOLUTION':             reponse.commentaire,
                 'TEMPLATE':             template,
                 'ATTACHMENT':           uploaded_file,      # Django File — supporté par send_email_auto
                 'YEAR':                 timezone.now().year,
