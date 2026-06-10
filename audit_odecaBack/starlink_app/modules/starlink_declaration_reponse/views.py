@@ -309,8 +309,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'EMAIL_CLIENT':          clientEmail,
                 'CODE_DECLARATION':      code_declaration,
                 'PERSONNE_CONTACT_NOM':  PERSONNE_CONTACT_NOM_01,
-              
-                
+
                 'TYPE_DEMANDE':          TYPE_DEMANDE,
                 'SOLUTION':           reponse.declaration_id.commentaire if reponse.declaration_id else None,
                 'DATE_CLOTURE':          reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_reponse else None,
