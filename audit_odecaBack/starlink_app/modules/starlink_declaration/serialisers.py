@@ -323,7 +323,24 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             if PERSONNE_CONTACT and PRENOM_CLIENT
             else PRENOM_CLIENT
         )
-
+        # ── Infos User ──────────────────────────────────────────────────────
+        emailClient_1 = reponse.user_id if reponse.user_id else None
+        clientEmail_1 = emailClient_1.email_pro        if emailClient_1 else None
+        clientTel_1   = emailClient_1.telephone    if emailClient_1 else None
+        
+        PRENOM_CLIENT_1 = emailClient_1.nom if emailClient_1 else None
+        PERSONNE_CONTACT_1 = (
+            emailClient_1.telephone
+            if emailClient_1 and emailClient_1.telephone
+            else None
+        )
+        
+        PERSONNE_CONTACT_NOM_1 = (
+            f"{PERSONNE_CONTACT_1} - {PRENOM_CLIENT_1}"
+            if PERSONNE_CONTACT_1 and PRENOM_CLIENT_1
+            else PRENOM_CLIENT_1
+        )
+#========================================================================
         NUMERO_TICKET    = f"#{reponse.id:04d}"
         code_declaration = reponse.code_declaration
         type_demande     = (
@@ -345,7 +362,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             # 'alexis@mediabox.bi',
             # 'starlink_client_support@mediabox.bi',
             'christa@mediabox.bi',
-            'bimotiva1@mediabox.bi',
+            # 'bimotiva1@mediabox.bi',
         ] 
 
       
@@ -364,12 +381,12 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                     reponse.declaration_statut_id.description
                     if reponse.declaration_statut_id else None
                 ),
-                'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM,
-                'PRENOM_CLIENT':        PRENOM_CLIENT,
+                'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
+                'PRENOM_CLIENT':        PRENOM_CLIENT_1,
                 'PERSONNE_CONTACT':     PERSONNE_CONTACT,
                 'TYPE_DEMANDE':         type_demande,
-                'TEL_CLIENT':           clientTel,
-                'EMAIL_CLIENT':         clientEmail,
+                'TEL_CLIENT':           clientTel_1,
+                'EMAIL_CLIENT':         clientEmail_1,
                 'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
                 'NUMERO_TICKET':        NUMERO_TICKET,
                 'DESCRIPTION':          reponse.commentaire,
@@ -378,6 +395,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'ATTACHMENT':           uploaded_file,      # Django File — supporté par send_email_auto
                 'YEAR':                 timezone.now().year,
             }
+            
+       
 
             try:
                 send_email_auto(context)
