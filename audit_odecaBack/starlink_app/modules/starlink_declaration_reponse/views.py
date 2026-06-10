@@ -271,7 +271,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             clientTel=email_to_support.telephone
             
             template     = "starlink_declaration_reponse_resolution_ticket.html"
-            object_email = f"Confirmation de résolution de votre demande – Ticket {TYPE_DEMANDE}"
+            object_email = TYPE_DEMANDE
         else:
             # mediabox envois au client
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
