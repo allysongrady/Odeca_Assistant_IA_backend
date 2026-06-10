@@ -224,9 +224,9 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Destinataires (filtrer les None) ──────────────────────────────────
         tous_emails = [
-            # clientEmail,
-            # 'alexis@mediabox.bi',
-            # 'starlink_client_support@mediabox.bi',
+            clientEmail_1,
+            'alexis@mediabox.bi',
+            'starlink_client_support@mediabox.bi',
             'christa@mediabox.bi',
             # 'bimotiva1@mediabox.bi',
         ] 
