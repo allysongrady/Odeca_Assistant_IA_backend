@@ -78,7 +78,7 @@ from .modules.starlink_proforma_accessoire.views import StarlinkProformaAccessoi
 from .modules.starlink_declaration_type.views import StarlinkDeclarationTypeAPIView
 from .modules.starlink_declaration_categorie.views import StarlinkDeclarationCategorieAPIView
 from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
-from .modules.starlink_declaration.views import StarlinkDeclarationAPIView
+from .modules.starlink_declaration.views import *
 from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
@@ -248,6 +248,7 @@ urlpatterns = [
     path("starlink_notification_abonnement_cron/",starlink_notification_abonnement_cron, name="starlink_notification_abonnement_cron"),
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
     path("traiter_paiement/", traiter_paiement, name="traiter_paiement"),
+    path("test_email_template/", test_email_template, name="test_email_template"),
     path("factures_paiement_partiel/", FacturesPaiementPartielAPIView.as_view(), name="factures_paiement_partiel"),
 
     #==========================================================================================

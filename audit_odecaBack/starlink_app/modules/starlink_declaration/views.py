@@ -209,3 +209,53 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         return queryset.select_related('declaration_type_id', 'declaration_statut_id', 'user_id', 'kit_id')
+
+
+
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+
+
+
+# Vue API corrigée
+@api_view(['GET'])  # Correction: parenthèses et liste
+def test_email_template(request):
+    """
+    Vue de test pour l'envoi d'email
+    """
+    try:
+        # Exemple de contexte
+        context = {
+            'SUBJECT': 'Email de test',
+            'TEMPLATE': 'email_test.html',  # Adaptez votre chemin
+            'EMAIL': ['bimotiva1@gmail.com'],  # Destinataire(s)
+            # Optionnel: avec pièce jointe
+            # 'ATTACHMENT': '/path/to/file.pdf',
+            # Ou plusieurs fichiers
+            # 'ATTACHMENT': ['file1.pdf', 'file2.pdf'],
+            # Variables supplémentaires pour le template
+            'user_name': 'Utilisateur Test',
+            'message': 'Ceci est un email de test'
+        }
+        
+        success, result = send_email_auto(context)
+        
+        if success:
+            return Response({
+                'status': 'success',
+                'message': f'Email envoyé avec succès',
+                'result': result
+            })
+        else:
+            return Response({
+                'status': 'error',
+                'message': f'Erreur lors de l\'envoi : {result}'
+            }, status=500)
+            
+    except Exception as e:
+        return Response({
+            'status': 'error',
+            'message': f'Erreur inattendue : {str(e)}'
+        }, status=500)
