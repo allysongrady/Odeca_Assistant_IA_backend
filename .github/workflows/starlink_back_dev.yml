@@ -17,12 +17,12 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
-          script_stop: true # <--- Recommandé : stoppe le script immédiatement si une commande échoue
+          script_stop: true
           script: |
             cd ${{ secrets.REMOTE_PATH }}
             git stash
             git pull origin main
-            ${{ secrets.REMOTE_PATH }}/venv/bin/pip install -r requirements.txt
-            ${{ secrets.REMOTE_PATH }}/venv/bin/python ${{ secrets.REMOTE_PATH }}/manage.py migrate
-            ${{ secrets.REMOTE_PATH }}/venv/bin/python ${{ secrets.REMOTE_PATH }}/manage.py collectstatic --noinput
+            ./venv/bin/pip install -r requirements.txt
+            ./venv/bin/python ./manage.py migrate
+            ./venv/bin/python ./manage.py collectstatic --noinput
             echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
