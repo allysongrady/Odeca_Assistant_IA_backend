@@ -1007,9 +1007,9 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #     except Exception as e:
 #         return Response({'status': 'error', 'message': str(e)}, status=500)
 
-# import concurrent.futures
-# from django.core.cache import cache
-# from datetime import datetime, timedelta
+import concurrent.futures
+from django.core.cache import cache
+from datetime import datetime, timedelta
 
 # @api_view(['GET'])
 # def starlink_notification_abonnement_cron(request):
@@ -1292,53 +1292,38 @@ from starlink_app.modules.starlink_notification_consommation.models import starl
 #     except Exception as e:
 #         return {'type': 'error', 'error': str(e)}
 
-#==========================================================
 
 import concurrent.futures
 from django.core.cache import cache
 from datetime import datetime, timedelta
-import hashlib
-import json
 
 @api_view(['GET'])
 def starlink_notification_abonnement_cron(request):
     start_time = datetime.now()
-    
-    # ✅ 1. Verrou global pour éviter exécutions simultanées
-    cron_lock_key = "starlink_cron_lock"
-    cron_lock = cache.lock(cron_lock_key, timeout=300)  # Lock pour 5 minutes
-    
-    if not cron_lock.acquire(blocking=False):
-        return Response({
-            'status': 'skipped',
-            'message': 'Une instance du cron est déjà en cours d\'exécution'
-        })
-    
+
     try:
-        # Récupérer les abonnements actifs
         abonnements = StarlinkClientKitAbonnement.objects.filter(statut=1).order_by('-id')
-        
+
         notifications_envoyees = []
         current_cycle_data = []
         erreurs = []
-        
-        # ✅ 2. Traitement par lots
+
         batch_size = 10
         abonnements_list = list(abonnements)
         total_abonnements = len(abonnements_list)
-        
+
         print(f"Début du traitement de {total_abonnements} abonnements...")
-        
+
         for i in range(0, total_abonnements, batch_size):
             batch = abonnements_list[i:i+batch_size]
             print(f"Traitement du lot {i//batch_size + 1}/{(total_abonnements + batch_size - 1)//batch_size}")
-            
+
             with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
                 future_to_abonnement = {
-                    executor.submit(traiter_abonnement_avec_lock, abonnement): abonnement
+                    executor.submit(traiter_abonnement, abonnement): abonnement
                     for abonnement in batch
                 }
-                
+
                 for future in concurrent.futures.as_completed(future_to_abonnement):
                     abonnement = future_to_abonnement[future]
                     try:
@@ -1353,9 +1338,9 @@ def starlink_notification_abonnement_cron(request):
                             'error': str(e),
                             'type_erreur': type(e).__name__
                         })
-        
+
         elapsed_time = (datetime.now() - start_time).total_seconds()
-        
+
         return Response({
             'status': 'success',
             'total_abonnements': total_abonnements,
@@ -1367,32 +1352,12 @@ def starlink_notification_abonnement_cron(request):
             'details_notifications': notifications_envoyees,
             'details_erreurs': erreurs
         })
-        
+
     except Exception as e:
         return Response({
             'status': 'error',
             'message': f"Erreur interne: {str(e)}"
         }, status=500)
-    finally:
-        cron_lock.release()
-
-
-def traiter_abonnement_avec_lock(abonnement):
-    """Version avec lock pour éviter les envois dupliqués"""
-    
-    # ✅ 3. Créer une clé unique pour ce service line et ce type de notification
-    # Cela empêche le traitement parallèle du même abonnement
-    process_lock_key = f"processing_lock_{abonnement.service_line}"
-    process_lock = cache.lock(process_lock_key, timeout=60)
-    
-    if not process_lock.acquire(blocking=False):
-        return {'type': 'error', 'error': 'Abonnement déjà en traitement'}
-    
-    try:
-        # Appeler la fonction principale
-        return traiter_abonnement(abonnement)
-    finally:
-        process_lock.release()
 
 
 def traiter_abonnement(abonnement):
@@ -1401,36 +1366,33 @@ def traiter_abonnement(abonnement):
         site = abonnement.site
         code_client = abonnement.code_client
         client = abonnement.client_id
-        
-        # Vérifier le cache avant appel API
+
+        # Cache pour éviter les appels API répétés
         cache_key = f"starlink_usage_{service_line}"
         cached_data = cache.get(cache_key)
-        
+
         if cached_data:
             print(f"Cache hit pour {service_line}")
             data = cached_data
         else:
-            # Appel API
             base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
             response = requests.get(base_url, timeout=15)
-            
+
             if response.status_code != 200:
                 return {'type': 'error', 'error': f'HTTP {response.status_code}'}
-            
+
             data = response.json()
             cache.set(cache_key, data, 3600)
-        
-        # Vérifier les résultats
+
         content = data.get('content', {})
         results = content.get('results', [])
-        
+
         if not results:
             return {'type': 'error', 'error': 'Aucune donnée de consommation trouvée'}
-        
+
         service_data = results[0]
         service_plan = service_data.get('servicePlan', {})
-        
-        # Récupérer les données de consommation
+
         billing_cycles = service_data.get('billingCycles', [])
         if billing_cycles:
             current_cycle = billing_cycles[-1]
@@ -1438,11 +1400,11 @@ def traiter_abonnement(abonnement):
             total_standard_gb = current_cycle.get('totalStandardGB', 0)
             total_optin_gb = current_cycle.get('totalOptInPriorityGB', 0)
             total_consumed_gb = total_priority_gb + total_standard_gb + total_optin_gb
-            
+
             data_pool_usage_raw = service_plan.get('dataPoolUsage', {})
             total_amount_gb = 0
             all_blocks = []
-            
+
             if isinstance(data_pool_usage_raw, dict):
                 data_blocks = data_pool_usage_raw.get('dataBlocks', [])
                 all_blocks = data_blocks if isinstance(data_blocks, list) else []
@@ -1452,21 +1414,54 @@ def traiter_abonnement(abonnement):
                         blocks = pool.get('dataBlocks', [])
                         if isinstance(blocks, list):
                             all_blocks.extend(blocks)
-            
+
             total_amount_gb = sum(block.get('totalAmountGB', 0) for block in all_blocks)
-            
+
             if total_amount_gb == 0:
                 total_amount_gb = service_plan.get('usageLimitGB', 0)
-            
+
             start_date_utc = current_cycle.get('startDate')
             expiration_date_utc = current_cycle.get('endDate')
+
         else:
-            # Fallback: méthode originale (simplifiée pour la lisibilité)
-            return {'type': 'error', 'error': 'Aucun cycle de facturation trouvé'}
-        
-        # Calculer le pourcentage
+            data_pool_usage_raw = service_plan.get('dataPoolUsage', {})
+            total_amount_gb = 0
+            total_consumed_gb = 0
+            all_start_dates = []
+            all_expiration_dates = []
+
+            if isinstance(data_pool_usage_raw, dict):
+                data_pool_usage_list = [data_pool_usage_raw]
+            elif isinstance(data_pool_usage_raw, list):
+                data_pool_usage_list = data_pool_usage_raw
+            else:
+                data_pool_usage_list = []
+
+            for data_pool_usage in data_pool_usage_list:
+                if not isinstance(data_pool_usage, dict):
+                    continue
+
+                data_blocks = data_pool_usage.get('dataBlocks', [])
+                if not isinstance(data_blocks, list):
+                    continue
+
+                for data_block in data_blocks:
+                    if not isinstance(data_block, dict):
+                        continue
+
+                    total_amount_gb += data_block.get('totalAmountGB', 0)
+                    total_consumed_gb += data_block.get('consumedAmountGB', 0)
+
+                    if data_block.get('startDateUtc'):
+                        all_start_dates.append(data_block.get('startDateUtc'))
+                    if data_block.get('expirationDateUtc'):
+                        all_expiration_dates.append(data_block.get('expirationDateUtc'))
+
+            start_date_utc = min(all_start_dates) if all_start_dates else None
+            expiration_date_utc = max(all_expiration_dates) if all_expiration_dates else None
+
         percentage = (total_consumed_gb / total_amount_gb * 100) if total_amount_gb > 0 else 0
-        
+
         data_info = {
             'service_line': service_line,
             'total_consumed_gb': round(total_consumed_gb, 2),
@@ -1475,130 +1470,113 @@ def traiter_abonnement(abonnement):
             'startDateUtc': start_date_utc,
             'expirationDateUtc': expiration_date_utc
         }
-        
-        # Déterminer si notification nécessaire
+
         notification_type = None
         if percentage >= 100:
             notification_type = 'CRITICAL'
         elif percentage >= 70:
             notification_type = 'WARNING'
-        
-        # ✅ 4. Vérification AVEC LOCK pour éviter les duplications
+
+        clientEmail = abonnement.client_id.email if abonnement.client_id else None
+
+        if client:
+            personne_contact = getattr(client, 'personne_contact', None) or client.nom
+            nom_condition = (
+                client.nom
+                if not personne_contact or personne_contact == client.nom
+                else f"{personne_contact}-{client.nom}"
+            )
+        else:
+            nom_condition = "N/A"
+
         if notification_type:
-            # Calculer la période actuelle (mois en cours)
-            now = timezone.now()
-            current_period_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            current_period_end = (current_period_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-            
-            # Vérifier si une notification a déjà été envoyée pour cette période
-            derniere_notification = starlink_notification_consommation.objects.filter(
-                service_line=service_line,
-                type=notification_type,
-                client_id=client.id if client else None,
-                created_at__range=[current_period_start, current_period_end]  # Période actuelle seulement
-            ).first()
-            
-            # ✅ 5. Double vérification avec cache Redis (couche supplémentaire)
-            notification_sent_key = f"notification_sent_{service_line}_{notification_type}_{current_period_start.date()}"
-            notification_sent = cache.get(notification_sent_key)
-            
-            if not derniere_notification and not notification_sent:
-                # Marquer immédiatement dans le cache pour éviter les doublons
-                cache.set(notification_sent_key, True, timeout=86400)  # 24 heures
-                
-                # Envoyer notification
+            # ✅ FIX 1 — Lock distribué pour éviter la race condition entre threads
+            lock_key = f"notif_lock_{service_line}_{notification_type}_{start_date_utc}"
+            lock_acquired = cache.add(lock_key, True, timeout=300)  # atomique
+
+            if not lock_acquired:
+                # Un autre thread traite déjà cette notification, on skip
+                print(f"Lock déjà pris pour {service_line} / {notification_type}, skip.")
+                return {'type': 'data', 'data': data_info}
+
+            try:
+                # ✅ FIX 2 — Filtrer par cycle (startDateUtc) pour ne pas bloquer les cycles futurs
+                derniere_notification = starlink_notification_consommation.objects.filter(
+                    service_line=service_line,
+                    type=notification_type,
+                    client_id=client.id if client else None,
+                    startDateUtc=start_date_utc,  # ← clé : isolé par cycle
+                ).first()
+
+                if derniere_notification:
+                    # Déjà envoyée pour ce cycle, on ne renvoie pas
+                    return {'type': 'data', 'data': data_info}
+
                 if notification_type == 'WARNING':
                     template = "starlink_notification_consommation_80.html"
-                    subject = f"Alerte – Utilisation à {round(percentage,1)}% de votre abonnement Starlink"
+                    subject = f"Alerte – Utilisation à 70% de votre abonnement Starlink"
                 else:
                     template = "starlink_notification_consommation_100.html"
-                    subject = f"Action requise – Abonnement Starlink arrivé à {round(percentage,1)}%"
-                
-                # Gestion des emails
-                clientEmail = abonnement.client_id.email if abonnement.client_id else None
-                
-                if client:
-                    personne_contact = getattr(client, 'personne_contact', None) or client.nom
-                    nom_condition = (
-                        client.nom
-                        if not personne_contact or personne_contact == client.nom
-                        else f"{personne_contact}-{client.nom}"
-                    )
-                else:
-                    nom_condition = "N/A"
-                
-                # ✅ 6. Filtrer les emails pour éviter les doublons
+                    subject = f"Action requise – Abonnement Starlink arrivé à 100%"
+
                 emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi', "alexis@mediabox.bi"]
-                emails_uniques = list(dict.fromkeys(emails))  # Supprimer doublons dans la liste
-                
-                # ✅ 7. Envoyer les emails avec vérification supplémentaire
-                emails_envoyes = []
-                for email in emails_uniques:
-                    if email and email not in emails_envoyes:
-                        # Vérifier si cet email a déjà été envoyé dans les dernières minutes
-                        email_key = f"email_sent_{service_line}_{notification_type}_{email}_{current_period_start.date()}"
-                        email_sent_flag = cache.get(email_key)
-                        
-                        if not email_sent_flag:
-                            context = {
-                                "EMAIL": email,
-                                "TEMPLATE": template,
-                                "TOT_CONSOMMATION": round(total_consumed_gb, 2),
-                                "MON_BOUQUET": round(total_amount_gb, 2),
-                                "SUBJECT": subject,
-                                "NOM_SITE": site if site else "N/A",
-                                "NOM_ENTREPRISE": nom_condition,
-                                "POURCENTAGE": round(percentage, 1),
-                                "YEAR": timezone.now().year,
-                            }
-                            send_email_auto(context)
-                            cache.set(email_key, True, timeout=3600)  # 1 heure
-                            emails_envoyes.append(email)
-                
-                # Stocker notification dans la base de données avec transaction
+
+                for email in emails:
+                    if email:
+                        context = {
+                            "EMAIL": email,
+                            "TEMPLATE": template,
+                            "TOT_CONSOMMATION": round(total_consumed_gb, 2),
+                            "MON_BOUQUET": round(total_amount_gb, 2),
+                            "SUBJECT": subject,
+                            "NOM_SITE": site if site else "N/A",
+                            "NOM_ENTREPRISE": nom_condition,
+                            "POURCENTAGE": round(percentage, 1),
+                            "YEAR": timezone.now().year,
+                        }
+                        send_email_auto(context)
+
                 if client and client.id:
-                    try:
-                        # ✅ 8. Utiliser get_or_create pour éviter les doublons
-                        notification, created = starlink_notification_consommation.objects.get_or_create(
-                            service_line=service_line,
-                            type=notification_type,
-                            client_id=client.id,
-                            created_at__range=[current_period_start, current_period_end],
-                            defaults={
-                                'site': site if site else "",
-                                'code_client': code_client if code_client else "",
-                                'percentage': round(percentage, 1),
-                                'data_usage': round(total_consumed_gb, 2),
-                                'data_limit': round(total_amount_gb, 2),
-                                'message': subject,
-                                'status': 1,
-                                'startDateUtc': start_date_utc,
-                                'expirationDateUtc': expiration_date_utc
-                            }
-                        )
-                        
-                        if created:
-                            return {
-                                'type': 'notification',
-                                'data': {
-                                    'service_line': service_line,
-                                    'site': site,
-                                    'type': notification_type,
-                                    'percentage': round(percentage, 2),
-                                    'consumed_gb': round(total_consumed_gb, 2),
-                                    'limit_gb': round(total_amount_gb, 2),
-                                }
-                            }
-                        else:
-                            # Notification existe déjà
-                            return {'type': 'data', 'data': data_info}
-                            
-                    except Exception as e:
-                        print(f"Erreur création notification: {e}")
+                    # ✅ FIX 3 — get_or_create pour éviter les doublons DB même si le cache tombe
+                    obj, created = starlink_notification_consommation.objects.get_or_create(
+                        service_line=service_line,
+                        type=notification_type,
+                        client_id_id=client.id,
+                        startDateUtc=start_date_utc,
+                        defaults={
+                            'site': site if site else "",
+                            'code_client': code_client if code_client else "",
+                            'percentage': round(percentage, 1),
+                            'data_usage': round(total_consumed_gb, 2),
+                            'data_limit': round(total_amount_gb, 2),
+                            'message': subject,
+                            'status': 1,
+                            'expirationDateUtc': expiration_date_utc,
+                        }
+                    )
+
+                    if not created:
+                        # Ligne créée entre le check et le get_or_create (ultra rare), on skip
                         return {'type': 'data', 'data': data_info}
-        
+
+                return {
+                    'type': 'notification',
+                    'data': {
+                        'service_line': service_line,
+                        'site': site,
+                        'type': notification_type,
+                        'percentage': round(percentage, 2),
+                        'consumed_gb': round(total_consumed_gb, 2),
+                        'limit_gb': round(total_amount_gb, 2),
+                    }
+                }
+
+            finally:
+                # ✅ Toujours libérer le lock, même en cas d'exception
+                cache.delete(lock_key)
+
         return {'type': 'data', 'data': data_info}
-        
+
     except Exception as e:
         return {'type': 'error', 'error': str(e)}
 

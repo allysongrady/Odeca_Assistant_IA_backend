@@ -272,6 +272,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             
             template     = "starlink_declaration_reponse_resolution_ticket.html"
             object_email = TYPE_DEMANDE
+           
         else:
             # mediabox envois au client
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
@@ -303,8 +304,8 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                 'STATUS':                status_description,
                 'CONTACT':               "(+257) 76 126 000",
                 'PRENOM_CLIENT':         PRENOM_CLIENT_01,
-                'DATE_OUVERTURE':        reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
-                'DATE_CREATION':         reponse.declaration_id.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.declaration_id else None,
+                'DATE_OUVERTURE':        reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_reponse else None,
+                'DATE_CREATION':         reponse.date_reponse.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_reponse else None,
                 'TEL_CLIENT':            clientTel,
                 'EMAIL_CLIENT':          clientEmail,
                 'CODE_DECLARATION':      code_declaration,
