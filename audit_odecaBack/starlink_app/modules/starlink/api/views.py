@@ -1519,7 +1519,8 @@ def traiter_abonnement(abonnement):
                     template = "starlink_notification_consommation_100.html"
                     subject = f"Action requise – Abonnement Starlink arrivé à 100%"
 
-                emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi', "alexis@mediabox.bi"]
+                # emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi', "alexis@mediabox.bi"]
+                emails = ['christa@mediabox.bi', "alexis@mediabox.bi"]
 
                 for email in emails:
                     if email:
