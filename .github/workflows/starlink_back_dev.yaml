@@ -10,27 +10,14 @@ jobs:
     runs-on: self-hosted
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - name: Executing remote SSH commands
+      - name: Executing remote SSH commands using password
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
-          script_stop: true
-          request_pty: true
-          envs: SUDO_PASSWORD
-        env:
-          SUDO_PASSWORD: ${{ secrets.SUDO_PASSWORD }}
-        with:
           script: |
             cd ${{ secrets.REMOTE_PATH }}
-            git stash
+            git reset --hard HEAD
             git pull origin main
-            
-            ./venv/bin/pip install -r requirements.txt
-            
-            find . -maxdepth 1 -name "manage.py" -exec ./venv/bin/python {} migrate \;
-            find . -maxdepth 1 -name "manage.py" -exec ./venv/bin/python {} collectstatic --noinput \;
-            
-            echo "$SUDO_PASSWORD" | sudo -S systemctl restart gunicorn
