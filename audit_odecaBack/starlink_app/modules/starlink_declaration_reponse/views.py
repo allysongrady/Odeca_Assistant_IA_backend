@@ -277,6 +277,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             # mediabox envois au client
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
             object_email = TYPE_DEMANDE
+            PERSONNE_CONTACT_NOM_01=reponse.declaration_id.user_id.nom if reponse.declaration_id.user_id else "" 
 
         # --------------------------------------------------------------------------
         if send_email:
