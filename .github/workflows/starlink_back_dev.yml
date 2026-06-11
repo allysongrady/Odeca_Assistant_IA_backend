@@ -22,8 +22,11 @@ jobs:
             cd ${{ secrets.REMOTE_PATH }}
             git stash
             git pull origin main
-            source venv/bin/activate
-            pip install -r requirements.txt
-            python manage.py migrate
-            python manage.py collectstatic --noinput
+            
+            TARGET_SCRIPT="manage.py"
+            
+            ./venv/bin/pip install -r requirements.txt
+            ./venv/bin/python $TARGET_SCRIPT migrate
+            ./venv/bin/python $TARGET_SCRIPT collectstatic --noinput
+            
             echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
