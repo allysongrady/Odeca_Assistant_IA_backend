@@ -103,18 +103,21 @@ def format_date(date_str):
 #     except Exception as e:
 #         return Response({'error': str(e)}, status=500)
     
-  
 @api_view(['GET'])
 def get_historique_consommation_auto_sl(request):
 
     base_url = "https://apps.mediabox.bi:8030/starlink/usage/"
 
     erreurs = []
+
     saved_count = 0
+    skipped_count = 0
+    processed_count = 0
 
     page = 0
     limit = 100
 
+    # base existante en BD (anti-doublon rapide)
     existing_records = set(
         historique_consommation.objects.values_list(
             'sl',
@@ -122,6 +125,8 @@ def get_historique_consommation_auto_sl(request):
             'date_fin'
         )
     )
+
+    total_in_db_before = historique_consommation.objects.count()
 
     try:
 
@@ -168,12 +173,14 @@ def get_historique_consommation_auto_sl(request):
                     payload['date_fin']
                 )
 
+                processed_count += 1
+
+                # 🔴 DUPLICAT CHECK
                 if key in existing_records:
+                    skipped_count += 1
                     continue
 
-                serializer = I_historique_consommationSerializer(
-                    data=payload
-                )
+                serializer = I_historique_consommationSerializer(data=payload)
 
                 if serializer.is_valid():
                     serializer.save()
@@ -189,21 +196,30 @@ def get_historique_consommation_auto_sl(request):
 
         return Response({
             'message': 'Traitement terminé',
+
+            # 📊 stats API
+            'api_pages_processed': page,
+            'api_records_processed': processed_count,
+
+            # 💾 stats BD
+            'db_total_before_import': total_in_db_before,
+            'db_total_after_import': historique_consommation.objects.count(),
+
+            # 📌 actions
             'saved_count': saved_count,
+            'skipped_duplicates_count': skipped_count,
             'error_count': len(erreurs),
-            'pages_processed': page,
+
+            # 🧾 debug
             'errors': erreurs
         })
 
     except requests.exceptions.RequestException as e:
-        return Response(
-            {'error': f'Erreur API: {str(e)}'},
-            status=500
-        )
+        return Response({
+            'error': f'Erreur API: {str(e)}'
+        }, status=500)
 
     except Exception as e:
-        return Response(
-            {'error': str(e)},
-            status=500
-        )   
-    
+        return Response({
+            'error': str(e)
+        }, status=500)  
