@@ -102,12 +102,12 @@ def format_date(date_str):
 
 #     except Exception as e:
 #         return Response({'error': str(e)}, status=500)
-    
+ 
+
+
 @api_view(['GET'])
 def get_historique_consommation_auto_sl(request):
-
     base_url = "https://apps.mediabox.bi:8030/starlink/usage/"
-
     erreurs = []
 
     saved_count = 0
@@ -117,21 +117,19 @@ def get_historique_consommation_auto_sl(request):
     page = 0
     limit = 100
 
-    # base existante en BD (anti-doublon rapide)
-    existing_records = set(
-        historique_consommation.objects.values_list(
-            'sl',
-            'date_debut',
-            'date_fin'
-        )
-    )
+    # 🛠️ CORRECTION ICI : On s'assure que les dates de la BD sont converties 
+    # en String au format 'YYYY-MM-DD' (ou le format exact de ta fonction format_date)
+    existing_records = set()
+    for sl, d_debut, d_fin in historique_consommation.objects.values_list('sl', 'date_debut', 'date_fin'):
+        # On force le formatage en string pour correspondre à ton 'format_date()'
+        str_debut = d_debut.strftime('%Y-%m-%d') if d_debut else None
+        str_fin = d_fin.strftime('%Y-%m-%d') if d_fin else None
+        existing_records.add((sl, str_debut, str_fin))
 
     total_in_db_before = historique_consommation.objects.count()
 
     try:
-
         while True:
-
             response = requests.get(
                 base_url,
                 params={
@@ -151,7 +149,6 @@ def get_historique_consommation_auto_sl(request):
                 break
 
             for result in results:
-
                 billing_cycles = result.get('billingCycles', [])
 
                 if not billing_cycles:
@@ -159,14 +156,19 @@ def get_historique_consommation_auto_sl(request):
 
                 contenu = billing_cycles[0]
 
+                # Tes dates formatées ici (qui doivent être au format 'YYYY-MM-DD')
+                date_debut_formatted = format_date(contenu.get('startDate'))
+                date_fin_formatted = format_date(contenu.get('endDate'))
+
                 payload = {
                     'acc': result.get('accountNumber'),
                     'sl': result.get('serviceLineNumber'),
-                    'date_debut': format_date(contenu.get('startDate')),
-                    'date_fin': format_date(contenu.get('endDate')),
+                    'date_debut': date_debut_formatted,
+                    'date_fin': date_fin_formatted,
                     'content': contenu
                 }
 
+                # La clé est maintenant composée de strings pures, parfaitement comparables
                 key = (
                     payload['sl'],
                     payload['date_debut'],
@@ -175,7 +177,7 @@ def get_historique_consommation_auto_sl(request):
 
                 processed_count += 1
 
-                # 🔴 DUPLICAT CHECK
+                # 🟢 DUPLICAT CHECK (Désormais fonctionnel)
                 if key in existing_records:
                     skipped_count += 1
                     continue
@@ -185,7 +187,7 @@ def get_historique_consommation_auto_sl(request):
                 if serializer.is_valid():
                     serializer.save()
                     saved_count += 1
-                    existing_records.add(key)
+                    existing_records.add(key)  # Ajout pour éviter les doublons au sein de la même réponse API
                 else:
                     erreurs.append({
                         'sl': payload['sl'],
@@ -196,30 +198,22 @@ def get_historique_consommation_auto_sl(request):
 
         return Response({
             'message': 'Traitement terminé',
-
-            # 📊 stats API
             'api_pages_processed': page,
             'api_records_processed': processed_count,
-
-            # 💾 stats BD
             'db_total_before_import': total_in_db_before,
             'db_total_after_import': historique_consommation.objects.count(),
-
-            # 📌 actions
             'saved_count': saved_count,
             'skipped_duplicates_count': skipped_count,
             'error_count': len(erreurs),
-
-            # 🧾 debug
             'errors': erreurs
-        })
+        }, status=status.HTTP_200_OK)
 
     except requests.exceptions.RequestException as e:
         return Response({
             'error': f'Erreur API: {str(e)}'
-        }, status=500)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     except Exception as e:
         return Response({
             'error': str(e)
-        }, status=500)  
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
