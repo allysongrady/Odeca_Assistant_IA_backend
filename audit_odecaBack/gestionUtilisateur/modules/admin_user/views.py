@@ -11,6 +11,8 @@ from django.conf import settings
 from mixin import DynamicExpandMixin
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django.db import transaction
+from other_modules.email_config import *
+from django.utils import timezone
 
 from .filters import admin_userFilter
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -24,44 +26,129 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
     search_fields = ['telephone','nom','prenom',"email_pro","log_in"]
     permit_list_expands = ['profil_id','fonction_id',"client_id"]
 
+    # @transaction.atomic
+    # def create(self, request, *args, **kwargs):
+    #     try:
+    #         user_ = admin_user_new.objects.filter(log_in=request.data.get('log_in')).first()
+    #         if user_:
+    #             return Response({"detail": "utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
+
+    #         data = request.data.copy()
+    #         pwd_generate= make_password(request.data.get('password'))
+    #         data['password'] =pwd_generate
+    #         data["is_active"] = True
+
+    #         # Ajouter le fichier piece_justificatif s'il est fourni
+    #         if 'piece_justificatif' in request.FILES:
+    #             data['piece_justificatif'] = request.FILES.get('piece_justificatif')
+
+    #         serializer = I_AdminUserSerializer2(data=data)
+    #         serializer.is_valid(raise_exception=True)
+    #         user_created = serializer.save()
+            
+    #         if user_created:
+
+    #             if user_created['profil_id']==15:
+    #                 lien_connexion='https://starlink.mediabox.bi/'
+    #             else:
+    #                 lien_connexion='https://prods.mediabox.bi:8040/'
+                
+                
+                
+    #             context = {
+    #                 'SUBJECT':              'Création de votre compte',
+    #                 'EMAIL':                data.get("email",None),      
+    #                 'mot_de_passe_temporaire':pwd_generate,
+    #                 'lien_connexion':lien_connexion,
+    #                 'CC':                   [],                
+    #                 'contact':              "(+257) 76 126 000",
+    #                 'nom_utilisateur':      f"{data.get("nom","")} {data.get("prenom","")}",
+    #                 'TEMPLATE':             'create_compte.html',
+    #                 'ATTACHMENT':           None,      # Django File — supporté par send_email_auto
+    #                 'YEAR':                 timezone.now().year,
+    #             }
+                
+        
+
+    #             try:
+    #                 send_email_auto(context)
+    #             except Exception as e:
+    #                 print(f"[ERREUR EMAIL]: {e}")
+
+
+
+    #         return Response({"detail": "utilisateur créé avec succès","data": serializer.data},status=status.HTTP_201_CREATED)
+
+    #     except Exception as e:
+    #         transaction.set_rollback(True)
+    #         return Response(
+    #             {"error": str(e)},
+    #             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+    #         )
+
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         try:
+            # 1. Vérification si l'utilisateur existe déjà
             user_ = admin_user_new.objects.filter(log_in=request.data.get('log_in')).first()
             if user_:
-                return Response({"detail": "utilisateur avec cet adresse email existe deja"},status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"detail": "Un utilisateur avec cette adresse email existe déjà"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
+            # 2. Préparation des données
             data = request.data.copy()
-            data['password'] = make_password(request.data.get('password'))
+            raw_password = request.data.get('password')
+            pwd_generate = make_password(raw_password)
+            data['password'] = pwd_generate
             data["is_active"] = True
 
-            # Ajouter le fichier piece_justificatif s'il est fourni
+            # 3. Ajout du fichier piece_justificatif s'il est fourni
             if 'piece_justificatif' in request.FILES:
                 data['piece_justificatif'] = request.FILES.get('piece_justificatif')
 
+            # 4. Sauvegarde de l'utilisateur
             serializer = I_AdminUserSerializer2(data=data)
             serializer.is_valid(raise_exception=True)
             user_created = serializer.save()
 
-            context = {
-                'nom': data.get("nom",""),
-                'prenom': data.get("prenom",""),
-                'nom_utilisateur': data.get("log_in"),
-                'mot_de_passe': request.data.get("password", "12345"),
-                'URL_de_connexion': 'https://apps.mediabox.bi:29781/auth/login/',
-            }
+            # 5. Envoi de l'email si l'utilisateur est créé
+            if user_created:
+                # Déterminer le lien de connexion selon le profil
+                if user_created.profil_id == 15:
+                    lien_connexion = 'https://starlink.mediabox.bi/'
+                else:
+                    lien_connexion = 'https://prods.mediabox.bi:8040/'
 
+                # Construction du contexte pour l'email
+                context = {
+                    'SUBJECT': 'Bienvenue sur Starlink - Votre compte est prêt',
+                    'nom_utilisateur': f"{data.get('nom', '')} {data.get('prenom', '')}".strip(),
+                    'EMAIL': data.get('log_in', None),  # log_in est l'email
+                    'mot_de_passe_temporaire': raw_password,  # Le mot de passe en clair pour l'email
+                    'lien_connexion': lien_connexion,
+                    'email_support': 'starlink_client_support@mediabox.bi',
+                    'CONTACT': '(+257) 76 126 000',
+                    'YEAR': timezone.now().year,
+                }
 
-            # subject = 'Creation du compte'
-            # from_email = settings.EMAIL_HOST_USER
-            # to_email = data.get("log_in")
+                # Envoi de l'email
+                try:
+                    send_email_auto(context)
+                except Exception as e:
+                    # Log l'erreur mais ne bloque pas la création
+                    print(f"[ERREUR ENVOI EMAIL]: {e}")
+                    # Optionnel : ajouter une notification interne
 
-            # html_message = render_to_string('send_mail.html', context)
-            # message = EmailMultiAlternatives(subject, html_message, from_email, [to_email])
-            # message.attach_alternative(html_message, "text/html")
-            # message.send(fail_silently=False)
-
-            return Response({"detail": "utilisateur créé avec succès","data": serializer.data},status=status.HTTP_201_CREATED)
+            # 6. Réponse de succès
+            return Response(
+                {
+                    "detail": "Utilisateur créé avec succès",
+                    "data": serializer.data
+                },
+                status=status.HTTP_201_CREATED
+            )
 
         except Exception as e:
             transaction.set_rollback(True)
