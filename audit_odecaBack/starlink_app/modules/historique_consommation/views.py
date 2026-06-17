@@ -48,57 +48,162 @@ def format_date(date_str):
         return None
 
 
+# @api_view(['GET'])
+# def get_historique_consommation_auto_sl(request):
+
+#     base_url = "https://apps.mediabox.bi:8030/starlink/usage/"
+#     erreurs = []
+#     saved_data = []
+
+#     try:
+#         response = requests.get(base_url, timeout=30)
+#         response.raise_for_status()
+
+#         api_data = response.json()
+#         content = api_data.get('content', {})
+#         results = content.get('results', [])
+
+#         for result in results:
+
+#             billing_cycles = result.get('billingCycles', [])
+#             contenu = billing_cycles[0] if billing_cycles else {}
+
+#             startDate = format_date(contenu.get('startDate'))
+#             endDate = format_date(contenu.get('endDate'))
+
+#             payload = {
+#                 'acc': result.get('accountNumber'),
+#                 'sl': result.get('serviceLineNumber'),
+#                 'date_debut': startDate,
+#                 'date_fin': endDate,
+#                 'content': contenu
+#             }
+
+#             serializer = I_historique_consommationSerializer(data=payload)
+
+#             if serializer.is_valid():
+#                 serializer.save()
+#                 saved_data.append(serializer.data)
+#             else:
+#                 erreurs.append({
+#                     'sl': payload['sl'],
+#                     'errors': serializer.errors
+#                 })
+
+#         return Response({
+#             'message': "Traitement terminé",
+#             'saved_count': len(saved_data),
+#             'error_count': len(erreurs),
+#             'errors': erreurs  # utile pour debug
+#         })
+
+#     except requests.exceptions.RequestException as e:
+#         return Response({'error': f'Erreur API: {str(e)}'}, status=500)
+
+#     except Exception as e:
+#         return Response({'error': str(e)}, status=500)
+    
+  
 @api_view(['GET'])
 def get_historique_consommation_auto_sl(request):
 
     base_url = "https://apps.mediabox.bi:8030/starlink/usage/"
+
     erreurs = []
-    saved_data = []
+    saved_count = 0
+
+    page = 0
+    limit = 100
+
+    existing_records = set(
+        historique_consommation.objects.values_list(
+            'sl',
+            'date_debut',
+            'date_fin'
+        )
+    )
 
     try:
-        response = requests.get(base_url, timeout=30)
-        response.raise_for_status()
 
-        api_data = response.json()
-        content = api_data.get('content', {})
-        results = content.get('results', [])
+        while True:
 
-        for result in results:
+            response = requests.get(
+                base_url,
+                params={
+                    "page": page,
+                    "limit": limit
+                },
+                timeout=30
+            )
 
-            billing_cycles = result.get('billingCycles', [])
-            contenu = billing_cycles[0] if billing_cycles else {}
+            response.raise_for_status()
 
-            startDate = format_date(contenu.get('startDate'))
-            endDate = format_date(contenu.get('endDate'))
+            api_data = response.json()
+            content = api_data.get('content', {})
+            results = content.get('results', [])
 
-            payload = {
-                'acc': result.get('accountNumber'),
-                'sl': result.get('serviceLineNumber'),
-                'date_debut': startDate,
-                'date_fin': endDate,
-                'content': contenu
-            }
+            if not results:
+                break
 
-            serializer = I_historique_consommationSerializer(data=payload)
+            for result in results:
 
-            if serializer.is_valid():
-                serializer.save()
-                saved_data.append(serializer.data)
-            else:
-                erreurs.append({
-                    'sl': payload['sl'],
-                    'errors': serializer.errors
-                })
+                billing_cycles = result.get('billingCycles', [])
+
+                if not billing_cycles:
+                    continue
+
+                contenu = billing_cycles[0]
+
+                payload = {
+                    'acc': result.get('accountNumber'),
+                    'sl': result.get('serviceLineNumber'),
+                    'date_debut': format_date(contenu.get('startDate')),
+                    'date_fin': format_date(contenu.get('endDate')),
+                    'content': contenu
+                }
+
+                key = (
+                    payload['sl'],
+                    payload['date_debut'],
+                    payload['date_fin']
+                )
+
+                if key in existing_records:
+                    continue
+
+                serializer = I_historique_consommationSerializer(
+                    data=payload
+                )
+
+                if serializer.is_valid():
+                    serializer.save()
+                    saved_count += 1
+                    existing_records.add(key)
+                else:
+                    erreurs.append({
+                        'sl': payload['sl'],
+                        'errors': serializer.errors
+                    })
+
+            page += 1
 
         return Response({
-            'message': "Traitement terminé",
-            'saved_count': len(saved_data),
+            'message': 'Traitement terminé',
+            'saved_count': saved_count,
             'error_count': len(erreurs),
-            'errors': erreurs  # utile pour debug
+            'pages_processed': page,
+            'errors': erreurs
         })
 
     except requests.exceptions.RequestException as e:
-        return Response({'error': f'Erreur API: {str(e)}'}, status=500)
+        return Response(
+            {'error': f'Erreur API: {str(e)}'},
+            status=500
+        )
 
     except Exception as e:
-        return Response({'error': str(e)}, status=500)
+        return Response(
+            {'error': str(e)},
+            status=500
+        )   
+    
