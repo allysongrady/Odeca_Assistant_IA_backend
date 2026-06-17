@@ -104,6 +104,7 @@ def format_date(date_str):
 #         return Response({'error': str(e)}, status=500)
  
 
+from rest_framework import status
 
 @api_view(['GET'])
 def get_historique_consommation_auto_sl(request):
