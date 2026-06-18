@@ -29,4 +29,4 @@ jobs:
             fi &&
             (python manage.py migrate --fake-initial || echo "Migration ignorée temporairement") &&
             (python manage.py collectstatic --noinput || echo "Collectstatic ignoré temporairement") &&
-            echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
+            echo "${{ secrets.SUDO_PASSWORD }}" | systemctl restart gunicorn
