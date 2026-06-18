@@ -69,14 +69,14 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    SimpleDocTemplate, Table, TableStyle, Paragraph, 
+    SimpleDocTemplate, Table, TableStyle, Paragraph,
     Spacer, PageBreak, Image as RLImage, KeepTogether
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
 from reportlab.platypus.frames import Frame
 from reportlab.platypus.doctemplate import PageTemplate
-
+import requests
 
 
 
@@ -87,66 +87,154 @@ except ImportError:
     DJANGO_AVAILABLE = False
     ContentFile = None
 
+def get_recharges(service_line, client):
+    url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
+    try:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+
+        data = response.json()
+
+        results = data.get("content", {}).get("results", [])
+        if not results:
+            return {
+                "client": client,
+                "RecurringPerBillingCycle": {},
+                "OneTimePurchase": [],
+                "totalAmountGB_OneTimePurchase": 0,
+                "count_OneTimePurchase": 0,
+            }
+
+        billing_cycles = results[0].get("billingCycles", [])
+        if not billing_cycles:
+            return {
+                "client": client,
+                "RecurringPerBillingCycle": {},
+                "OneTimePurchase": [],
+                "totalAmountGB_OneTimePurchase": 0,
+                "count_OneTimePurchase": 0,
+            }
+
+        # Récupération du dernier cycle
+        last_cycle = billing_cycles[-1]
+
+        data_pool_usage = last_cycle.get("dataPoolUsage", [])
+        if not data_pool_usage:
+            return {
+                "client": client,
+                "RecurringPerBillingCycle": {},
+                "OneTimePurchase": [],
+                "totalAmountGB_OneTimePurchase": 0,
+                "count_OneTimePurchase": 0,
+            }
+
+        data_blocks = data_pool_usage[0].get("dataBlocks", [])
+
+        recurring = {}
+        one_time_purchases = []
+
+        total_amount_gb = 0
+        count_one_time_purchase = 0
+
+        for block in data_blocks:
+            block_type = block.get("dataBlockType")
+
+            if block_type == "RecurringPerBillingCycle":
+                recurring = {
+                    "startDateUtc": block.get("startDateUtc"),
+                    "expirationDateUtc": block.get("expirationDateUtc"),
+                    "totalAmountGB": block.get("totalAmountGB", 0),
+                    "consumedAmountGB": block.get("consumedAmountGB", 0),
+                    "perBlockAmountGB": block.get("perBlockAmountGB", 0),
+                }
+
+            elif block_type == "OneTimePurchase":
+                one_time_purchases.append({
+                    "startDateUtc": block.get("startDateUtc"),
+                    "expirationDateUtc": block.get("expirationDateUtc"),
+                    "totalAmountGB": block.get("totalAmountGB", 0),
+                    "consumedAmountGB": block.get("consumedAmountGB", 0),
+                    "perBlockAmountGB": block.get("perBlockAmountGB", 0),
+                })
+
+                total_amount_gb += block.get("totalAmountGB", 0)
+                count_one_time_purchase += 1
+
+        return {
+            "client": client,
+            "RecurringPerBillingCycle": recurring,
+            "OneTimePurchase": one_time_purchases,
+            "totalAmountGB_OneTimePurchase": total_amount_gb,
+            "count_OneTimePurchase": count_one_time_purchase,
+        }
+
+    except Exception as e:
+        return {
+            "client": client,
+            "error": str(e)
+        }
+
+
 
 
 class MediaboxInvoiceTemplate(SimpleDocTemplate):
     """Template personnalisé avec en-tête et pied de page Mediabox"""
-    
+
     def __init__(self, *args, **kwargs):
         SimpleDocTemplate.__init__(self, *args, **kwargs)
-        
+
     def build(self, flowables, onFirstPage=None, onLaterPages=None, canvasmaker=canvas.Canvas):
         """Override build pour ajouter header/footer personnalisés"""
         self._calc()
         frameT = Frame(
-            self.leftMargin, 
-            self.bottomMargin, 
-            self.width, 
-            self.height, 
+            self.leftMargin,
+            self.bottomMargin,
+            self.width,
+            self.height,
             id='normal'
         )
-        
+
         self.addPageTemplates([
             PageTemplate(id='First', frames=frameT, onPage=self.add_header_footer_first),
             PageTemplate(id='Later', frames=frameT, onPage=self.add_header_footer_later)
         ])
-        
+
         SimpleDocTemplate.build(self, flowables, canvasmaker=canvasmaker)
-    
+
     def add_header_footer_first(self, canvas, doc):
         """En-tête et pied de page pour la première page"""
         canvas.saveState()
-        
+
         # Background gris foncé pour l'en-tête
         canvas.setFillColor(colors.HexColor("#333333"))
         canvas.rect(0, A4[1] - 150, A4[0], 150, fill=True, stroke=False)
-        
+
         # Ligne orange sous l'en-tête
         canvas.setFillColor(colors.HexColor('#f58424'))
         canvas.rect(0, A4[1] - 155, A4[0], 8, fill=True, stroke=False)
-        
+
         canvas.restoreState()
-    
+
     def add_header_footer_later(self, canvas, doc):
         """En-tête et pied de page pour les pages suivantes"""
         canvas.saveState()
-        
+
         # Pied de page avec informations de contact
         canvas.setFont('Helvetica', 8)
         canvas.setFillColor(colors.HexColor('#3D3D3D'))
-        
+
         footer_y = 30
         page_width = A4[0]
-        
+
         # Email
         canvas.drawString(50, footer_y, '✉ info@mediabox.bi')
-        
+
         # Website
         canvas.drawString(180, footer_y, '🌐 www.mediabox.bi')
-        
+
         # Adresse
         canvas.drawString(310, footer_y, '📍 64,Boulevard de Mwezi Gisabo, Mukaza - Kiriri Bujumbura - Burundi')
-        
+
         canvas.restoreState()
 
 
@@ -171,14 +259,14 @@ def format_money(value):
 def generate_proforma_invoice_django(data):
     """
     Génère une facture proforma au format PDF avec le design exact Mediabox
-    
+
     Args:
         data (dict): Dictionnaire contenant toutes les données de la facture
-    
+
     Returns:
         ContentFile: Fichier Django prêt à être sauvegardé (ou BytesIO si Django non disponible)
     """
-    
+
     buffer = io.BytesIO()
     doc = MediaboxInvoiceTemplate(
         buffer,
@@ -188,10 +276,10 @@ def generate_proforma_invoice_django(data):
         topMargin=170,  # Plus d'espace pour le header avec background
         bottomMargin=60
     )
-    
+
     # ============ STYLES ============
     styles = getSampleStyleSheet()
-    
+
     # Style pour le logo/titre (blanc sur fond gris)
     logo_style = ParagraphStyle(
         'LogoStyle',
@@ -202,7 +290,7 @@ def generate_proforma_invoice_django(data):
         leading=28,
         fontName='Helvetica-Bold'
     )
-    
+
     tagline_style = ParagraphStyle(
         'TaglineStyle',
         parent=styles['Normal'],
@@ -210,7 +298,7 @@ def generate_proforma_invoice_django(data):
         textColor=colors.white,
         alignment=TA_LEFT,
     )
-    
+
     # Style pour "FACTURE PROFORMA" (orange)
     title_style = ParagraphStyle(
         'TitleStyle',
@@ -221,7 +309,7 @@ def generate_proforma_invoice_django(data):
         fontName='Helvetica-Bold',
         spaceAfter=5
     )
-    
+
     # Style pour le numéro de facture (orange)
     invoice_number_style = ParagraphStyle(
         'InvoiceNumberStyle',
@@ -231,7 +319,7 @@ def generate_proforma_invoice_django(data):
         alignment=TA_RIGHT,
         fontName='Helvetica-Bold'
     )
-    
+
     # Style pour la date (blanc)
     date_style = ParagraphStyle(
         'DateStyle',
@@ -241,7 +329,7 @@ def generate_proforma_invoice_django(data):
         alignment=TA_RIGHT,
         fontName='Helvetica-Bold'
     )
-    
+
     # Style pour les en-têtes de section (orange, pas de background)
     section_header_style = ParagraphStyle(
         'SectionHeader',
@@ -253,7 +341,7 @@ def generate_proforma_invoice_django(data):
         spaceAfter=10,
         spaceBefore=35
     )
-    
+
     normal_style = ParagraphStyle(
         'NormalCustom',
         parent=styles['Normal'],
@@ -261,14 +349,14 @@ def generate_proforma_invoice_django(data):
         leading=12,
         alignment=TA_JUSTIFY
     )
-   
-    
+
+
     story = []
-    
+
     # ============ EN-TÊTE AVEC BACKGROUND GRIS ============
     # On utilise un tableau pour positionner le logo et les infos
     header_content = []
-    
+
      # ================= HEADER =================
 
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -316,7 +404,7 @@ def generate_proforma_invoice_django(data):
     story.append(Spacer(1, -130))
     story.append(header_table)
     story.append(Spacer(1, 20))
-    
+
     # ============ IDENTIFICATION DU VENDEUR ============
     vendor_header = Paragraph('<b>IDENTIFICATION DU VENDEUR</b>', section_header_style)
     story.append(vendor_header)
@@ -327,7 +415,7 @@ def generate_proforma_invoice_django(data):
     fontSize=14,
     textColor=colors.black,
 )
-    
+
     # Données
     vendor_info = [
         [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style), Paragraph('Secteur d\'activités : <b>Informatique</b>', normal_style)],
@@ -336,7 +424,7 @@ def generate_proforma_invoice_django(data):
         [Paragraph('Commune : <b>Mukaza</b>', normal_style), Paragraph('<b>64, Boulevard MWEZI GISABO</b>', normal_style)],
         [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u> / <u><font color="blue">www.mediabox.bi</font></u>', normal_style), '']
     ]
-    
+
     vendor_table = Table(vendor_info, colWidths=[250, 250])
     vendor_table.setStyle(TableStyle([
         ('FONTSIZE', (0, 0), (-1, -1), 9),
@@ -345,11 +433,11 @@ def generate_proforma_invoice_django(data):
     ]))
     story.append(vendor_table)
     story.append(Spacer(1, 15))
-    
+
     # ============ IDENTIFICATION DU CLIENT ============
     client_header = Paragraph('<b>IDENTIFICATION DU CLIENT</b>', section_header_style)
     story.append(client_header)
-    
+
     # Créer le tableau des informations client
     client_info = [
         [Paragraph(f'Nom : <b>{data["client_name"]}</b>', normal_style), ''],
@@ -360,7 +448,7 @@ def generate_proforma_invoice_django(data):
         # [Paragraph(f'Code client : <b>{data["client_code"]}</b>', normal_style), ''],
         [Paragraph(f'E-mail : <u><font color="blue">{data["client_email"]}</font></u>', normal_style), '']
     ]
-    
+
     client_table = Table(client_info, colWidths=[250, 250])
     client_table.setStyle(TableStyle([
         ('FONTSIZE', (0, 0), (-1, -1), 9),
@@ -369,7 +457,7 @@ def generate_proforma_invoice_django(data):
     ]))
     story.append(client_table)
     story.append(Spacer(1, 15))
-    
+
     # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
     items_header = [
         [
@@ -383,15 +471,15 @@ def generate_proforma_invoice_django(data):
         ]
     ]
 
-    #Pour la facture ? La tax ott n’a pas de formule c’est 100 milles forfaitaires et 
-    # pour le sous total tvac on additionne les totaux des prix tvac 
+    #Pour la facture ? La tax ott n’a pas de formule c’est 100 milles forfaitaires et
+    # pour le sous total tvac on additionne les totaux des prix tvac
     #Pour le sous total ttc on additionne le sous total tvac et la tax ott
-    
+
     items_rows = []
 
     sous_total = 0.0
     nombre_lignes = len(data['items'])   # ← nombre d'abonnements
-    taxe_ott = 100000.0 * nombre_lignes 
+    taxe_ott = 100000.0 * nombre_lignes
 
     for item in data['items']:
         prix_htva = parse_money(item['prix_htva'])
@@ -403,7 +491,7 @@ def generate_proforma_invoice_django(data):
 
         items_rows.append([
             # item['site'],
-            Paragraph(str(item.get('site', '-')), cell_style),  
+            Paragraph(str(item.get('site', '-')), cell_style),
             item['type_abonnement'],
             item['nb'],
             format_money(parse_money(item['prix_bif'])),
@@ -453,9 +541,9 @@ def generate_proforma_invoice_django(data):
         Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
     ])
 
-    
+
     items_data = items_header + items_rows
-    
+
     items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
     items_table.setStyle(TableStyle([
         # En-tête (fond noir, texte blanc)
@@ -466,7 +554,7 @@ def generate_proforma_invoice_django(data):
         ('FONTSIZE', (0, 0), (-1, 0), 9),
         ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
         ('TOPPADDING', (0, 0), (-1, 0), 10),
-        
+
         # Corps du tableau (fond gris clair)
         ('BACKGROUND', (0, 1), (-1, -4), colors.HexColor('#E8E8E8')),
         ('FONTSIZE', (0, 1), (-1, -4), 9),
@@ -475,35 +563,35 @@ def generate_proforma_invoice_django(data):
         ('GRID', (0, 0), (-1, -4), 0.5, colors.grey),
         ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
         ('TOPPADDING', (0, 1), (-1, -1), 8),
-        
+
         # Lignes de totaux (fond gris)
         ('BACKGROUND', (0, -3), (-1, -3), colors.HexColor('#CCCCCC')),
         ('BACKGROUND', (0, -2), (-1, -2), colors.HexColor('#CCCCCC')),
         ('FONTNAME', (0, -3), (-1, -2), 'Helvetica-Bold'),
-        
+
         # Ligne TOTAL TTC (fond orange, texte blanc)
         ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f58424')),
         ('TEXTCOLOR', (0, -1), (-1, -1), colors.white),
         ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
         ('FONTSIZE', (0, -1), (-1, -1), 10),
-        
+
         # Spans pour les totaux
         ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
         ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
         ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
-        
+
         ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
     ]))
-    
+
     story.append(items_table)
     # story.append(PageBreak())
     story.append(Spacer(1, 15))
-    
+
     # ============ PAGE 2: CONDITIONS GÉNÉRALES ============
     conditions_title = Paragraph('<b>Conditions Générales :</b>', styles['Heading2'])
     story.append(conditions_title)
     # story.append(Spacer(1, 10))
-    
+
     payment_text = f"""
     Paiement avant prestation des services.<br/>
     Validité de l'offre : <b>{data['payment_terms']['validity_days']}</b> à partir de <b>la date de l'émission de la facture</b>.<br/>
@@ -512,35 +600,35 @@ def generate_proforma_invoice_django(data):
     """
     story.append(Paragraph(payment_text, normal_style))
     # story.append(Spacer(1, 15))
-    
+
     important_note = Paragraph('<b>NOTE D\'INFORMATION IMPORTANTE !!!!!</b>', styles['Heading3'])
     story.append(important_note)
     # story.append(Spacer(1, 10))
-    
+
     subscription_title = Paragraph('<b>Cycle d\'abonnement et facturation :</b>', normal_style)
     story.append(subscription_title)
     # story.append(Spacer(1, 5))
-    
+
     subscription_text = f"""
     L'abonnement Starlink est mensuel, avec un <b>cycle standard allant {data['subscription_info']['billing_cycle']}</b>.<br/><br/>
-    Toute activation effective du service à une <b>{data['subscription_info']['activation_note']}</b> donne lieu à une <b>facturation au prorata</b>, 
+    Toute activation effective du service à une <b>{data['subscription_info']['activation_note']}</b> donne lieu à une <b>facturation au prorata</b>,
     couvrant uniquement les jours entre la date d'activation et le 13 du mois en cours.<br/><br/>
     À compter du mois suivant, le plein abonnement mensuel s'applique pour chaque cycle du 14 au 13.
     """
     story.append(Paragraph(subscription_text, normal_style))
     # story.append(Spacer(1, 15))
-    
+
     bouquets_title = Paragraph('<b>Fonctionnement des bouquets Starlink Type Entreprise</b>', normal_style)
     story.append(bouquets_title)
     # story.append(Spacer(1, 5))
-    
+
     bouquets_text = f"""
-    • Les abonnements Starlink de type <b>Entreprise</b> comprennent un volume de données prioritaires spécialement conçu pour les entreprises 
-    et les utilisateurs à forte demande. Ces données prioritaires peuvent atteindre <b>{data['subscription_info']['data_volume']}</b>. 
-    Une fois ce volume épuisé, la connexion bascule vers une vitesse pouvant atteindre <b>{data['subscription_info']['speed_down']} en téléchargement 
+    • Les abonnements Starlink de type <b>Entreprise</b> comprennent un volume de données prioritaires spécialement conçu pour les entreprises
+    et les utilisateurs à forte demande. Ces données prioritaires peuvent atteindre <b>{data['subscription_info']['data_volume']}</b>.
+    Une fois ce volume épuisé, la connexion bascule vers une vitesse pouvant atteindre <b>{data['subscription_info']['speed_down']} en téléchargement
     et {data['subscription_info']['speed_up']} en téléversement</b>.<br/><br/>
-    • Pour garantir une expérience optimale et éviter l'épuisement des données prioritaires avant la fin du cycle mensuel, nous vous recommandons 
-    d'optimiser votre usage en mettant en place un QoS (Quality of Service), en limitant l'accès à certains sites et applications à forte 
+    • Pour garantir une expérience optimale et éviter l'épuisement des données prioritaires avant la fin du cycle mensuel, nous vous recommandons
+    d'optimiser votre usage en mettant en place un QoS (Quality of Service), en limitant l'accès à certains sites et applications à forte
     consommation de données, ou en restreignant les usages gourmands en bande passante de certains utilisateurs.
     """
     story.append(Paragraph(bouquets_text, normal_style))
@@ -555,7 +643,7 @@ def generate_proforma_invoice_django(data):
         "singature.png"
     )
 
-   
+
     stamp_table = None
     if os.path.exists(stamp_image_path):
         stamp = RLImage(
@@ -576,16 +664,16 @@ def generate_proforma_invoice_django(data):
     else:
         print("❌ Signature introuvable :", stamp_image_path)
 
-    
-    
+
+
     # Construire le PDF
     doc.build(story)
-    
+
     buffer.seek(0)
-    
+
     # Créer un nom de fichier unique
     filename = f"facture_proforma_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
-    
+
     # Retourner un ContentFile Django si disponible, sinon BytesIO
     if DJANGO_AVAILABLE and ContentFile:
         return ContentFile(buffer.read(), name=filename)
@@ -783,7 +871,7 @@ from django.db import connection
 def get_client_articles(echeance_id,client_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT 
+            SELECT
                 scka.client_id,
                 scka.code_client,
                 scka.site,
@@ -794,7 +882,7 @@ def get_client_articles(echeance_id,client_id):
                 SUM(ssta.tva)       AS prix_tva,
                 SUM(ssta.prix_ttc)  AS prix_ttc
             FROM starlink.starlink_client_kit_abonnement scka
-            JOIN starlink.starlink_type_abonnement ssta 
+            JOIN starlink.starlink_type_abonnement ssta
             ON ssta.id = scka.type_abonnement_id
             WHERE NOT EXISTS (
                 SELECT 1
@@ -804,7 +892,7 @@ def get_client_articles(echeance_id,client_id):
                 AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
             )
             AND scka.client_id = %s
-            GROUP BY 
+            GROUP BY
                 ssta.description, scka.code_client, scka.client_id,scka.site
             ORDER BY scka.client_id ASC;
         """, [echeance_id,client_id])
@@ -820,11 +908,11 @@ def get_client_articles(echeance_id,client_id):
 def get_client_a_notifier(echeance_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT DISTINCT 
+            SELECT DISTINCT
                     c.id,
                     trim(c.email) AS email,
                     c.telephone,
-                    c.nom,
+                    c.nom AS client_name,
                     c.code_new AS code,
                     a.id AS abonnement_id,
                     sat.prix_ttc AS montant,
@@ -857,7 +945,7 @@ def get_client_a_notifier(echeance_id):
 def get_one_client_a_notifier(echeance_id,client_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT DISTINCT 
+        SELECT DISTINCT
                     c.id,
                     trim(c.email) AS email,
                     c.telephone,
@@ -922,7 +1010,7 @@ def message_get(client, date_echeance,type_notif):
         À ce jour, le paiement de votre abonnement Starlink, arrivé à échéance le {date_echeance}, n’a pas encore été régularisé.
         Nous vous invitons à procéder au règlement dans les plus brefs délais afin d’éviter toute suspension de service.
         """
-    return message   
+    return message
 
 @api_view(['POST'])
 def cron_job_notification_client(request):
@@ -943,7 +1031,7 @@ def cron_job_notification_client(request):
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         getAllEmail = [
             # 'marcellinlukindula@gmail.com',
             # 'martin@mediabox.bi',
@@ -970,7 +1058,7 @@ def cron_job_notification_client(request):
             subject="Relance – Paiement en attente de votre abonnement Starlink"
 
 
-        
+
         else:
             return Response("type_notification not valide")
 
@@ -987,12 +1075,12 @@ def cron_job_notification_client(request):
         # date_ech = inser.date_insertion
         # date_ech = f"13/{dateGet.month}/{dateGet.year}"
         date_ech = date(dateGet.year, dateGet.month, 13)
- 
+
         for item_email in get_client:
             i=i+1
             if not get_client:
                 continue
-               
+
 
             # 🔹 Récupération articles via SQL
             get_client_id=item_email['id']
@@ -1019,7 +1107,7 @@ def cron_job_notification_client(request):
                 "client_phone": item_email['telephone'] or 'N/A',
                 "client_code": item_email['code'] or 'N/A',
                 "client_email": item_email['email'] or 'N/A',
-                
+
 
                 "invoice_date": timezone.now().strftime("%d/%m/%Y"),
                 'invoice_number': 'MBX 23/01-03/2026',
@@ -1036,7 +1124,7 @@ def cron_job_notification_client(request):
                     'beneficiary': 'Mediabox Burundi',
                     'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
                 },
-                
+
                 # Informations abonnement
                 'subscription_info': {
                     'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
@@ -1047,7 +1135,7 @@ def cron_job_notification_client(request):
                 }
             }
 
-            
+
             for item in getAllEmail:
 
                 pdf_file = generate_proforma_invoice_django(data)
@@ -1084,14 +1172,14 @@ def cron_job_notification_client(request):
 
                 # num_facture = f"DECL-{today}-{new_index:03d}"
                 num_facture= generate_num_facture()
-                
-                
+
+
                 typFacture=starlink_facture_type.objects.get(id=1)
                 # echeance=StarlinkEcheance.objects.get(id=echeance_id)
 
             if send:
                 if type_notification==1 :
-    
+
                     notif=starlink_notification_10_jr_avant.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
                         email=item_email['email'],
@@ -1114,14 +1202,14 @@ def cron_job_notification_client(request):
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
-                    )    
+                    )
                 else:
                     starlink_notification_13_jr_apres.objects.create(
                         message=message_get(item_email['nom'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
-                    )    
+                    )
 
         return Response(
             {"status": "Notifications envoyées avec succès"},
@@ -1133,7 +1221,7 @@ def cron_job_notification_client(request):
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-        
+
 
 
 
@@ -1145,7 +1233,7 @@ from django.db import connection
 def sql_get_next_echeance_id():
     query = """
     WITH parsed AS (
-        SELECT 
+        SELECT
             id,
             CAST(split_part(description, ' ', 1) AS INTEGER) AS jour,
             CASE split_part(description, ' ', 2)
@@ -1165,16 +1253,16 @@ def sql_get_next_echeance_id():
         FROM starlink.starlink_echeance
     ),
     dates AS (
-        SELECT 
+        SELECT
             id,
             MAKE_DATE(EXTRACT(YEAR FROM CURRENT_DATE)::int, mois, jour) AS date_debut
         FROM parsed
     ),
     adjusted AS (
-        SELECT 
+        SELECT
             id,
-            CASE 
-                WHEN date_debut <= CURRENT_DATE 
+            CASE
+                WHEN date_debut <= CURRENT_DATE
                     THEN date_debut + INTERVAL '1 year'
                 ELSE date_debut
             END AS prochaine_date
@@ -1267,17 +1355,17 @@ def generate_num_facture():
     else:
         new_index = 1
 
-    num_facture = f"FAC-{today}-{new_index:03d}" 
-    return num_facture       
-        
-        
+    num_facture = f"FAC-{today}-{new_index:03d}"
+    return num_facture
+
+
 @api_view(['GET'])
 def cron_job_notification_client_auto(request):
     try:
         with transaction.atomic():
             # dataCheck=datetime.now().day
             # if dataCheck==3:
-            type_notification=1 
+            type_notification=1
             getAllEmail = [
                 # 'bimotiva1@gmail.com',
                 # 'martin@mediabox.bi',
@@ -1285,6 +1373,7 @@ def cron_job_notification_client_auto(request):
                 # 'jean.luc@mediabox.bi',
                 # 'chriscedrick4@gmail.com',
                 'christa@mediabox.bi',
+                'mushota09@gmail.com',
             ]
 
             #1 Notification — 10 jours avant l’échéance
@@ -1292,7 +1381,7 @@ def cron_job_notification_client_auto(request):
                 template="starlink_notification_10_jr_avant.html"
                 subject="Notification de renouvellement – Abonnement Starlink"
 
-            
+
             # ✅ DÉFINIR AVANT UTILISATION
             echeance_id = sql_get_next_echeance_id()
             email_test='missionrdcbujumbura@gmail.com'
@@ -1311,11 +1400,15 @@ def cron_job_notification_client_auto(request):
                 i=i+1
                 if not get_client:
                     continue
-                    
+
                 invoice_number= generate_num_facture()
                 # 🔹 Récupération articles via SQL
                 get_client_id=item_email['id']
-                service_line=item_email['sl'] #====SERVICE LINE====================
+                service_line=item_email['sl']
+                client_name_=item_email['nom']
+
+                datas_recharge= get_recharges(service_line,client_name_)
+
                 articles = get_client_articles(echeance_id,get_client_id)
 #=============================================
 #=============================================
@@ -1336,7 +1429,7 @@ def cron_job_notification_client_auto(request):
                     })
                     prix_ttc = parse_money(art['prix_ttc'])
                     sous_total += prix_ttc
-                total_ttc = sous_total + taxe_ott   
+                total_ttc = sous_total + taxe_ott
 
                 data = {
                     # Infos client (ACCÈS CORRECT)
@@ -1347,7 +1440,7 @@ def cron_job_notification_client_auto(request):
                     "client_phone": item_email['telephone'] or 'N/A',
                     "client_code": item_email['code'] or 'N/A',
                     "client_email": item_email['email'] or 'N/A',
-                    
+
 
                     "invoice_date": timezone.now().strftime("%d/%m/%Y"),
                     'invoice_number': invoice_number,
@@ -1355,6 +1448,9 @@ def cron_job_notification_client_auto(request):
 
                     # Articles (depuis la requête SQL)
                     "items": items,
+
+                    # data recharge
+                    "datas_recharge": datas_recharge,
 
                     # Conditions de paiement
                     'payment_terms': {
@@ -1364,7 +1460,7 @@ def cron_job_notification_client_auto(request):
                         'beneficiary': 'Mediabox Burundi',
                         'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
                     },
-                    
+
                     # Informations abonnement
                     'subscription_info': {
                         'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
@@ -1375,7 +1471,7 @@ def cron_job_notification_client_auto(request):
                     }
                 }
 
-                
+
                 for item in getAllEmail:
 
                     pdf_file = generate_proforma_invoice_django(data)
@@ -1393,8 +1489,8 @@ def cron_job_notification_client_auto(request):
                     }
                     # send=True
                     send = send_email_auto(context)
-                    
-                    
+
+
                     typFacture=starlink_facture_type.objects.get(id=1)
                     echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
@@ -1419,7 +1515,7 @@ def cron_job_notification_client_auto(request):
                             montant=float(total_ttc),
                             echeance_id=echeance
                         )
-                        
+
 
             return Response(
                 {"status": "Notifications envoyées avec succès"},
@@ -1431,7 +1527,7 @@ def cron_job_notification_client_auto(request):
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
- 
+
 
 
 @api_view(['GET'])
@@ -1481,7 +1577,7 @@ def send_payment_reminder_to_client(request):
         dateGet = timezone.now()
         date_ech = f"13/{dateGet.month}/{dateGet.year}"
         date_ech_new = date(dateGet.year, dateGet.month, 13)
-        
+
         invoice_number= generate_num_facture()
         # 🔹 Récupération articles via SQL
         get_client_id=client['id']
@@ -1504,7 +1600,7 @@ def send_payment_reminder_to_client(request):
             })
         #     prix_ttc = parse_money(art['prix_ttc'])
         #     sous_total += prix_ttc
-        # total_ttc = sous_total + taxe_ott   
+        # total_ttc = sous_total + taxe_ott
 
         data = {
             # Infos client (ACCÈS CORRECT)
@@ -1531,7 +1627,7 @@ def send_payment_reminder_to_client(request):
                 'beneficiary': 'Mediabox Burundi',
                 'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
             },
-            
+
             # Informations abonnement
             'subscription_info': {
                 'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
@@ -1544,7 +1640,7 @@ def send_payment_reminder_to_client(request):
 
         for email in getAllEmail:
             pdf_file = generate_proforma_invoice_django(data)
-            
+
             context = {
                 "EMAIL": email,
                 "TEMPLATE": template,
@@ -1555,8 +1651,8 @@ def send_payment_reminder_to_client(request):
                 "CONTACT": "info@mediabox.bi",
                 "YEAR": dateGet.year,
             }
-            
-            
+
+
 
             send_email_auto(context)
 
