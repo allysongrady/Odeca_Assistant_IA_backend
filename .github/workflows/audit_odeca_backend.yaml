@@ -29,5 +29,5 @@ jobs:
             fi &&
             (python manage.py migrate --fake-initial || echo "Migration ignorée temporairement") &&
             (python manage.py collectstatic --noinput || echo "Collectstatic ignoré temporairement") &&
-            (pkill -HUP -f gunicorn || echo "Gunicorn non rechargé") &&
-            true
+            (nohup pkill -HUP -f gunicorn > /dev/null 2>&1 &) &&
+            sleep 2
