@@ -947,7 +947,7 @@ def get_client_a_notifier(echeance_id):
     ]
 
 
-def get_all_service_lines_by_client(client_id):
+def get_all_service_lines_by_client(client_id,echeance_id):
     query = """
         SELECT
             c.id,
@@ -970,13 +970,13 @@ def get_all_service_lines_by_client(client_id):
               SELECT 1
               FROM starlink.starlink_abonnement_paiement p
               WHERE p.client_kit_abonnement_id = a.id
-                AND p.echeance_id = 1
+                AND p.echeance_id = %s
                 AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
           )
     """
 
     with connection.cursor() as cursor:
-        cursor.execute(query, [client_id])
+        cursor.execute(query, [client_id,echeance_id])
 
         columns = [col[0] for col in cursor.description]
 
@@ -1456,7 +1456,7 @@ def cron_job_notification_client_auto(request):
 
                 _list_kits_recharge=[]
 
-                all_sevice_lines=get_all_service_lines_by_client(get_client_id)
+                all_sevice_lines=get_all_service_lines_by_client(get_client_id,echeance_id)
                 if all_sevice_lines:
                     for element in all_sevice_lines:
                         datas_recharge= get_recharges(element['sl'],client_name_,element["site"])
