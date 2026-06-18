@@ -3,7 +3,7 @@ name: starlink_back_dev
 on:
   push:
     branches:
-      - main
+      - develop
 
 jobs:
   deploy:
