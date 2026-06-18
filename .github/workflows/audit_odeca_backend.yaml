@@ -27,9 +27,6 @@ jobs:
             else 
               echo "requirements.txt introuvable, étape ignorée"; 
             fi &&
-            if [ -f db.sqlite3 ]; then
-              sqlite3 db.sqlite3 "INSERT OR IGNORE INTO django_migrations (app, name, applied) VALUES ('localisation_app', '0001_observation_station_fk', datetime('now'));" || echo "BDD non SQLite"
-            fi &&
-            python manage.py migrate &&
+            python manage.py migrate --fake-initial &&
             python manage.py collectstatic --noinput &&
             echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
