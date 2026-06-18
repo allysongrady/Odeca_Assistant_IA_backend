@@ -1582,6 +1582,114 @@ def traiter_abonnement(abonnement):
         return {'type': 'error', 'error': str(e)}
 
 
+
+def traiter_abonnement_use_consomation(service_line):
+    try:
+      
+
+        # Cache pour éviter les appels API répétés
+        cache_key = f"starlink_usage_{service_line}"
+        cached_data = cache.get(cache_key)
+        data_info=[]
+        if cached_data:
+            print(f"Cache hit pour {service_line}")
+            data = cached_data
+        else:
+            base_url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
+            response = requests.get(base_url, timeout=15)
+
+            if response.status_code != 200:
+                return {'type': 'error', 'error': f'HTTP {response.status_code}'}
+
+            data = response.json()
+            cache.set(cache_key, data, 3600)
+
+        content = data.get('content', {})
+        results = content.get('results', [])
+
+        if not results:
+            return {'type': 'error', 'error': 'Aucune donnée de consommation trouvée'}
+
+        service_data = results[0]
+        service_plan = service_data.get('servicePlan', {})
+
+        billing_cycles = service_data.get('billingCycles', [])
+        if billing_cycles:
+            current_cycle = billing_cycles[-1]
+            total_priority_gb = current_cycle.get('totalPriorityGB', 0)
+            total_standard_gb = current_cycle.get('totalStandardGB', 0)
+            total_optin_gb = current_cycle.get('totalOptInPriorityGB', 0)
+            total_consumed_gb = total_priority_gb + total_standard_gb + total_optin_gb
+
+            data_pool_usage_raw = service_plan.get('dataPoolUsage', {})
+            total_amount_gb = 0
+            all_blocks = []
+
+            if isinstance(data_pool_usage_raw, dict):
+                data_blocks = data_pool_usage_raw.get('dataBlocks', [])
+                all_blocks = data_blocks if isinstance(data_blocks, list) else []
+            elif isinstance(data_pool_usage_raw, list):
+                for pool in data_pool_usage_raw:
+                    if isinstance(pool, dict):
+                        blocks = pool.get('dataBlocks', [])
+                        if isinstance(blocks, list):
+                            all_blocks.extend(blocks)
+
+            total_amount_gb = sum(block.get('totalAmountGB', 0) for block in all_blocks)
+
+            if total_amount_gb == 0:
+                total_amount_gb = service_plan.get('usageLimitGB', 0)
+
+            start_date_utc = current_cycle.get('startDate')
+            expiration_date_utc = current_cycle.get('endDate')
+
+        else:
+            data_pool_usage_raw = service_plan.get('dataPoolUsage', {})
+            total_amount_gb = 0
+            total_consumed_gb = 0
+            all_start_dates = []
+            all_expiration_dates = []
+
+            if isinstance(data_pool_usage_raw, dict):
+                data_pool_usage_list = [data_pool_usage_raw]
+            elif isinstance(data_pool_usage_raw, list):
+                data_pool_usage_list = data_pool_usage_raw
+            else:
+                data_pool_usage_list = []
+
+            for data_pool_usage in data_pool_usage_list:
+                if not isinstance(data_pool_usage, dict):
+                    continue
+
+                data_blocks = data_pool_usage.get('dataBlocks', [])
+                if not isinstance(data_blocks, list):
+                    continue
+
+                for data_block in data_blocks:
+                    if not isinstance(data_block, dict):
+                        continue
+
+                    total_amount_gb += data_block.get('totalAmountGB', 0)
+                    total_consumed_gb += data_block.get('consumedAmountGB', 0)
+
+                    if data_block.get('startDateUtc'):
+                        all_start_dates.append(data_block.get('startDateUtc'))
+                    if data_block.get('expirationDateUtc'):
+                        all_expiration_dates.append(data_block.get('expirationDateUtc'))
+
+            start_date_utc = min(all_start_dates) if all_start_dates else None
+            expiration_date_utc = max(all_expiration_dates) if all_expiration_dates else None
+
+        percentage = (total_consumed_gb / total_amount_gb * 100) if total_amount_gb > 0 else 0
+
+        
+
+        return data_info
+
+    except Exception as e:
+        return {'type': 'error', 'error': str(e)}
+
+
 #=======================================================================================================================
 #=======================================================================================================================
 #=======================================================================================================================
