@@ -16,7 +16,7 @@ jobs:
           host: ${{ secrets.HOST_DEV }}
           username: ${{ secrets.USERNAME_DEV }}
           key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_dev }}
+          port: ${{ secrets.PORT_DEV }}
           script: |
             cd ${{ secrets.REMOTE_PATH_DEV }}
             git fetch origin develop
