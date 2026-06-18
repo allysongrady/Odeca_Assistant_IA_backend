@@ -13,11 +13,11 @@ jobs:
       - name: Executing remote SSH commands using password
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.KEY }}
-          port: ${{ secrets.PORT }}
+          host: ${{ secrets.HOST_DEV }}
+          username: ${{ secrets.USERNAME_DEV }}
+          key: ${{ secrets.KEY_DEV }}
+          port: ${{ secrets.PORT_DEV }}
           script: |
-            cd ${{ secrets.REMOTE_PATH }}
+            cd ${{ secrets.REMOTE_PATH_DEV }}
             git reset --hard HEAD
-            git pull origin main
+            git pull origin develop
