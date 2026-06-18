@@ -135,7 +135,7 @@ class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
 
                 # Envoi de l'email
                 try:
-                    send_email_auto(context)
+                    send_email_auto(context) 
                 except Exception as e:
                     # Log l'erreur mais ne bloque pas la création
                     print(f"[ERREUR ENVOI EMAIL]: {e}")
