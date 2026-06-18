@@ -1456,14 +1456,14 @@ def cron_job_notification_client_auto(request):
 
                 _list_kits_recharge=[]
 
+                # RECUPERER TOUS LES SERVICES LINES D'UN MEME CLIENT
                 all_sevice_lines=get_all_service_lines_by_client(get_client_id)
                 if all_sevice_lines:
                     for element in all_sevice_lines:
+                        # RECUPERER TOUTES LES RECHARGE DU SERVICE LINE
                         datas_recharge= get_recharges(element['sl'],client_name_,element["site"])
                         if datas_recharge:
                             _list_kits_recharge.append(datas_recharge)
-
-
 
 
                 articles = get_client_articles(echeance_id,get_client_id)
