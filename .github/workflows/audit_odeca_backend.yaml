@@ -17,7 +17,6 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
-          password: ${{ secrets.SUDO_PASSWORD }}
           script: |
             cd ${{ secrets.REMOTE_PATH }} &&
             git pull origin main &&
@@ -30,4 +29,4 @@ jobs:
             fi &&
             (python manage.py migrate --fake-initial || echo "Migration ignorée temporairement") &&
             (python manage.py collectstatic --noinput || echo "Collectstatic ignoré temporairement") &&
-            sudo systemctl restart gunicorn
+            (pkill -HUP -f gunicorn || echo "Gunicorn n'a pas pu être rechargé automatiquement")
