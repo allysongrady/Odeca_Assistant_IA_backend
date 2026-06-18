@@ -87,7 +87,7 @@ except ImportError:
     DJANGO_AVAILABLE = False
     ContentFile = None
 
-def get_recharges(service_line, client):
+def get_recharges(service_line, client,site):
     url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
     try:
         response = requests.get(url, timeout=30)
@@ -99,6 +99,7 @@ def get_recharges(service_line, client):
         if not results:
             return {
                 "client": client,
+                "site": site,
                 "RecurringPerBillingCycle": {},
                 "OneTimePurchase": [],
                 "totalAmountGB_OneTimePurchase": 0,
@@ -109,6 +110,7 @@ def get_recharges(service_line, client):
         if not billing_cycles:
             return {
                 "client": client,
+                "site": site,
                 "RecurringPerBillingCycle": {},
                 "OneTimePurchase": [],
                 "totalAmountGB_OneTimePurchase": 0,
@@ -122,6 +124,7 @@ def get_recharges(service_line, client):
         if not data_pool_usage:
             return {
                 "client": client,
+                "site": site,
                 "RecurringPerBillingCycle": {},
                 "OneTimePurchase": [],
                 "totalAmountGB_OneTimePurchase": 0,
@@ -162,6 +165,7 @@ def get_recharges(service_line, client):
 
         return {
             "client": client,
+            "site": site,
             "RecurringPerBillingCycle": recurring,
             "OneTimePurchase": one_time_purchases,
             "totalAmountGB_OneTimePurchase": total_amount_gb,
@@ -941,6 +945,49 @@ def get_client_a_notifier(echeance_id):
         dict(zip(columns, row))
         for row in rows
     ]
+
+
+def get_all_service_lines_by_client(client_id):
+    query = """
+        SELECT
+            c.id,
+            TRIM(c.email) AS email,
+            c.telephone,
+            c.nom AS client_name,
+            c.code_new AS code,
+            a.id AS abonnement_id,
+            sat.prix_ttc AS montant,
+            a.site,
+            a.service_line AS sl
+        FROM starlink.starlink_client c
+        JOIN starlink.starlink_client_kit_abonnement a
+            ON a.client_id = c.id
+        JOIN starlink.starlink_type_abonnement sat
+            ON sat.id = a.type_abonnement_id
+        WHERE a.statut = 1
+          AND c.id = %s
+          AND NOT EXISTS (
+              SELECT 1
+              FROM starlink.starlink_abonnement_paiement p
+              WHERE p.client_kit_abonnement_id = a.id
+                AND p.echeance_id = 1
+                AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
+          )
+    """
+
+    with connection.cursor() as cursor:
+        cursor.execute(query, [client_id])
+
+        columns = [col[0] for col in cursor.description]
+
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+
+
+
 #------------------------------------------------------
 def get_one_client_a_notifier(echeance_id,client_id):
     with connection.cursor() as cursor:
@@ -1407,11 +1454,19 @@ def cron_job_notification_client_auto(request):
                 service_line=item_email['sl']
                 client_name_=item_email['nom']
 
-                datas_recharge= get_recharges(service_line,client_name_)
+                _list_kits_recharge=[]
+
+                all_sevice_lines=get_all_service_lines_by_client(get_client_id)
+                if all_sevice_lines:
+                    for element in all_sevice_lines:
+                        datas_recharge= get_recharges(element['sl'],client_name_,element["site"])
+                        if datas_recharge:
+                            _list_kits_recharge.append(datas_recharge)
+
+
+
 
                 articles = get_client_articles(echeance_id,get_client_id)
-#=============================================
-#=============================================
                 # taxe_ott = 100000.0
                 taxe_ott = 100000.0 * len(articles)
                 total_ttc=0
@@ -1450,7 +1505,7 @@ def cron_job_notification_client_auto(request):
                     "items": items,
 
                     # data recharge
-                    "datas_recharge": datas_recharge,
+                    "liste_data_recharge": _list_kits_recharge,
 
                     # Conditions de paiement
                     'payment_terms': {
