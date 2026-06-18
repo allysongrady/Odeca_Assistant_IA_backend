@@ -23,5 +23,6 @@ jobs:
             source myenv/bin/activate &&
             cd audit_odecaBack &&
             if [ -f requirements.txt ]; then pip install -r requirements.txt; else echo "requirements.txt introuvable, étape ignorée"; fi &&
+            python manage.py migrate &&
             python manage.py collectstatic --noinput &&
             echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
