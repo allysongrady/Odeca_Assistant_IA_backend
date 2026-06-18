@@ -1191,7 +1191,7 @@ from datetime import datetime, timedelta
 #             start_date_utc = min(all_start_dates) if all_start_dates else None
 #             expiration_date_utc = max(all_expiration_dates) if all_expiration_dates else None
 
-#         # Calculer le pourcentage 
+#         # Calculer le pourcentage
 #         percentage = (total_consumed_gb / total_amount_gb * 100) if total_amount_gb > 0 else 0
 
 #         data_info = {
@@ -1414,6 +1414,7 @@ def traiter_abonnement(abonnement):
                         blocks = pool.get('dataBlocks', [])
                         if isinstance(blocks, list):
                             all_blocks.extend(blocks)
+                            # ICI
 
             total_amount_gb = sum(block.get('totalAmountGB', 0) for block in all_blocks)
 
