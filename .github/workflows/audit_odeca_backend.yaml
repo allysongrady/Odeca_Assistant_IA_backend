@@ -2,7 +2,7 @@ name: audit_odeca_backend
 on:
   push:
     branches:
-      - develop
+      - main
 
 jobs:
   deploy:
@@ -19,7 +19,7 @@ jobs:
           port: ${{ secrets.PORT }}
           script: |
             cd ${{ secrets.REMOTE_PATH }} &&
-            git pull origin develop &&
+            git pull origin main &&
             source venv/bin/activate &&
             pip install -r requirements.txt &&
             python manage.py migrate &&
