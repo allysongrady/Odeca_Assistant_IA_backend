@@ -16,12 +16,14 @@ jobs:
           host: ${{ secrets.HOST_DEV }}
           username: ${{ secrets.USERNAME_DEV }}
           key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_dev }}
+          port: ${{ secrets.PORT_DEV }}
           script: |
-            cd ${{ secrets.REMOTE_PATH_DEV }} &&
-            git pull origin develop &&
-            source venv/bin/activate &&
-            pip install -r requirements.txt &&
-            python manage.py migrate &&
-            python manage.py collectstatic --noinput &&
-            echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
+            cd ${{ secrets.REMOTE_PATH_DEV }}
+            git fetch origin
+            git reset --hard origin/develop
+            git pull origin develop
+            source venv/bin/activate
+            pip install -r requirements.txt
+            python manage.py migrate
+            python manage.py collectstatic --noinput
+            echo "${{ secrets.SUDO_PASSWORD_DEV }}" | sudo -S systemctl restart gunicorn
