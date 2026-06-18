@@ -828,7 +828,8 @@ def get_client_a_notifier(echeance_id):
                     c.code_new AS code,
                     a.id AS abonnement_id,
                     sat.prix_ttc AS montant,
-                    a.site
+                    a.site,
+                    a.service_line AS sl
                 FROM starlink.starlink_client c
                 JOIN starlink.starlink_client_kit_abonnement a
                     ON a.client_id = c.id
@@ -1314,6 +1315,7 @@ def cron_job_notification_client_auto(request):
                 invoice_number= generate_num_facture()
                 # 🔹 Récupération articles via SQL
                 get_client_id=item_email['id']
+                service_line=item_email['sl'] #====SERVICE LINE====================
                 articles = get_client_articles(echeance_id,get_client_id)
 #=============================================
 #=============================================

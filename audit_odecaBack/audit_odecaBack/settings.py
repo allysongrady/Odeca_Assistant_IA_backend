@@ -275,7 +275,7 @@ auto_now_add=True
 LANGUAGE_CODE = "fr-FR"
 TIME_ZONE = 'Africa/Bujumbura'
 USE_I18N = True
-USE_TZ = True
+USE_TZ = False
 
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
