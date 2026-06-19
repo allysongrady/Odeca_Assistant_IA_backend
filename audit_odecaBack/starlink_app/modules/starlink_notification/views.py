@@ -591,6 +591,67 @@ def generate_proforma_invoice_django(data):
     # story.append(PageBreak())
     story.append(Spacer(1, 15))
 
+    # ============ SECTION RECHARGES (ONE-TIME PURCHASES) ============
+    # Vérifier s'il y a des recharges
+    if data.get('liste_data_recharge') and len(data['liste_data_recharge']) > 0:
+        recharges_header = Paragraph('<b>RECHARGES</b>', section_header_style)
+        story.append(recharges_header)
+
+        # Créer le tableau des recharges avec les colonnes : N°, Kit, Qté, Total GB
+        recharges_table_header = [
+            [
+                Paragraph('<b>N°</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+                Paragraph('<b>Kit</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+                Paragraph('<b>Qté</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+                Paragraph('<b>Total GB</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            ]
+        ]
+
+        recharges_rows = []
+        numero_site = 1
+
+        for recharge in data['liste_data_recharge']:
+            if recharge and isinstance(recharge, dict):
+                site_name = recharge.get('site', '-')
+                count_one_time = recharge.get('count_OneTimePurchase', 0)
+                total_gb = recharge.get('totalAmountGB_OneTimePurchase', 0)
+
+                recharges_rows.append([
+                    Paragraph(str(numero_site), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
+                    Paragraph(str(site_name), ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT)),
+                    Paragraph(str(count_one_time), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
+                    Paragraph(str(total_gb), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
+                ])
+                numero_site += 1
+
+        recharges_table_data = recharges_table_header + recharges_rows
+        recharges_table = Table(recharges_table_data, colWidths=[60, 150, 60, 80])
+        recharges_table.setStyle(TableStyle([
+            # En-tête (fond orange, texte blanc - couleur type abonnement)
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f58424')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 9),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 8),
+            ('TOPPADDING', (0, 0), (-1, 0), 8),
+
+            # Corps du tableau (fond gris clair)
+            ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#E8E8E8')),
+            ('FONTSIZE', (0, 1), (-1, -1), 9),
+            ('ALIGN', (0, 1), (-1, -1), 'CENTER'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+            ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+            ('TOPPADDING', (0, 1), (-1, -1), 8),
+
+            # Alignement spécifique pour la colonne Site
+            ('ALIGN', (1, 1), (1, -1), 'LEFT'),
+        ]))
+
+        story.append(recharges_table)
+        story.append(Spacer(1, 15))
+
     # ============ PAGE 2: CONDITIONS GÉNÉRALES ============
     conditions_title = Paragraph('<b>Conditions Générales :</b>', styles['Heading2'])
     story.append(conditions_title)
@@ -947,7 +1008,7 @@ def get_client_a_notifier(echeance_id):
     ]
 
 
-def get_all_service_lines_by_client(client_id):
+def get_all_service_lines_by_client(client_id,echeance_id):
     query = """
         SELECT
             c.id,
@@ -970,13 +1031,13 @@ def get_all_service_lines_by_client(client_id):
               SELECT 1
               FROM starlink.starlink_abonnement_paiement p
               WHERE p.client_kit_abonnement_id = a.id
-                AND p.echeance_id = 1
+                AND p.echeance_id = %s
                 AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
           )
     """
 
     with connection.cursor() as cursor:
-        cursor.execute(query, [client_id])
+        cursor.execute(query, [client_id,echeance_id])
 
         columns = [col[0] for col in cursor.description]
 
@@ -1456,8 +1517,7 @@ def cron_job_notification_client_auto(request):
 
                 _list_kits_recharge=[]
 
-                # RECUPERER TOUS LES SERVICES LINES D'UN MEME CLIENT
-                all_sevice_lines=get_all_service_lines_by_client(get_client_id)
+                all_sevice_lines=get_all_service_lines_by_client(get_client_id,echeance_id)
                 if all_sevice_lines:
                     for element in all_sevice_lines:
                         # RECUPERER TOUTES LES RECHARGE DU SERVICE LINE
