@@ -13,7 +13,7 @@ class StarlinkClientKitAbonnementAPIView(DynamicExpandMixin, FlexFieldsModelView
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = StarlinkClientKitAbonnementFilter
     pagination_class = CustomPagination
-    search_fields = ['code_client','service_line','site','type_kit__nom','type_kit__image','type_abonnement__description','client_id__nom','client_id__type_client__description','client_id__telephone','client_id__email','client_id__code','gestionnaire_id__description']
+    search_fields = ['code_client','service_line','site','type_kit__nom','type_kit__image','type_abonnement__description','client_id__nom','client_id__type_client__description','client_id__telephone','client_id__email','client_id__code','gestionnaire_id__description','kit_number']
     ordering_fields = ['id', 'date_insertion', 'statut']
     permit_list_expands = [
         'type_kit',
