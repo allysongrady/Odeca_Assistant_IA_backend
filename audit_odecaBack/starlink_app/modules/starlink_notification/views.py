@@ -465,13 +465,11 @@ def generate_proforma_invoice_django(data):
     # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
     items_header = [
         [
-            Paragraph('<b>Site</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),  # ← nouveau
-            Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Prix Total<br/>HTVA / BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>TVA (18%)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>TTC (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER))
+            Paragraph('<b>N°</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Spécifications</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Qté</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Prix Unitaire HTVA<br/>(BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Prix Total HTVA (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
         ]
     ]
 
@@ -485,24 +483,24 @@ def generate_proforma_invoice_django(data):
     nombre_lignes = len(data['items'])   # ← nombre d'abonnements
     taxe_ott = 100000.0 * nombre_lignes
 
+    numero_abonnement = 1
+
     for item in data['items']:
         prix_htva = parse_money(item['prix_htva'])
         prix_ttc = parse_money(item['prix_ttc'])
         sous_total += prix_ttc
 
-        # ✅ APRÈS : Paragraph avec wrapping automatique
+        # ✅ Style pour les cellules
         cell_style = ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT, wordWrap='LTR')
 
         items_rows.append([
-            # item['site'],
-            Paragraph(str(item.get('site', '-')), cell_style),
-            item['type_abonnement'],
-            item['nb'],
-            format_money(parse_money(item['prix_bif'])),
-            format_money(prix_htva),
-            format_money(parse_money(item['prix_tva'])),
-            format_money(parse_money(item['prix_ttc']))
+            Paragraph(str(numero_abonnement), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
+            Paragraph(str(item['type_abonnement']), cell_style),
+            Paragraph(str(item['nb']), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
+            Paragraph(format_money(parse_money(item['prix_bif'])), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
+            Paragraph(format_money(prix_htva), ParagraphStyle('cell', fontSize=9, alignment=TA_CENTER)),
         ])
+        numero_abonnement += 1
 
     total_ttc = sous_total + taxe_ott
 
@@ -529,26 +527,26 @@ def generate_proforma_invoice_django(data):
     # Lignes de totaux
     items_rows.append([
         Paragraph('<b>SOUS TOTAL</b>', total_style),
-        '', '', '', '', '',
+        '', '', '',
         Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
     ])
 
     items_rows.append([
         Paragraph('<b>TAXE OTT</b>', total_style),
-        '', '', '', '', '',
+        '', '', '',
         Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
     ])
 
     items_rows.append([
         Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
-        '', '', '', '', '',
+        '', '', '',
         Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
     ])
 
 
     items_data = items_header + items_rows
 
-    items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
+    items_table = Table(items_data, colWidths=[50, 200, 60, 100, 100])
     items_table.setStyle(TableStyle([
         # En-tête (fond noir, texte blanc)
         ('BACKGROUND', (0, 0), (-1, 0), colors.black),
@@ -580,9 +578,9 @@ def generate_proforma_invoice_django(data):
         ('FONTSIZE', (0, -1), (-1, -1), 10),
 
         # Spans pour les totaux
-        ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
-        ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
-        ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -3), (3, -3)),
+        ('SPAN', (0, -2), (3, -2)),
+        ('SPAN', (0, -1), (3, -1)),
 
         ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
     ]))
