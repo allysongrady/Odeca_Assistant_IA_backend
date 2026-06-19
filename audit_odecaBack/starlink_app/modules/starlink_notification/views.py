@@ -1473,7 +1473,7 @@ def cron_job_notification_client_auto(request):
             # if dataCheck==3:
             type_notification=1
             getAllEmail = [
-                # 'bimotiva1@gmail.com',
+                'bimotiva1@gmail.com',
                 # 'martin@mediabox.bi',
                 # 'alexis@mediabox.bi',
                 # 'jean.luc@mediabox.bi',
