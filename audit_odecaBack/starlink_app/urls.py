@@ -283,7 +283,7 @@ urlpatterns = [
     # ============================================================
     # 1. ENDPOINT EXISTANT (Données brutes)
     # ============================================================
-    path('telemetry/stream/',TelemetryStreamView.as_view(), name='telemetry_stream'),
+    path('telemetry/stream-new/',TelemetryStreamView.as_view(), name='telemetry_stream'),
     
     # ============================================================
     # 2. KITS - Gestion des kits
