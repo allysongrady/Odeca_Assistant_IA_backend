@@ -1255,7 +1255,7 @@ def cron_job_notification_client(request):
                     "SUBJECT": subject,
                     "ATTACHMENT": pdf_file,
                     "DATE_ECHEANCE":date_ech,
-                    "NOM_CLIENT":item_email['nom'],
+                    "NOM_CLIENT":item_email['client_name'],
                     "CONTACT":"info@mediabox.bi",
                     "YEAR":timezone.now().year,
                 }
@@ -1289,7 +1289,7 @@ def cron_job_notification_client(request):
                 if type_notification==1 :
 
                     notif=starlink_notification_10_jr_avant.objects.create(
-                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        message=message_get(item_email['client_name'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
@@ -1306,14 +1306,14 @@ def cron_job_notification_client(request):
                     )
                 elif type_notification==2:
                     starlink_notification_5_jr_avant.objects.create(
-                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        message=message_get(item_email['client_name'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
                     )
                 else:
                     starlink_notification_13_jr_apres.objects.create(
-                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        message=message_get(item_email['client_name'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
@@ -1513,7 +1513,7 @@ def cron_job_notification_client_auto(request):
                 # 🔹 Récupération articles via SQL
                 get_client_id=item_email['id']
                 service_line=item_email['sl']
-                client_name_=item_email['nom']
+                client_name_=item_email['client_name']
 
                 _list_kits_recharge=[]
 
@@ -1548,7 +1548,7 @@ def cron_job_notification_client_auto(request):
 
                 data = {
                     # Infos client (ACCÈS CORRECT)
-                    "client_name": item_email['nom'] or 'N/A',
+                    "client_name": item_email['client_name'] or 'N/A',
                     "client_contact_person":  'N/A',
                     "client_nif": 'N/A',
                     "client_address":  'N/A',
@@ -1598,7 +1598,7 @@ def cron_job_notification_client_auto(request):
                         "SUBJECT": subject,
                         "ATTACHMENT": pdf_file,
                         "DATE_ECHEANCE":date_ech,
-                        "NOM_CLIENT":item_email['nom'],
+                        "NOM_CLIENT":item_email['client_name'],
                         "CONTACT":"info@mediabox.bi",
                         "YEAR":timezone.now().year,
                     }
@@ -1613,7 +1613,7 @@ def cron_job_notification_client_auto(request):
                     if type_notification==1 :
 
                         notif=starlink_notification_10_jr_avant.objects.create(
-                            message=message_get(item_email['nom'], date_ech,type_notification),
+                            message=message_get(item_email['client_name'], date_ech,type_notification),
                             email=item_email['email'],
                             document=pdf_file,
                             id_client_id=item_email['id']
