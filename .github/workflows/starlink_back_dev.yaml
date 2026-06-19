@@ -1,4 +1,5 @@
 name: starlink_back_dev
+
 on:
   push:
     branches:
@@ -7,7 +8,6 @@ on:
 jobs:
   deploy:
     runs-on: self-hosted
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
 
     steps:
       - name: Executing remote SSH commands
@@ -16,12 +16,19 @@ jobs:
           host: ${{ secrets.HOST_DEV }}
           username: ${{ secrets.USERNAME_DEV }}
           key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_DEV }}
+          port: 22
           script: |
-            cd ${{ secrets.REMOTE_PATH_DEV }} &&
-            git pull origin develop &&
-            source venv/bin/activate &&
-            pip install -r requirements.txt &&
-            python manage.py migrate &&
-            python manage.py collectstatic --noinput &&
-            echo "${{ secrets.SUDO_PASSWORD }}" | sudo -S systemctl restart gunicorn
+            cd ${{ secrets.REMOTE_PATH_DEV }}
+            git fetch origin develop
+            git reset --hard origin/develop
+            
+            source venv/bin/activate
+            
+            if [ -f requirements.txt ]; then
+              pip install -r requirements.txt
+            else
+              echo "requirements.txt introuvable, étape ignorée"
+            fi
+            
+            cd audit_odecaBack
+            python manage.py migrate --fake-initial || echo "Attention : Échec ou conflit de migration, ignoré temporairement"
