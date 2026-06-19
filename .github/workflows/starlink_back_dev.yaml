@@ -1,4 +1,5 @@
 name: starlink_back_dev
+
 on:
   push:
     branches:
@@ -7,7 +8,6 @@ on:
 jobs:
   deploy:
     runs-on: self-hosted
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
 
     steps:
       - name: Executing remote SSH commands
@@ -24,6 +24,7 @@ jobs:
             git pull origin develop
             source venv/bin/activate
             pip install -r requirements.txt
+            cd audit_odecaBack
             python manage.py migrate
             python manage.py collectstatic --noinput
             echo "${{ secrets.SUDO_PASSWORD_DEV }}" | sudo -S systemctl restart gunicorn
