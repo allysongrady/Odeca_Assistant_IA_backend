@@ -933,18 +933,77 @@ class ObstructedKitsView(APIView):
         return Response({'threshold': threshold, 'count': len(obstructed), 'kits': obstructed})
 
 
+# class MisalignedKitsView(APIView):
+#     """GET /api/telemetry-stream/kits/misaligned/"""
+
+#     def get(self, request):
+#         threshold = float(request.query_params.get('threshold', 0.7))
+#         api = StarlinkAPI()
+#         data = api.fetch()
+#         if not data:
+#             return Response({"error": "Données non disponibles"}, status=500)
+#         misaligned = api.get_misaligned_kits(threshold)
+#         return Response({'threshold': threshold, 'count': len(misaligned), 'kits': misaligned})
+
 class MisalignedKitsView(APIView):
     """GET /api/telemetry-stream/kits/misaligned/"""
 
     def get(self, request):
         threshold = float(request.query_params.get('threshold', 0.7))
+        device_id = request.query_params.get('device_id')
+        
         api = StarlinkAPI()
         data = api.fetch()
+        
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
+        
         misaligned = api.get_misaligned_kits(threshold)
-        return Response({'threshold': threshold, 'count': len(misaligned), 'kits': misaligned})
-
+        
+        # Filtrer par device_id si spécifié
+        if device_id:
+            misaligned = [k for k in misaligned if k['device_id'] == device_id]
+            
+            # Si un device_id est spécifié, retourner le statut d'alignement
+            if misaligned:
+                kit = misaligned[0]
+                return Response({
+                    'device_id': device_id,
+                    'is_misaligned': True,
+                    'signal_quality': kit.get('signal_quality'),
+                    'threshold': threshold,
+                    'status': 'misaligned'
+                })
+            else:
+                # Vérifier si le device_id existe mais n'est pas mal aligné
+                api = StarlinkAPI()
+                data = api.fetch()
+                if data:
+                    terminals = data.get('user_terminals', [])
+                    terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+                    if terminal:
+                        signal = terminal.get('SignalQuality', 0) or 0
+                        return Response({
+                            'device_id': device_id,
+                            'is_misaligned': False,
+                            'signal_quality': signal,
+                            'threshold': threshold,
+                            'status': 'aligned'
+                        })
+                
+                return Response({
+                    'device_id': device_id,
+                    'is_misaligned': False,
+                    'threshold': threshold,
+                    'status': 'not_found'
+                })
+        
+        # Sinon, retourner la liste complète
+        return Response({
+            'threshold': threshold,
+            'count': len(misaligned),
+            'kits': misaligned
+        })
 
 class KitDetailView(APIView):
     """GET /api/telemetry-stream/kits/<device_id>/"""
