@@ -920,18 +920,137 @@ class KitsWithAlertsView(APIView):
         return Response({'count': len(kits_with_alerts), 'kits': kits_with_alerts})
 
 
+# class ObstructedKitsView(APIView):
+#     """GET /api/telemetry-stream/kits/obstructed/"""
+
+#     def get(self, request):
+#         threshold = float(request.query_params.get('threshold', 5))
+#         api = StarlinkAPI()
+#         data = api.fetch()
+#         if not data:
+#             return Response({"error": "Données non disponibles"}, status=500)
+#         obstructed = api.get_obstructed_kits(threshold)
+#         return Response({'threshold': threshold, 'count': len(obstructed), 'kits': obstructed})
 class ObstructedKitsView(APIView):
     """GET /api/telemetry-stream/kits/obstructed/"""
 
     def get(self, request):
         threshold = float(request.query_params.get('threshold', 5))
+        device_id = request.query_params.get('device_id')
+        
         api = StarlinkAPI()
         data = api.fetch()
+        
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
+        
+        # Récupérer tous les terminaux
+        terminals = data.get('user_terminals', [])
+        
+        # Si un device_id est spécifié
+        if device_id:
+            # Vérifier si le device_id existe
+            terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+            
+            if not terminal:
+                return Response({
+                    'device_id': device_id,
+                    'exists': False,
+                    'online': False,
+                    'is_obstructed': None,
+                    'obstruction_percent': None,
+                    'threshold': threshold,
+                    'status': 'not_found',
+                    'message': f"Le kit {device_id} n'existe pas ou n'est pas dans les données"
+                }, status=404)
+            
+            # Vérifier si le terminal est en ligne
+            uptime = terminal.get('Uptime', 0) or 0
+            signal = terminal.get('SignalQuality', 0) or 0
+            is_online = uptime > 0 and signal > 0
+            
+            if not is_online:
+                return Response({
+                    'device_id': device_id,
+                    'exists': True,
+                    'online': False,
+                    'is_obstructed': None,
+                    'obstruction_percent': None,
+                    'uptime_seconds': uptime,
+                    'threshold': threshold,
+                    'status': 'offline',
+                    'message': f"Le kit {device_id} est hors ligne (uptime: {uptime}s)"
+                })
+            
+            # Le kit est en ligne, vérifier l'obstruction
+            obstruction = terminal.get('ObstructionPercentTime', 0) or 0
+            is_obstructed = obstruction > threshold
+            
+            # Niveau d'obstruction
+            if obstruction == 0:
+                level = 'clear'
+                label = '✅ Aucune obstruction'
+            elif obstruction <= 1:
+                level = 'excellent'
+                label = '✅ Excellent'
+            elif obstruction <= 5:
+                level = 'good'
+                label = '🟢 Bon'
+            elif obstruction <= 10:
+                level = 'moderate'
+                label = '🟠 Modéré'
+            elif obstruction <= 20:
+                level = 'severe'
+                label = '🔴 Sévère'
+            else:
+                level = 'critical'
+                label = '🚨 Critique'
+            
+            return Response({
+                'device_id': device_id,
+                'exists': True,
+                'online': True,
+                'is_obstructed': is_obstructed,
+                'obstruction_percent': round(obstruction, 2),
+                'obstruction_level': level,
+                'obstruction_label': label,
+                'threshold': threshold,
+                'status': 'obstructed' if is_obstructed else 'clear',
+                'message': f"Kit {'obstrué' if is_obstructed else 'clair'} (obstruction: {round(obstruction, 2)}%)"
+            })
+        
+        # Sinon, retourner la liste complète des kits obstrués
         obstructed = api.get_obstructed_kits(threshold)
-        return Response({'threshold': threshold, 'count': len(obstructed), 'kits': obstructed})
-
+        
+        # Statistiques supplémentaires
+        total_kits = len(terminals)
+        online_kits = sum(1 for t in terminals if (t.get('Uptime', 0) or 0) > 0 and (t.get('SignalQuality', 0) or 0) > 0)
+        
+        # Niveaux d'obstruction
+        obstruction_levels = {'clear': 0, 'excellent': 0, 'good': 0, 'moderate': 0, 'severe': 0, 'critical': 0}
+        for t in terminals:
+            obs = t.get('ObstructionPercentTime', 0) or 0
+            if obs == 0:
+                obstruction_levels['clear'] += 1
+            elif obs <= 1:
+                obstruction_levels['excellent'] += 1
+            elif obs <= 5:
+                obstruction_levels['good'] += 1
+            elif obs <= 10:
+                obstruction_levels['moderate'] += 1
+            elif obs <= 20:
+                obstruction_levels['severe'] += 1
+            else:
+                obstruction_levels['critical'] += 1
+        
+        return Response({
+            'threshold': threshold,
+            'total_kits': total_kits,
+            'online_kits': online_kits,
+            'count': len(obstructed),
+            'obstruction_levels': obstruction_levels,
+            'kits': obstructed
+        })
 
 # class MisalignedKitsView(APIView):
 #     """GET /api/telemetry-stream/kits/misaligned/"""
