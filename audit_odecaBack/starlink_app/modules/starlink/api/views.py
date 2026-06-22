@@ -202,7 +202,7 @@ from .telemetry import (
 
 @api_view(['GET'])
 def telemetry_stream_view(request):
-    batch_size = int(request.data.get("batch_size", 500))
+    batch_size = int(request.data.get("batch_size", 50))
     cursor = request.data.get("cursor")
 
     data = stream_once(batch_size=batch_size, cursor=cursor)
