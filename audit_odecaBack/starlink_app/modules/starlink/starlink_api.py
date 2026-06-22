@@ -8,6 +8,7 @@ from typing import Dict, List, Any, Optional
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.decorators import api_view
 
 import logging
 logger = logging.getLogger(__name__)
@@ -66,13 +67,23 @@ ALERT_FRENCH = {
 }
 
 # ============================================================
-# FONCTIONS UTILITAIRES
+# FONCTIONS UTILITAIRES AVEC PAGINATION
 # ============================================================
 
 def get_telemetry_data() -> Optional[Dict]:
-    """Récupère les données depuis l'endpoint Starlink"""
+    """
+    Récupère TOUTES les données depuis l'endpoint Starlink
+    Gère la pagination avec batchSize
+    """
     try:
-        response = requests.get(STARLINK_ENDPOINT, timeout=30)
+        # Utiliser batchSize = 1000 pour récupérer PLUS de données
+        params = {
+            "batchSize": 1000,      # ← 1000 au lieu de 50
+            "maxLingerMs": 15000
+        }
+        
+        response = requests.get(STARLINK_ENDPOINT, params=params, timeout=30)
+        
         if response.status_code == 200:
             return response.json()
         else:
@@ -80,6 +91,81 @@ def get_telemetry_data() -> Optional[Dict]:
             return None
     except Exception as e:
         logger.error(f"Erreur: {e}")
+        return None
+
+
+def get_telemetry_data_paginated() -> Optional[Dict]:
+    """
+    Récupère TOUTES les données avec pagination automatique
+    """
+    try:
+        all_values = []
+        column_names = None
+        metadata = None
+        cursor = None
+        batch_size = 1000
+        total = 0
+        page = 0
+        
+        while True:
+            params = {
+                "batchSize": batch_size,
+                "maxLingerMs": 15000
+            }
+            
+            # Ajouter le curseur si disponible
+            if cursor:
+                params["cursor"] = cursor
+            
+            response = requests.get(STARLINK_ENDPOINT, params=params, timeout=30)
+            
+            if response.status_code != 200:
+                logger.error(f"Erreur HTTP {response.status_code} sur la page {page}")
+                break
+            
+            data = response.json()
+            values = data.get('data', {}).get('values', [])
+            
+            if not values:
+                break
+            
+            all_values.extend(values)
+            total += len(values)
+            
+            # Garder les colonnes (première page)
+            if column_names is None:
+                column_names = data.get('data', {}).get('columnNamesByDeviceType', {})
+            
+            if metadata is None:
+                metadata = data.get('metadata', {})
+            
+            # Récupérer le curseur pour la page suivante
+            cursor = data.get('cursor')
+            page += 1
+            
+            logger.info(f"Page {page}: {len(values)} enregistrements, total: {total}")
+            
+            # Si pas de curseur ou moins que batch_size, c'est la dernière page
+            if not cursor or len(values) < batch_size:
+                break
+        
+        logger.info(f"✅ Récupération terminée: {total} enregistrements au total")
+        
+        return {
+            'data': {
+                'values': all_values,
+                'columnNamesByDeviceType': column_names or {}
+            },
+            'metadata': metadata or {},
+            'pagination': {
+                'total': total,
+                'batch_size': batch_size,
+                'pages': page
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur lors de la récupération: {e}")
         return None
 
 
@@ -126,6 +212,18 @@ def get_latest_data() -> Dict:
         return {}
     parsed_data = parse_telemetry_data(raw_data)
     parsed_data['metadata'] = raw_data.get('metadata', {})
+    parsed_data['raw_timestamp'] = datetime.now().isoformat()
+    return parsed_data
+
+
+def get_latest_data_paginated() -> Dict:
+    """Récupère et parse les dernières données avec pagination"""
+    raw_data = get_telemetry_data_paginated()
+    if not raw_data:
+        return {}
+    parsed_data = parse_telemetry_data(raw_data)
+    parsed_data['metadata'] = raw_data.get('metadata', {})
+    parsed_data['pagination'] = raw_data.get('pagination', {})
     parsed_data['raw_timestamp'] = datetime.now().isoformat()
     return parsed_data
 
@@ -434,9 +532,12 @@ class StarlinkAPI:
         self.endpoint = endpoint
         self._data = None
     
-    def fetch(self) -> Dict:
+    def fetch(self, use_pagination: bool = True) -> Dict:
         """Récupère les dernières données"""
-        self._data = get_latest_data()
+        if use_pagination:
+            self._data = get_latest_data_paginated()
+        else:
+            self._data = get_latest_data()
         return self._data
     
     def get_kits(self) -> List[Dict]:
@@ -511,7 +612,22 @@ class TelemetryStreamView(APIView):
     """GET /telemetry/stream/ - Données brutes"""
     
     def get(self, request):
+        # Récupérer avec batch_size = 1000
         data = get_telemetry_data()
+        if data:
+            return Response(data)
+        return Response({"error": "Erreur de récupération"}, status=500)
+
+
+# ============================================================
+# 1.1 NOUVEL ENDPOINT AVEC PAGINATION
+# ============================================================
+
+class TelemetryStreamPaginatedView(APIView):
+    """GET /telemetry/stream-paginated/ - Données brutes avec pagination"""
+    
+    def get(self, request):
+        data = get_telemetry_data_paginated()
         if data:
             return Response(data)
         return Response({"error": "Erreur de récupération"}, status=500)
@@ -521,34 +637,12 @@ class TelemetryStreamView(APIView):
 # 2. KITS - Gestion des kits
 # ============================================================
 
-# class KitsListView(APIView):
-#     """GET /api/telemetry-stream/kits/ - Liste de tous les kits"""
-    
-#     def get(self, request):
-#         api = StarlinkAPI()
-#         data = api.fetch()
-        
-#         if not data:
-#             return Response({"error": "Données non disponibles"}, status=500)
-        
-#         kits = api.get_kits()
-#         online = sum(1 for k in kits if k['status']['online'])
-        
-#         return Response({
-#             'timestamp': datetime.now().isoformat(),
-#             'total_kits': len(kits),
-#             'online_kits': online,
-#             'offline_kits': len(kits) - online,
-#             'online_percentage': round((online / len(kits) * 100) if kits else 0, 1),
-#             'kits': kits
-#         })
-
 class KitsListView(APIView):
     """GET /api/telemetry-stream/kits/ - Liste de tous les kits avec filtres"""
     
     def get(self, request):
         api = StarlinkAPI()
-        data = api.fetch()
+        data = api.fetch(use_pagination=True)  # ← Utiliser la pagination
         
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -660,6 +754,7 @@ class KitsListView(APIView):
         
         return Response({
             'timestamp': datetime.now().isoformat(),
+            'pagination': data.get('pagination', {}),
             'filters': {
                 'applied': bool(device_id or search or status or obstruction_gt or obstruction_lt or 
                                signal_gt or signal_lt or clients_gt or clients_lt or
@@ -689,6 +784,7 @@ class KitsListView(APIView):
             'kits': kits
         })
 
+# ... (le reste des classes reste identique)
 class KitsStatsView(APIView):
     """GET /api/telemetry-stream/kits/stats/ - Statistiques globales"""
     
@@ -1383,3 +1479,41 @@ class RecommendationsView(APIView):
                 'total': len(recommendations)
             }
         })
+        
+
+class AllDevicesView(APIView):
+    """GET /api/telemetry-stream/devices/all/ - Tous les terminaux ET routeurs"""
+    
+    def get(self, request):
+        api = StarlinkAPI()
+        data = api.fetch()
+        
+        if not data:
+            return Response({"error": "Données non disponibles"}, status=500)
+        
+        # Récupérer les routeurs et terminaux
+        routers = data.get('routers', [])
+        terminals = data.get('user_terminals', [])
+        
+        # Créer une liste des terminaux connus
+        terminal_ids = [t.get('DeviceId') for t in terminals]
+        
+        # Identifier les routeurs dont le terminal est manquant
+        orphan_routers = []
+        for router in routers:
+            dish_id = router.get('DishId')
+            if dish_id and dish_id not in terminal_ids:
+                orphan_routers.append({
+                    'router_id': router.get('DeviceId'),
+                    'dish_id': dish_id,
+                    'status': 'terminal_offline',
+                    'router_uptime': router.get('WifiUptimeS', 0),
+                    'clients': router.get('Clients', 0)
+                })
+        
+        return Response({
+            'total_terminals': len(terminals),
+            'total_routers': len(routers),
+            'orphan_routers': orphan_routers,
+            'terminals': terminals
+        })        

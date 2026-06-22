@@ -297,6 +297,9 @@ urlpatterns = [
     # Kits en ligne
     path('api/telemetry-stream/kits/online/',OnlineKitsView.as_view(), name='kits_online'),
     
+    # Tous les terminaux ET routeurs
+    path('api/telemetry-stream/devices/all/',AllDevicesView.as_view(), name='kits_online'),
+    
     # Kits hors ligne
     path('api/telemetry-stream/kits/offline/',OfflineKitsView.as_view(), name='kits_offline'),
     
