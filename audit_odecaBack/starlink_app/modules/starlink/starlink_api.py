@@ -530,7 +530,6 @@ class TelemetryStreamView(APIView):
 # ============================================================
 # 2. KITS
 # ============================================================
-
 class KitsListView(APIView):
     """GET /api/telemetry-stream/kits/"""
 
@@ -607,6 +606,7 @@ class KitsListView(APIView):
             kits.sort(key=lambda k: k['status'].get('online', False), reverse=reverse)
 
         online = sum(1 for k in kits if k['status']['online'])
+        total_clients = sum(k.get('clients_total', 0) or 0 for k in kits)
 
         return Response({
             'timestamp': datetime.now().isoformat(),
@@ -637,6 +637,7 @@ class KitsListView(APIView):
             'online_kits': online,
             'offline_kits': len(kits) - online,
             'online_percentage': round((online / len(kits) * 100) if kits else 0, 1),
+            'total_clients': total_clients,
             'kits': kits,
         })
 
