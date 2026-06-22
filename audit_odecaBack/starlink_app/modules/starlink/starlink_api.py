@@ -70,9 +70,16 @@ ALERT_FRENCH = {
 # ============================================================
 
 def get_telemetry_data() -> Optional[Dict]:
-    """Récupère les données depuis l'endpoint Starlink"""
+    """Récupère TOUTES les données depuis l'endpoint Starlink"""
     try:
-        response = requests.get(STARLINK_ENDPOINT, timeout=30)
+        # Utiliser batchSize = 1000 pour récupérer PLUS de données
+        params = {
+            "batchSize": 1000,      # ← 1000 au lieu de la valeur par défaut
+            "maxLingerMs": 15000
+        }
+        
+        response = requests.get(STARLINK_ENDPOINT, params=params, timeout=30)
+        
         if response.status_code == 200:
             return response.json()
         else:
@@ -81,7 +88,6 @@ def get_telemetry_data() -> Optional[Dict]:
     except Exception as e:
         logger.error(f"Erreur: {e}")
         return None
-
 
 def parse_telemetry_data(data: Dict) -> Dict[str, List[Dict]]:
     """Parse les données brutes en dictionnaires organisés par type"""
