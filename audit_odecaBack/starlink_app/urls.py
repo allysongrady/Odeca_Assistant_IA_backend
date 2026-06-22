@@ -274,6 +274,7 @@ urlpatterns = [
     path("telemetry_metrics_view/", telemetry_metrics_view),
     path("telemetry/", telemetry_view),
     path("telemetry/stream/", telemetry_stream_view),
+    path("telemetry/stream_v2/", telemetry_stream_view_v2),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
     
