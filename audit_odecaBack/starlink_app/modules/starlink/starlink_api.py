@@ -257,20 +257,43 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
         if device_id not in latest_terminals or timestamp > latest_terminals[device_id]['UtcTimestampNs']:
             latest_terminals[device_id] = terminal
     
-    # 2. Grouper les routeurs par DishId et garder le plus récent
-    latest_routers = {}
+    # 2. Grouper TOUS les routeurs par DishId (garder le plus récent par routeur)
+    #    et additionner les clients si plusieurs routeurs pour un même terminal
+    routers_by_dish = {}
     for router in routers:
         dish_id = router.get('DishId')
         if not dish_id:
             continue
+        router_id = router.get('DeviceId')
         timestamp = router.get('UtcTimestampNs', 0)
-        if dish_id not in latest_routers or timestamp > latest_routers[dish_id]['UtcTimestampNs']:
-            latest_routers[dish_id] = router
+        
+        # Garder le plus récent pour chaque routeur
+        key = f"{dish_id}_{router_id}"
+        if key not in routers_by_dish or timestamp > routers_by_dish[key]['UtcTimestampNs']:
+            routers_by_dish[key] = router
     
-    # 3. Construire la liste des kits
+    # 3. Regrouper les routeurs par DishId et additionner les clients
+    aggregated_routers = {}
+    for key, router in routers_by_dish.items():
+        dish_id = router.get('DishId')
+        if dish_id not in aggregated_routers:
+            aggregated_routers[dish_id] = {
+                'clients': 0,
+                'clients_2ghz': 0,
+                'clients_5ghz': 0,
+                'clients_eth': 0,
+                'routers': []
+            }
+        aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
+        aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
+        aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
+        aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
+        aggregated_routers[dish_id]['routers'].append(router.get('DeviceId'))
+    
+    # 4. Construire la liste des kits
     kits = []
     for device_id, terminal in latest_terminals.items():
-        router = latest_routers.get(device_id, {})
+        router_data = aggregated_routers.get(device_id, {})
         status = get_kit_status(terminal)
         
         kits.append({
@@ -278,10 +301,11 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
             'status': status,
             'signal_quality': terminal.get('SignalQuality', 0),
             'obstruction_percent': terminal.get('ObstructionPercentTime', 0),
-            'clients_total': router.get('Clients', 0) if router else 0,  # ← Clients viennent du ROUTEUR
-            'clients_2ghz': router.get('Clients2Ghz', 0) if router else 0,
-            'clients_5ghz': router.get('Clients5Ghz', 0) if router else 0,
-            'clients_eth': router.get('ClientsEth', 0) if router else 0,
+            'clients_total': router_data.get('clients', 0),
+            'clients_2ghz': router_data.get('clients_2ghz', 0),
+            'clients_5ghz': router_data.get('clients_5ghz', 0),
+            'clients_eth': router_data.get('clients_eth', 0),
+            'routers': router_data.get('routers', []),
             'alerts': terminal.get('ActiveAlerts', []),
             'software_version': terminal.get('RunningSoftwareVersion', ''),
             'country': terminal.get('CountryCode', ''),
@@ -291,7 +315,6 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
         })
     
     return kits
-
 
 def get_clients_statistics(data: Dict) -> Dict:
     """Statistiques globales des clients connectés."""
