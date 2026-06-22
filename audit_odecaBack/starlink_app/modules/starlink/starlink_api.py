@@ -438,17 +438,56 @@ def get_kits_with_alerts(data: Dict) -> List[Dict]:
 
     return kits_with_alerts
 
-
 def generate_full_report(data: Dict) -> Dict:
     """Génère un rapport complet de tous les kits."""
     terminals = data.get('user_terminals', [])
     routers = data.get('routers', [])
-
-    total_kits = len(terminals)
-    online_kits = sum(1 for t in terminals if get_kit_status(t)['online'])
-
+    
+    # 1. Grouper les terminaux par DeviceId (garder le plus récent)
+    latest_terminals = {}
+    for terminal in terminals:
+        device_id = terminal.get('DeviceId')
+        if not device_id:
+            continue
+        timestamp = terminal.get('UtcTimestampNs', 0)
+        if device_id not in latest_terminals or timestamp > latest_terminals[device_id]['UtcTimestampNs']:
+            latest_terminals[device_id] = terminal
+    
+    # 2. Grouper les routeurs par DishId (garder le plus récent par routeur)
+    latest_routers = {}
+    for router in routers:
+        dish_id = router.get('DishId')
+        if not dish_id:
+            continue
+        router_id = router.get('DeviceId')
+        timestamp = router.get('UtcTimestampNs', 0)
+        key = f"{dish_id}_{router_id}"
+        if key not in latest_routers or timestamp > latest_routers[key]['UtcTimestampNs']:
+            latest_routers[key] = router
+    
+    # 3. Regrouper les routeurs par DishId et additionner les clients
+    aggregated_routers = {}
+    for key, router in latest_routers.items():
+        dish_id = router.get('DishId')
+        if dish_id not in aggregated_routers:
+            aggregated_routers[dish_id] = {
+                'clients': 0,
+                'clients_2ghz': 0,
+                'clients_5ghz': 0,
+                'clients_eth': 0
+            }
+        aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
+        aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
+        aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
+        aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
+    
+    # 4. Statistiques
+    total_kits = len(latest_terminals)
+    online_kits = sum(1 for t in latest_terminals.values() if get_kit_status(t)['online'])
+    
+    # Obstruction
     obstruction_stats = {'clear': 0, 'moderate': 0, 'severe': 0, 'critical': 0}
-    for t in terminals:
+    for t in latest_terminals.values():
         obs = t.get('ObstructionPercentTime', 0) or 0
         if obs <= 5:
             obstruction_stats['clear'] += 1
@@ -458,9 +497,10 @@ def generate_full_report(data: Dict) -> Dict:
             obstruction_stats['severe'] += 1
         else:
             obstruction_stats['critical'] += 1
-
+    
+    # Signal
     signal_stats = {'good': 0, 'warning': 0, 'critical': 0}
-    for t in terminals:
+    for t in latest_terminals.values():
         sig = t.get('SignalQuality', 0) or 0
         if sig >= 0.8:
             signal_stats['good'] += 1
@@ -468,13 +508,22 @@ def generate_full_report(data: Dict) -> Dict:
             signal_stats['warning'] += 1
         else:
             signal_stats['critical'] += 1
-
-    total_clients = sum((r.get('Clients', 0) or 0) for r in routers)
-    avg_clients = total_clients / len(routers) if routers else 0
-
-    # ✅ Correction : ActiveAlert sans 's'
-    kits_with_alerts = sum(1 for t in terminals if t.get('ActiveAlert', []))
-
+    
+    # Clients (uniquement pour les terminaux en ligne qui ont un routeur)
+    total_clients = 0
+    kits_with_clients = 0
+    for device_id in latest_terminals.keys():
+        router_data = aggregated_routers.get(device_id, {})
+        clients = router_data.get('clients', 0)
+        if clients > 0:
+            total_clients += clients
+            kits_with_clients += 1
+    
+    avg_clients = total_clients / kits_with_clients if kits_with_clients > 0 else 0
+    
+    # Alertes (correction : ActiveAlerts avec "s")
+    kits_with_alerts = sum(1 for t in latest_terminals.values() if t.get('ActiveAlerts', []))
+    
     return {
         'timestamp': datetime.now().isoformat(),
         'summary': {
@@ -487,13 +536,13 @@ def generate_full_report(data: Dict) -> Dict:
         'signal': signal_stats,
         'clients': {
             'total': total_clients,
-            'average_per_kit': round(avg_clients, 1)
+            'average_per_kit': round(avg_clients, 1),
+            'kits_with_clients': kits_with_clients
         },
         'alerts': {
             'kits_with_alerts': kits_with_alerts
         }
     }
-
 
 def generate_daily_report(data: Dict) -> Dict:
     """Génère un rapport journalier simplifié."""
