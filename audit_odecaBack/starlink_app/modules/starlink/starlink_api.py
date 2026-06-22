@@ -159,41 +159,88 @@ def get_kit_status(terminal: Dict) -> Dict:
         return {'online': True, 'status': 'online', 'uptime_seconds': uptime}
 
 
+# def get_all_kits_status(data: Dict) -> List[Dict]:
+#     """Récupère tous les kits avec leur statut."""
+#     terminals = data.get('user_terminals', [])
+#     routers = data.get('routers', [])
+
+#     routers_by_dish = {r.get('DishId'): r for r in routers if r.get('DishId')}
+
+#     kits = []
+#     for terminal in terminals:
+#         device_id = terminal.get('DeviceId')
+#         if not device_id:
+#             continue
+
+#         router = routers_by_dish.get(device_id, {})
+#         kit_status = get_kit_status(terminal)
+
+#         # ✅ Correction : ActiveAlert (sans 's') — nom réel dans l'API Starlink
+#         alerts = terminal.get('ActiveAlert', []) or []
+
+#         kits.append({
+#             'device_id': device_id,
+#             'status': kit_status,
+#             'signal_quality': terminal.get('SignalQuality', 0),
+#             'obstruction_percent': terminal.get('ObstructionPercentTime', 0),
+#             'clients_total': router.get('Clients', 0) if router else 0,
+#             'alerts': alerts,
+#             'software_version': terminal.get('RunningSoftwareVersion', ''),
+#             'country': terminal.get('CountryCode', ''),
+#             'last_update': datetime.fromtimestamp(
+#                 terminal.get('UtcTimestampNs', 0) / 1e9
+#             ).isoformat() if terminal.get('UtcTimestampNs') else None
+#         })
+
+#     return kits
+
 def get_all_kits_status(data: Dict) -> List[Dict]:
-    """Récupère tous les kits avec leur statut."""
+    """Récupère tous les kits avec leur statut (UNIQUEMENT la dernière entrée)"""
     terminals = data.get('user_terminals', [])
     routers = data.get('routers', [])
-
-    routers_by_dish = {r.get('DishId'): r for r in routers if r.get('DishId')}
-
-    kits = []
+    
+    # 1. Grouper les terminaux par DeviceId et garder le plus récent
+    latest_terminals = {}
     for terminal in terminals:
         device_id = terminal.get('DeviceId')
         if not device_id:
             continue
-
-        router = routers_by_dish.get(device_id, {})
-        kit_status = get_kit_status(terminal)
-
-        # ✅ Correction : ActiveAlert (sans 's') — nom réel dans l'API Starlink
-        alerts = terminal.get('ActiveAlert', []) or []
-
+        timestamp = terminal.get('UtcTimestampNs', 0)
+        # Garder seulement la dernière entrée (timestamp le plus grand)
+        if device_id not in latest_terminals or timestamp > latest_terminals[device_id]['UtcTimestampNs']:
+            latest_terminals[device_id] = terminal
+    
+    # 2. Grouper les routeurs par DishId et garder le plus récent
+    latest_routers = {}
+    for router in routers:
+        dish_id = router.get('DishId')
+        if not dish_id:
+            continue
+        timestamp = router.get('UtcTimestampNs', 0)
+        if dish_id not in latest_routers or timestamp > latest_routers[dish_id]['UtcTimestampNs']:
+            latest_routers[dish_id] = router
+    
+    # 3. Construire la liste des kits
+    kits = []
+    for device_id, terminal in latest_terminals.items():
+        router = latest_routers.get(device_id, {})
+        status = get_kit_status(terminal)
+        
         kits.append({
             'device_id': device_id,
-            'status': kit_status,
+            'status': status,
             'signal_quality': terminal.get('SignalQuality', 0),
             'obstruction_percent': terminal.get('ObstructionPercentTime', 0),
             'clients_total': router.get('Clients', 0) if router else 0,
-            'alerts': alerts,
+            'alerts': terminal.get('ActiveAlerts', []),
             'software_version': terminal.get('RunningSoftwareVersion', ''),
             'country': terminal.get('CountryCode', ''),
             'last_update': datetime.fromtimestamp(
                 terminal.get('UtcTimestampNs', 0) / 1e9
             ).isoformat() if terminal.get('UtcTimestampNs') else None
         })
-
+    
     return kits
-
 
 def get_clients_statistics(data: Dict) -> Dict:
     """Statistiques globales des clients connectés."""
