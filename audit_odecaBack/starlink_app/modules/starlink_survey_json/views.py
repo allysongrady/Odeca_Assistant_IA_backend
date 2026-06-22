@@ -979,8 +979,8 @@ def traitement_starlink_survey_auto(request):
                     initiales = nom[:2].upper() if nom.strip() else "XX"
                     date_str = (
                         survey.date_survey.strftime("%Y%m%d")
-                        if survey.date_survey
-                        else "00000000"
+                        # if survey.date_survey
+                        # else "00000000"
                     )
                     # Padding à 3 chiffres minimum : 1→001, 43→043, 1000→1000
                     survey_id_padded = str(survey.survey_id).zfill(3)
