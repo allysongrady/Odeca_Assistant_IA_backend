@@ -7,7 +7,8 @@ from ..starlink_sdk.client import StarlinkClient
 
 
 
-STREAM_PATH = "/public/v2/telemetry/stream"
+# STREAM_PATH = "/public/v2/telemetry/stream"
+STREAM_PATH = "/public/v2/telemetry/query"
 
 
 # --------------------
