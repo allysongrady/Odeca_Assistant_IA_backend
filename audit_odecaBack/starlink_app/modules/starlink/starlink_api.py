@@ -869,9 +869,35 @@ class OnlineKitsView(APIView):
 
     def get(self, request):
         api = StarlinkAPI()
-        online = api.get_online_kits()
-        return Response({'count': len(online), 'online_kits': [k['device_id'] for k in online]})
-
+        data = api.fetch()
+        
+        if not data:
+            return Response({"error": "Données non disponibles"}, status=500)
+        
+        # Récupérer tous les kits
+        kits = api.get_kits()
+        
+        # Filtrer les kits en ligne
+        online_kits = [k for k in kits if k['status']['online']]
+        
+        # Vérifier si un device_id spécifique est demandé
+        device_id = request.query_params.get('device_id')
+        
+        if device_id:
+            # Vérifier si le device_id est en ligne
+            is_online = any(k['device_id'] == device_id and k['status']['online'] for k in kits)
+            
+            return Response({
+                'device_id': device_id,
+                'online': is_online,
+                'status': 'online' if is_online else 'offline'
+            })
+        
+        # Sinon, retourner la liste complète des kits en ligne
+        return Response({
+            'count': len(online_kits),
+            'online_kits': [k['device_id'] for k in online_kits]
+        })
 
 class OfflineKitsView(APIView):
     """GET /api/telemetry-stream/kits/offline/"""
