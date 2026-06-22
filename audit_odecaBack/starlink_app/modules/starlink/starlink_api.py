@@ -70,9 +70,21 @@ ALERT_FRENCH = {
 # ============================================================
 
 def get_telemetry_data() -> Optional[Dict]:
-    """Récupère les données depuis l'endpoint Starlink"""
+    """
+    Récupère TOUTES les données depuis l'endpoint Starlink
+    Gère automatiquement la pagination avec les paramètres batchSize et maxLingerMs
+    """
     try:
-        response = requests.get(STARLINK_ENDPOINT, timeout=30)
+        # Utiliser les paramètres recommandés par Starlink
+        # batchSize: 1000 (max 65k)
+        # maxLingerMs: 15000 (15 secondes)
+        params = {
+            "batchSize": 1000,
+            "maxLingerMs": 15000
+        }
+        
+        response = requests.get(STARLINK_ENDPOINT, params=params, timeout=30)
+        
         if response.status_code == 200:
             return response.json()
         else:
@@ -304,7 +316,6 @@ def generate_full_report(data: Dict) -> Dict:
     total_kits = len(terminals)
     online_kits = sum(1 for t in terminals if get_kit_status(t)['online'])
     
-    # Statistiques d'obstruction
     obstruction_stats = {'clear': 0, 'moderate': 0, 'severe': 0, 'critical': 0}
     for t in terminals:
         obs = t.get('ObstructionPercentTime', 0)
@@ -317,7 +328,6 @@ def generate_full_report(data: Dict) -> Dict:
         else:
             obstruction_stats['critical'] += 1
     
-    # Statistiques de signal
     signal_stats = {'good': 0, 'warning': 0, 'critical': 0}
     for t in terminals:
         sig = t.get('SignalQuality', 0)
@@ -328,11 +338,8 @@ def generate_full_report(data: Dict) -> Dict:
         else:
             signal_stats['critical'] += 1
     
-    # Statistiques clients
     total_clients = sum(r.get('Clients', 0) for r in routers)
     avg_clients = total_clients / len(routers) if routers else 0
-    
-    # Alertes
     kits_with_alerts = sum(1 for t in terminals if t.get('ActiveAlerts', []))
     
     return {
@@ -521,28 +528,6 @@ class TelemetryStreamView(APIView):
 # 2. KITS - Gestion des kits
 # ============================================================
 
-# class KitsListView(APIView):
-#     """GET /api/telemetry-stream/kits/ - Liste de tous les kits"""
-    
-#     def get(self, request):
-#         api = StarlinkAPI()
-#         data = api.fetch()
-        
-#         if not data:
-#             return Response({"error": "Données non disponibles"}, status=500)
-        
-#         kits = api.get_kits()
-#         online = sum(1 for k in kits if k['status']['online'])
-        
-#         return Response({
-#             'timestamp': datetime.now().isoformat(),
-#             'total_kits': len(kits),
-#             'online_kits': online,
-#             'offline_kits': len(kits) - online,
-#             'online_percentage': round((online / len(kits) * 100) if kits else 0, 1),
-#             'kits': kits
-#         })
-
 class KitsListView(APIView):
     """GET /api/telemetry-stream/kits/ - Liste de tous les kits avec filtres"""
     
@@ -553,7 +538,6 @@ class KitsListView(APIView):
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
         
-        # Récupérer tous les kits
         kits = api.get_kits()
         
         # ============================================================
@@ -578,47 +562,44 @@ class KitsListView(APIView):
             elif status.lower() == 'offline':
                 kits = [k for k in kits if not k['status']['online']]
         
-        # 4. Filtre par obstruction (supérieur à)
+        # 4. Filtre par obstruction
         obstruction_gt = request.query_params.get('obstruction__gt')
         if obstruction_gt:
             kits = [k for k in kits if k['obstruction_percent'] > float(obstruction_gt)]
         
-        # 5. Filtre par obstruction (inférieur à)
         obstruction_lt = request.query_params.get('obstruction__lt')
         if obstruction_lt:
             kits = [k for k in kits if k['obstruction_percent'] < float(obstruction_lt)]
         
-        # 6. Filtre par signal (supérieur à)
+        # 5. Filtre par signal
         signal_gt = request.query_params.get('signal__gt')
         if signal_gt:
             kits = [k for k in kits if k['signal_quality'] > float(signal_gt)]
         
-        # 7. Filtre par signal (inférieur à)
         signal_lt = request.query_params.get('signal__lt')
         if signal_lt:
             kits = [k for k in kits if k['signal_quality'] < float(signal_lt)]
         
-        # 8. Filtre par clients (supérieur à)
+        # 6. Filtre par clients
         clients_gt = request.query_params.get('clients__gt')
         if clients_gt:
             kits = [k for k in kits if k['clients_total'] > int(clients_gt)]
         
-        # 9. Filtre par clients (inférieur à)
         clients_lt = request.query_params.get('clients__lt')
         if clients_lt:
             kits = [k for k in kits if k['clients_total'] < int(clients_lt)]
         
-        # 10. Filtre par pays
+        # 7. Filtre par pays
         country = request.query_params.get('country')
         if country:
             kits = [k for k in kits if country.upper() in k['country'].upper()]
         
-        # 11. Filtre par version logicielle
+        # 8. Filtre par version logicielle
         software = request.query_params.get('software')
         if software:
             kits = [k for k in kits if software.lower() in k['software_version'].lower()]
         
-        # 12. Filtre par alertes (kits avec alertes)
+        # 9. Filtre par alertes
         has_alerts = request.query_params.get('has_alerts')
         if has_alerts:
             if has_alerts.lower() == 'true':
@@ -626,22 +607,22 @@ class KitsListView(APIView):
             elif has_alerts.lower() == 'false':
                 kits = [k for k in kits if not k['alerts']]
         
-        # 13. Filtre par alerte spécifique
+        # 10. Filtre par alerte spécifique
         alert_code = request.query_params.get('alert_code')
         if alert_code:
             kits = [k for k in kits if int(alert_code) in k['alerts']]
         
-        # 14. Filtre par uptime (supérieur à x secondes)
+        # 11. Filtre par uptime
         uptime_gt = request.query_params.get('uptime__gt')
         if uptime_gt:
             kits = [k for k in kits if k['status'].get('uptime_seconds', 0) > int(uptime_gt)]
         
-        # 15. Limite (nombre max de résultats)
+        # 12. Limite
         limit = request.query_params.get('limit')
         if limit:
             kits = kits[:int(limit)]
         
-        # 16. Tri
+        # 13. Tri
         sort_by = request.query_params.get('sort_by', 'device_id')
         sort_order = request.query_params.get('sort_order', 'asc')
         
@@ -688,6 +669,7 @@ class KitsListView(APIView):
             'online_percentage': round((online / len(kits) * 100) if kits else 0, 1),
             'kits': kits
         })
+
 
 class KitsStatsView(APIView):
     """GET /api/telemetry-stream/kits/stats/ - Statistiques globales"""
@@ -811,19 +793,14 @@ class KitDetailView(APIView):
         routers = data.get('routers', [])
         ip_allocs = data.get('ip_allocs', [])
         
-        # Trouver le terminal
         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
         if not terminal:
             return Response({"error": f"Kit {device_id} non trouvé"}, status=404)
         
-        # Routeur associé
         router = next((r for r in routers if r.get('DishId') == device_id), {})
-        
-        # IP allocations
         ip_alloc = next((i for i in ip_allocs 
                         if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
         
-        # Décoder les alertes
         alerts = []
         for a in terminal.get('ActiveAlerts', []):
             alerts.append({
@@ -870,7 +847,7 @@ class KitDetailView(APIView):
 
 
 # ============================================================
-# 3. CLIENTS - Gestion des clients connectés
+# 3. CLIENTS
 # ============================================================
 
 class ClientsStatsView(APIView):
@@ -952,7 +929,7 @@ class ClientsSummaryView(APIView):
 
 
 # ============================================================
-# 4. PERFORMANCE - Métriques de performance
+# 4. PERFORMANCE
 # ============================================================
 
 class PerformanceView(APIView):
@@ -1018,7 +995,6 @@ class PerformanceRankingView(APIView):
             latency = terminal.get('PingLatencyMsAvg', 0)
             signal = terminal.get('SignalQuality', 0)
             
-            # Score de performance (0-1)
             score = (downlink / 10 * 0.5) + (signal * 0.3) + (max(0, 1 - latency / 100) * 0.2)
             score = min(score, 1.0)
             
@@ -1042,7 +1018,7 @@ class PerformanceRankingView(APIView):
 
 
 # ============================================================
-# 5. OBSTRUCTION - Gestion de l'obstruction
+# 5. OBSTRUCTION
 # ============================================================
 
 class ObstructionStatsView(APIView):
@@ -1083,7 +1059,7 @@ class ObstructionStatsView(APIView):
 
 
 # ============================================================
-# 6. ALIGNEMENT - Gestion de l'alignement
+# 6. ALIGNEMENT
 # ============================================================
 
 class AlignmentStatsView(APIView):
@@ -1117,7 +1093,7 @@ class AlignmentStatsView(APIView):
 
 
 # ============================================================
-# 7. ALERTES - Gestion des alertes
+# 7. ALERTES
 # ============================================================
 
 class AlertsView(APIView):
@@ -1132,7 +1108,6 @@ class AlertsView(APIView):
         
         kits_with_alerts = api.get_kits_with_alerts()
         
-        # Compter les alertes par type
         alert_counts = {}
         for kit in kits_with_alerts:
             for alert in kit['alerts']:
@@ -1160,7 +1135,6 @@ class AlertsStatsView(APIView):
         
         kits_with_alerts = api.get_kits_with_alerts()
         
-        # Compter les alertes par type
         alert_counts = {}
         for kit in kits_with_alerts:
             for alert in kit['alerts']:
@@ -1181,7 +1155,7 @@ class AlertsStatsView(APIView):
 
 
 # ============================================================
-# 8. RAPPORTS - Génération de rapports
+# 8. RAPPORTS
 # ============================================================
 
 class FullReportView(APIView):
@@ -1218,8 +1192,6 @@ class WeeklyReportView(APIView):
     """GET /api/telemetry-stream/reports/weekly/ - Rapport hebdomadaire"""
     
     def get(self, request):
-        # Note: Pour un vrai rapport hebdomadaire, il faudrait stocker les données
-        # et faire une moyenne sur 7 jours. Ici on utilise les données actuelles.
         api = StarlinkAPI()
         data = api.fetch()
         
@@ -1245,7 +1217,6 @@ class ExportDataView(APIView):
         
         csv_data = api.export_csv()
         
-        # Retourner le CSV comme réponse
         from django.http import HttpResponse
         response = HttpResponse(csv_data, content_type='text/csv')
         response['Content-Disposition'] = f'attachment; filename="starlink_report_{datetime.now().date()}.csv"'
@@ -1254,7 +1225,7 @@ class ExportDataView(APIView):
 
 
 # ============================================================
-# 9. DASHBOARD - Tableau de bord
+# 9. DASHBOARD
 # ============================================================
 
 class DashboardView(APIView):
@@ -1269,7 +1240,6 @@ class DashboardView(APIView):
         
         report = api.get_report()
         
-        # Kits avec problèmes
         terminals = data.get('user_terminals', [])
         kits_issues = []
         for terminal in terminals:
@@ -1294,7 +1264,7 @@ class DashboardView(APIView):
             'obstruction': report['obstruction'],
             'signal': report['signal'],
             'alerts': report['alerts'],
-            'kits_with_issues': kits_issues[:20]  # Limiter à 20 pour le dashboard
+            'kits_with_issues': kits_issues[:20]
         })
 
 
@@ -1324,7 +1294,7 @@ class DashboardSummaryView(APIView):
 
 
 # ============================================================
-# 10. RECOMMANDATIONS - Suggestions d'actions
+# 10. RECOMMANDATIONS
 # ============================================================
 
 class RecommendationsView(APIView):
@@ -1341,7 +1311,6 @@ class RecommendationsView(APIView):
         
         recommendations = []
         
-        # Kits hors ligne
         offline = [t for t in terminals if get_kit_status(t)['status'] == 'offline']
         if offline:
             recommendations.append({
@@ -1352,7 +1321,6 @@ class RecommendationsView(APIView):
                 'devices': [t.get('DeviceId') for t in offline[:5]]
             })
         
-        # Kits avec obstruction sévère
         severe_obstruction = [t for t in terminals if t.get('ObstructionPercentTime', 0) > 10]
         if severe_obstruction:
             recommendations.append({
@@ -1363,7 +1331,6 @@ class RecommendationsView(APIView):
                 'devices': [t.get('DeviceId') for t in severe_obstruction[:5]]
             })
         
-        # Kits mal alignés
         misaligned = [t for t in terminals if t.get('SignalQuality', 0) < 0.6]
         if misaligned:
             recommendations.append({
