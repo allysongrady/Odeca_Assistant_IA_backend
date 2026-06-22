@@ -117,6 +117,7 @@ class starlink_installation(models.Model):
     # Secteur d'activité
     id_secteur_activite = models.ForeignKey(starlink_installation_secteur_activite, on_delete=models.SET_NULL, null=True, blank=True, db_column='id_secteur_activite')
     autre_secteur_activite = models.CharField(max_length=100, null=True, blank=True)
+    code_survey = models.CharField(max_length=50, null=True, blank=True)
     
     # Niveau signal
     niveau_signale = models.SmallIntegerField(null=True, blank=True)
