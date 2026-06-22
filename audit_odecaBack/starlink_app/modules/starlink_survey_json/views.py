@@ -970,6 +970,27 @@ def traitement_starlink_survey_auto(request):
 
                     # Créer l'enregistrement principal
                     survey = starlink_survey.objects.create(**data)
+
+
+                    # =========================
+                    # GÉNÉRATION CODE SURVEY
+                    # =========================
+                    nom = survey.nom_client or ""
+                    initiales = nom[:2].upper() if nom.strip() else "XX"
+                    date_str = (
+                        survey.date_survey.strftime("%Y%m%d")
+                        if survey.date_survey
+                        else "00000000"
+                    )
+                    # Padding à 3 chiffres minimum : 1→001, 43→043, 1000→1000
+                    survey_id_padded = str(survey.survey_id).zfill(3)
+                    code_survey = f"SURV-{initiales}-{date_str}-{survey_id_padded}"
+
+                    starlink_survey.objects.filter(pk=survey.survey_id).update(
+                        code_survey=code_survey
+                    )
+                    survey.code_survey = code_survey
+                    # =========================
                     
                     # Supprimer anciens liés (sécurité)
                     starlink_survey_techniciens.objects.filter(survey_id=survey).delete()
