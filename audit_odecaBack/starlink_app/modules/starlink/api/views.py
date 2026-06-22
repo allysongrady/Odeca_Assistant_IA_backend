@@ -200,14 +200,20 @@ from .telemetry import (
 )
 
 
-@api_view(['GET'])
+# @api_view(['GET'])
+# def telemetry_stream_view(request):
+#     batch_size = int(request.data.get("batch_size", 1000))
+#     cursor = request.data.get("cursor")
+
+#     data = stream_once(batch_size=batch_size, cursor=cursor)
+#     return Response(data, status=status.HTTP_200_OK)
+@api_view(['GET'])  # ← changer GET → POST
 def telemetry_stream_view(request):
     batch_size = int(request.data.get("batch_size", 1000))
-    cursor = request.data.get("cursor")
+    max_linger_ms = int(request.data.get("max_linger_ms", 15000))  # ← ajouter ce param
 
-    data = stream_once(batch_size=batch_size, cursor=cursor)
+    data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
     return Response(data, status=status.HTTP_200_OK)
-
 #============================================================
 import h3
 from rest_framework.decorators import api_view
