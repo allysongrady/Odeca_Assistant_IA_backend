@@ -319,19 +319,51 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
 def get_clients_statistics(data: Dict) -> Dict:
     """Statistiques globales des clients connectés."""
     routers = data.get('routers', [])
-
-    clients_data = []
+    
+    # 1. Grouper les routeurs par DeviceId et garder le plus récent
+    latest_routers = {}
     for router in routers:
+        device_id = router.get('DeviceId')
+        if not device_id:
+            continue
+        timestamp = router.get('UtcTimestampNs', 0)
+        if device_id not in latest_routers or timestamp > latest_routers[device_id]['UtcTimestampNs']:
+            latest_routers[device_id] = router
+    
+    # 2. Grouper par DishId et additionner les clients (si plusieurs routeurs pour un terminal)
+    aggregated_routers = {}
+    for device_id, router in latest_routers.items():
         dish_id = router.get('DishId')
-        if dish_id:
-            clients_data.append({
-                'dish_id': dish_id,
-                'total_clients': router.get('Clients', 0) or 0,
-                'clients_2ghz': router.get('Clients2Ghz', 0) or 0,
-                'clients_5ghz': router.get('Clients5Ghz', 0) or 0,
-                'clients_eth': router.get('ClientsEth', 0) or 0,
-            })
-
+        if not dish_id:
+            continue
+        
+        if dish_id not in aggregated_routers:
+            aggregated_routers[dish_id] = {
+                'total_clients': 0,
+                'clients_2ghz': 0,
+                'clients_5ghz': 0,
+                'clients_eth': 0,
+                'routers': []
+            }
+        
+        aggregated_routers[dish_id]['total_clients'] += router.get('Clients', 0) or 0
+        aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
+        aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
+        aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
+        aggregated_routers[dish_id]['routers'].append(device_id)
+    
+    # 3. Construire la liste des données clients par terminal
+    clients_data = []
+    for dish_id, data in aggregated_routers.items():
+        clients_data.append({
+            'dish_id': dish_id,
+            'total_clients': data['total_clients'],
+            'clients_2ghz': data['clients_2ghz'],
+            'clients_5ghz': data['clients_5ghz'],
+            'clients_eth': data['clients_eth'],
+            'routers': data['routers']
+        })
+    
     if not clients_data:
         return {
             'total_clients': 0,
@@ -341,11 +373,11 @@ def get_clients_statistics(data: Dict) -> Dict:
             'kits_without_clients': 0,
             'distribution': {'0': 0, '1-5': 0, '6-10': 0, '10+': 0}
         }
-
+    
     total = sum(c['total_clients'] for c in clients_data)
     max_clients = max(c['total_clients'] for c in clients_data)
     avg = total / len(clients_data)
-
+    
     distribution = {'0': 0, '1-5': 0, '6-10': 0, '10+': 0}
     for c in clients_data:
         clients = c['total_clients']
@@ -357,17 +389,18 @@ def get_clients_statistics(data: Dict) -> Dict:
             distribution['6-10'] += 1
         else:
             distribution['10+'] += 1
-
+    
     return {
         'total_clients': total,
         'avg_per_kit': round(avg, 1),
         'max_per_kit': max_clients,
         'kits_with_clients': sum(1 for c in clients_data if c['total_clients'] > 0),
         'kits_without_clients': sum(1 for c in clients_data if c['total_clients'] == 0),
-        'distribution': distribution
+        'distribution': distribution,
+        'total_kits_with_routers': len(clients_data)
     }
-
-
+    
+    
 def get_obstructed_kits(data: Dict, threshold: float = 5) -> List[Dict]:
     """Liste des kits avec obstruction dépassant un seuil."""
     terminals = data.get('user_terminals', [])
