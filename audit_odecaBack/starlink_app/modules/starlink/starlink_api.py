@@ -958,53 +958,74 @@ class MisalignedKitsView(APIView):
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
         
+        # Récupérer tous les terminaux
+        terminals = data.get('user_terminals', [])
+        
+        # Si un device_id est spécifié
+        if device_id:
+            # Vérifier si le device_id existe dans les données
+            terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+            
+            if not terminal:
+                return Response({
+                    'device_id': device_id,
+                    'exists': False,
+                    'online': False,
+                    'is_misaligned': None,
+                    'signal_quality': None,
+                    'threshold': threshold,
+                    'status': 'not_found',
+                    'message': f"Le kit {device_id} n'existe pas ou n'est pas dans les données"
+                }, status=404)
+            
+            # Vérifier si le terminal est en ligne
+            uptime = terminal.get('Uptime', 0) or 0
+            signal = terminal.get('SignalQuality', 0) or 0
+            is_online = uptime > 0 and signal > 0
+            
+            if not is_online:
+                return Response({
+                    'device_id': device_id,
+                    'exists': True,
+                    'online': False,
+                    'is_misaligned': None,
+                    'signal_quality': signal,
+                    'uptime_seconds': uptime,
+                    'threshold': threshold,
+                    'status': 'offline',
+                    'message': f"Le kit {device_id} est hors ligne (uptime: {uptime}s)"
+                })
+            
+            # Le kit est en ligne, vérifier l'alignement
+            is_misaligned = signal < threshold
+            
+            return Response({
+                'device_id': device_id,
+                'exists': True,
+                'online': True,
+                'is_misaligned': is_misaligned,
+                'signal_quality': signal,
+                'threshold': threshold,
+                'status': 'misaligned' if is_misaligned else 'aligned',
+                'message': f"Kit {'mal aligné' if is_misaligned else 'bien aligné'} (signal: {signal})"
+            })
+        
+        # Sinon, retourner la liste complète des kits mal alignés
         misaligned = api.get_misaligned_kits(threshold)
         
-        # Filtrer par device_id si spécifié
-        if device_id:
-            misaligned = [k for k in misaligned if k['device_id'] == device_id]
-            
-            # Si un device_id est spécifié, retourner le statut d'alignement
-            if misaligned:
-                kit = misaligned[0]
-                return Response({
-                    'device_id': device_id,
-                    'is_misaligned': True,
-                    'signal_quality': kit.get('signal_quality'),
-                    'threshold': threshold,
-                    'status': 'misaligned'
-                })
-            else:
-                # Vérifier si le device_id existe mais n'est pas mal aligné
-                api = StarlinkAPI()
-                data = api.fetch()
-                if data:
-                    terminals = data.get('user_terminals', [])
-                    terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
-                    if terminal:
-                        signal = terminal.get('SignalQuality', 0) or 0
-                        return Response({
-                            'device_id': device_id,
-                            'is_misaligned': False,
-                            'signal_quality': signal,
-                            'threshold': threshold,
-                            'status': 'aligned'
-                        })
-                
-                return Response({
-                    'device_id': device_id,
-                    'is_misaligned': False,
-                    'threshold': threshold,
-                    'status': 'not_found'
-                })
+        # Ajouter des infos supplémentaires
+        total_kits = len(terminals)
+        online_kits = sum(1 for t in terminals if (t.get('Uptime', 0) or 0) > 0 and (t.get('SignalQuality', 0) or 0) > 0)
         
-        # Sinon, retourner la liste complète
         return Response({
             'threshold': threshold,
+            'total_kits': total_kits,
+            'online_kits': online_kits,
             'count': len(misaligned),
             'kits': misaligned
         })
-
+        
+        
 class KitDetailView(APIView):
     """GET /api/telemetry-stream/kits/<device_id>/"""
 
