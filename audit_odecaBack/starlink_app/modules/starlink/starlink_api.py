@@ -1000,7 +1000,6 @@ class ClientsStatsView(APIView):
             return Response({"error": "Données non disponibles"}, status=500)
         return Response({'timestamp': datetime.now().isoformat(), 'clients': api.get_clients()})
 
-
 class ClientsPerKitView(APIView):
     """GET /api/telemetry-stream/clients/per-kit/"""
 
@@ -1011,21 +1010,63 @@ class ClientsPerKitView(APIView):
             return Response({"error": "Données non disponibles"}, status=500)
 
         routers = data.get('routers', [])
-        kits_clients = []
+        
+        # 1. Grouper les routeurs par DeviceId et garder le plus récent
+        latest_routers = {}
         for router in routers:
+            device_id = router.get('DeviceId')
+            if not device_id:
+                continue
+            timestamp = router.get('UtcTimestampNs', 0)
+            if device_id not in latest_routers or timestamp > latest_routers[device_id]['UtcTimestampNs']:
+                latest_routers[device_id] = router
+        
+        # 2. Grouper par DishId et additionner les clients (si plusieurs routeurs pour un terminal)
+        aggregated_routers = {}
+        for device_id, router in latest_routers.items():
             dish_id = router.get('DishId')
-            if dish_id:
-                kits_clients.append({
-                    'device_id': dish_id,
-                    'clients':   router.get('Clients', 0) or 0,
-                    'wifi_2ghz': router.get('Clients2Ghz', 0) or 0,
-                    'wifi_5ghz': router.get('Clients5Ghz', 0) or 0,
-                    'ethernet':  router.get('ClientsEth', 0) or 0,
-                })
+            if not dish_id:
+                continue
+            
+            if dish_id not in aggregated_routers:
+                aggregated_routers[dish_id] = {
+                    'clients': 0,
+                    'wifi_2ghz': 0,
+                    'wifi_5ghz': 0,
+                    'ethernet': 0,
+                    'routers': []
+                }
+            
+            aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
+            aggregated_routers[dish_id]['wifi_2ghz'] += router.get('Clients2Ghz', 0) or 0
+            aggregated_routers[dish_id]['wifi_5ghz'] += router.get('Clients5Ghz', 0) or 0
+            aggregated_routers[dish_id]['ethernet'] += router.get('ClientsEth', 0) or 0
+            aggregated_routers[dish_id]['routers'].append(device_id)
+        
+        # 3. Construire la réponse
+        kits_clients = []
+        for dish_id, data in aggregated_routers.items():
+            kits_clients.append({
+                'device_id': dish_id,
+                'clients': data['clients'],
+                'wifi_2ghz': data['wifi_2ghz'],
+                'wifi_5ghz': data['wifi_5ghz'],
+                'ethernet': data['ethernet'],
+                'routers': data['routers']  # Optionnel : voir combien de routeurs
+            })
 
         kits_clients.sort(key=lambda x: x['clients'], reverse=True)
-        return Response({'count': len(kits_clients), 'kits': kits_clients})
-
+        
+        # Statistiques supplémentaires
+        total_clients = sum(k['clients'] for k in kits_clients)
+        kits_with_clients = sum(1 for k in kits_clients if k['clients'] > 0)
+        
+        return Response({
+            'count': len(kits_clients),
+            'kits_with_clients': kits_with_clients,
+            'total_clients': total_clients,
+            'kits': kits_clients
+        })
 
 class ClientsSummaryView(APIView):
     """GET /api/telemetry-stream/clients/summary/"""
