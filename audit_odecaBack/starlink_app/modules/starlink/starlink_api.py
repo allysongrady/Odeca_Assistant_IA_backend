@@ -521,8 +521,30 @@ class TelemetryStreamView(APIView):
 # 2. KITS - Gestion des kits
 # ============================================================
 
+# class KitsListView(APIView):
+#     """GET /api/telemetry-stream/kits/ - Liste de tous les kits"""
+    
+#     def get(self, request):
+#         api = StarlinkAPI()
+#         data = api.fetch()
+        
+#         if not data:
+#             return Response({"error": "Données non disponibles"}, status=500)
+        
+#         kits = api.get_kits()
+#         online = sum(1 for k in kits if k['status']['online'])
+        
+#         return Response({
+#             'timestamp': datetime.now().isoformat(),
+#             'total_kits': len(kits),
+#             'online_kits': online,
+#             'offline_kits': len(kits) - online,
+#             'online_percentage': round((online / len(kits) * 100) if kits else 0, 1),
+#             'kits': kits
+#         })
+
 class KitsListView(APIView):
-    """GET /api/telemetry-stream/kits/ - Liste de tous les kits"""
+    """GET /api/telemetry-stream/kits/ - Liste de tous les kits avec filtres"""
     
     def get(self, request):
         api = StarlinkAPI()
@@ -531,18 +553,141 @@ class KitsListView(APIView):
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
         
+        # Récupérer tous les kits
         kits = api.get_kits()
+        
+        # ============================================================
+        # FILTRES
+        # ============================================================
+        
+        # 1. Filtre par device_id exact
+        device_id = request.query_params.get('device_id')
+        if device_id:
+            kits = [k for k in kits if k['device_id'] == device_id]
+        
+        # 2. Filtre par recherche (device_id partiel)
+        search = request.query_params.get('search')
+        if search:
+            kits = [k for k in kits if search.lower() in k['device_id'].lower()]
+        
+        # 3. Filtre par statut (online/offline)
+        status = request.query_params.get('status')
+        if status:
+            if status.lower() == 'online':
+                kits = [k for k in kits if k['status']['online']]
+            elif status.lower() == 'offline':
+                kits = [k for k in kits if not k['status']['online']]
+        
+        # 4. Filtre par obstruction (supérieur à)
+        obstruction_gt = request.query_params.get('obstruction__gt')
+        if obstruction_gt:
+            kits = [k for k in kits if k['obstruction_percent'] > float(obstruction_gt)]
+        
+        # 5. Filtre par obstruction (inférieur à)
+        obstruction_lt = request.query_params.get('obstruction__lt')
+        if obstruction_lt:
+            kits = [k for k in kits if k['obstruction_percent'] < float(obstruction_lt)]
+        
+        # 6. Filtre par signal (supérieur à)
+        signal_gt = request.query_params.get('signal__gt')
+        if signal_gt:
+            kits = [k for k in kits if k['signal_quality'] > float(signal_gt)]
+        
+        # 7. Filtre par signal (inférieur à)
+        signal_lt = request.query_params.get('signal__lt')
+        if signal_lt:
+            kits = [k for k in kits if k['signal_quality'] < float(signal_lt)]
+        
+        # 8. Filtre par clients (supérieur à)
+        clients_gt = request.query_params.get('clients__gt')
+        if clients_gt:
+            kits = [k for k in kits if k['clients_total'] > int(clients_gt)]
+        
+        # 9. Filtre par clients (inférieur à)
+        clients_lt = request.query_params.get('clients__lt')
+        if clients_lt:
+            kits = [k for k in kits if k['clients_total'] < int(clients_lt)]
+        
+        # 10. Filtre par pays
+        country = request.query_params.get('country')
+        if country:
+            kits = [k for k in kits if country.upper() in k['country'].upper()]
+        
+        # 11. Filtre par version logicielle
+        software = request.query_params.get('software')
+        if software:
+            kits = [k for k in kits if software.lower() in k['software_version'].lower()]
+        
+        # 12. Filtre par alertes (kits avec alertes)
+        has_alerts = request.query_params.get('has_alerts')
+        if has_alerts:
+            if has_alerts.lower() == 'true':
+                kits = [k for k in kits if k['alerts']]
+            elif has_alerts.lower() == 'false':
+                kits = [k for k in kits if not k['alerts']]
+        
+        # 13. Filtre par alerte spécifique
+        alert_code = request.query_params.get('alert_code')
+        if alert_code:
+            kits = [k for k in kits if int(alert_code) in k['alerts']]
+        
+        # 14. Filtre par uptime (supérieur à x secondes)
+        uptime_gt = request.query_params.get('uptime__gt')
+        if uptime_gt:
+            kits = [k for k in kits if k['status'].get('uptime_seconds', 0) > int(uptime_gt)]
+        
+        # 15. Limite (nombre max de résultats)
+        limit = request.query_params.get('limit')
+        if limit:
+            kits = kits[:int(limit)]
+        
+        # 16. Tri
+        sort_by = request.query_params.get('sort_by', 'device_id')
+        sort_order = request.query_params.get('sort_order', 'asc')
+        
+        reverse = sort_order.lower() == 'desc'
+        if sort_by in ['device_id', 'signal_quality', 'obstruction_percent', 'clients_total']:
+            kits.sort(key=lambda k: k.get(sort_by, 0), reverse=reverse)
+        elif sort_by == 'uptime':
+            kits.sort(key=lambda k: k['status'].get('uptime_seconds', 0), reverse=reverse)
+        elif sort_by == 'status':
+            kits.sort(key=lambda k: k['status'].get('online', False), reverse=reverse)
+        
+        # ============================================================
+        # STATISTIQUES APRÈS FILTRAGE
+        # ============================================================
         online = sum(1 for k in kits if k['status']['online'])
         
         return Response({
             'timestamp': datetime.now().isoformat(),
+            'filters': {
+                'applied': bool(device_id or search or status or obstruction_gt or obstruction_lt or 
+                               signal_gt or signal_lt or clients_gt or clients_lt or
+                               country or software or has_alerts or alert_code or uptime_gt),
+                'device_id': device_id,
+                'search': search,
+                'status': status,
+                'obstruction__gt': obstruction_gt,
+                'obstruction__lt': obstruction_lt,
+                'signal__gt': signal_gt,
+                'signal__lt': signal_lt,
+                'clients__gt': clients_gt,
+                'clients__lt': clients_lt,
+                'country': country,
+                'software': software,
+                'has_alerts': has_alerts,
+                'alert_code': alert_code,
+                'uptime__gt': uptime_gt,
+                'limit': limit,
+                'sort_by': sort_by,
+                'sort_order': sort_order
+            },
             'total_kits': len(kits),
             'online_kits': online,
             'offline_kits': len(kits) - online,
             'online_percentage': round((online / len(kits) * 100) if kits else 0, 1),
             'kits': kits
         })
-
 
 class KitsStatsView(APIView):
     """GET /api/telemetry-stream/kits/stats/ - Statistiques globales"""
