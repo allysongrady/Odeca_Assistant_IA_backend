@@ -186,7 +186,7 @@ def user_terminals_view(request):
 
 @api_view(['GET'])
 def telemetry_view(request):
-    batch_size = int(request.data.get("batch_size", 100))
+    batch_size = int(request.data.get("batch_size", 1000))
     cursor = request.data.get("cursor")
 
     data = stream_telemetry(batch_size, cursor)
