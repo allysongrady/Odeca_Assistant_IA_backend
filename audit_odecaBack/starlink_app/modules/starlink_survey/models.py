@@ -34,8 +34,7 @@ class starlink_survey(models.Model):
 
     visibilite_id=models.IntegerField(null=True, blank=True)
     travail_id=models.IntegerField(null=True, blank=True)
-
-
+    
     province_id=models.ForeignKey(syst_provinces_old, on_delete=models.CASCADE, blank=True, null=True, db_column='province_id')
     commune_id=models.ForeignKey(syst_communes_old, on_delete=models.CASCADE, blank=True, null=True, db_column='commune_id')
     zone_id=models.ForeignKey(syst_zones_old, on_delete=models.CASCADE, blank=True, null=True, db_column='zone_id')
@@ -83,7 +82,7 @@ class starlink_survey(models.Model):
     photo_site=models.FileField(upload_to='photos_site/', null=True, blank=True)
     path_signature=models.FileField(upload_to='photos_site/', null=True, blank=True)
     date_insertion = models.DateTimeField(auto_now_add=True)
-
+    code_survey=models.CharField(max_length=50, null=True, blank=True)
 
 
     class Meta:
