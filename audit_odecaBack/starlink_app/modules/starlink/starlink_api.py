@@ -1214,12 +1214,10 @@ class KitDetailView(APIView):
 
 # starlink/views.py
 # starlink/views.py
-
 class KitDetailView1(APIView):
     """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
 
     def get(self, request):
-        # Récupérer device_id depuis les paramètres GET
         device_id = request.query_params.get('device_id')
         
         if not device_id:
@@ -1234,8 +1232,7 @@ class KitDetailView1(APIView):
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
         
-        # ✅ UTILISER LA MÊME LOGIQUE QUE KitsListView
-        # Récupérer tous les kits via la même méthode
+        # ✅ Récupérer tous les kits via la même méthode que OnlineKitsView
         all_kits = api.get_kits()
         
         # Filtrer par device_id
@@ -1248,44 +1245,55 @@ class KitDetailView1(APIView):
                 "message": f"Le kit {device_id} n'existe pas ou n'est pas en ligne"
             }, status=status.HTTP_404_NOT_FOUND)
         
-        # Maintenant nous avons les données du kit via la même logique que KitsListView
-        # Mais nous voulons plus de détails, donc récupérons aussi les données brutes
+        # ✅ MAINtenant, au lieu de chercher le terminal dans les données brutes,
+        # utilisons directement les données du kit que nous avons déjà !
+        # Le kit contient déjà toutes les informations nécessaires
+        
+        # Récupérer les données brutes pour les détails supplémentaires (routeurs, IP, etc.)
         terminals = data.get('user_terminals', [])
         routers = data.get('routers', [])
         ip_allocs = data.get('ip_allocs', [])
         
-        # Trouver le terminal correspondant
+        # ✅ Essayer de trouver le terminal, mais ne pas échouer si non trouvé
         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
         
-        # Si le terminal n'est pas trouvé, utiliser les données du kit
-        if not terminal:
-            # Construire une réponse avec les données du kit
-            return Response({
-                "device_id": device_id,
-                "exists": True,
-                "status": kit['status'],
-                "signal_quality": kit['signal_quality'],
-                "obstruction_percent": kit['obstruction_percent'],
-                "clients": {
-                    "total": kit['clients_total']
-                },
-                "alerts": kit['alerts'],
-                "software_version": kit['software_version'],
-                "country": kit['country'],
-                "last_update": kit['last_update'],
-                "note": "Données partielles - terminal non trouvé dans les données brutes"
-            })
-        
-        # Si le terminal est trouvé, continuer avec les détails complets
-        # ... (suite du code avec tous les détails)
-        
-        # Vérifier si en ligne
-        uptime = terminal.get('Uptime', 0) or 0
-        signal = terminal.get('SignalQuality', 0) or 0
-        is_online = uptime > 0 and signal > 0
+        # Si le terminal est trouvé, utiliser ses données pour les détails
+        if terminal:
+            uptime = terminal.get('Uptime', 0) or 0
+            signal = terminal.get('SignalQuality', 0) or 0
+            is_online = uptime > 0 and signal > 0
+            obstruction = terminal.get('ObstructionPercentTime', 0) or 0
+            downlink = terminal.get('DownlinkThroughput', 0) or 0
+            uplink = terminal.get('UplinkThroughput', 0) or 0
+            latency = terminal.get('PingLatencyMsAvg', 0)
+            packet_loss = terminal.get('PingDropRateAvg', 0)
+            software_version = terminal.get('RunningSoftwareVersion', '')
+            country = terminal.get('CountryCode', '')
+            h3_cell = terminal.get('H3CellId')
+            in_territorial_waters = terminal.get('InTerritorialWaters', False)
+            alerts_raw = terminal.get('ActiveAlerts', [])
+            last_update = datetime.fromtimestamp(
+                terminal.get('UtcTimestampNs', 0) / 1e9
+            ).isoformat() if terminal.get('UtcTimestampNs') else None
+        else:
+            # ✅ Utiliser les données du kit comme fallback
+            uptime = kit['status'].get('uptime_seconds', 0)
+            signal = kit.get('signal_quality', 0)
+            is_online = kit['status'].get('online', False)
+            obstruction = kit.get('obstruction_percent', 0)
+            # Les débits ne sont pas dans kit, donc on les met à 0
+            downlink = 0
+            uplink = 0
+            latency = 0
+            packet_loss = 0
+            software_version = kit.get('software_version', '')
+            country = kit.get('country', '')
+            h3_cell = None
+            in_territorial_waters = False
+            alerts_raw = kit.get('alerts', [])
+            last_update = kit.get('last_update')
         
         # ✅ CORRECTION : Grouper les routeurs par DishId et additionner les clients
-        # (comme dans KitsListView)
         routers_by_dish = {}
         for router in routers:
             dish_id = router.get('DishId')
@@ -1338,7 +1346,6 @@ class KitDetailView1(APIView):
             alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
         
         # Déterminer l'obstruction
-        obstruction = terminal.get('ObstructionPercentTime', 0) or 0
         if obstruction == 0:
             obstruction_status = "clear"
             obstruction_label = "✅ Aucune obstruction"
@@ -1358,11 +1365,7 @@ class KitDetailView1(APIView):
             obstruction_status = "critical"
             obstruction_label = "🚨 Critique"
         
-        # Récupérer les débits
-        downlink = terminal.get('DownlinkThroughput', 0) or 0
-        uplink = terminal.get('UplinkThroughput', 0) or 0
-        
-        # Déterminer la qualité des débits
+        # Déterminer la qualité des débits (si disponibles)
         if downlink >= 10:
             downlink_quality = "excellent"
             downlink_label = "✅ Excellent (>10 Mbps)"
@@ -1408,13 +1411,13 @@ class KitDetailView1(APIView):
         }
         
         alerts = []
-        for code in terminal.get('ActiveAlerts', []):
+        for code in alerts_raw:
             alerts.append({
                 "code": code,
                 "label": alert_mapping.get(code, f"Alerte {code}")
             })
         
-        # Construire la réponse complète
+        # ✅ Construire la réponse complète
         return Response({
             "device_id": device_id,
             "exists": True,
@@ -1424,16 +1427,14 @@ class KitDetailView1(APIView):
                 "uptime_seconds": uptime,
                 "uptime_hours": round(uptime / 3600, 1),
                 "uptime_days": round(uptime / 86400, 1),
-                "last_update": datetime.fromtimestamp(
-                    terminal.get('UtcTimestampNs', 0) / 1e9
-                ).isoformat() if terminal.get('UtcTimestampNs') else None
+                "last_update": last_update
             },
             "signal": {
                 "quality": signal,
                 "status": alignment_status,
                 "label": alignment_label,
-                "latency_ms": terminal.get('PingLatencyMsAvg', 0),
-                "packet_loss": terminal.get('PingDropRateAvg', 0)
+                "latency_ms": latency,
+                "packet_loss": packet_loss
             },
             "alignment": {
                 "status": alignment_status,
@@ -1461,8 +1462,8 @@ class KitDetailView1(APIView):
             "performance": {
                 "downlink_mbps": round(downlink, 2),
                 "uplink_mbps": round(uplink, 2),
-                "latency_ms": terminal.get('PingLatencyMsAvg', 0),
-                "packet_loss": terminal.get('PingDropRateAvg', 0)
+                "latency_ms": latency,
+                "packet_loss": packet_loss
             },
             "clients": {
                 "total": total_clients,
@@ -1477,17 +1478,18 @@ class KitDetailView1(APIView):
                 "ipv6_cpe": ip_alloc.get('Ipv6Cpe', [])
             },
             "software": {
-                "version": terminal.get('RunningSoftwareVersion', ''),
-                "update_seconds_remaining": terminal.get('SecondsUntilSwupdateRebootPossible', -1)
+                "version": software_version,
+                "update_seconds_remaining": terminal.get('SecondsUntilSwupdateRebootPossible', -1) if terminal else -1
             },
             "location": {
-                "country": terminal.get('CountryCode', ''),
-                "h3_cell": terminal.get('H3CellId'),
-                "in_territorial_waters": terminal.get('InTerritorialWaters', False)
+                "country": country,
+                "h3_cell": h3_cell,
+                "in_territorial_waters": in_territorial_waters
             },
             "alerts": alerts,
             "has_alerts": len(alerts) > 0
         })
+
 
 # class KitDetailView1(APIView):
 #     """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
