@@ -1212,10 +1212,13 @@ class KitDetailView(APIView):
 
 # starlink/views.py
 
+# starlink/views.py
+
 class KitDetailView1(APIView):
-    """GET /api/telemetry-stream/kits/detail/ - Détails d'un kit par device_id"""
+    """GET /api/telemetry-stream/kits/detail/?device_id=xxx"""
 
     def get(self, request):
+        # Récupérer device_id depuis les paramètres GET
         device_id = request.query_params.get('device_id')
         
         if not device_id:
@@ -1301,7 +1304,38 @@ class KitDetailView1(APIView):
             obstruction_status = "critical"
             obstruction_label = "🚨 Critique"
         
-        # 8. Décoder les alertes
+        # 8. Récupérer les débits
+        downlink = terminal.get('DownlinkThroughput', 0) or 0
+        uplink = terminal.get('UplinkThroughput', 0) or 0
+        
+        # 9. Déterminer la qualité des débits
+        if downlink >= 10:
+            downlink_quality = "excellent"
+            downlink_label = "✅ Excellent (>10 Mbps)"
+        elif downlink >= 5:
+            downlink_quality = "good"
+            downlink_label = "🟢 Bon (5-10 Mbps)"
+        elif downlink >= 1:
+            downlink_quality = "moderate"
+            downlink_label = "🟠 Moyen (1-5 Mbps)"
+        else:
+            downlink_quality = "poor"
+            downlink_label = "🔴 Faible (<1 Mbps)"
+        
+        if uplink >= 2:
+            uplink_quality = "excellent"
+            uplink_label = "✅ Excellent (>2 Mbps)"
+        elif uplink >= 1:
+            uplink_quality = "good"
+            uplink_label = "🟢 Bon (1-2 Mbps)"
+        elif uplink >= 0.5:
+            uplink_quality = "moderate"
+            uplink_label = "🟠 Moyen (0.5-1 Mbps)"
+        else:
+            uplink_quality = "poor"
+            uplink_label = "🔴 Faible (<0.5 Mbps)"
+        
+        # 10. Décoder les alertes
         alert_mapping = {
             55: "Ligne de service inactive",
             66: "Obstruction élevée",
@@ -1326,7 +1360,7 @@ class KitDetailView1(APIView):
                 "label": alert_mapping.get(code, f"Alerte {code}")
             })
         
-        # 9. Construire la réponse complète
+        # 11. Construire la réponse complète
         return Response({
             "device_id": device_id,
             "exists": True,
@@ -1358,9 +1392,21 @@ class KitDetailView1(APIView):
                 "status": obstruction_status,
                 "label": obstruction_label
             },
+            "throughput": {
+                "downlink": {
+                    "mbps": round(downlink, 2),
+                    "status": downlink_quality,
+                    "label": downlink_label
+                },
+                "uplink": {
+                    "mbps": round(uplink, 2),
+                    "status": uplink_quality,
+                    "label": uplink_label
+                }
+            },
             "performance": {
-                "downlink_mbps": round(terminal.get('DownlinkThroughput', 0), 2),
-                "uplink_mbps": round(terminal.get('UplinkThroughput', 0), 2),
+                "downlink_mbps": round(downlink, 2),
+                "uplink_mbps": round(uplink, 2),
                 "latency_ms": terminal.get('PingLatencyMsAvg', 0),
                 "packet_loss": terminal.get('PingDropRateAvg', 0)
             },
@@ -1388,7 +1434,6 @@ class KitDetailView1(APIView):
             "alerts": alerts,
             "has_alerts": len(alerts) > 0
         })
-
 # ============================================================
 # 3. CLIENTS
 # ============================================================
