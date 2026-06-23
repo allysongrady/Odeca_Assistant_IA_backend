@@ -148,4 +148,5 @@ class starlink_surveyFilter(django_filters.FilterSet):
             'fournisseur_id',
             'technologie_utilise_id',
             'code_client',
+            'code_survey'
         ]
