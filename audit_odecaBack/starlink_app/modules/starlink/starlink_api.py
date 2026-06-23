@@ -1213,9 +1213,10 @@ class KitDetailView(APIView):
 # starlink/views.py
 
 # starlink/views.py
+# starlink/views.py
 
 class KitDetailView1(APIView):
-    """GET /api/telemetry-stream/kits/detail/?device_id=xxx"""
+    """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
 
     def get(self, request):
         # Récupérer device_id depuis les paramètres GET
@@ -1233,46 +1234,99 @@ class KitDetailView1(APIView):
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
         
-        terminals = data.get('user_terminals', [])
-        routers = data.get('routers', [])
-        ip_allocs = data.get('ip_allocs', [])
+        # ✅ UTILISER LA MÊME LOGIQUE QUE KitsListView
+        # Récupérer tous les kits via la même méthode
+        all_kits = api.get_kits()
         
-        # 1. Trouver le terminal
-        terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+        # Filtrer par device_id
+        kit = next((k for k in all_kits if k['device_id'] == device_id), None)
         
-        if not terminal:
+        if not kit:
             return Response({
                 "device_id": device_id,
                 "exists": False,
                 "message": f"Le kit {device_id} n'existe pas ou n'est pas en ligne"
             }, status=status.HTTP_404_NOT_FOUND)
         
-        # 2. Vérifier si en ligne
+        # Maintenant nous avons les données du kit via la même logique que KitsListView
+        # Mais nous voulons plus de détails, donc récupérons aussi les données brutes
+        terminals = data.get('user_terminals', [])
+        routers = data.get('routers', [])
+        ip_allocs = data.get('ip_allocs', [])
+        
+        # Trouver le terminal correspondant
+        terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+        
+        # Si le terminal n'est pas trouvé, utiliser les données du kit
+        if not terminal:
+            # Construire une réponse avec les données du kit
+            return Response({
+                "device_id": device_id,
+                "exists": True,
+                "status": kit['status'],
+                "signal_quality": kit['signal_quality'],
+                "obstruction_percent": kit['obstruction_percent'],
+                "clients": {
+                    "total": kit['clients_total']
+                },
+                "alerts": kit['alerts'],
+                "software_version": kit['software_version'],
+                "country": kit['country'],
+                "last_update": kit['last_update'],
+                "note": "Données partielles - terminal non trouvé dans les données brutes"
+            })
+        
+        # Si le terminal est trouvé, continuer avec les détails complets
+        # ... (suite du code avec tous les détails)
+        
+        # Vérifier si en ligne
         uptime = terminal.get('Uptime', 0) or 0
         signal = terminal.get('SignalQuality', 0) or 0
         is_online = uptime > 0 and signal > 0
         
-        # 3. Trouver tous les routeurs associés à ce terminal
-        associated_routers = [r for r in routers if r.get('DishId') == device_id]
+        # ✅ CORRECTION : Grouper les routeurs par DishId et additionner les clients
+        # (comme dans KitsListView)
+        routers_by_dish = {}
+        for router in routers:
+            dish_id = router.get('DishId')
+            if not dish_id:
+                continue
+            router_id = router.get('DeviceId')
+            timestamp = router.get('UtcTimestampNs', 0)
+            
+            key = f"{dish_id}_{router_id}"
+            if key not in routers_by_dish or timestamp > routers_by_dish[key]['UtcTimestampNs']:
+                routers_by_dish[key] = router
         
-        # 4. Agréger les clients de tous les routeurs
-        total_clients = 0
-        clients_2ghz = 0
-        clients_5ghz = 0
-        clients_eth = 0
-        router_ids = []
+        aggregated_routers = {}
+        for key, router in routers_by_dish.items():
+            dish_id = router.get('DishId')
+            if dish_id not in aggregated_routers:
+                aggregated_routers[dish_id] = {
+                    'clients': 0,
+                    'clients_2ghz': 0,
+                    'clients_5ghz': 0,
+                    'clients_eth': 0,
+                    'routers': []
+                }
+            
+            aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
+            aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
+            aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
+            aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
+            aggregated_routers[dish_id]['routers'].append(router.get('DeviceId'))
         
-        for router in associated_routers:
-            total_clients += router.get('Clients', 0) or 0
-            clients_2ghz += router.get('Clients2Ghz', 0) or 0
-            clients_5ghz += router.get('Clients5Ghz', 0) or 0
-            clients_eth += router.get('ClientsEth', 0) or 0
-            router_ids.append(router.get('DeviceId'))
+        router_data = aggregated_routers.get(device_id, {})
+        total_clients = router_data.get('clients', 0)
+        clients_2ghz = router_data.get('clients_2ghz', 0)
+        clients_5ghz = router_data.get('clients_5ghz', 0)
+        clients_eth = router_data.get('clients_eth', 0)
+        router_ids = router_data.get('routers', [])
         
-        # 5. Trouver les allocations IP
+        # Trouver les allocations IP
         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
         
-        # 6. Déterminer l'alignement
+        # Déterminer l'alignement
         if signal >= 0.8:
             alignment_status = "good"
             alignment_label = "✅ Bien aligné"
@@ -1283,7 +1337,7 @@ class KitDetailView1(APIView):
             alignment_status = "critical"
             alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
         
-        # 7. Déterminer l'obstruction
+        # Déterminer l'obstruction
         obstruction = terminal.get('ObstructionPercentTime', 0) or 0
         if obstruction == 0:
             obstruction_status = "clear"
@@ -1304,11 +1358,11 @@ class KitDetailView1(APIView):
             obstruction_status = "critical"
             obstruction_label = "🚨 Critique"
         
-        # 8. Récupérer les débits
+        # Récupérer les débits
         downlink = terminal.get('DownlinkThroughput', 0) or 0
         uplink = terminal.get('UplinkThroughput', 0) or 0
         
-        # 9. Déterminer la qualité des débits
+        # Déterminer la qualité des débits
         if downlink >= 10:
             downlink_quality = "excellent"
             downlink_label = "✅ Excellent (>10 Mbps)"
@@ -1335,7 +1389,7 @@ class KitDetailView1(APIView):
             uplink_quality = "poor"
             uplink_label = "🔴 Faible (<0.5 Mbps)"
         
-        # 10. Décoder les alertes
+        # Décoder les alertes
         alert_mapping = {
             55: "Ligne de service inactive",
             66: "Obstruction élevée",
@@ -1360,7 +1414,7 @@ class KitDetailView1(APIView):
                 "label": alert_mapping.get(code, f"Alerte {code}")
             })
         
-        # 11. Construire la réponse complète
+        # Construire la réponse complète
         return Response({
             "device_id": device_id,
             "exists": True,
@@ -1434,7 +1488,6 @@ class KitDetailView1(APIView):
             "alerts": alerts,
             "has_alerts": len(alerts) > 0
         })
-
 
 # class KitDetailView1(APIView):
 #     """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
