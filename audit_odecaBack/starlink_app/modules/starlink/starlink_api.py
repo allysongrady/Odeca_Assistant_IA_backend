@@ -1214,231 +1214,8 @@ class KitDetailView(APIView):
 
 # starlink/views.py
 
-# class KitDetailView1(APIView):
-#     """GET /api/telemetry-stream/kits/detail/?device_id=xxx"""
-
-#     def get(self, request):
-#         # Récupérer device_id depuis les paramètres GET
-#         device_id = request.query_params.get('device_id')
-        
-#         if not device_id:
-#             return Response({
-#                 "error": "Le paramètre device_id est requis",
-#                 "usage": "/api/telemetry-stream/kits/detail/?device_id=utxxxxxx"
-#             }, status=status.HTTP_400_BAD_REQUEST)
-        
-#         api = StarlinkAPI()
-#         data = api.fetch()
-        
-#         if not data:
-#             return Response({"error": "Données non disponibles"}, status=500)
-        
-#         terminals = data.get('user_terminals', [])
-#         routers = data.get('routers', [])
-#         ip_allocs = data.get('ip_allocs', [])
-        
-#         # 1. Trouver le terminal
-#         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
-        
-#         if not terminal:
-#             return Response({
-#                 "device_id": device_id,
-#                 "exists": False,
-#                 "message": f"Le kit {device_id} n'existe pas ou n'est pas en ligne"
-#             }, status=status.HTTP_404_NOT_FOUND)
-        
-#         # 2. Vérifier si en ligne
-#         uptime = terminal.get('Uptime', 0) or 0
-#         signal = terminal.get('SignalQuality', 0) or 0
-#         is_online = uptime > 0 and signal > 0
-        
-#         # 3. Trouver tous les routeurs associés à ce terminal
-#         associated_routers = [r for r in routers if r.get('DishId') == device_id]
-        
-#         # 4. Agréger les clients de tous les routeurs
-#         total_clients = 0
-#         clients_2ghz = 0
-#         clients_5ghz = 0
-#         clients_eth = 0
-#         router_ids = []
-        
-#         for router in associated_routers:
-#             total_clients += router.get('Clients', 0) or 0
-#             clients_2ghz += router.get('Clients2Ghz', 0) or 0
-#             clients_5ghz += router.get('Clients5Ghz', 0) or 0
-#             clients_eth += router.get('ClientsEth', 0) or 0
-#             router_ids.append(router.get('DeviceId'))
-        
-#         # 5. Trouver les allocations IP
-#         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
-        
-#         # 6. Déterminer l'alignement
-#         if signal >= 0.8:
-#             alignment_status = "good"
-#             alignment_label = "✅ Bien aligné"
-#         elif signal >= 0.5:
-#             alignment_status = "warning"
-#             alignment_label = "⚠️ Alignement moyen"
-#         else:
-#             alignment_status = "critical"
-#             alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
-        
-#         # 7. Déterminer l'obstruction
-#         obstruction = terminal.get('ObstructionPercentTime', 0) or 0
-#         if obstruction == 0:
-#             obstruction_status = "clear"
-#             obstruction_label = "✅ Aucune obstruction"
-#         elif obstruction <= 1:
-#             obstruction_status = "excellent"
-#             obstruction_label = "✅ Excellent"
-#         elif obstruction <= 5:
-#             obstruction_status = "good"
-#             obstruction_label = "🟢 Bon"
-#         elif obstruction <= 10:
-#             obstruction_status = "moderate"
-#             obstruction_label = "🟠 Modéré"
-#         elif obstruction <= 20:
-#             obstruction_status = "severe"
-#             obstruction_label = "🔴 Sévère"
-#         else:
-#             obstruction_status = "critical"
-#             obstruction_label = "🚨 Critique"
-        
-#         # 8. Récupérer les débits
-#         downlink = terminal.get('DownlinkThroughput', 0) or 0
-#         uplink = terminal.get('UplinkThroughput', 0) or 0
-        
-#         # 9. Déterminer la qualité des débits
-#         if downlink >= 10:
-#             downlink_quality = "excellent"
-#             downlink_label = "✅ Excellent (>10 Mbps)"
-#         elif downlink >= 5:
-#             downlink_quality = "good"
-#             downlink_label = "🟢 Bon (5-10 Mbps)"
-#         elif downlink >= 1:
-#             downlink_quality = "moderate"
-#             downlink_label = "🟠 Moyen (1-5 Mbps)"
-#         else:
-#             downlink_quality = "poor"
-#             downlink_label = "🔴 Faible (<1 Mbps)"
-        
-#         if uplink >= 2:
-#             uplink_quality = "excellent"
-#             uplink_label = "✅ Excellent (>2 Mbps)"
-#         elif uplink >= 1:
-#             uplink_quality = "good"
-#             uplink_label = "🟢 Bon (1-2 Mbps)"
-#         elif uplink >= 0.5:
-#             uplink_quality = "moderate"
-#             uplink_label = "🟠 Moyen (0.5-1 Mbps)"
-#         else:
-#             uplink_quality = "poor"
-#             uplink_label = "🔴 Faible (<0.5 Mbps)"
-        
-#         # 10. Décoder les alertes
-#         alert_mapping = {
-#             55: "Ligne de service inactive",
-#             66: "Obstruction élevée",
-#             97: "Dépassement de quota",
-#             63: "Impossible de s'aligner",
-#             53: "Moteur d'orientation bloqué",
-#             54: "Mât non vertical",
-#             52: "Surchauffe alimentation",
-#             80: "Arrêt thermique",
-#             81: "Limitation thermique",
-#             82: "Mise à jour en attente",
-#             60: "Déplacement trop rapide",
-#             61: "Déconnexion d'alimentation",
-#             56: "Trop loin de l'adresse de service",
-#             57: "Aucun service en océan"
-#         }
-        
-#         alerts = []
-#         for code in terminal.get('ActiveAlerts', []):
-#             alerts.append({
-#                 "code": code,
-#                 "label": alert_mapping.get(code, f"Alerte {code}")
-#             })
-        
-#         # 11. Construire la réponse complète
-#         return Response({
-#             "device_id": device_id,
-#             "exists": True,
-#             "status": {
-#                 "online": is_online,
-#                 "status": "online" if is_online else "offline",
-#                 "uptime_seconds": uptime,
-#                 "uptime_hours": round(uptime / 3600, 1),
-#                 "uptime_days": round(uptime / 86400, 1),
-#                 "last_update": datetime.fromtimestamp(
-#                     terminal.get('UtcTimestampNs', 0) / 1e9
-#                 ).isoformat() if terminal.get('UtcTimestampNs') else None
-#             },
-#             "signal": {
-#                 "quality": signal,
-#                 "status": alignment_status,
-#                 "label": alignment_label,
-#                 "latency_ms": terminal.get('PingLatencyMsAvg', 0),
-#                 "packet_loss": terminal.get('PingDropRateAvg', 0)
-#             },
-#             "alignment": {
-#                 "status": alignment_status,
-#                 "label": alignment_label,
-#                 "signal_quality": signal,
-#                 "threshold": 0.7
-#             },
-#             "obstruction": {
-#                 "percent": round(obstruction, 2),
-#                 "status": obstruction_status,
-#                 "label": obstruction_label
-#             },
-#             "throughput": {
-#                 "downlink": {
-#                     "mbps": round(downlink, 2),
-#                     "status": downlink_quality,
-#                     "label": downlink_label
-#                 },
-#                 "uplink": {
-#                     "mbps": round(uplink, 2),
-#                     "status": uplink_quality,
-#                     "label": uplink_label
-#                 }
-#             },
-#             "performance": {
-#                 "downlink_mbps": round(downlink, 2),
-#                 "uplink_mbps": round(uplink, 2),
-#                 "latency_ms": terminal.get('PingLatencyMsAvg', 0),
-#                 "packet_loss": terminal.get('PingDropRateAvg', 0)
-#             },
-#             "clients": {
-#                 "total": total_clients,
-#                 "wifi_2ghz": clients_2ghz,
-#                 "wifi_5ghz": clients_5ghz,
-#                 "ethernet": clients_eth,
-#                 "routers": router_ids
-#             },
-#             "network": {
-#                 "ipv4": ip_alloc.get('Ipv4', []),
-#                 "ipv6_ue": ip_alloc.get('Ipv6Ue', []),
-#                 "ipv6_cpe": ip_alloc.get('Ipv6Cpe', [])
-#             },
-#             "software": {
-#                 "version": terminal.get('RunningSoftwareVersion', ''),
-#                 "update_seconds_remaining": terminal.get('SecondsUntilSwupdateRebootPossible', -1)
-#             },
-#             "location": {
-#                 "country": terminal.get('CountryCode', ''),
-#                 "h3_cell": terminal.get('H3CellId'),
-#                 "in_territorial_waters": terminal.get('InTerritorialWaters', False)
-#             },
-#             "alerts": alerts,
-#             "has_alerts": len(alerts) > 0
-#         })
-
-# starlink/views.py
-
 class KitDetailView1(APIView):
-    """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
+    """GET /api/telemetry-stream/kits/detail/?device_id=xxx"""
 
     def get(self, request):
         # Récupérer device_id depuis les paramètres GET
@@ -1447,7 +1224,7 @@ class KitDetailView1(APIView):
         if not device_id:
             return Response({
                 "error": "Le paramètre device_id est requis",
-                "usage": "/api/telemetry-stream/kits-detail/?device_id=utxxxxxx"
+                "usage": "/api/telemetry-stream/kits/detail/?device_id=utxxxxxx"
             }, status=status.HTTP_400_BAD_REQUEST)
         
         api = StarlinkAPI()
@@ -1475,52 +1252,27 @@ class KitDetailView1(APIView):
         signal = terminal.get('SignalQuality', 0) or 0
         is_online = uptime > 0 and signal > 0
         
-        # 3. ✅ CORRECTION : Grouper les routeurs par DishId et additionner les clients
-        #    (comme dans KitsListView)
-        routers_by_dish = {}
-        for router in routers:
-            dish_id = router.get('DishId')
-            if not dish_id:
-                continue
-            router_id = router.get('DeviceId')
-            timestamp = router.get('UtcTimestampNs', 0)
-            
-            # Garder le plus récent pour chaque routeur
-            key = f"{dish_id}_{router_id}"
-            if key not in routers_by_dish or timestamp > routers_by_dish[key]['UtcTimestampNs']:
-                routers_by_dish[key] = router
+        # 3. Trouver tous les routeurs associés à ce terminal
+        associated_routers = [r for r in routers if r.get('DishId') == device_id]
         
-        # 4. ✅ CORRECTION : Regrouper par DishId et additionner les clients
-        aggregated_routers = {}
-        for key, router in routers_by_dish.items():
-            dish_id = router.get('DishId')
-            if dish_id not in aggregated_routers:
-                aggregated_routers[dish_id] = {
-                    'clients': 0,
-                    'clients_2ghz': 0,
-                    'clients_5ghz': 0,
-                    'clients_eth': 0,
-                    'routers': []
-                }
-            
-            aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
-            aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
-            aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
-            aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
-            aggregated_routers[dish_id]['routers'].append(router.get('DeviceId'))
+        # 4. Agréger les clients de tous les routeurs
+        total_clients = 0
+        clients_2ghz = 0
+        clients_5ghz = 0
+        clients_eth = 0
+        router_ids = []
         
-        # 5. Récupérer les données du routeur associé
-        router_data = aggregated_routers.get(device_id, {})
-        total_clients = router_data.get('clients', 0)
-        clients_2ghz = router_data.get('clients_2ghz', 0)
-        clients_5ghz = router_data.get('clients_5ghz', 0)
-        clients_eth = router_data.get('clients_eth', 0)
-        router_ids = router_data.get('routers', [])
+        for router in associated_routers:
+            total_clients += router.get('Clients', 0) or 0
+            clients_2ghz += router.get('Clients2Ghz', 0) or 0
+            clients_5ghz += router.get('Clients5Ghz', 0) or 0
+            clients_eth += router.get('ClientsEth', 0) or 0
+            router_ids.append(router.get('DeviceId'))
         
-        # 6. Trouver les allocations IP
+        # 5. Trouver les allocations IP
         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
         
-        # 7. Déterminer l'alignement
+        # 6. Déterminer l'alignement
         if signal >= 0.8:
             alignment_status = "good"
             alignment_label = "✅ Bien aligné"
@@ -1531,7 +1283,7 @@ class KitDetailView1(APIView):
             alignment_status = "critical"
             alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
         
-        # 8. Déterminer l'obstruction
+        # 7. Déterminer l'obstruction
         obstruction = terminal.get('ObstructionPercentTime', 0) or 0
         if obstruction == 0:
             obstruction_status = "clear"
@@ -1552,11 +1304,11 @@ class KitDetailView1(APIView):
             obstruction_status = "critical"
             obstruction_label = "🚨 Critique"
         
-        # 9. Récupérer les débits
+        # 8. Récupérer les débits
         downlink = terminal.get('DownlinkThroughput', 0) or 0
         uplink = terminal.get('UplinkThroughput', 0) or 0
         
-        # 10. Déterminer la qualité des débits
+        # 9. Déterminer la qualité des débits
         if downlink >= 10:
             downlink_quality = "excellent"
             downlink_label = "✅ Excellent (>10 Mbps)"
@@ -1583,7 +1335,7 @@ class KitDetailView1(APIView):
             uplink_quality = "poor"
             uplink_label = "🔴 Faible (<0.5 Mbps)"
         
-        # 11. Décoder les alertes
+        # 10. Décoder les alertes
         alert_mapping = {
             55: "Ligne de service inactive",
             66: "Obstruction élevée",
@@ -1608,7 +1360,7 @@ class KitDetailView1(APIView):
                 "label": alert_mapping.get(code, f"Alerte {code}")
             })
         
-        # 12. Construire la réponse complète
+        # 11. Construire la réponse complète
         return Response({
             "device_id": device_id,
             "exists": True,
@@ -1682,6 +1434,253 @@ class KitDetailView1(APIView):
             "alerts": alerts,
             "has_alerts": len(alerts) > 0
         })
+
+
+# class KitDetailView1(APIView):
+#     """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
+
+#     def get(self, request):
+#         # Récupérer device_id depuis les paramètres GET
+#         device_id = request.query_params.get('device_id')
+        
+#         if not device_id:
+#             return Response({
+#                 "error": "Le paramètre device_id est requis",
+#                 "usage": "/api/telemetry-stream/kits-detail/?device_id=utxxxxxx"
+#             }, status=status.HTTP_400_BAD_REQUEST)
+        
+#         api = StarlinkAPI()
+#         data = api.fetch()
+        
+#         if not data:
+#             return Response({"error": "Données non disponibles"}, status=500)
+        
+#         terminals = data.get('user_terminals', [])
+#         routers = data.get('routers', [])
+#         ip_allocs = data.get('ip_allocs', [])
+        
+#         # 1. Trouver le terminal
+#         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+        
+#         if not terminal:
+#             return Response({
+#                 "device_id": device_id,
+#                 "exists": False,
+#                 "message": f"Le kit {device_id} n'existe pas ou n'est pas en ligne"
+#             }, status=status.HTTP_404_NOT_FOUND)
+        
+#         # 2. Vérifier si en ligne
+#         uptime = terminal.get('Uptime', 0) or 0
+#         signal = terminal.get('SignalQuality', 0) or 0
+#         is_online = uptime > 0 and signal > 0
+        
+#         # 3. ✅ CORRECTION : Grouper les routeurs par DishId et additionner les clients
+#         #    (comme dans KitsListView)
+#         routers_by_dish = {}
+#         for router in routers:
+#             dish_id = router.get('DishId')
+#             if not dish_id:
+#                 continue
+#             router_id = router.get('DeviceId')
+#             timestamp = router.get('UtcTimestampNs', 0)
+            
+#             # Garder le plus récent pour chaque routeur
+#             key = f"{dish_id}_{router_id}"
+#             if key not in routers_by_dish or timestamp > routers_by_dish[key]['UtcTimestampNs']:
+#                 routers_by_dish[key] = router
+        
+#         # 4. ✅ CORRECTION : Regrouper par DishId et additionner les clients
+#         aggregated_routers = {}
+#         for key, router in routers_by_dish.items():
+#             dish_id = router.get('DishId')
+#             if dish_id not in aggregated_routers:
+#                 aggregated_routers[dish_id] = {
+#                     'clients': 0,
+#                     'clients_2ghz': 0,
+#                     'clients_5ghz': 0,
+#                     'clients_eth': 0,
+#                     'routers': []
+#                 }
+            
+#             aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
+#             aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
+#             aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
+#             aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
+#             aggregated_routers[dish_id]['routers'].append(router.get('DeviceId'))
+        
+#         # 5. Récupérer les données du routeur associé
+#         router_data = aggregated_routers.get(device_id, {})
+#         total_clients = router_data.get('clients', 0)
+#         clients_2ghz = router_data.get('clients_2ghz', 0)
+#         clients_5ghz = router_data.get('clients_5ghz', 0)
+#         clients_eth = router_data.get('clients_eth', 0)
+#         router_ids = router_data.get('routers', [])
+        
+#         # 6. Trouver les allocations IP
+#         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
+        
+#         # 7. Déterminer l'alignement
+#         if signal >= 0.8:
+#             alignment_status = "good"
+#             alignment_label = "✅ Bien aligné"
+#         elif signal >= 0.5:
+#             alignment_status = "warning"
+#             alignment_label = "⚠️ Alignement moyen"
+#         else:
+#             alignment_status = "critical"
+#             alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
+        
+#         # 8. Déterminer l'obstruction
+#         obstruction = terminal.get('ObstructionPercentTime', 0) or 0
+#         if obstruction == 0:
+#             obstruction_status = "clear"
+#             obstruction_label = "✅ Aucune obstruction"
+#         elif obstruction <= 1:
+#             obstruction_status = "excellent"
+#             obstruction_label = "✅ Excellent"
+#         elif obstruction <= 5:
+#             obstruction_status = "good"
+#             obstruction_label = "🟢 Bon"
+#         elif obstruction <= 10:
+#             obstruction_status = "moderate"
+#             obstruction_label = "🟠 Modéré"
+#         elif obstruction <= 20:
+#             obstruction_status = "severe"
+#             obstruction_label = "🔴 Sévère"
+#         else:
+#             obstruction_status = "critical"
+#             obstruction_label = "🚨 Critique"
+        
+#         # 9. Récupérer les débits
+#         downlink = terminal.get('DownlinkThroughput', 0) or 0
+#         uplink = terminal.get('UplinkThroughput', 0) or 0
+        
+#         # 10. Déterminer la qualité des débits
+#         if downlink >= 10:
+#             downlink_quality = "excellent"
+#             downlink_label = "✅ Excellent (>10 Mbps)"
+#         elif downlink >= 5:
+#             downlink_quality = "good"
+#             downlink_label = "🟢 Bon (5-10 Mbps)"
+#         elif downlink >= 1:
+#             downlink_quality = "moderate"
+#             downlink_label = "🟠 Moyen (1-5 Mbps)"
+#         else:
+#             downlink_quality = "poor"
+#             downlink_label = "🔴 Faible (<1 Mbps)"
+        
+#         if uplink >= 2:
+#             uplink_quality = "excellent"
+#             uplink_label = "✅ Excellent (>2 Mbps)"
+#         elif uplink >= 1:
+#             uplink_quality = "good"
+#             uplink_label = "🟢 Bon (1-2 Mbps)"
+#         elif uplink >= 0.5:
+#             uplink_quality = "moderate"
+#             uplink_label = "🟠 Moyen (0.5-1 Mbps)"
+#         else:
+#             uplink_quality = "poor"
+#             uplink_label = "🔴 Faible (<0.5 Mbps)"
+        
+#         # 11. Décoder les alertes
+#         alert_mapping = {
+#             55: "Ligne de service inactive",
+#             66: "Obstruction élevée",
+#             97: "Dépassement de quota",
+#             63: "Impossible de s'aligner",
+#             53: "Moteur d'orientation bloqué",
+#             54: "Mât non vertical",
+#             52: "Surchauffe alimentation",
+#             80: "Arrêt thermique",
+#             81: "Limitation thermique",
+#             82: "Mise à jour en attente",
+#             60: "Déplacement trop rapide",
+#             61: "Déconnexion d'alimentation",
+#             56: "Trop loin de l'adresse de service",
+#             57: "Aucun service en océan"
+#         }
+        
+#         alerts = []
+#         for code in terminal.get('ActiveAlerts', []):
+#             alerts.append({
+#                 "code": code,
+#                 "label": alert_mapping.get(code, f"Alerte {code}")
+#             })
+        
+#         # 12. Construire la réponse complète
+#         return Response({
+#             "device_id": device_id,
+#             "exists": True,
+#             "status": {
+#                 "online": is_online,
+#                 "status": "online" if is_online else "offline",
+#                 "uptime_seconds": uptime,
+#                 "uptime_hours": round(uptime / 3600, 1),
+#                 "uptime_days": round(uptime / 86400, 1),
+#                 "last_update": datetime.fromtimestamp(
+#                     terminal.get('UtcTimestampNs', 0) / 1e9
+#                 ).isoformat() if terminal.get('UtcTimestampNs') else None
+#             },
+#             "signal": {
+#                 "quality": signal,
+#                 "status": alignment_status,
+#                 "label": alignment_label,
+#                 "latency_ms": terminal.get('PingLatencyMsAvg', 0),
+#                 "packet_loss": terminal.get('PingDropRateAvg', 0)
+#             },
+#             "alignment": {
+#                 "status": alignment_status,
+#                 "label": alignment_label,
+#                 "signal_quality": signal,
+#                 "threshold": 0.7
+#             },
+#             "obstruction": {
+#                 "percent": round(obstruction, 2),
+#                 "status": obstruction_status,
+#                 "label": obstruction_label
+#             },
+#             "throughput": {
+#                 "downlink": {
+#                     "mbps": round(downlink, 2),
+#                     "status": downlink_quality,
+#                     "label": downlink_label
+#                 },
+#                 "uplink": {
+#                     "mbps": round(uplink, 2),
+#                     "status": uplink_quality,
+#                     "label": uplink_label
+#                 }
+#             },
+#             "performance": {
+#                 "downlink_mbps": round(downlink, 2),
+#                 "uplink_mbps": round(uplink, 2),
+#                 "latency_ms": terminal.get('PingLatencyMsAvg', 0),
+#                 "packet_loss": terminal.get('PingDropRateAvg', 0)
+#             },
+#             "clients": {
+#                 "total": total_clients,
+#                 "wifi_2ghz": clients_2ghz,
+#                 "wifi_5ghz": clients_5ghz,
+#                 "ethernet": clients_eth,
+#                 "routers": router_ids
+#             },
+#             "network": {
+#                 "ipv4": ip_alloc.get('Ipv4', []),
+#                 "ipv6_ue": ip_alloc.get('Ipv6Ue', []),
+#                 "ipv6_cpe": ip_alloc.get('Ipv6Cpe', [])
+#             },
+#             "software": {
+#                 "version": terminal.get('RunningSoftwareVersion', ''),
+#                 "update_seconds_remaining": terminal.get('SecondsUntilSwupdateRebootPossible', -1)
+#             },
+#             "location": {
+#                 "country": terminal.get('CountryCode', ''),
+#                 "h3_cell": terminal.get('H3CellId'),
+#                 "in_territorial_waters": terminal.get('InTerritorialWaters', False)
+#             },
+#             "alerts": alerts,
+#             "has_alerts": len(alerts) > 0
+#         })
 
 
 
