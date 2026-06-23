@@ -315,6 +315,7 @@ urlpatterns = [
     
     # Détails d'un kit spécifique
     path('api/telemetry-stream/kits/<str:device_id>/',KitDetailView.as_view(), name='kit_detail'),
+    path('api/telemetry-stream/kits/detail/',KitDetailView1.as_view(), name='kit_detail'),
     
     # ============================================================
     # 3. CLIENTS - Gestion des clients connectés

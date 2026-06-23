@@ -1145,74 +1145,74 @@ class MisalignedKitsView(APIView):
         })
         
         
-# class KitDetailView(APIView):
-#     """GET /api/telemetry-stream/kits/<device_id>/"""
+class KitDetailView(APIView):
+    """GET /api/telemetry-stream/kits/<device_id>/"""
 
-#     def get(self, request, device_id):
-#         api = StarlinkAPI()
-#         data = api.fetch()
-#         if not data:
-#             return Response({"error": "Données non disponibles"}, status=500)
+    def get(self, request, device_id):
+        api = StarlinkAPI()
+        data = api.fetch()
+        if not data:
+            return Response({"error": "Données non disponibles"}, status=500)
 
-#         terminals = data.get('user_terminals', [])
-#         routers   = data.get('routers', [])
-#         ip_allocs = data.get('ip_allocs', [])
+        terminals = data.get('user_terminals', [])
+        routers   = data.get('routers', [])
+        ip_allocs = data.get('ip_allocs', [])
 
-#         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
-#         if not terminal:
-#             return Response({"error": f"Kit {device_id} non trouvé"}, status=404)
+        terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+        if not terminal:
+            return Response({"error": f"Kit {device_id} non trouvé"}, status=404)
 
-#         router   = next((r for r in routers if r.get('DishId') == device_id), {})
-#         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId') == device_id), {})
+        router   = next((r for r in routers if r.get('DishId') == device_id), {})
+        ip_alloc = next((i for i in ip_allocs if i.get('DeviceId') == device_id), {})
 
-#         # ✅ Correction : ActiveAlert sans 's'
-#         alerts = []
-#         for a in (terminal.get('ActiveAlert', []) or []):
-#             alerts.append({
-#                 'code': a,
-#                 'label': ALERT_MAPPING.get(a, f'Alerte {a}'),
-#                 'french': ALERT_FRENCH.get(a, f'Alerte {a}'),
-#             })
+        # ✅ Correction : ActiveAlert sans 's'
+        alerts = []
+        for a in (terminal.get('ActiveAlert', []) or []):
+            alerts.append({
+                'code': a,
+                'label': ALERT_MAPPING.get(a, f'Alerte {a}'),
+                'french': ALERT_FRENCH.get(a, f'Alerte {a}'),
+            })
 
-#         return Response({
-#             'device_id': device_id,
-#             'status': get_kit_status(terminal),
-#             'signal_quality': terminal.get('SignalQuality', 0),
-#             'performance': {
-#                 'downlink_mbps': round(terminal.get('DownlinkThroughput', 0) or 0, 2),
-#                 'uplink_mbps':   round(terminal.get('UplinkThroughput', 0) or 0, 2),
-#                 'latency_ms':    terminal.get('PingLatencyMsAvg', 0),
-#                 'packet_loss':   terminal.get('PingDropRateAvg', 0),
-#             },
-#             'environment': {
-#                 'obstruction_percent':    round(terminal.get('ObstructionPercentTime', 0) or 0, 2),
-#                 'country':                terminal.get('CountryCode', ''),
-#                 'h3_cell':                terminal.get('H3CellId'),
-#                 'in_territorial_waters':  terminal.get('InTerritorialWaters', False),
-#             },
-#             'clients': {
-#                 'total':    router.get('Clients', 0),
-#                 '2ghz':     router.get('Clients2Ghz', 0),
-#                 '5ghz':     router.get('Clients5Ghz', 0),
-#                 'ethernet': router.get('ClientsEth', 0),
-#             } if router else {},
-#             'network': {
-#                 'ipv4': ip_alloc.get('Ipv4', []),
-#                 'ipv6': ip_alloc.get('Ipv6Ue', []),
-#             } if ip_alloc else {},
-#             'software': {
-#                 'version': terminal.get('RunningSoftwareVersion', ''),
-#                 'update_seconds_remaining': terminal.get('SecondsUntilSwupdateRebootPossible', -1),
-#             },
-#             'alerts': alerts,
-#             'last_update': datetime.fromtimestamp(
-#                 terminal.get('UtcTimestampNs', 0) / 1e9
-#             ).isoformat() if terminal.get('UtcTimestampNs') else None,
-#         })
+        return Response({
+            'device_id': device_id,
+            'status': get_kit_status(terminal),
+            'signal_quality': terminal.get('SignalQuality', 0),
+            'performance': {
+                'downlink_mbps': round(terminal.get('DownlinkThroughput', 0) or 0, 2),
+                'uplink_mbps':   round(terminal.get('UplinkThroughput', 0) or 0, 2),
+                'latency_ms':    terminal.get('PingLatencyMsAvg', 0),
+                'packet_loss':   terminal.get('PingDropRateAvg', 0),
+            },
+            'environment': {
+                'obstruction_percent':    round(terminal.get('ObstructionPercentTime', 0) or 0, 2),
+                'country':                terminal.get('CountryCode', ''),
+                'h3_cell':                terminal.get('H3CellId'),
+                'in_territorial_waters':  terminal.get('InTerritorialWaters', False),
+            },
+            'clients': {
+                'total':    router.get('Clients', 0),
+                '2ghz':     router.get('Clients2Ghz', 0),
+                '5ghz':     router.get('Clients5Ghz', 0),
+                'ethernet': router.get('ClientsEth', 0),
+            } if router else {},
+            'network': {
+                'ipv4': ip_alloc.get('Ipv4', []),
+                'ipv6': ip_alloc.get('Ipv6Ue', []),
+            } if ip_alloc else {},
+            'software': {
+                'version': terminal.get('RunningSoftwareVersion', ''),
+                'update_seconds_remaining': terminal.get('SecondsUntilSwupdateRebootPossible', -1),
+            },
+            'alerts': alerts,
+            'last_update': datetime.fromtimestamp(
+                terminal.get('UtcTimestampNs', 0) / 1e9
+            ).isoformat() if terminal.get('UtcTimestampNs') else None,
+        })
 
 # starlink/views.py
 
-class KitDetailView(APIView):
+class KitDetailView1(APIView):
     """GET /api/telemetry-stream/kits/detail/ - Détails d'un kit par device_id"""
 
     def get(self, request):
