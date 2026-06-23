@@ -1145,71 +1145,249 @@ class MisalignedKitsView(APIView):
         })
         
         
-class KitDetailView(APIView):
-    """GET /api/telemetry-stream/kits/<device_id>/"""
+# class KitDetailView(APIView):
+#     """GET /api/telemetry-stream/kits/<device_id>/"""
 
-    def get(self, request, device_id):
+#     def get(self, request, device_id):
+#         api = StarlinkAPI()
+#         data = api.fetch()
+#         if not data:
+#             return Response({"error": "Données non disponibles"}, status=500)
+
+#         terminals = data.get('user_terminals', [])
+#         routers   = data.get('routers', [])
+#         ip_allocs = data.get('ip_allocs', [])
+
+#         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+#         if not terminal:
+#             return Response({"error": f"Kit {device_id} non trouvé"}, status=404)
+
+#         router   = next((r for r in routers if r.get('DishId') == device_id), {})
+#         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId') == device_id), {})
+
+#         # ✅ Correction : ActiveAlert sans 's'
+#         alerts = []
+#         for a in (terminal.get('ActiveAlert', []) or []):
+#             alerts.append({
+#                 'code': a,
+#                 'label': ALERT_MAPPING.get(a, f'Alerte {a}'),
+#                 'french': ALERT_FRENCH.get(a, f'Alerte {a}'),
+#             })
+
+#         return Response({
+#             'device_id': device_id,
+#             'status': get_kit_status(terminal),
+#             'signal_quality': terminal.get('SignalQuality', 0),
+#             'performance': {
+#                 'downlink_mbps': round(terminal.get('DownlinkThroughput', 0) or 0, 2),
+#                 'uplink_mbps':   round(terminal.get('UplinkThroughput', 0) or 0, 2),
+#                 'latency_ms':    terminal.get('PingLatencyMsAvg', 0),
+#                 'packet_loss':   terminal.get('PingDropRateAvg', 0),
+#             },
+#             'environment': {
+#                 'obstruction_percent':    round(terminal.get('ObstructionPercentTime', 0) or 0, 2),
+#                 'country':                terminal.get('CountryCode', ''),
+#                 'h3_cell':                terminal.get('H3CellId'),
+#                 'in_territorial_waters':  terminal.get('InTerritorialWaters', False),
+#             },
+#             'clients': {
+#                 'total':    router.get('Clients', 0),
+#                 '2ghz':     router.get('Clients2Ghz', 0),
+#                 '5ghz':     router.get('Clients5Ghz', 0),
+#                 'ethernet': router.get('ClientsEth', 0),
+#             } if router else {},
+#             'network': {
+#                 'ipv4': ip_alloc.get('Ipv4', []),
+#                 'ipv6': ip_alloc.get('Ipv6Ue', []),
+#             } if ip_alloc else {},
+#             'software': {
+#                 'version': terminal.get('RunningSoftwareVersion', ''),
+#                 'update_seconds_remaining': terminal.get('SecondsUntilSwupdateRebootPossible', -1),
+#             },
+#             'alerts': alerts,
+#             'last_update': datetime.fromtimestamp(
+#                 terminal.get('UtcTimestampNs', 0) / 1e9
+#             ).isoformat() if terminal.get('UtcTimestampNs') else None,
+#         })
+
+# starlink/views.py
+
+class KitDetailView(APIView):
+    """GET /api/telemetry-stream/kits/detail/ - Détails d'un kit par device_id"""
+
+    def get(self, request):
+        device_id = request.query_params.get('device_id')
+        
+        if not device_id:
+            return Response({
+                "error": "Le paramètre device_id est requis",
+                "usage": "/api/telemetry-stream/kits/detail/?device_id=utxxxxxx"
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
         api = StarlinkAPI()
         data = api.fetch()
+        
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
-
+        
         terminals = data.get('user_terminals', [])
-        routers   = data.get('routers', [])
+        routers = data.get('routers', [])
         ip_allocs = data.get('ip_allocs', [])
-
+        
+        # 1. Trouver le terminal
         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
+        
         if not terminal:
-            return Response({"error": f"Kit {device_id} non trouvé"}, status=404)
-
-        router   = next((r for r in routers if r.get('DishId') == device_id), {})
-        ip_alloc = next((i for i in ip_allocs if i.get('DeviceId') == device_id), {})
-
-        # ✅ Correction : ActiveAlert sans 's'
+            return Response({
+                "device_id": device_id,
+                "exists": False,
+                "message": f"Le kit {device_id} n'existe pas ou n'est pas en ligne"
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # 2. Vérifier si en ligne
+        uptime = terminal.get('Uptime', 0) or 0
+        signal = terminal.get('SignalQuality', 0) or 0
+        is_online = uptime > 0 and signal > 0
+        
+        # 3. Trouver tous les routeurs associés à ce terminal
+        associated_routers = [r for r in routers if r.get('DishId') == device_id]
+        
+        # 4. Agréger les clients de tous les routeurs
+        total_clients = 0
+        clients_2ghz = 0
+        clients_5ghz = 0
+        clients_eth = 0
+        router_ids = []
+        
+        for router in associated_routers:
+            total_clients += router.get('Clients', 0) or 0
+            clients_2ghz += router.get('Clients2Ghz', 0) or 0
+            clients_5ghz += router.get('Clients5Ghz', 0) or 0
+            clients_eth += router.get('ClientsEth', 0) or 0
+            router_ids.append(router.get('DeviceId'))
+        
+        # 5. Trouver les allocations IP
+        ip_alloc = next((i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
+        
+        # 6. Déterminer l'alignement
+        if signal >= 0.8:
+            alignment_status = "good"
+            alignment_label = "✅ Bien aligné"
+        elif signal >= 0.5:
+            alignment_status = "warning"
+            alignment_label = "⚠️ Alignement moyen"
+        else:
+            alignment_status = "critical"
+            alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
+        
+        # 7. Déterminer l'obstruction
+        obstruction = terminal.get('ObstructionPercentTime', 0) or 0
+        if obstruction == 0:
+            obstruction_status = "clear"
+            obstruction_label = "✅ Aucune obstruction"
+        elif obstruction <= 1:
+            obstruction_status = "excellent"
+            obstruction_label = "✅ Excellent"
+        elif obstruction <= 5:
+            obstruction_status = "good"
+            obstruction_label = "🟢 Bon"
+        elif obstruction <= 10:
+            obstruction_status = "moderate"
+            obstruction_label = "🟠 Modéré"
+        elif obstruction <= 20:
+            obstruction_status = "severe"
+            obstruction_label = "🔴 Sévère"
+        else:
+            obstruction_status = "critical"
+            obstruction_label = "🚨 Critique"
+        
+        # 8. Décoder les alertes
+        alert_mapping = {
+            55: "Ligne de service inactive",
+            66: "Obstruction élevée",
+            97: "Dépassement de quota",
+            63: "Impossible de s'aligner",
+            53: "Moteur d'orientation bloqué",
+            54: "Mât non vertical",
+            52: "Surchauffe alimentation",
+            80: "Arrêt thermique",
+            81: "Limitation thermique",
+            82: "Mise à jour en attente",
+            60: "Déplacement trop rapide",
+            61: "Déconnexion d'alimentation",
+            56: "Trop loin de l'adresse de service",
+            57: "Aucun service en océan"
+        }
+        
         alerts = []
-        for a in (terminal.get('ActiveAlert', []) or []):
+        for code in terminal.get('ActiveAlerts', []):
             alerts.append({
-                'code': a,
-                'label': ALERT_MAPPING.get(a, f'Alerte {a}'),
-                'french': ALERT_FRENCH.get(a, f'Alerte {a}'),
+                "code": code,
+                "label": alert_mapping.get(code, f"Alerte {code}")
             })
-
+        
+        # 9. Construire la réponse complète
         return Response({
-            'device_id': device_id,
-            'status': get_kit_status(terminal),
-            'signal_quality': terminal.get('SignalQuality', 0),
-            'performance': {
-                'downlink_mbps': round(terminal.get('DownlinkThroughput', 0) or 0, 2),
-                'uplink_mbps':   round(terminal.get('UplinkThroughput', 0) or 0, 2),
-                'latency_ms':    terminal.get('PingLatencyMsAvg', 0),
-                'packet_loss':   terminal.get('PingDropRateAvg', 0),
+            "device_id": device_id,
+            "exists": True,
+            "status": {
+                "online": is_online,
+                "status": "online" if is_online else "offline",
+                "uptime_seconds": uptime,
+                "uptime_hours": round(uptime / 3600, 1),
+                "uptime_days": round(uptime / 86400, 1),
+                "last_update": datetime.fromtimestamp(
+                    terminal.get('UtcTimestampNs', 0) / 1e9
+                ).isoformat() if terminal.get('UtcTimestampNs') else None
             },
-            'environment': {
-                'obstruction_percent':    round(terminal.get('ObstructionPercentTime', 0) or 0, 2),
-                'country':                terminal.get('CountryCode', ''),
-                'h3_cell':                terminal.get('H3CellId'),
-                'in_territorial_waters':  terminal.get('InTerritorialWaters', False),
+            "signal": {
+                "quality": signal,
+                "status": alignment_status,
+                "label": alignment_label,
+                "latency_ms": terminal.get('PingLatencyMsAvg', 0),
+                "packet_loss": terminal.get('PingDropRateAvg', 0)
             },
-            'clients': {
-                'total':    router.get('Clients', 0),
-                '2ghz':     router.get('Clients2Ghz', 0),
-                '5ghz':     router.get('Clients5Ghz', 0),
-                'ethernet': router.get('ClientsEth', 0),
-            } if router else {},
-            'network': {
-                'ipv4': ip_alloc.get('Ipv4', []),
-                'ipv6': ip_alloc.get('Ipv6Ue', []),
-            } if ip_alloc else {},
-            'software': {
-                'version': terminal.get('RunningSoftwareVersion', ''),
-                'update_seconds_remaining': terminal.get('SecondsUntilSwupdateRebootPossible', -1),
+            "alignment": {
+                "status": alignment_status,
+                "label": alignment_label,
+                "signal_quality": signal,
+                "threshold": 0.7
             },
-            'alerts': alerts,
-            'last_update': datetime.fromtimestamp(
-                terminal.get('UtcTimestampNs', 0) / 1e9
-            ).isoformat() if terminal.get('UtcTimestampNs') else None,
+            "obstruction": {
+                "percent": round(obstruction, 2),
+                "status": obstruction_status,
+                "label": obstruction_label
+            },
+            "performance": {
+                "downlink_mbps": round(terminal.get('DownlinkThroughput', 0), 2),
+                "uplink_mbps": round(terminal.get('UplinkThroughput', 0), 2),
+                "latency_ms": terminal.get('PingLatencyMsAvg', 0),
+                "packet_loss": terminal.get('PingDropRateAvg', 0)
+            },
+            "clients": {
+                "total": total_clients,
+                "wifi_2ghz": clients_2ghz,
+                "wifi_5ghz": clients_5ghz,
+                "ethernet": clients_eth,
+                "routers": router_ids
+            },
+            "network": {
+                "ipv4": ip_alloc.get('Ipv4', []),
+                "ipv6_ue": ip_alloc.get('Ipv6Ue', []),
+                "ipv6_cpe": ip_alloc.get('Ipv6Cpe', [])
+            },
+            "software": {
+                "version": terminal.get('RunningSoftwareVersion', ''),
+                "update_seconds_remaining": terminal.get('SecondsUntilSwupdateRebootPossible', -1)
+            },
+            "location": {
+                "country": terminal.get('CountryCode', ''),
+                "h3_cell": terminal.get('H3CellId'),
+                "in_territorial_waters": terminal.get('InTerritorialWaters', False)
+            },
+            "alerts": alerts,
+            "has_alerts": len(alerts) > 0
         })
-
 
 # ============================================================
 # 3. CLIENTS
