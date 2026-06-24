@@ -215,13 +215,104 @@ def telemetry_stream_view(request):
     data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
     return Response(data, status=status.HTTP_200_OK)
 
-@api_view(['POST'])  # ← changer GET → POST
-def telemetry_stream_view_v2(request):
-    batch_size = int(request.data.get("batch_size", 1000))
-    max_linger_ms = int(request.data.get("max_linger_ms", 15000))  # ← ajouter ce param
+# @api_view(['POST'])  # ← changer GET → POST
+# def telemetry_stream_view_v2(request):
+#     batch_size = int(request.data.get("batch_size", 1000))
+#     max_linger_ms = int(request.data.get("max_linger_ms", 15000))  # ← ajouter ce param
 
-    data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
-    return Response(data, status=status.HTTP_200_OK)
+#     data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
+#     return Response(data, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+def telemetry_stream_view_v2(request):
+    """
+    Endpoint proxy pour récupérer les données Starlink.
+    POST /starlink/telemetry/stream_v2/
+    
+    Paramètres optionnels :
+    - batch_size: int (défaut: 1000)
+    - max_linger_ms: int (défaut: 5000)
+    """
+    try:
+        batch_size = int(request.data.get("batch_size", 1000))
+        max_linger_ms = int(request.data.get("max_linger_ms", 5000))
+        
+        # Limiter pour éviter des temps d'attente trop longs
+        batch_size = min(batch_size, 5000)
+        max_linger_ms = min(max_linger_ms, 30000)
+        
+        data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
+        
+        return Response(data, status=status.HTTP_200_OK)
+        
+    except ValueError as e:
+        return Response(
+            {"error": f"Paramètres invalides: {str(e)}"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    except Exception as e:
+        logger.error(f"Erreur dans telemetry_stream_view_v2: {e}")
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+# ============================================================
+# VERSION AVEC FALLBACK SUR /stream
+# ============================================================
+
+def stream_with_fallback(batch_size: int = 1000, max_linger_ms: int = 5000) -> dict:
+    """
+    Essaie d'abord /query, puis /stream en cas d'échec.
+    """
+    client = StarlinkClient()
+    
+    # Essayer /query d'abord
+    try:
+        payload = {
+            "batchSize": batch_size,
+            "maxLingerMs": max_linger_ms,
+        }
+        return client.post("/public/v2/telemetry/query", json=payload)
+    except Exception as e:
+        logger.warning(f"/query a échoué: {e}, fallback sur /stream")
+        
+        # Fallback sur /stream
+        try:
+            payload = {
+                "batchSize": batch_size,
+                "maxLingerMs": 15000,
+            }
+            return client.post("/public/v2/telemetry/stream", json=payload)
+        except Exception as e2:
+            logger.error(f"/stream a également échoué: {e2}")
+            raise
+
+#============================================================
+
+
+@api_view(['POST'])
+def telemetry_stream_view_v2_with_fallback(request):
+    """
+    Version avec fallback sur /stream si /query échoue.
+    """
+    try:
+        batch_size = int(request.data.get("batch_size", 1000))
+        max_linger_ms = int(request.data.get("max_linger_ms", 5000))
+        
+        batch_size = min(batch_size, 5000)
+        max_linger_ms = min(max_linger_ms, 30000)
+        
+        data = stream_with_fallback(batch_size=batch_size, max_linger_ms=max_linger_ms)
+        
+        return Response(data, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Erreur: {e}")
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 #============================================================
 import h3
 from rest_framework.decorators import api_view
