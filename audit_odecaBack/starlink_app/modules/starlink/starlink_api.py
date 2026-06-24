@@ -1,4 +1,3 @@
-
 import requests
 import json
 from datetime import datetime, timedelta
@@ -11,13 +10,90 @@ from rest_framework.decorators import api_view
 
 import logging
 logger = logging.getLogger(__name__)
+
 from  starlink_app.modules.starlink.api.views import telemetry_stream_view_v2_function
+
+# ============================================================
+# IMPORT DU CACHE STABLE
+# ============================================================
+# Assurez-vous que starlink_cache.py est dans le même dossier que views.py
+from .starlink_cache import  *
+
+
+class StableStarlinkAPI:
+    """
+    Remplaçant drop-in de StarlinkAPI qui utilise get_stable_data()
+    au lieu d'un fetch HTTP brut à chaque requête.
+
+    Usage dans les vues :
+        api = StableStarlinkAPI()          # au lieu de StarlinkAPI()
+        data = api.fetch()                 # identique
+        kits = api.get_kits()              # identique
+        ...
+    """
+
+    def __init__(self):
+        self._data: Optional[Dict] = None
+
+    def fetch(self) -> Dict:
+        self._data = get_stable_data()
+        return self._data
+
+    # --- les méthodes ci-dessous délèguent à views.py sans copier la logique ---
+
+    def _ensure_data(self):
+        if not self._data:
+            self.fetch()
+
+    def get_kits(self):
+        self._ensure_data()
+        return get_all_kits_status(self._data)
+
+    def get_online_kits(self):
+        return [k for k in self.get_kits() if k["status"]["online"]]
+
+    def get_offline_kits(self):
+        return [k for k in self.get_kits() if not k["status"]["online"]]
+
+    def get_clients(self):
+        
+        self._ensure_data()
+        return get_clients_statistics(self._data)
+
+    def get_obstructed_kits(self, threshold: float = 5):
+        self._ensure_data()
+        return get_obstructed_kits(self._data, threshold)
+
+    def get_misaligned_kits(self, threshold: float = 0.7):
+        self._ensure_data()
+        return get_misaligned_kits(self._data, threshold)
+
+    def get_kits_with_alerts(self):
+        self._ensure_data()
+        return get_kits_with_alerts(self._data)
+
+    def get_report(self):
+       
+        self._ensure_data()
+        return generate_full_report(self._data)
+
+    def get_daily_report(self):
+        self._ensure_data()
+        return generate_daily_report(self._data)
+
+    def export_csv(self):
+        self._ensure_data()
+        return export_to_csv(self._data)
+
+    def refresh(self):
+        refresh_state(force=True)
+        self._data = None
+        self.fetch()
 
 # ============================================================
 # CONSTANTES
 # ============================================================
 
-# STARLINK_ENDPOINT = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2/"
 STARLINK_ENDPOINT = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2_001/"
 
 # Mapping des alertes
@@ -77,24 +153,24 @@ def get_telemetry_data() -> Optional[Dict]:
     POST avec body JSON — conforme à l'API Starlink v2.
     """
     return telemetry_stream_view_v2_function()
-    try:
-        payload = {
-            "batchSize": 1000,
-            "maxLingerMs": 15000,
-        }
-        response = requests.post(
-            STARLINK_ENDPOINT,
-            json=payload,
-            timeout=30,
-        )
-        if response.status_code == 200:
-            return response.json()
-        else:
-            logger.error(f"Erreur HTTP {response.status_code}: {response.text}")
-            return None
-    except Exception as e:
-        logger.error(f"Erreur get_telemetry_data: {e}")
-        return None
+    # try:
+    #     payload = {
+    #         "batchSize": 1000,
+    #         "maxLingerMs": 15000,
+    #     }
+    #     response = requests.post(
+    #         STARLINK_ENDPOINT,
+    #         json=payload,
+    #         timeout=30,
+    #     )
+    #     if response.status_code == 200:
+    #         return response.json()
+    #     else:
+    #         logger.error(f"Erreur HTTP {response.status_code}: {response.text}")
+    #         return None
+    # except Exception as e:
+    #     logger.error(f"Erreur get_telemetry_data: {e}")
+    #     return None
 
 
 def parse_telemetry_data(data: Dict) -> Dict[str, List[Dict]]:
@@ -162,94 +238,11 @@ def get_kit_status(terminal: Dict) -> Dict:
         return {'online': True, 'status': 'online', 'uptime_seconds': uptime}
 
 
-# def get_all_kits_status(data: Dict) -> List[Dict]:
-#     """Récupère tous les kits avec leur statut."""
-#     terminals = data.get('user_terminals', [])
-#     routers = data.get('routers', [])
-
-#     routers_by_dish = {r.get('DishId'): r for r in routers if r.get('DishId')}
-
-#     kits = []
-#     for terminal in terminals:
-#         device_id = terminal.get('DeviceId')
-#         if not device_id:
-#             continue
-
-#         router = routers_by_dish.get(device_id, {})
-#         kit_status = get_kit_status(terminal)
-
-#         # ✅ Correction : ActiveAlert (sans 's') — nom réel dans l'API Starlink
-#         alerts = terminal.get('ActiveAlert', []) or []
-
-#         kits.append({
-#             'device_id': device_id,
-#             'status': kit_status,
-#             'signal_quality': terminal.get('SignalQuality', 0),
-#             'obstruction_percent': terminal.get('ObstructionPercentTime', 0),
-#             'clients_total': router.get('Clients', 0) if router else 0,
-#             'alerts': alerts,
-#             'software_version': terminal.get('RunningSoftwareVersion', ''),
-#             'country': terminal.get('CountryCode', ''),
-#             'last_update': datetime.fromtimestamp(
-#                 terminal.get('UtcTimestampNs', 0) / 1e9
-#             ).isoformat() if terminal.get('UtcTimestampNs') else None
-#         })
-
-#     return kits
-
-# def get_all_kits_status(data: Dict) -> List[Dict]:
-#     """Récupère tous les kits avec leur statut (UNIQUEMENT la dernière entrée)"""
-#     terminals = data.get('user_terminals', [])
-#     routers = data.get('routers', [])
-    
-#     # 1. Grouper les terminaux par DeviceId et garder le plus récent
-#     latest_terminals = {}
-#     for terminal in terminals:
-#         device_id = terminal.get('DeviceId')
-#         if not device_id:
-#             continue
-#         timestamp = terminal.get('UtcTimestampNs', 0)
-#         # Garder seulement la dernière entrée (timestamp le plus grand)
-#         if device_id not in latest_terminals or timestamp > latest_terminals[device_id]['UtcTimestampNs']:
-#             latest_terminals[device_id] = terminal
-    
-#     # 2. Grouper les routeurs par DishId et garder le plus récent
-#     latest_routers = {}
-#     for router in routers:
-#         dish_id = router.get('DishId')
-#         if not dish_id:
-#             continue
-#         timestamp = router.get('UtcTimestampNs', 0)
-#         if dish_id not in latest_routers or timestamp > latest_routers[dish_id]['UtcTimestampNs']:
-#             latest_routers[dish_id] = router
-    
-#     # 3. Construire la liste des kits
-#     kits = []
-#     for device_id, terminal in latest_terminals.items():
-#         router = latest_routers.get(device_id, {})
-#         status = get_kit_status(terminal)
-        
-#         kits.append({
-#             'device_id': device_id,
-#             'status': status,
-#             'signal_quality': terminal.get('SignalQuality', 0),
-#             'obstruction_percent': terminal.get('ObstructionPercentTime', 0),
-#             'clients_total': router.get('Clients', 0) if router else 0,
-#             'alerts': terminal.get('ActiveAlerts', []),
-#             'software_version': terminal.get('RunningSoftwareVersion', ''),
-#             'country': terminal.get('CountryCode', ''),
-#             'last_update': datetime.fromtimestamp(
-#                 terminal.get('UtcTimestampNs', 0) / 1e9
-#             ).isoformat() if terminal.get('UtcTimestampNs') else None
-#         })
-    
-#     return kits
-
 def get_all_kits_status(data: Dict) -> List[Dict]:
     """Récupère tous les kits avec leur statut (UNIQUEMENT la dernière entrée)"""
     terminals = data.get('user_terminals', [])
     routers = data.get('routers', [])
-    
+
     # 1. Grouper les terminaux par DeviceId et garder le plus récent
     latest_terminals = {}
     for terminal in terminals:
@@ -259,7 +252,7 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
         timestamp = terminal.get('UtcTimestampNs', 0)
         if device_id not in latest_terminals or timestamp > latest_terminals[device_id]['UtcTimestampNs']:
             latest_terminals[device_id] = terminal
-    
+
     # 2. Grouper TOUS les routeurs par DishId (garder le plus récent par routeur)
     #    et additionner les clients si plusieurs routeurs pour un même terminal
     routers_by_dish = {}
@@ -269,12 +262,11 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
             continue
         router_id = router.get('DeviceId')
         timestamp = router.get('UtcTimestampNs', 0)
-        
-        # Garder le plus récent pour chaque routeur
+
         key = f"{dish_id}_{router_id}"
         if key not in routers_by_dish or timestamp > routers_by_dish[key]['UtcTimestampNs']:
             routers_by_dish[key] = router
-    
+
     # 3. Regrouper les routeurs par DishId et additionner les clients
     aggregated_routers = {}
     for key, router in routers_by_dish.items():
@@ -292,16 +284,16 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
         aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
         aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
         aggregated_routers[dish_id]['routers'].append(router.get('DeviceId'))
-    
+
     # 4. Construire la liste des kits
     kits = []
     for device_id, terminal in latest_terminals.items():
         router_data = aggregated_routers.get(device_id, {})
-        status = get_kit_status(terminal)
-        
+        kit_status = get_kit_status(terminal)
+
         kits.append({
             'device_id': device_id,
-            'status': status,
+            'status': kit_status,
             'signal_quality': terminal.get('SignalQuality', 0),
             'obstruction_percent': terminal.get('ObstructionPercentTime', 0),
             'clients_total': router_data.get('clients', 0),
@@ -309,20 +301,21 @@ def get_all_kits_status(data: Dict) -> List[Dict]:
             'clients_5ghz': router_data.get('clients_5ghz', 0),
             'clients_eth': router_data.get('clients_eth', 0),
             'routers': router_data.get('routers', []),
-            'alerts': terminal.get('ActiveAlerts', []),
+            'alerts': terminal.get('ActiveAlert', []),
             'software_version': terminal.get('RunningSoftwareVersion', ''),
             'country': terminal.get('CountryCode', ''),
             'last_update': datetime.fromtimestamp(
                 terminal.get('UtcTimestampNs', 0) / 1e9
             ).isoformat() if terminal.get('UtcTimestampNs') else None
         })
-    
+
     return kits
+
 
 def get_clients_statistics(data: Dict) -> Dict:
     """Statistiques globales des clients connectés."""
     routers = data.get('routers', [])
-    
+
     # 1. Grouper les routeurs par DeviceId et garder le plus récent
     latest_routers = {}
     for router in routers:
@@ -332,14 +325,14 @@ def get_clients_statistics(data: Dict) -> Dict:
         timestamp = router.get('UtcTimestampNs', 0)
         if device_id not in latest_routers or timestamp > latest_routers[device_id]['UtcTimestampNs']:
             latest_routers[device_id] = router
-    
-    # 2. Grouper par DishId et additionner les clients (si plusieurs routeurs pour un terminal)
+
+    # 2. Grouper par DishId et additionner les clients
     aggregated_routers = {}
     for device_id, router in latest_routers.items():
         dish_id = router.get('DishId')
         if not dish_id:
             continue
-        
+
         if dish_id not in aggregated_routers:
             aggregated_routers[dish_id] = {
                 'total_clients': 0,
@@ -348,25 +341,24 @@ def get_clients_statistics(data: Dict) -> Dict:
                 'clients_eth': 0,
                 'routers': []
             }
-        
+
         aggregated_routers[dish_id]['total_clients'] += router.get('Clients', 0) or 0
         aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
         aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
         aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
         aggregated_routers[dish_id]['routers'].append(device_id)
-    
-    # 3. Construire la liste des données clients par terminal
+
     clients_data = []
-    for dish_id, data in aggregated_routers.items():
+    for dish_id, d in aggregated_routers.items():
         clients_data.append({
             'dish_id': dish_id,
-            'total_clients': data['total_clients'],
-            'clients_2ghz': data['clients_2ghz'],
-            'clients_5ghz': data['clients_5ghz'],
-            'clients_eth': data['clients_eth'],
-            'routers': data['routers']
+            'total_clients': d['total_clients'],
+            'clients_2ghz': d['clients_2ghz'],
+            'clients_5ghz': d['clients_5ghz'],
+            'clients_eth': d['clients_eth'],
+            'routers': d['routers']
         })
-    
+
     if not clients_data:
         return {
             'total_clients': 0,
@@ -376,11 +368,11 @@ def get_clients_statistics(data: Dict) -> Dict:
             'kits_without_clients': 0,
             'distribution': {'0': 0, '1-5': 0, '6-10': 0, '10+': 0}
         }
-    
+
     total = sum(c['total_clients'] for c in clients_data)
     max_clients = max(c['total_clients'] for c in clients_data)
     avg = total / len(clients_data)
-    
+
     distribution = {'0': 0, '1-5': 0, '6-10': 0, '10+': 0}
     for c in clients_data:
         clients = c['total_clients']
@@ -392,7 +384,7 @@ def get_clients_statistics(data: Dict) -> Dict:
             distribution['6-10'] += 1
         else:
             distribution['10+'] += 1
-    
+
     return {
         'total_clients': total,
         'avg_per_kit': round(avg, 1),
@@ -402,8 +394,8 @@ def get_clients_statistics(data: Dict) -> Dict:
         'distribution': distribution,
         'total_kits_with_routers': len(clients_data)
     }
-    
-    
+
+
 def get_obstructed_kits(data: Dict, threshold: float = 5) -> List[Dict]:
     """Liste des kits avec obstruction dépassant un seuil."""
     terminals = data.get('user_terminals', [])
@@ -417,7 +409,6 @@ def get_obstructed_kits(data: Dict, threshold: float = 5) -> List[Dict]:
                 'obstruction_percent': round(obstruction, 2),
                 'signal_quality': terminal.get('SignalQuality', 0),
                 'latency_ms': terminal.get('PingLatencyMsAvg', 0),
-                # ✅ Correction : ActiveAlert sans 's'
                 'alerts': terminal.get('ActiveAlert', []) or [],
             })
 
@@ -439,7 +430,6 @@ def get_misaligned_kits(data: Dict, threshold: float = 0.7) -> List[Dict]:
                 'latency_ms': terminal.get('PingLatencyMsAvg', 0),
                 'packet_loss': terminal.get('PingDropRateAvg', 0),
                 'obstruction': terminal.get('ObstructionPercentTime', 0),
-                # ✅ Correction : ActiveAlert sans 's'
                 'alerts': terminal.get('ActiveAlert', []) or [],
             })
 
@@ -453,7 +443,6 @@ def get_kits_with_alerts(data: Dict) -> List[Dict]:
 
     kits_with_alerts = []
     for terminal in terminals:
-        # ✅ Correction : ActiveAlert sans 's'
         alerts = terminal.get('ActiveAlert', []) or []
         if alerts:
             decoded_alerts = []
@@ -474,11 +463,12 @@ def get_kits_with_alerts(data: Dict) -> List[Dict]:
 
     return kits_with_alerts
 
+
 def generate_full_report(data: Dict) -> Dict:
     """Génère un rapport complet de tous les kits."""
     terminals = data.get('user_terminals', [])
     routers = data.get('routers', [])
-    
+
     # 1. Grouper les terminaux par DeviceId (garder le plus récent)
     latest_terminals = {}
     for terminal in terminals:
@@ -488,7 +478,7 @@ def generate_full_report(data: Dict) -> Dict:
         timestamp = terminal.get('UtcTimestampNs', 0)
         if device_id not in latest_terminals or timestamp > latest_terminals[device_id]['UtcTimestampNs']:
             latest_terminals[device_id] = terminal
-    
+
     # 2. Grouper les routeurs par DishId (garder le plus récent par routeur)
     latest_routers = {}
     for router in routers:
@@ -500,7 +490,7 @@ def generate_full_report(data: Dict) -> Dict:
         key = f"{dish_id}_{router_id}"
         if key not in latest_routers or timestamp > latest_routers[key]['UtcTimestampNs']:
             latest_routers[key] = router
-    
+
     # 3. Regrouper les routeurs par DishId et additionner les clients
     aggregated_routers = {}
     for key, router in latest_routers.items():
@@ -516,12 +506,11 @@ def generate_full_report(data: Dict) -> Dict:
         aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
         aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
         aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
-    
+
     # 4. Statistiques
     total_kits = len(latest_terminals)
     online_kits = sum(1 for t in latest_terminals.values() if get_kit_status(t)['online'])
-    
-    # Obstruction
+
     obstruction_stats = {'clear': 0, 'moderate': 0, 'severe': 0, 'critical': 0}
     for t in latest_terminals.values():
         obs = t.get('ObstructionPercentTime', 0) or 0
@@ -533,8 +522,7 @@ def generate_full_report(data: Dict) -> Dict:
             obstruction_stats['severe'] += 1
         else:
             obstruction_stats['critical'] += 1
-    
-    # Signal
+
     signal_stats = {'good': 0, 'warning': 0, 'critical': 0}
     for t in latest_terminals.values():
         sig = t.get('SignalQuality', 0) or 0
@@ -544,8 +532,7 @@ def generate_full_report(data: Dict) -> Dict:
             signal_stats['warning'] += 1
         else:
             signal_stats['critical'] += 1
-    
-    # Clients (uniquement pour les terminaux en ligne qui ont un routeur)
+
     total_clients = 0
     kits_with_clients = 0
     for device_id in latest_terminals.keys():
@@ -554,12 +541,11 @@ def generate_full_report(data: Dict) -> Dict:
         if clients > 0:
             total_clients += clients
             kits_with_clients += 1
-    
+
     avg_clients = total_clients / kits_with_clients if kits_with_clients > 0 else 0
-    
-    # Alertes (correction : ActiveAlerts avec "s")
-    kits_with_alerts = sum(1 for t in latest_terminals.values() if t.get('ActiveAlerts', []))
-    
+
+    kits_with_alerts = sum(1 for t in latest_terminals.values() if t.get('ActiveAlert', []))
+
     return {
         'timestamp': datetime.now().isoformat(),
         'summary': {
@@ -579,6 +565,7 @@ def generate_full_report(data: Dict) -> Dict:
             'kits_with_alerts': kits_with_alerts
         }
     }
+
 
 def generate_daily_report(data: Dict) -> Dict:
     """Génère un rapport journalier simplifié."""
@@ -626,8 +613,6 @@ def export_to_csv(data: Dict) -> str:
         device_id = terminal.get('DeviceId')
         router = routers_by_dish.get(device_id, {})
         kit_status = get_kit_status(terminal)
-
-        # ✅ Correction : ActiveAlert sans 's'
         alerts = terminal.get('ActiveAlert', []) or []
 
         writer.writerow([
@@ -654,6 +639,7 @@ def export_to_csv(data: Dict) -> str:
 
 # ============================================================
 # CLASSE PRINCIPALE STARLINK API
+# (conservée pour compatibilité, mais les vues utilisent StableStarlinkAPI)
 # ============================================================
 
 class StarlinkAPI:
@@ -664,7 +650,6 @@ class StarlinkAPI:
         self._data = None
 
     def fetch(self) -> Dict:
-        """Récupère les dernières données."""
         self._data = get_latest_data()
         return self._data
 
@@ -724,7 +709,7 @@ class StarlinkAPI:
 # ============================================================
 
 class TelemetryStreamView(APIView):
-    """POST /telemetry/stream/ - Données brutes"""
+    """GET /telemetry/stream/ - Données brutes"""
 
     def get(self, request):
         data = get_telemetry_data()
@@ -734,13 +719,34 @@ class TelemetryStreamView(APIView):
 
 
 # ============================================================
+# 1b. ENDPOINT SANTÉ DU CACHE
+# ============================================================
+
+class CacheHealthView(APIView):
+    """GET /api/telemetry-stream/cache/health/ - État du cache stable"""
+
+    def get(self, request):
+        return Response(get_state_info())
+
+    def post(self, request):
+        """Force un refresh immédiat du cache"""
+        success = refresh_state(force=True)
+        return Response({
+            'success': success,
+            'message': 'Cache rafraîchi' if success else 'Échec du rafraîchissement',
+            'state': get_state_info()
+        })
+
+
+# ============================================================
 # 2. KITS
 # ============================================================
+
 class KitsListView(APIView):
     """GET /api/telemetry-stream/kits/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
 
         if not data:
@@ -748,23 +754,23 @@ class KitsListView(APIView):
 
         kits = api.get_kits()
 
-        device_id    = request.query_params.get('device_id')
-        search       = request.query_params.get('search')
-        status_filter= request.query_params.get('status')
+        device_id      = request.query_params.get('device_id')
+        search         = request.query_params.get('search')
+        status_filter  = request.query_params.get('status')
         obstruction_gt = request.query_params.get('obstruction__gt')
         obstruction_lt = request.query_params.get('obstruction__lt')
-        signal_gt    = request.query_params.get('signal__gt')
-        signal_lt    = request.query_params.get('signal__lt')
-        clients_gt   = request.query_params.get('clients__gt')
-        clients_lt   = request.query_params.get('clients__lt')
-        country      = request.query_params.get('country')
-        software     = request.query_params.get('software')
-        has_alerts   = request.query_params.get('has_alerts')
-        alert_code   = request.query_params.get('alert_code')
-        uptime_gt    = request.query_params.get('uptime__gt')
-        limit        = request.query_params.get('limit')
-        sort_by      = request.query_params.get('sort_by', 'device_id')
-        sort_order   = request.query_params.get('sort_order', 'asc')
+        signal_gt      = request.query_params.get('signal__gt')
+        signal_lt      = request.query_params.get('signal__lt')
+        clients_gt     = request.query_params.get('clients__gt')
+        clients_lt     = request.query_params.get('clients__lt')
+        country        = request.query_params.get('country')
+        software       = request.query_params.get('software')
+        has_alerts     = request.query_params.get('has_alerts')
+        alert_code     = request.query_params.get('alert_code')
+        uptime_gt      = request.query_params.get('uptime__gt')
+        limit          = request.query_params.get('limit')
+        sort_by        = request.query_params.get('sort_by', 'device_id')
+        sort_order     = request.query_params.get('sort_order', 'asc')
 
         if device_id:
             kits = [k for k in kits if k['device_id'] == device_id]
@@ -852,7 +858,7 @@ class KitsStatsView(APIView):
     """GET /api/telemetry-stream/kits/stats/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -871,42 +877,35 @@ class OnlineKitsView(APIView):
     """GET /api/telemetry-stream/kits/online/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
-        
+
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
-        
-        # Récupérer tous les kits
+
         kits = api.get_kits()
-        
-        # Filtrer les kits en ligne
         online_kits = [k for k in kits if k['status']['online']]
-        
-        # Vérifier si un device_id spécifique est demandé
         device_id = request.query_params.get('device_id')
-        
+
         if device_id:
-            # Vérifier si le device_id est en ligne
             is_online = any(k['device_id'] == device_id and k['status']['online'] for k in kits)
-            
             return Response({
                 'device_id': device_id,
                 'online': is_online,
                 'status': 'online' if is_online else 'offline'
             })
-        
-        # Sinon, retourner la liste complète des kits en ligne
+
         return Response({
             'count': len(online_kits),
             'online_kits': [k['device_id'] for k in online_kits]
         })
 
+
 class OfflineKitsView(APIView):
     """GET /api/telemetry-stream/kits/offline/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         offline = api.get_offline_kits()
         return Response({'count': len(offline), 'offline_kits': [k['device_id'] for k in offline]})
 
@@ -915,7 +914,7 @@ class KitsWithAlertsView(APIView):
     """GET /api/telemetry-stream/kits/alerts/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -923,38 +922,24 @@ class KitsWithAlertsView(APIView):
         return Response({'count': len(kits_with_alerts), 'kits': kits_with_alerts})
 
 
-# class ObstructedKitsView(APIView):
-#     """GET /api/telemetry-stream/kits/obstructed/"""
-
-#     def get(self, request):
-#         threshold = float(request.query_params.get('threshold', 5))
-#         api = StarlinkAPI()
-#         data = api.fetch()
-#         if not data:
-#             return Response({"error": "Données non disponibles"}, status=500)
-#         obstructed = api.get_obstructed_kits(threshold)
-#         return Response({'threshold': threshold, 'count': len(obstructed), 'kits': obstructed})
 class ObstructedKitsView(APIView):
     """GET /api/telemetry-stream/kits/obstructed/"""
 
     def get(self, request):
         threshold = float(request.query_params.get('threshold', 5))
         device_id = request.query_params.get('device_id')
-        
-        api = StarlinkAPI()
+
+        api = StableStarlinkAPI()
         data = api.fetch()
-        
+
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
-        
-        # Récupérer tous les terminaux
+
         terminals = data.get('user_terminals', [])
-        
-        # Si un device_id est spécifié
+
         if device_id:
-            # Vérifier si le device_id existe
             terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
-            
+
             if not terminal:
                 return Response({
                     'device_id': device_id,
@@ -966,12 +951,11 @@ class ObstructedKitsView(APIView):
                     'status': 'not_found',
                     'message': f"Le kit {device_id} n'existe pas ou n'est pas dans les données"
                 }, status=404)
-            
-            # Vérifier si le terminal est en ligne
+
             uptime = terminal.get('Uptime', 0) or 0
             signal = terminal.get('SignalQuality', 0) or 0
             is_online = uptime > 0 and signal > 0
-            
+
             if not is_online:
                 return Response({
                     'device_id': device_id,
@@ -984,12 +968,10 @@ class ObstructedKitsView(APIView):
                     'status': 'offline',
                     'message': f"Le kit {device_id} est hors ligne (uptime: {uptime}s)"
                 })
-            
-            # Le kit est en ligne, vérifier l'obstruction
+
             obstruction = terminal.get('ObstructionPercentTime', 0) or 0
             is_obstructed = obstruction > threshold
-            
-            # Niveau d'obstruction
+
             if obstruction == 0:
                 level = 'clear'
                 label = '✅ Aucune obstruction'
@@ -1008,7 +990,7 @@ class ObstructedKitsView(APIView):
             else:
                 level = 'critical'
                 label = '🚨 Critique'
-            
+
             return Response({
                 'device_id': device_id,
                 'exists': True,
@@ -1021,15 +1003,15 @@ class ObstructedKitsView(APIView):
                 'status': 'obstructed' if is_obstructed else 'clear',
                 'message': f"Kit {'obstrué' if is_obstructed else 'clair'} (obstruction: {round(obstruction, 2)}%)"
             })
-        
-        # Sinon, retourner la liste complète des kits obstrués
+
         obstructed = api.get_obstructed_kits(threshold)
-        
-        # Statistiques supplémentaires
+
         total_kits = len(terminals)
-        online_kits = sum(1 for t in terminals if (t.get('Uptime', 0) or 0) > 0 and (t.get('SignalQuality', 0) or 0) > 0)
-        
-        # Niveaux d'obstruction
+        online_kits = sum(
+            1 for t in terminals
+            if (t.get('Uptime', 0) or 0) > 0 and (t.get('SignalQuality', 0) or 0) > 0
+        )
+
         obstruction_levels = {'clear': 0, 'excellent': 0, 'good': 0, 'moderate': 0, 'severe': 0, 'critical': 0}
         for t in terminals:
             obs = t.get('ObstructionPercentTime', 0) or 0
@@ -1045,7 +1027,7 @@ class ObstructedKitsView(APIView):
                 obstruction_levels['severe'] += 1
             else:
                 obstruction_levels['critical'] += 1
-        
+
         return Response({
             'threshold': threshold,
             'total_kits': total_kits,
@@ -1055,17 +1037,6 @@ class ObstructedKitsView(APIView):
             'kits': obstructed
         })
 
-# class MisalignedKitsView(APIView):
-#     """GET /api/telemetry-stream/kits/misaligned/"""
-
-#     def get(self, request):
-#         threshold = float(request.query_params.get('threshold', 0.7))
-#         api = StarlinkAPI()
-#         data = api.fetch()
-#         if not data:
-#             return Response({"error": "Données non disponibles"}, status=500)
-#         misaligned = api.get_misaligned_kits(threshold)
-#         return Response({'threshold': threshold, 'count': len(misaligned), 'kits': misaligned})
 
 class MisalignedKitsView(APIView):
     """GET /api/telemetry-stream/kits/misaligned/"""
@@ -1073,21 +1044,18 @@ class MisalignedKitsView(APIView):
     def get(self, request):
         threshold = float(request.query_params.get('threshold', 0.7))
         device_id = request.query_params.get('device_id')
-        
-        api = StarlinkAPI()
+
+        api = StableStarlinkAPI()
         data = api.fetch()
-        
+
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
-        
-        # Récupérer tous les terminaux
+
         terminals = data.get('user_terminals', [])
-        
-        # Si un device_id est spécifié
+
         if device_id:
-            # Vérifier si le device_id existe dans les données
             terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
-            
+
             if not terminal:
                 return Response({
                     'device_id': device_id,
@@ -1099,12 +1067,11 @@ class MisalignedKitsView(APIView):
                     'status': 'not_found',
                     'message': f"Le kit {device_id} n'existe pas ou n'est pas dans les données"
                 }, status=404)
-            
-            # Vérifier si le terminal est en ligne
+
             uptime = terminal.get('Uptime', 0) or 0
             signal = terminal.get('SignalQuality', 0) or 0
             is_online = uptime > 0 and signal > 0
-            
+
             if not is_online:
                 return Response({
                     'device_id': device_id,
@@ -1117,10 +1084,9 @@ class MisalignedKitsView(APIView):
                     'status': 'offline',
                     'message': f"Le kit {device_id} est hors ligne (uptime: {uptime}s)"
                 })
-            
-            # Le kit est en ligne, vérifier l'alignement
+
             is_misaligned = signal < threshold
-            
+
             return Response({
                 'device_id': device_id,
                 'exists': True,
@@ -1131,14 +1097,14 @@ class MisalignedKitsView(APIView):
                 'status': 'misaligned' if is_misaligned else 'aligned',
                 'message': f"Kit {'mal aligné' if is_misaligned else 'bien aligné'} (signal: {signal})"
             })
-        
-        # Sinon, retourner la liste complète des kits mal alignés
+
         misaligned = api.get_misaligned_kits(threshold)
-        
-        # Ajouter des infos supplémentaires
         total_kits = len(terminals)
-        online_kits = sum(1 for t in terminals if (t.get('Uptime', 0) or 0) > 0 and (t.get('SignalQuality', 0) or 0) > 0)
-        
+        online_kits = sum(
+            1 for t in terminals
+            if (t.get('Uptime', 0) or 0) > 0 and (t.get('SignalQuality', 0) or 0) > 0
+        )
+
         return Response({
             'threshold': threshold,
             'total_kits': total_kits,
@@ -1146,13 +1112,13 @@ class MisalignedKitsView(APIView):
             'count': len(misaligned),
             'kits': misaligned
         })
-        
-        
+
+
 class KitDetailView(APIView):
     """GET /api/telemetry-stream/kits/<device_id>/"""
 
     def get(self, request, device_id):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1168,7 +1134,6 @@ class KitDetailView(APIView):
         router   = next((r for r in routers if r.get('DishId') == device_id), {})
         ip_alloc = next((i for i in ip_allocs if i.get('DeviceId') == device_id), {})
 
-        # ✅ Correction : ActiveAlert sans 's'
         alerts = []
         for a in (terminal.get('ActiveAlert', []) or []):
             alerts.append({
@@ -1188,10 +1153,10 @@ class KitDetailView(APIView):
                 'packet_loss':   terminal.get('PingDropRateAvg', 0),
             },
             'environment': {
-                'obstruction_percent':    round(terminal.get('ObstructionPercentTime', 0) or 0, 2),
-                'country':                terminal.get('CountryCode', ''),
-                'h3_cell':                terminal.get('H3CellId'),
-                'in_territorial_waters':  terminal.get('InTerritorialWaters', False),
+                'obstruction_percent':   round(terminal.get('ObstructionPercentTime', 0) or 0, 2),
+                'country':               terminal.get('CountryCode', ''),
+                'h3_cell':               terminal.get('H3CellId'),
+                'in_territorial_waters': terminal.get('InTerritorialWaters', False),
             },
             'clients': {
                 'total':    router.get('Clients', 0),
@@ -1214,47 +1179,44 @@ class KitDetailView(APIView):
         })
 
 
-
 class KitDetailView1(APIView):
     """GET /api/telemetry-stream/kits-detail/?device_id=xxx"""
 
     def get(self, request):
-        # Récupérer device_id depuis les paramètres GET
         device_id = request.query_params.get('device_id')
-        
+
         if not device_id:
             return Response({
                 "error": "Le paramètre device_id est requis",
                 "usage": "/api/telemetry-stream/kits-detail/?device_id=utxxxxxx"
             }, status=status.HTTP_400_BAD_REQUEST)
-        
-        api = StarlinkAPI()
+
+        api = StableStarlinkAPI()
         data = api.fetch()
-        
+
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
-        
+
         terminals = data.get('user_terminals', [])
-        routers = data.get('routers', [])
+        routers   = data.get('routers', [])
         ip_allocs = data.get('ip_allocs', [])
-        
+
         # 1. Trouver le terminal
         terminal = next((t for t in terminals if t.get('DeviceId') == device_id), None)
-        
+
         if not terminal:
             return Response({
                 "device_id": device_id,
                 "exists": False,
                 "message": f"Le kit {device_id} n'existe pas ou n'est pas en ligne"
             }, status=status.HTTP_404_NOT_FOUND)
-        
+
         # 2. Vérifier si en ligne
         uptime = terminal.get('Uptime', 0) or 0
         signal = terminal.get('SignalQuality', 0) or 0
         is_online = uptime > 0 and signal > 0
-        
-        # 3. ✅ CORRECTION : Grouper les routeurs par DishId et additionner les clients
-        #    (comme dans KitsListView)
+
+        # 3. Grouper les routeurs par DishId et additionner les clients
         routers_by_dish = {}
         for router in routers:
             dish_id = router.get('DishId')
@@ -1262,13 +1224,11 @@ class KitDetailView1(APIView):
                 continue
             router_id = router.get('DeviceId')
             timestamp = router.get('UtcTimestampNs', 0)
-            
-            # Garder le plus récent pour chaque routeur
             key = f"{dish_id}_{router_id}"
             if key not in routers_by_dish or timestamp > routers_by_dish[key]['UtcTimestampNs']:
                 routers_by_dish[key] = router
-        
-        # 4. ✅ CORRECTION : Regrouper par DishId et additionner les clients
+
+        # 4. Regrouper par DishId et additionner les clients
         aggregated_routers = {}
         for key, router in routers_by_dish.items():
             dish_id = router.get('DishId')
@@ -1280,112 +1240,97 @@ class KitDetailView1(APIView):
                     'clients_eth': 0,
                     'routers': []
                 }
-            
             aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
             aggregated_routers[dish_id]['clients_2ghz'] += router.get('Clients2Ghz', 0) or 0
             aggregated_routers[dish_id]['clients_5ghz'] += router.get('Clients5Ghz', 0) or 0
             aggregated_routers[dish_id]['clients_eth'] += router.get('ClientsEth', 0) or 0
             aggregated_routers[dish_id]['routers'].append(router.get('DeviceId'))
-        
+
         # 5. Récupérer les données du routeur associé
-        router_data = aggregated_routers.get(device_id, {})
+        router_data  = aggregated_routers.get(device_id, {})
         total_clients = router_data.get('clients', 0)
-        clients_2ghz = router_data.get('clients_2ghz', 0)
-        clients_5ghz = router_data.get('clients_5ghz', 0)
-        clients_eth = router_data.get('clients_eth', 0)
-        router_ids = router_data.get('routers', [])
-        
+        clients_2ghz  = router_data.get('clients_2ghz', 0)
+        clients_5ghz  = router_data.get('clients_5ghz', 0)
+        clients_eth   = router_data.get('clients_eth', 0)
+        router_ids    = router_data.get('routers', [])
+
         # 6. Trouver les allocations IP
-        ip_alloc = next((i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {})
-        
+        ip_alloc = next(
+            (i for i in ip_allocs if i.get('DeviceId', '').replace('ip-', '') == device_id), {}
+        )
+
         # 7. Déterminer l'alignement
         if signal >= 0.8:
             alignment_status = "good"
-            alignment_label = "✅ Bien aligné"
+            alignment_label  = "✅ Bien aligné"
         elif signal >= 0.5:
             alignment_status = "warning"
-            alignment_label = "⚠️ Alignement moyen"
+            alignment_label  = "⚠️ Alignement moyen"
         else:
             alignment_status = "critical"
-            alignment_label = "🔴 Mal aligné - Réorientation nécessaire"
-        
+            alignment_label  = "🔴 Mal aligné - Réorientation nécessaire"
+
         # 8. Déterminer l'obstruction
         obstruction = terminal.get('ObstructionPercentTime', 0) or 0
         if obstruction == 0:
             obstruction_status = "clear"
-            obstruction_label = "✅ Aucune obstruction"
+            obstruction_label  = "✅ Aucune obstruction"
         elif obstruction <= 1:
             obstruction_status = "excellent"
-            obstruction_label = "✅ Excellent"
+            obstruction_label  = "✅ Excellent"
         elif obstruction <= 5:
             obstruction_status = "good"
-            obstruction_label = "🟢 Bon"
+            obstruction_label  = "🟢 Bon"
         elif obstruction <= 10:
             obstruction_status = "moderate"
-            obstruction_label = "🟠 Modéré"
+            obstruction_label  = "🟠 Modéré"
         elif obstruction <= 20:
             obstruction_status = "severe"
-            obstruction_label = "🔴 Sévère"
+            obstruction_label  = "🔴 Sévère"
         else:
             obstruction_status = "critical"
-            obstruction_label = "🚨 Critique"
-        
+            obstruction_label  = "🚨 Critique"
+
         # 9. Récupérer les débits
         downlink = terminal.get('DownlinkThroughput', 0) or 0
-        uplink = terminal.get('UplinkThroughput', 0) or 0
-        
+        uplink   = terminal.get('UplinkThroughput', 0) or 0
+
         # 10. Déterminer la qualité des débits
         if downlink >= 10:
             downlink_quality = "excellent"
-            downlink_label = "✅ Excellent (>10 Mbps)"
+            downlink_label   = "✅ Excellent (>10 Mbps)"
         elif downlink >= 5:
             downlink_quality = "good"
-            downlink_label = "🟢 Bon (5-10 Mbps)"
+            downlink_label   = "🟢 Bon (5-10 Mbps)"
         elif downlink >= 1:
             downlink_quality = "moderate"
-            downlink_label = "🟠 Moyen (1-5 Mbps)"
+            downlink_label   = "🟠 Moyen (1-5 Mbps)"
         else:
             downlink_quality = "poor"
-            downlink_label = "🔴 Faible (<1 Mbps)"
-        
+            downlink_label   = "🔴 Faible (<1 Mbps)"
+
         if uplink >= 2:
             uplink_quality = "excellent"
-            uplink_label = "✅ Excellent (>2 Mbps)"
+            uplink_label   = "✅ Excellent (>2 Mbps)"
         elif uplink >= 1:
             uplink_quality = "good"
-            uplink_label = "🟢 Bon (1-2 Mbps)"
+            uplink_label   = "🟢 Bon (1-2 Mbps)"
         elif uplink >= 0.5:
             uplink_quality = "moderate"
-            uplink_label = "🟠 Moyen (0.5-1 Mbps)"
+            uplink_label   = "🟠 Moyen (0.5-1 Mbps)"
         else:
             uplink_quality = "poor"
-            uplink_label = "🔴 Faible (<0.5 Mbps)"
-        
-        # 11. Décoder les alertes
-        alert_mapping = {
-            55: "Ligne de service inactive",
-            66: "Obstruction élevée",
-            97: "Dépassement de quota",
-            63: "Impossible de s'aligner",
-            53: "Moteur d'orientation bloqué",
-            54: "Mât non vertical",
-            52: "Surchauffe alimentation",
-            80: "Arrêt thermique",
-            81: "Limitation thermique",
-            82: "Mise à jour en attente",
-            60: "Déplacement trop rapide",
-            61: "Déconnexion d'alimentation",
-            56: "Trop loin de l'adresse de service",
-            57: "Aucun service en océan"
-        }
-        
+            uplink_label   = "🔴 Faible (<0.5 Mbps)"
+
+        # 11. Décoder les alertes (utilise ALERT_MAPPING global)
         alerts = []
-        for code in terminal.get('ActiveAlerts', []):
+        for code in (terminal.get('ActiveAlert', []) or []):
             alerts.append({
                 "code": code,
-                "label": alert_mapping.get(code, f"Alerte {code}")
+                "label": ALERT_MAPPING.get(code, f"Alerte {code}"),
+                "french": ALERT_FRENCH.get(code, f"Alerte {code}")
             })
-        
+
         # 12. Construire la réponse complète
         return Response({
             "device_id": device_id,
@@ -1462,7 +1407,6 @@ class KitDetailView1(APIView):
         })
 
 
-
 # ============================================================
 # 3. CLIENTS
 # ============================================================
@@ -1471,24 +1415,24 @@ class ClientsStatsView(APIView):
     """GET /api/telemetry-stream/clients/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
         return Response({'timestamp': datetime.now().isoformat(), 'clients': api.get_clients()})
 
+
 class ClientsPerKitView(APIView):
     """GET /api/telemetry-stream/clients/per-kit/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
 
         routers = data.get('routers', [])
-        
-        # 1. Grouper les routeurs par DeviceId et garder le plus récent
+
         latest_routers = {}
         for router in routers:
             device_id = router.get('DeviceId')
@@ -1497,14 +1441,13 @@ class ClientsPerKitView(APIView):
             timestamp = router.get('UtcTimestampNs', 0)
             if device_id not in latest_routers or timestamp > latest_routers[device_id]['UtcTimestampNs']:
                 latest_routers[device_id] = router
-        
-        # 2. Grouper par DishId et additionner les clients (si plusieurs routeurs pour un terminal)
+
         aggregated_routers = {}
         for device_id, router in latest_routers.items():
             dish_id = router.get('DishId')
             if not dish_id:
                 continue
-            
+
             if dish_id not in aggregated_routers:
                 aggregated_routers[dish_id] = {
                     'clients': 0,
@@ -1513,31 +1456,29 @@ class ClientsPerKitView(APIView):
                     'ethernet': 0,
                     'routers': []
                 }
-            
-            aggregated_routers[dish_id]['clients'] += router.get('Clients', 0) or 0
+
+            aggregated_routers[dish_id]['clients']   += router.get('Clients', 0) or 0
             aggregated_routers[dish_id]['wifi_2ghz'] += router.get('Clients2Ghz', 0) or 0
             aggregated_routers[dish_id]['wifi_5ghz'] += router.get('Clients5Ghz', 0) or 0
-            aggregated_routers[dish_id]['ethernet'] += router.get('ClientsEth', 0) or 0
+            aggregated_routers[dish_id]['ethernet']  += router.get('ClientsEth', 0) or 0
             aggregated_routers[dish_id]['routers'].append(device_id)
-        
-        # 3. Construire la réponse
+
         kits_clients = []
-        for dish_id, data in aggregated_routers.items():
+        for dish_id, d in aggregated_routers.items():
             kits_clients.append({
                 'device_id': dish_id,
-                'clients': data['clients'],
-                'wifi_2ghz': data['wifi_2ghz'],
-                'wifi_5ghz': data['wifi_5ghz'],
-                'ethernet': data['ethernet'],
-                'routers': data['routers']  # Optionnel : voir combien de routeurs
+                'clients': d['clients'],
+                'wifi_2ghz': d['wifi_2ghz'],
+                'wifi_5ghz': d['wifi_5ghz'],
+                'ethernet': d['ethernet'],
+                'routers': d['routers']
             })
 
         kits_clients.sort(key=lambda x: x['clients'], reverse=True)
-        
-        # Statistiques supplémentaires
+
         total_clients = sum(k['clients'] for k in kits_clients)
         kits_with_clients = sum(1 for k in kits_clients if k['clients'] > 0)
-        
+
         return Response({
             'count': len(kits_clients),
             'kits_with_clients': kits_with_clients,
@@ -1545,16 +1486,17 @@ class ClientsPerKitView(APIView):
             'kits': kits_clients
         })
 
+
 class ClientsSummaryView(APIView):
     """GET /api/telemetry-stream/clients/summary/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
 
-        routers = data.get('routers', [])
+        routers    = data.get('routers', [])
         total      = sum((r.get('Clients', 0) or 0) for r in routers)
         total_2ghz = sum((r.get('Clients2Ghz', 0) or 0) for r in routers)
         total_5ghz = sum((r.get('Clients5Ghz', 0) or 0) for r in routers)
@@ -1579,7 +1521,7 @@ class PerformanceView(APIView):
     """GET /api/telemetry-stream/performance/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1588,14 +1530,16 @@ class PerformanceView(APIView):
         if not terminals:
             return Response({"message": "Aucune donnée de performance"})
 
-        downlinks  = [t.get('DownlinkThroughput', 0) or 0 for t in terminals]
-        uplinks    = [t.get('UplinkThroughput', 0) or 0 for t in terminals]
-        latencies  = [t.get('PingLatencyMsAvg', 0) or 0 for t in terminals]
-        signals    = [t.get('SignalQuality', 0) or 0 for t in terminals]
+        downlinks = [t.get('DownlinkThroughput', 0) or 0 for t in terminals]
+        uplinks   = [t.get('UplinkThroughput', 0) or 0 for t in terminals]
+        latencies = [t.get('PingLatencyMsAvg', 0) or 0 for t in terminals]
+        signals   = [t.get('SignalQuality', 0) or 0 for t in terminals]
 
-        good = sum(1 for t in terminals
-                   if (t.get('DownlinkThroughput', 0) or 0) > 5
-                   and (t.get('PingLatencyMsAvg', 0) or 0) < 50)
+        good = sum(
+            1 for t in terminals
+            if (t.get('DownlinkThroughput', 0) or 0) > 5
+            and (t.get('PingLatencyMsAvg', 0) or 0) < 50
+        )
 
         return Response({
             'timestamp': datetime.now().isoformat(),
@@ -1623,7 +1567,7 @@ class PerformanceRankingView(APIView):
     """GET /api/telemetry-stream/performance/ranking/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1664,7 +1608,7 @@ class ObstructionStatsView(APIView):
     """GET /api/telemetry-stream/obstruction/stats/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1702,7 +1646,7 @@ class AlignmentStatsView(APIView):
     """GET /api/telemetry-stream/alignment/stats/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1734,7 +1678,7 @@ class AlertsView(APIView):
     """GET /api/telemetry-stream/alerts/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1762,7 +1706,7 @@ class AlertsStatsView(APIView):
     """GET /api/telemetry-stream/alerts/stats/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1775,8 +1719,8 @@ class AlertsStatsView(APIView):
                 code = alert['code']
                 alert_counts[code] = alert_counts.get(code, 0) + 1
 
-        total_alerts   = sum(alert_counts.values())
-        critical_codes = [55, 53, 63, 80]
+        total_alerts    = sum(alert_counts.values())
+        critical_codes  = [55, 53, 63, 80]
         critical_alerts = sum(v for k, v in alert_counts.items() if k in critical_codes)
 
         return Response({
@@ -1796,7 +1740,7 @@ class FullReportView(APIView):
     """GET /api/telemetry-stream/reports/full/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1807,7 +1751,7 @@ class DailyReportView(APIView):
     """GET /api/telemetry-stream/reports/daily/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1818,7 +1762,7 @@ class WeeklyReportView(APIView):
     """GET /api/telemetry-stream/reports/weekly/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1832,7 +1776,7 @@ class ExportDataView(APIView):
     """GET /api/telemetry-stream/reports/export/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1855,7 +1799,7 @@ class DashboardView(APIView):
     """GET /api/telemetry-stream/dashboard/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1870,7 +1814,6 @@ class DashboardView(APIView):
                 issues.append('obstruction')
             if (terminal.get('SignalQuality', 0) or 0) < 0.7:
                 issues.append('signal')
-            # ✅ Correction : ActiveAlert sans 's'
             if terminal.get('ActiveAlert', []):
                 issues.append('alerts')
             if issues:
@@ -1891,7 +1834,7 @@ class DashboardSummaryView(APIView):
     """GET /api/telemetry-stream/dashboard/summary/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1920,7 +1863,7 @@ class RecommendationsView(APIView):
     """GET /api/telemetry-stream/recommendations/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)
@@ -1977,7 +1920,7 @@ class AllDevicesView(APIView):
     """GET /api/telemetry-stream/devices/all/"""
 
     def get(self, request):
-        api = StarlinkAPI()
+        api = StableStarlinkAPI()
         data = api.fetch()
         if not data:
             return Response({"error": "Données non disponibles"}, status=500)

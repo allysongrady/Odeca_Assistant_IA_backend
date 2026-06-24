@@ -1,14 +1,14 @@
 from django.conf import settings
 from django.urls import path,include
 from django.conf.urls.static import static
-from gestionUtilisateur.urls import router as user_router
-from cafe_app.urls import router as cafe_app_router
-from localisation_app.urls import router as localisation_app_router
-from societe_app.urls import router as societe_app_router
-from osint_app.urls import router as osint_app_router
-from vison_app.urls import router as vison_app_router
-from starlink_app.urls import router as starlink_app_router
-from meteo_app.urls import router as meteo_app_router
+# from gestionUtilisateur.urls import router as user_router
+# from cafe_app.urls import router as cafe_app_router
+# from localisation_app.urls import router as localisation_app_router
+# from societe_app.urls import router as societe_app_router
+# from osint_app.urls import router as osint_app_router
+# from vison_app.urls import router as vison_app_router
+# from starlink_app.urls import router as starlink_app_router
+# from meteo_app.urls import router as meteo_app_router
 
 from rest_framework import routers
 from .schema_views import (
@@ -19,26 +19,26 @@ from .schema_views import (
 )
 
 router=routers.DefaultRouter()
-router.registry.extend(user_router.registry)
-router.registry.extend(cafe_app_router.registry)
-router.registry.extend(localisation_app_router.registry)
-router.registry.extend(societe_app_router.registry)
-router.registry.extend(osint_app_router.registry)
-router.registry.extend(vison_app_router.registry)
-router.registry.extend(starlink_app_router.registry)
-router.registry.extend(meteo_app_router.registry)
+# router.registry.extend(user_router.registry)
+# router.registry.extend(cafe_app_router.registry)
+# router.registry.extend(localisation_app_router.registry)
+# router.registry.extend(societe_app_router.registry)
+# router.registry.extend(osint_app_router.registry)
+# router.registry.extend(vison_app_router.registry)
+# router.registry.extend(starlink_app_router.registry)
+# router.registry.extend(meteo_app_router.registry)
 
 
 urlpatterns = [
-    # path('', include(router.urls)),
-    path('', include('gestionUtilisateur.urls')),
-    path('', include('cafe_app.urls')),
-    path('', include('vison_app.urls')),
-    path('', include('localisation_app.urls')),
-    path('', include('societe_app.urls')),
-    path('', include('osint_app.urls')),
-    path('starlink/', include('starlink_app.urls')),
-    path('meteo/', include('meteo_app.urls')),
+    path('', include(router.urls)),
+    # path('', include('gestionUtilisateur.urls')),
+    # path('', include('cafe_app.urls')),
+    # path('', include('vison_app.urls')),
+    # path('', include('localisation_app.urls')),
+    # path('', include('societe_app.urls')),
+    # path('', include('osint_app.urls')),
+    # path('starlink/', include('starlink_app.urls')),
+    # path('meteo/', include('meteo_app.urls')),
     
     # Documentation API
     path('api/schema/', CustomSpectacularAPIView.as_view(), name='schema'),
