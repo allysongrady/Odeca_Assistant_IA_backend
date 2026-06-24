@@ -323,6 +323,7 @@ urlpatterns = [
     # Fallback avec /stream
     path('telemetry/stream_v2_fallback/', telemetry_stream_view_v2_with_fallback, name='telemetry_stream_v2_fallback'),
     
+    path('api/telemetry-stream/cache/health/', CacheHealthView.as_view(), name='cache_health'),
     # ============================================================
     # 3. CLIENTS - Gestion des clients connectés
     # ============================================================
