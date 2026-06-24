@@ -257,6 +257,39 @@ def telemetry_stream_view_v2(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
+def telemetry_stream_view_v2_function(batch_size=1000,max_linger_ms=5000):
+    """
+    Endpoint proxy pour récupérer les données Starlink.
+    POST /starlink/telemetry/stream_v2/
+    
+    Paramètres optionnels :
+    - batch_size: int (défaut: 1000)
+    - max_linger_ms: int (défaut: 5000)
+    """
+    try:
+        batch_size = batch_size
+        max_linger_ms = max_linger_ms
+        
+        # Limiter pour éviter des temps d'attente trop longs
+        batch_size = min(batch_size, 5000)
+        max_linger_ms = min(max_linger_ms, 30000)
+        
+        data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
+        
+        return data
+        
+    except ValueError as e:
+        return Response(
+            {"error": f"Paramètres invalides: {str(e)}"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    except Exception as e:
+        logger.error(f"Erreur dans telemetry_stream_view_v2: {e}")
+        return Response(
+            {"error": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
 
 @api_view(['POST']) 
 def telemetry_stream_view_v2_001(request):

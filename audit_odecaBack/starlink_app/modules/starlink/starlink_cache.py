@@ -1,15 +1,27 @@
 """
 starlink_cache.py
 -----------------
-Couche de cache et de fusion pour stabiliser les données Starlink.
+Cache stable pour les données Starlink.
 
-Principe :
-  - Un état "golden" est maintenu en mémoire (+ Django cache en backup).
-  - Chaque nouveau batch est mergé dans cet état : on ne supprime jamais
-    un kit vu récemment, on met juste à jour ses données.
-  - Un kit est considéré offline seulement s'il n'a pas été vu depuis
-    OFFLINE_THRESHOLD_SECONDS secondes.
-  - Les vues Django appellent get_stable_data() au lieu de fetch() directement.
+Problème résolu : avec Django runserver ou Gunicorn multi-workers,
+les variables globales Python ne sont PAS partagées entre workers.
+Solution : tout l'état est persisté dans Django cache (Redis/Memcached).
+
+Si vous n'avez pas Redis, ajoutez dans settings.py :
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
+Cela fonctionne en single-process (dev). Pour la prod multi-workers,
+utilisez Redis :
+    pip install django-redis
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": "redis://127.0.0.1:6379/1",
+        }
+    }
 """
 
 import time
@@ -23,27 +35,48 @@ from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
-# ── Tunables ────────────────────────────────────────────────────────────────
+# ── Tunables ─────────────────────────────────────────────────────────────────
 
-STARLINK_ENDPOINT      = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2_001/"
-OFFLINE_THRESHOLD_SECONDS = 120   # Un kit absent depuis 2 min → offline
-CACHE_KEY_STATE        = "starlink_golden_state"
-CACHE_TTL_SECONDS      = 300      # Django cache TTL (backup)
-FETCH_INTERVAL_SECONDS = 20       # Intervalle minimum entre deux fetchs
-MAX_BATCH_SIZE         = 1000
-MAX_LINGER_MS          = 15000
+STARLINK_ENDPOINT         = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2_001/"
+OFFLINE_THRESHOLD_SECONDS = 120    # Kit absent depuis 2 min → marqué offline
+CACHE_TTL_SECONDS         = 600    # TTL Django cache (10 min)
+FETCH_INTERVAL_SECONDS    = 15     # Intervalle minimum entre deux fetchs HTTP
+MAX_BATCH_SIZE            = 1000
+MAX_LINGER_MS             = 15000
 
-# ── État global (in-process) ────────────────────────────────────────────────
+# Clés Django cache
+_KEY_TERMINALS   = "slk_terminals"    # Dict {device_id: terminal}
+_KEY_ROUTERS     = "slk_routers"      # Dict {dish_router_key: router}
+_KEY_IP          = "slk_ip"           # Dict {device_id: ip_alloc}
+_KEY_COLUMNS     = "slk_columns"      # Dict colonnes par type
+_KEY_LAST_FETCH  = "slk_last_fetch"   # float timestamp dernier fetch
+_KEY_FETCH_LOCK  = "slk_fetch_lock"   # verrou distribué (best-effort)
 
-_lock        = threading.Lock()
-_golden_state: Dict = {}          # {device_id: terminal_dict}
-_router_state: Dict = {}          # {f"{dish_id}_{router_id}": router_dict}
-_ip_state: Dict     = {}          # {device_id: ip_alloc_dict}
-_last_fetch: float  = 0.0
-_column_names: Dict = {}          # Sauvegarde des colonnes pour re-parser
+# Verrou local pour éviter les fetchs simultanés dans le même worker
+_local_lock = threading.Lock()
 
 
-# ── Fetch brut ───────────────────────────────────────────────────────────────
+# ── Helpers cache ─────────────────────────────────────────────────────────────
+
+def _cget(key: str, default=None):
+    """Lit depuis Django cache, retourne default si absent."""
+    try:
+        val = cache.get(key)
+        return val if val is not None else default
+    except Exception as e:
+        logger.error("Cache GET error [%s]: %s", key, e)
+        return default
+
+
+def _cset(key: str, value, ttl: int = CACHE_TTL_SECONDS):
+    """Écrit dans Django cache."""
+    try:
+        cache.set(key, value, ttl)
+    except Exception as e:
+        logger.error("Cache SET error [%s]: %s", key, e)
+
+
+# ── Fetch brut ────────────────────────────────────────────────────────────────
 
 def _fetch_raw() -> Optional[Dict]:
     """Appel HTTP vers le proxy Starlink."""
@@ -61,24 +94,23 @@ def _fetch_raw() -> Optional[Dict]:
     return None
 
 
-# ── Parse ────────────────────────────────────────────────────────────────────
+# ── Parse ─────────────────────────────────────────────────────────────────────
 
 def _parse_raw(data: Dict) -> Dict:
-    """
-    Transforme le payload brut en listes typées, exactement comme
-    parse_telemetry_data() dans views.py, mais stocke aussi les colonnes.
-    """
-    global _column_names
-
+    """Transforme le payload brut en listes typées."""
     if not data or "data" not in data:
         return {"user_terminals": [], "routers": [], "ip_allocs": []}
 
     values       = data["data"].get("values", [])
     column_names = data["data"].get("columnNamesByDeviceType", {})
 
-    # Mémoriser les colonnes pour d'éventuels re-parse ultérieurs
+    # Mémoriser les colonnes dans le cache
     if column_names:
-        _column_names.update(column_names)
+        existing = _cget(_KEY_COLUMNS, {})
+        existing.update(column_names)
+        _cset(_KEY_COLUMNS, existing)
+
+    col = _cget(_KEY_COLUMNS, column_names)
 
     result: Dict = {"user_terminals": [], "routers": [], "ip_allocs": []}
 
@@ -88,398 +120,162 @@ def _parse_raw(data: Dict) -> Dict:
         device_type = row[0]
 
         if device_type == "u":
-            obj = {col: (row[i] if i < len(row) else None)
-                   for i, col in enumerate(_column_names.get("u", []))}
+            obj = {c: (row[i] if i < len(row) else None)
+                   for i, c in enumerate(col.get("u", []))}
             result["user_terminals"].append(obj)
 
         elif device_type == "r":
-            obj = {col: (row[i] if i < len(row) else None)
-                   for i, col in enumerate(_column_names.get("r", []))}
+            obj = {c: (row[i] if i < len(row) else None)
+                   for i, c in enumerate(col.get("r", []))}
             result["routers"].append(obj)
 
         elif device_type == "i":
-            obj = {col: (row[i] if i < len(row) else None)
-                   for i, col in enumerate(_column_names.get("i", []))}
+            obj = {c: (row[i] if i < len(row) else None)
+                   for i, c in enumerate(col.get("i", []))}
             result["ip_allocs"].append(obj)
 
     return result
 
 
-# ── Merge ────────────────────────────────────────────────────────────────────
+# ── Merge dans le cache ───────────────────────────────────────────────────────
 
-def _merge_into_state(parsed: Dict) -> None:
+def _merge_into_cache(parsed: Dict) -> None:
     """
-    Merge un batch parsé dans l'état golden.
-    Règle : un enregistrement plus récent (UtcTimestampNs plus grand)
-    remplace l'ancien pour le même DeviceId / clé.
+    Merge un batch parsé dans l'état persisté (Django cache).
+    Un enregistrement plus récent remplace l'ancien pour le même device.
     """
-    global _golden_state, _router_state, _ip_state
+    now = time.time()
 
-    # Terminaux
+    # ── Terminaux ──
+    terminals = _cget(_KEY_TERMINALS, {})
     for terminal in parsed.get("user_terminals", []):
         dev_id = terminal.get("DeviceId")
         if not dev_id:
             continue
-        ts = terminal.get("UtcTimestampNs", 0) or 0
-        existing_ts = (_golden_state.get(dev_id) or {}).get("UtcTimestampNs", 0) or 0
+        ts          = terminal.get("UtcTimestampNs", 0) or 0
+        existing_ts = (terminals.get(dev_id) or {}).get("UtcTimestampNs", 0) or 0
         if ts >= existing_ts:
-            terminal["_seen_at"] = time.time()   # horodatage local
-            _golden_state[dev_id] = terminal
+            terminal["_seen_at"] = now
+            terminals[dev_id]    = terminal
+    _cset(_KEY_TERMINALS, terminals)
 
-    # Routeurs
+    # ── Routeurs ──
+    routers = _cget(_KEY_ROUTERS, {})
     for router in parsed.get("routers", []):
         dish_id   = router.get("DishId")
         router_id = router.get("DeviceId")
         if not dish_id or not router_id:
             continue
-        key = f"{dish_id}_{router_id}"
-        ts  = router.get("UtcTimestampNs", 0) or 0
-        existing_ts = (_router_state.get(key) or {}).get("UtcTimestampNs", 0) or 0
+        key         = f"{dish_id}_{router_id}"
+        ts          = router.get("UtcTimestampNs", 0) or 0
+        existing_ts = (routers.get(key) or {}).get("UtcTimestampNs", 0) or 0
         if ts >= existing_ts:
-            router["_seen_at"] = time.time()
-            _router_state[key] = router
+            router["_seen_at"] = now
+            routers[key]       = router
+    _cset(_KEY_ROUTERS, routers)
 
-    # IP allocs
+    # ── IP allocs ──
+    ip_state = _cget(_KEY_IP, {})
     for ip in parsed.get("ip_allocs", []):
         dev_id = (ip.get("DeviceId") or "").replace("ip-", "")
         if dev_id:
-            ip["_seen_at"] = time.time()
-            _ip_state[dev_id] = ip
+            ip["_seen_at"]  = now
+            ip_state[dev_id] = ip
+    _cset(_KEY_IP, ip_state)
 
 
 # ── Pruning ───────────────────────────────────────────────────────────────────
 
-def _prune_old_entries() -> None:
+def _prune_stale(terminals: Dict) -> Dict:
     """
-    Marque les entrées comme offline si elles n'ont pas été vues
-    depuis OFFLINE_THRESHOLD_SECONDS, mais ne les supprime PAS
-    (elles restent visibles avec status=offline).
+    Marque les terminaux comme stale s'ils n'ont pas été vus depuis
+    OFFLINE_THRESHOLD_SECONDS. Ne les supprime pas (restent visibles offline).
     """
-    now = time.time()
-    cutoff = now - OFFLINE_THRESHOLD_SECONDS
-
-    for terminal in _golden_state.values():
+    cutoff = time.time() - OFFLINE_THRESHOLD_SECONDS
+    for terminal in terminals.values():
         if terminal.get("_seen_at", 0) < cutoff:
-            # Forcer uptime = 0 pour que get_kit_status() retourne offline
             terminal["_stale"] = True
         else:
             terminal.pop("_stale", None)
+    return terminals
 
 
 # ── API publique ──────────────────────────────────────────────────────────────
 
 def refresh_state(force: bool = False) -> bool:
     """
-    Récupère un nouveau batch et le merge dans l'état golden.
-    Retourne True si le fetch a réussi.
+    Récupère un nouveau batch et le merge dans le cache Django.
     Respecte FETCH_INTERVAL_SECONDS pour éviter le flood.
+    Retourne True si le fetch a réussi (ou n'était pas nécessaire).
     """
-    global _last_fetch
+    last_fetch = _cget(_KEY_LAST_FETCH, 0.0)
+    now        = time.time()
 
-    now = time.time()
-    if not force and (now - _last_fetch) < FETCH_INTERVAL_SECONDS:
-        return True   # Pas encore le moment, état déjà frais
+    if not force and (now - last_fetch) < FETCH_INTERVAL_SECONDS:
+        return True  # Données encore fraîches
 
-    raw = _fetch_raw()
-    if not raw:
-        return False
+    # Verrou local (un seul fetch par worker simultanément)
+    if not _local_lock.acquire(blocking=False):
+        return True  # Un autre thread fetche déjà
 
-    parsed = _parse_raw(raw)
-
-    with _lock:
-        _merge_into_state(parsed)
-        _prune_old_entries()
-        _last_fetch = time.time()
-
-    return True
-
-
-def get_stable_data() -> Dict:
-    """
-    Retourne un snapshot de l'état golden, utilisable comme remplacement
-    drop-in de api.fetch() dans toutes les vues.
-
-    Tente un refresh si les données sont périmées ; si le fetch échoue,
-    retourne l'état précédent (dégradé mais stable).
-    """
-    refresh_state()   # No-op si fetch trop récent
-
-    with _lock:
-        # Construire les listes à partir de l'état golden
-        terminals = []
-        for terminal in _golden_state.values():
-            t = dict(terminal)
-            if t.get("_stale"):
-                # Simuler un terminal offline
-                t["Uptime"]        = 0
-                t["SignalQuality"] = 0
-            terminals.append(t)
-
-        # Agréger les routeurs par DishId (garder le plus récent par clé)
-        routers = list(_router_state.values())
-
-        ip_allocs = list(_ip_state.values())
-
-    return {
-        "user_terminals": terminals,
-        "routers":        routers,
-        "ip_allocs":      ip_allocs,
-        "metadata":       {
-            "source":     "golden_state",
-            "last_fetch": datetime.fromtimestamp(_last_fetch).isoformat() if _last_fetch else None,
-            "terminals":  len(terminals),
-            "routers":    len(routers),
-        },
-        "raw_timestamp": datetime.now().isoformat(),
-    }
-
-
-def get_state_info() -> Dict:
-    """Méta-infos sur l'état du cache (utile pour un endpoint /health)."""
-    now = time.time()
-    stale_count = sum(1 for t in _golden_state.values() if t.get("_stale"))
-    return {
-        "total_terminals_cached": len(_golden_state),
-        "stale_terminals":        stale_count,
-        "total_routers_cached":   len(_router_state),
-        "last_fetch_seconds_ago": round(now - _last_fetch, 1) if _last_fetch else None,
-        "fetch_interval":         FETCH_INTERVAL_SECONDS,
-        "offline_threshold":      OFFLINE_THRESHOLD_SECONDS,
-    }
-
-
-# ── Adaptateur StarlinkAPI ────────────────────────────────────────────────────
-# Permet de remplacer StarlinkAPI().fetch() par un simple appel à get_stable_data()
-# sans toucher aux vues existantes.
-"""
-starlink_cache.py
------------------
-Couche de cache et de fusion pour stabiliser les données Starlink.
-
-Principe :
-  - Un état "golden" est maintenu en mémoire (+ Django cache en backup).
-  - Chaque nouveau batch est mergé dans cet état : on ne supprime jamais
-    un kit vu récemment, on met juste à jour ses données.
-  - Un kit est considéré offline seulement s'il n'a pas été vu depuis
-    OFFLINE_THRESHOLD_SECONDS secondes.
-  - Les vues Django appellent get_stable_data() au lieu de fetch() directement.
-"""
-
-import time
-import logging
-import threading
-from datetime import datetime
-from typing import Dict, List, Optional
-
-import requests
-from django.core.cache import cache
-
-logger = logging.getLogger(__name__)
-
-# ── Tunables ────────────────────────────────────────────────────────────────
-
-STARLINK_ENDPOINT      = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2_001/"
-OFFLINE_THRESHOLD_SECONDS = 120   # Un kit absent depuis 2 min → offline
-CACHE_KEY_STATE        = "starlink_golden_state"
-CACHE_TTL_SECONDS      = 300      # Django cache TTL (backup)
-FETCH_INTERVAL_SECONDS = 20       # Intervalle minimum entre deux fetchs
-MAX_BATCH_SIZE         = 1000
-MAX_LINGER_MS          = 15000
-
-# ── État global (in-process) ────────────────────────────────────────────────
-
-_lock        = threading.Lock()
-_golden_state: Dict = {}          # {device_id: terminal_dict}
-_router_state: Dict = {}          # {f"{dish_id}_{router_id}": router_dict}
-_ip_state: Dict     = {}          # {device_id: ip_alloc_dict}
-_last_fetch: float  = 0.0
-_column_names: Dict = {}          # Sauvegarde des colonnes pour re-parser
-
-
-# ── Fetch brut ───────────────────────────────────────────────────────────────
-
-def _fetch_raw() -> Optional[Dict]:
-    """Appel HTTP vers le proxy Starlink."""
     try:
-        resp = requests.post(
-            STARLINK_ENDPOINT,
-            json={"batchSize": MAX_BATCH_SIZE, "maxLingerMs": MAX_LINGER_MS},
-            timeout=35,
+        raw = _fetch_raw()
+        if not raw:
+            return False
+
+        parsed = _parse_raw(raw)
+        _merge_into_cache(parsed)
+
+        # Pruning + sauvegarde
+        terminals = _cget(_KEY_TERMINALS, {})
+        terminals = _prune_stale(terminals)
+        _cset(_KEY_TERMINALS, terminals)
+
+        _cset(_KEY_LAST_FETCH, time.time(), CACHE_TTL_SECONDS)
+        logger.info(
+            "Starlink cache refreshed: %d terminals, %d routers",
+            len(terminals),
+            len(_cget(_KEY_ROUTERS, {})),
         )
-        if resp.status_code == 200:
-            return resp.json()
-        logger.warning("Starlink HTTP %s: %s", resp.status_code, resp.text[:200])
-    except Exception as exc:
-        logger.error("Starlink fetch error: %s", exc)
-    return None
+        return True
 
-
-# ── Parse ────────────────────────────────────────────────────────────────────
-
-def _parse_raw(data: Dict) -> Dict:
-    """
-    Transforme le payload brut en listes typées, exactement comme
-    parse_telemetry_data() dans views.py, mais stocke aussi les colonnes.
-    """
-    global _column_names
-
-    if not data or "data" not in data:
-        return {"user_terminals": [], "routers": [], "ip_allocs": []}
-
-    values       = data["data"].get("values", [])
-    column_names = data["data"].get("columnNamesByDeviceType", {})
-
-    # Mémoriser les colonnes pour d'éventuels re-parse ultérieurs
-    if column_names:
-        _column_names.update(column_names)
-
-    result: Dict = {"user_terminals": [], "routers": [], "ip_allocs": []}
-
-    for row in values:
-        if not row:
-            continue
-        device_type = row[0]
-
-        if device_type == "u":
-            obj = {col: (row[i] if i < len(row) else None)
-                   for i, col in enumerate(_column_names.get("u", []))}
-            result["user_terminals"].append(obj)
-
-        elif device_type == "r":
-            obj = {col: (row[i] if i < len(row) else None)
-                   for i, col in enumerate(_column_names.get("r", []))}
-            result["routers"].append(obj)
-
-        elif device_type == "i":
-            obj = {col: (row[i] if i < len(row) else None)
-                   for i, col in enumerate(_column_names.get("i", []))}
-            result["ip_allocs"].append(obj)
-
-    return result
-
-
-# ── Merge ────────────────────────────────────────────────────────────────────
-
-def _merge_into_state(parsed: Dict) -> None:
-    """
-    Merge un batch parsé dans l'état golden.
-    Règle : un enregistrement plus récent (UtcTimestampNs plus grand)
-    remplace l'ancien pour le même DeviceId / clé.
-    """
-    global _golden_state, _router_state, _ip_state
-
-    # Terminaux
-    for terminal in parsed.get("user_terminals", []):
-        dev_id = terminal.get("DeviceId")
-        if not dev_id:
-            continue
-        ts = terminal.get("UtcTimestampNs", 0) or 0
-        existing_ts = (_golden_state.get(dev_id) or {}).get("UtcTimestampNs", 0) or 0
-        if ts >= existing_ts:
-            terminal["_seen_at"] = time.time()   # horodatage local
-            _golden_state[dev_id] = terminal
-
-    # Routeurs
-    for router in parsed.get("routers", []):
-        dish_id   = router.get("DishId")
-        router_id = router.get("DeviceId")
-        if not dish_id or not router_id:
-            continue
-        key = f"{dish_id}_{router_id}"
-        ts  = router.get("UtcTimestampNs", 0) or 0
-        existing_ts = (_router_state.get(key) or {}).get("UtcTimestampNs", 0) or 0
-        if ts >= existing_ts:
-            router["_seen_at"] = time.time()
-            _router_state[key] = router
-
-    # IP allocs
-    for ip in parsed.get("ip_allocs", []):
-        dev_id = (ip.get("DeviceId") or "").replace("ip-", "")
-        if dev_id:
-            ip["_seen_at"] = time.time()
-            _ip_state[dev_id] = ip
-
-
-# ── Pruning ───────────────────────────────────────────────────────────────────
-
-def _prune_old_entries() -> None:
-    """
-    Marque les entrées comme offline si elles n'ont pas été vues
-    depuis OFFLINE_THRESHOLD_SECONDS, mais ne les supprime PAS
-    (elles restent visibles avec status=offline).
-    """
-    now = time.time()
-    cutoff = now - OFFLINE_THRESHOLD_SECONDS
-
-    for terminal in _golden_state.values():
-        if terminal.get("_seen_at", 0) < cutoff:
-            # Forcer uptime = 0 pour que get_kit_status() retourne offline
-            terminal["_stale"] = True
-        else:
-            terminal.pop("_stale", None)
-
-
-# ── API publique ──────────────────────────────────────────────────────────────
-
-def refresh_state(force: bool = False) -> bool:
-    """
-    Récupère un nouveau batch et le merge dans l'état golden.
-    Retourne True si le fetch a réussi.
-    Respecte FETCH_INTERVAL_SECONDS pour éviter le flood.
-    """
-    global _last_fetch
-
-    now = time.time()
-    if not force and (now - _last_fetch) < FETCH_INTERVAL_SECONDS:
-        return True   # Pas encore le moment, état déjà frais
-
-    raw = _fetch_raw()
-    if not raw:
-        return False
-
-    parsed = _parse_raw(raw)
-
-    with _lock:
-        _merge_into_state(parsed)
-        _prune_old_entries()
-        _last_fetch = time.time()
-
-    return True
+    finally:
+        _local_lock.release()
 
 
 def get_stable_data() -> Dict:
     """
-    Retourne un snapshot de l'état golden, utilisable comme remplacement
-    drop-in de api.fetch() dans toutes les vues.
-
-    Tente un refresh si les données sont périmées ; si le fetch échoue,
-    retourne l'état précédent (dégradé mais stable).
+    Retourne un snapshot de l'état golden depuis Django cache.
+    Tente un refresh si les données sont périmées.
+    Si le fetch échoue, retourne le dernier état connu.
     """
-    refresh_state()   # No-op si fetch trop récent
+    refresh_state()  # No-op si fetch trop récent
 
-    with _lock:
-        # Construire les listes à partir de l'état golden
-        terminals = []
-        for terminal in _golden_state.values():
-            t = dict(terminal)
-            if t.get("_stale"):
-                # Simuler un terminal offline
-                t["Uptime"]        = 0
-                t["SignalQuality"] = 0
-            terminals.append(t)
+    terminals_raw = _cget(_KEY_TERMINALS, {})
+    routers_raw   = _cget(_KEY_ROUTERS, {})
+    ip_raw        = _cget(_KEY_IP, {})
 
-        # Agréger les routeurs par DishId (garder le plus récent par clé)
-        routers = list(_router_state.values())
+    # Construire les listes en appliquant l'état stale
+    terminals = []
+    for terminal in terminals_raw.values():
+        t = dict(terminal)
+        if t.get("_stale"):
+            t["Uptime"]        = 0
+            t["SignalQuality"] = 0
+        terminals.append(t)
 
-        ip_allocs = list(_ip_state.values())
+    routers   = list(routers_raw.values())
+    ip_allocs = list(ip_raw.values())
+
+    last_fetch = _cget(_KEY_LAST_FETCH, 0.0)
 
     return {
         "user_terminals": terminals,
         "routers":        routers,
         "ip_allocs":      ip_allocs,
-        "metadata":       {
-            "source":     "golden_state",
-            "last_fetch": datetime.fromtimestamp(_last_fetch).isoformat() if _last_fetch else None,
+        "metadata": {
+            "source":     "django_cache",
+            "last_fetch": datetime.fromtimestamp(last_fetch).isoformat() if last_fetch else None,
             "terminals":  len(terminals),
             "routers":    len(routers),
         },
@@ -488,19 +284,28 @@ def get_stable_data() -> Dict:
 
 
 def get_state_info() -> Dict:
-    """Méta-infos sur l'état du cache (utile pour un endpoint /health)."""
-    now = time.time()
-    stale_count = sum(1 for t in _golden_state.values() if t.get("_stale"))
+    """Méta-infos sur l'état du cache (utile pour /cache/health/)."""
+    terminals  = _cget(_KEY_TERMINALS, {})
+    routers    = _cget(_KEY_ROUTERS, {})
+    last_fetch = _cget(_KEY_LAST_FETCH, 0.0)
+    now        = time.time()
+
+    stale  = sum(1 for t in terminals.values() if t.get("_stale"))
+    online = sum(
+        1 for t in terminals.values()
+        if not t.get("_stale")
+        and (t.get("Uptime") or 0) > 0
+        and (t.get("SignalQuality") or 0) > 0
+    )
+
     return {
-        "total_terminals_cached": len(_golden_state),
-        "stale_terminals":        stale_count,
-        "total_routers_cached":   len(_router_state),
-        "last_fetch_seconds_ago": round(now - _last_fetch, 1) if _last_fetch else None,
-        "fetch_interval":         FETCH_INTERVAL_SECONDS,
-        "offline_threshold":      OFFLINE_THRESHOLD_SECONDS,
+        "total_terminals_cached": len(terminals),
+        "online_terminals":       online,
+        "stale_terminals":        stale,
+        "total_routers_cached":   len(routers),
+        "last_fetch_seconds_ago": round(now - last_fetch, 1) if last_fetch else None,
+        "fetch_interval_seconds": FETCH_INTERVAL_SECONDS,
+        "offline_threshold_seconds": OFFLINE_THRESHOLD_SECONDS,
+        "cache_backend": str(cache.__class__.__name__),
     }
 
-
-# ── Adaptateur StarlinkAPI ────────────────────────────────────────────────────
-# Permet de remplacer StarlinkAPI().fetch() par un simple appel à get_stable_data()
-# sans toucher aux vues existantes.
