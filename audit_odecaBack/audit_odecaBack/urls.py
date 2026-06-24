@@ -87,7 +87,7 @@ router.registry.extend(meteo_app_router.registry)
 
 urlpatterns = [
     # ── Toutes les routes ViewSet via le router central UNIQUEMENT ─────────────
-    path('', include(router.urls)),
+    # path('', include(router.urls)),
 
     # ── URLs non-router de chaque app (vues custom, auth, webhooks…) ──────────
     # ⚠️  Ces fichiers urls.py d'app NE doivent PAS appeler router.urls eux-mêmes
