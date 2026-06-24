@@ -258,7 +258,7 @@ def telemetry_stream_view_v2(request):
         )
 
 
-@api_view(['POST'])
+@api_view(['GET'])
 def telemetry_stream_view_v2_001(request):
     """Endpoint proxy - Appel direct à l'API Starlink"""
     try:
