@@ -318,7 +318,7 @@ urlpatterns = [
     path('api/telemetry-stream/kits-detail/',KitDetailView1.as_view(), name='kit_detail_info'),
     
     # ✅ Nouvel endpoint utilisant /query (recommandé)
-    path('telemetry/stream_v2/', telemetry_stream_view_v2_001, name='telemetry_stream_v2'),
+    path('telemetry/stream_v2_001/', telemetry_stream_view_v2_001, name='telemetry_stream_v2_001'),
     
     # Fallback avec /stream
     path('telemetry/stream_v2_fallback/', telemetry_stream_view_v2_with_fallback, name='telemetry_stream_v2_fallback'),
