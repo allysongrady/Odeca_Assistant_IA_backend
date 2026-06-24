@@ -15,7 +15,78 @@ logger = logging.getLogger(__name__)
 # IMPORT DU CACHE STABLE
 # ============================================================
 # Assurez-vous que starlink_cache.py est dans le même dossier que views.py
-from .starlink_cache import StableStarlinkAPI, get_state_info, refresh_state
+from .starlink_cache import  *
+
+
+class StableStarlinkAPI:
+    """
+    Remplaçant drop-in de StarlinkAPI qui utilise get_stable_data()
+    au lieu d'un fetch HTTP brut à chaque requête.
+
+    Usage dans les vues :
+        api = StableStarlinkAPI()          # au lieu de StarlinkAPI()
+        data = api.fetch()                 # identique
+        kits = api.get_kits()              # identique
+        ...
+    """
+
+    def __init__(self):
+        self._data: Optional[Dict] = None
+
+    def fetch(self) -> Dict:
+        self._data = get_stable_data()
+        return self._data
+
+    # --- les méthodes ci-dessous délèguent à views.py sans copier la logique ---
+
+    def _ensure_data(self):
+        if not self._data:
+            self.fetch()
+
+    def get_kits(self):
+        self._ensure_data()
+        return get_all_kits_status(self._data)
+
+    def get_online_kits(self):
+        return [k for k in self.get_kits() if k["status"]["online"]]
+
+    def get_offline_kits(self):
+        return [k for k in self.get_kits() if not k["status"]["online"]]
+
+    def get_clients(self):
+        
+        self._ensure_data()
+        return get_clients_statistics(self._data)
+
+    def get_obstructed_kits(self, threshold: float = 5):
+        self._ensure_data()
+        return get_obstructed_kits(self._data, threshold)
+
+    def get_misaligned_kits(self, threshold: float = 0.7):
+        self._ensure_data()
+        return get_misaligned_kits(self._data, threshold)
+
+    def get_kits_with_alerts(self):
+        self._ensure_data()
+        return get_kits_with_alerts(self._data)
+
+    def get_report(self):
+       
+        self._ensure_data()
+        return generate_full_report(self._data)
+
+    def get_daily_report(self):
+        self._ensure_data()
+        return generate_daily_report(self._data)
+
+    def export_csv(self):
+        self._ensure_data()
+        return export_to_csv(self._data)
+
+    def refresh(self):
+        refresh_state(force=True)
+        self._data = None
+        self.fetch()
 
 # ============================================================
 # CONSTANTES
