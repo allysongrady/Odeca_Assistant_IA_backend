@@ -223,7 +223,7 @@ def telemetry_stream_view(request):
 #     data = stream_once(batch_size=batch_size, max_linger_ms=max_linger_ms)
 #     return Response(data, status=status.HTTP_200_OK)
 
-@api_view(['POST'])
+@api_view(['GET'])
 def telemetry_stream_view_v2(request):
     """
     Endpoint proxy pour récupérer les données Starlink.
