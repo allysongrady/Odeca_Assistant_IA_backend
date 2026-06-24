@@ -193,3 +193,84 @@ class StarlinkClient:
         return self._request("POST", path, params=params, json=json)
 
   
+# starlink/views.py
+
+import requests
+import time
+import logging
+from django.core.cache import cache
+
+logger = logging.getLogger(__name__)
+
+class StarlinkDirectClient:
+    """Client direct pour l'API Starlink"""
+    
+    _token = None
+    _token_expiry = 0
+    
+    @classmethod
+    def get_token(cls):
+        """Récupère un token avec cache"""
+        now = time.time()
+        
+        # Cache Django
+        cached = cache.get('starlink_token_direct')
+        if cached:
+            return cached
+        
+        # Cache mémoire
+        if cls._token and cls._token_expiry > now:
+            return cls._token
+        
+        # Nouveau token
+        response = requests.post(
+            'https://starlink.com/api/auth/connect/token',
+            data={
+                'client_id': CLIENT_ID,
+                'client_secret': CLIENT_SECRET,
+                'grant_type': 'client_credentials'
+            }
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            token = data['access_token']
+            expires_in = int(data.get('expires_in', 900))
+            
+            cache.set('starlink_token_direct', token, 840)
+            cls._token = token
+            cls._token_expiry = now + expires_in - 60
+            
+            return token
+        
+        return None
+    
+    @classmethod
+    def get_data(cls):
+        """Récupère les données"""
+        token = cls.get_token()
+        if not token:
+            raise Exception("Token invalide")
+        
+        # Essayer /query
+        try:
+            response = requests.post(
+                'https://starlink.com/api/public/v2/telemetry/query',
+                json={},  # Payload vide
+                headers={'Authorization': f'Bearer {token}'}
+            )
+            if response.status_code == 200:
+                return response.json()
+        except:
+            pass
+        
+        # Fallback sur /stream
+        response = requests.post(
+            'https://starlink.com/api/public/v2/telemetry/stream',
+            json={"batchSize": 1000, "maxLingerMs": 15000},
+            headers={'Authorization': f'Bearer {token}'}
+        )
+        response.raise_for_status()
+        return response.json()
+
+

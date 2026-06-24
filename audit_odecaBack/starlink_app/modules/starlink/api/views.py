@@ -6,7 +6,7 @@ from rest_framework import status
 
 from other_modules.email_config import *
 
-from ..starlink_sdk.client import StarlinkClient
+from ..starlink_sdk.client import *
 from .telemetry import aggregate_router_metrics
 
 from collections import Counter
@@ -257,6 +257,15 @@ def telemetry_stream_view_v2(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
+
+@api_view(['POST'])
+def telemetry_stream_view_v2_001(request):
+    """Endpoint proxy - Appel direct à l'API Starlink"""
+    try:
+        data = StarlinkDirectClient.get_data()
+        return Response(data, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 # ============================================================
 # VERSION AVEC FALLBACK SUR /stream
 # ============================================================
