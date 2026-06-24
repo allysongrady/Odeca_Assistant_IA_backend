@@ -214,7 +214,7 @@ router.register("starlink_faq_infos", StarlinkFaqInfosAPIView, basename="starlin
 
 
 urlpatterns = [
-    path('', include(router.urls)),
+    # path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path("dashboard/starlink-stats/", StarlinkDashboardStatAPIView.as_view()),

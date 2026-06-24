@@ -40,7 +40,7 @@ router.register("vision_glob_pilier",vision_glob_pilierAPIView,basename="vision_
 router.register("vision_glob_objectif",vision_glob_objectifAPIView,basename="vision_glob_objectif")
 router.register("vision_realisation_traitement",vision_realisation_traitementAPIView,basename="vision_realisation_traitement")
 urlpatterns = [
-    path('', include(router.urls)),
+    # path('', include(router.urls)),
 
     path('realisations/statistiques_par_statut/', RealisationStatParStatutAPIView.as_view(), name='realisation-stat-par-statut'),
     path('vision/statistiques_globales/', vision_statut_globalAPIView.as_view(), name='vision_statut_globale'),

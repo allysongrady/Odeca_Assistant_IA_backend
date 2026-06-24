@@ -11,7 +11,7 @@ from rest_framework.decorators import api_view
 
 import logging
 logger = logging.getLogger(__name__)
-from api.views import telemetry_stream_view_v2_function
+from  starlink_app.modules.starlink.api.views import telemetry_stream_view_v2_function
 
 # ============================================================
 # CONSTANTES

@@ -30,7 +30,7 @@ router.registry.extend(meteo_app_router.registry)
 
 
 urlpatterns = [
-    path('', include(router.urls)),
+    # path('', include(router.urls)),
     path('', include('gestionUtilisateur.urls')),
     path('', include('cafe_app.urls')),
     path('', include('vison_app.urls')),
