@@ -16,7 +16,8 @@ logger = logging.getLogger(__name__)
 # CONSTANTES
 # ============================================================
 
-STARLINK_ENDPOINT = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2/"
+# STARLINK_ENDPOINT = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2/"
+STARLINK_ENDPOINT = "https://apps.mediabox.bi:8030/starlink/telemetry/stream_v2_001/"
 
 # Mapping des alertes
 ALERT_MAPPING = {
