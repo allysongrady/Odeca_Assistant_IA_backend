@@ -175,7 +175,7 @@ def service_line_detail_view(request, sl_number):
 @api_view(['GET'])
 def user_terminals_view(request):
     page = int(request.GET.get("page", 0))
-    limit = int(request.GET.get("limit", 50))
+    limit = int(request.GET.get("limit", 100))
     sl = request.GET.get("sl")
     status_filter = request.GET.get("status")
     ut = request.GET.get("ut")
@@ -183,6 +183,79 @@ def user_terminals_view(request):
     data = list_user_terminals(page, limit, sl, status_filter, ut)
     return Response(data)
 
+
+# @api_view(['GET'])
+# def user_terminals_view(request):
+#     page = int(request.GET.get("page", 0))
+#     limit = int(request.GET.get("limit", 100))
+#     sl = request.GET.get("sl")
+#     status_filter = request.GET.get("status")
+#     ut = request.GET.get("ut")
+    
+#     data = list_user_terminals(page, limit, sl, status_filter, ut)
+#     return Response(data)
+
+from urllib.error import HTTPError
+
+@api_view(['GET'])
+def user_terminals_view(request):
+    page = int(request.GET.get("page", 0))
+    limit = int(request.GET.get("limit", 100))
+    sl = request.GET.get("sl")
+    status_filter = request.GET.get("status")
+    ut = request.GET.get("ut")
+    
+    try:
+        data = list_user_terminals(page, limit, sl, status_filter, ut)
+        return Response(data)
+    except HTTPError as e:
+        if e.response.status_code == 429:
+            # En cas d'erreur 429, attendre et réessayer
+            import time
+            time.sleep(5)
+            data = list_user_terminals(page, limit, sl, status_filter, ut)
+            return Response(data)
+        raise e
+
+
+
+# ⭐ NOUVEL ENDPOINT : Récupère TOUS les kits automatiquement
+# @api_view(['GET'])
+# def sync_all_user_terminals(request):
+#     """Synchronise tous les terminaux (gère la pagination automatiquement)"""
+#     import time
+    
+#     client = StarlinkClient()
+#     all_results = []
+#     page = 0
+#     limit = 100
+    
+#     while True:
+#         try:
+#             # Récupérer une page
+#             data = list_user_terminals(page, limit)
+#             content = data.get("content", {})
+#             results = content.get("results", [])
+#             all_results.extend(results)
+            
+#             # Vérifier si c'est la dernière page
+#             if content.get("isLastPage", True):
+#                 break
+            
+#             page += 1
+#             time.sleep(0.5)  # ⏰ Pause de 0.5s entre chaque requête
+            
+#         except Exception as e:
+#             if "429" in str(e):
+#                 print(f"Erreur 429, pause de 5 secondes...")
+#                 time.sleep(5)
+#                 continue
+#             raise e
+    
+#     return Response({
+#         "total": len(all_results),
+#         "terminals": all_results
+#     })
 
 @api_view(['GET'])
 def telemetry_view(request):
