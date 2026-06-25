@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     'vison_app',
     'starlink_app',
     'meteo_app',
+    'nyakiriza_app',
 
 ]
 
@@ -160,7 +161,7 @@ DATABASES = {
         'HOST': DB_HOST,
         'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=starlink,vision,meteo,public',
+            'options': '-c search_path=starlink,vision,meteo,nyakiriza,public',
             'connect_timeout': 10,  # Timeout de connexion
             'keepalives': 1,  # Activer les keepalives TCP
             'keepalives_idle': 30,  # Temps avant premier keepalive

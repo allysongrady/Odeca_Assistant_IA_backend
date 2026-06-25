@@ -79,6 +79,7 @@ from osint_app.urls import router as osint_app_router
 from vison_app.urls import router as vison_app_router
 from starlink_app.urls import router as starlink_app_router
 from meteo_app.urls import router as meteo_app_router
+from nyakiriza_app.urls import router as nyakiriza_app_router
 
 from rest_framework import routers
 from .schema_views import (
@@ -98,6 +99,7 @@ router.registry.extend(localisation_app_router.registry)
 router.registry.extend(societe_app_router.registry)
 router.registry.extend(osint_app_router.registry)
 router.registry.extend(vison_app_router.registry)
+router.registry.extend(nyakiriza_app_router.registry)
 
 # Apps avec préfixe : on enregistre avec le préfixe directement dans le router central
 for prefix, viewset, basename in starlink_app_router.registry:
@@ -118,6 +120,7 @@ urlpatterns = [
     path('',          include('localisation_app.urls')),
     path('',          include('societe_app.urls')),
     path('',          include('osint_app.urls')),
+    path('',          include('nyakiriza_app.urls')),
     path('starlink/', include('starlink_app.urls')),  # vues custom sous /starlink/
     path('meteo/',    include('meteo_app.urls')),     # vues custom sous /meteo/
 
