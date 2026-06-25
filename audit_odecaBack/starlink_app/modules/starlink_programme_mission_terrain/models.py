@@ -39,16 +39,16 @@ class StarlinkProgrammeMissionTerrain(models.Model):
     class Meta:
         db_table = 'starlink_programme_mission_terrain'
         managed = False
-        constraints = [
-            models.CheckConstraint(
-                check=models.Q(date_intervention__gte=models.F('date_declaration')),
-                name='chk_date_intervention'
-            ),
-            models.CheckConstraint(
-                check=models.Q(type_intervention__in=['INSTALLATION', 'SURVEY']),
-                name='chk_type_intervention'
-            ),
-        ]
+        # constraints = [
+        #     models.CheckConstraint(
+        #         check=models.Q(date_intervention__gte=models.F('date_declaration')),
+        #         name='chk_date_intervention'
+        #     ),
+        #     models.CheckConstraint(
+        #         check=models.Q(type_intervention__in=['INSTALLATION', 'SURVEY']),
+        #         name='chk_type_intervention'
+        #     ),
+        # ]
     
     def __str__(self):
         return f"Programme {self.id} - {self.type_intervention} - Client {self.client_id}"

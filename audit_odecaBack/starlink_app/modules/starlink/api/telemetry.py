@@ -7,7 +7,8 @@ from ..starlink_sdk.client import StarlinkClient
 
 
 
-STREAM_PATH = "/public/v2/telemetry/stream"
+# STREAM_PATH = "/public/v2/telemetry/stream"
+STREAM_PATH = "/public/v2/telemetry/query"
 
 
 # --------------------
@@ -74,13 +75,26 @@ def extract_cursor(response: dict):
 # Appel API Starlink
 # --------------------
 
-def stream_once(batch_size: int = 50, cursor: str | None = None) -> dict:
+
+
+# def stream_once(batch_size: int = 1000, max_linger_ms: int = 15000) -> dict:
+#     client = StarlinkClient()
+#     payload = {
+#         "batchSize": batch_size,
+#         "maxLingerMs": max_linger_ms,
+#     }
+#     return client.post(STREAM_PATH, json=payload)
+
+def stream_once(batch_size: int = 1000, max_linger_ms: int = 5000) -> dict:
+    """
+    Récupère les données de télémetry via l'API Starlink.
+    Utilise /query pour des données STABLES (pas d'index de lecture).
+    """
     client = StarlinkClient()
-
-    payload = {"batchSize": batch_size}
-    if cursor:
-        payload["cursor"] = cursor
-
+    payload = {
+        "batchSize": batch_size,
+        "maxLingerMs": max_linger_ms,
+    }
     return client.post(STREAM_PATH, json=payload)
 
 

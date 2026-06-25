@@ -128,7 +128,7 @@ urlpatterns = [
     path("kobo/confirmation-terrain/", kobo_confirmation_terrain, name="kobo_confirmation_terrain"),  # ← nom corrigé (était en doublon)
 
     # Router DRF (tous tes ViewSets + action process_raw_kobo incluse)
-    path('', include(router.urls)),
+    # path('', include(router.urls)),
 
     # API info
     path('health/', alerte_precoce_ai_views.health_check, name='health-check'),

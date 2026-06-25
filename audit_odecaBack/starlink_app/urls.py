@@ -108,6 +108,7 @@ from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
 from starlink_app.modules.starlink_faq_type_question.views import StarlinkFaqTypeQuestionAPIView
 from starlink_app.modules.starlink_faq_infos.views import StarlinkFaqInfosAPIView
 
+from starlink_app.modules.starlink.starlink_api import *
 
 router = routers.DefaultRouter()
 router.register("starlink_installation_equipement_kit", starlink_installation_equipement_kitAPIView)
@@ -213,7 +214,7 @@ router.register("starlink_faq_infos", StarlinkFaqInfosAPIView, basename="starlin
 
 
 urlpatterns = [
-    path('', include(router.urls)),
+    # path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path("dashboard/starlink-stats/", StarlinkDashboardStatAPIView.as_view()),
@@ -273,8 +274,137 @@ urlpatterns = [
     path("telemetry_metrics_view/", telemetry_metrics_view),
     path("telemetry/", telemetry_view),
     path("telemetry/stream/", telemetry_stream_view),
+    path("telemetry/stream_v2/", telemetry_stream_view_v2),
     path("telemetry/collect/", telemetry_collect_view),
     #=====================================
+    
+    #=============================================================================================
+    #=============================================================================================
+ 
+    # ============================================================
+    # 1. ENDPOINT EXISTANT (Données brutes)
+    # ============================================================
+    path('telemetry/stream-new/',TelemetryStreamView.as_view(), name='telemetry_stream'),
+    
+    # ============================================================
+    # 2. KITS - Gestion des kits
+    # ============================================================
+    # Liste de tous les kits avec leurs statuts
+    path('api/telemetry-stream/kits/',KitsListView.as_view(), name='kits_list'),
+    
+    # Statistiques globales des kits
+    path('api/telemetry-stream/kits/stats/',KitsStatsView.as_view(), name='kits_stats'),
+    
+    # Kits en ligne
+    path('api/telemetry-stream/kits/online/',OnlineKitsView.as_view(), name='kits_online'),
+    
+    # Tous les terminaux ET routeurs
+    path('api/telemetry-stream/devices/all/',AllDevicesView.as_view(), name='kits_online'),
+    
+    # Kits hors ligne
+    path('api/telemetry-stream/kits/offline/',OfflineKitsView.as_view(), name='kits_offline'),
+    
+    # Kits avec alertes
+    path('api/telemetry-stream/kits/alerts/',KitsWithAlertsView.as_view(), name='kits_alerts'),
+    
+    # Kits avec obstruction
+    path('api/telemetry-stream/kits/obstructed/',ObstructedKitsView.as_view(), name='kits_obstructed'),
+    
+    # Kits mal alignés
+    path('api/telemetry-stream/kits/misaligned/',MisalignedKitsView.as_view(), name='kits_misaligned'),
+    
+    # Détails d'un kit spécifique
+    path('api/telemetry-stream/kits/<str:device_id>/',KitDetailView.as_view(), name='kit_detail'),
+    path('api/telemetry-stream/kits-detail/',KitDetailView1.as_view(), name='kit_detail_info'),
+    
+    # ✅ Nouvel endpoint utilisant /query (recommandé)
+    path('telemetry/stream_v2_001/', telemetry_stream_view_v2_001, name='telemetry_stream_v2_001'),
+    
+    # Fallback avec /stream
+    path('telemetry/stream_v2_fallback/', telemetry_stream_view_v2_with_fallback, name='telemetry_stream_v2_fallback'),
+    
+    # path('api/telemetry-stream/cache/health/', CacheHealthView.as_view(), name='cache_health'),
+    # ============================================================
+    # 3. CLIENTS - Gestion des clients connectés
+    # ============================================================
+    # Statistiques globales des clients
+    path('api/telemetry-stream/clients/',ClientsStatsView.as_view(), name='clients_stats'),
+    
+    # Clients par kit
+    path('api/telemetry-stream/clients/per-kit/',ClientsPerKitView.as_view(), name='clients_per_kit'),
+    
+    # Clients par kit (format simplifié)
+    path('api/telemetry-stream/clients/summary/',ClientsSummaryView.as_view(), name='clients_summary'),
+    
+    # ============================================================
+    # 4. PERFORMANCE - Métriques de performance
+    # ============================================================
+    # Performance globale
+    path('api/telemetry-stream/performance/',PerformanceView.as_view(), name='performance'),
+    
+    # Classement des kits (top/bottom)
+    path('api/telemetry-stream/performance/ranking/',PerformanceRankingView.as_view(), name='performance_ranking'),
+    
+    # ============================================================
+    # 5. OBSTRUCTION - Gestion de l'obstruction
+    # ============================================================
+    # Statistiques d'obstruction
+    path('api/telemetry-stream/obstruction/stats/',ObstructionStatsView.as_view(), name='obstruction_stats'),
+    
+    # Kits avec obstruction (paramètre threshold)
+    path('api/telemetry-stream/obstruction/kits/',ObstructedKitsView.as_view(), name='obstruction_kits'),
+    
+    # ============================================================
+    # 6. ALIGNEMENT - Gestion de l'alignement
+    # ============================================================
+    # Statistiques d'alignement
+    path('api/telemetry-stream/alignment/stats/',AlignmentStatsView.as_view(), name='alignment_stats'),
+    
+    # Kits mal alignés
+    path('api/telemetry-stream/alignment/misaligned/',MisalignedKitsView.as_view(), name='alignment_misaligned'),
+    
+    # ============================================================
+    # 7. ALERTES - Gestion des alertes
+    # ============================================================
+    # Toutes les alertes
+    path('api/telemetry-stream/alerts/',AlertsView.as_view(), name='alerts_list'),
+    
+    # Statistiques des alertes
+    path('api/telemetry-stream/alerts/stats/',AlertsStatsView.as_view(), name='alerts_stats'),
+    
+    # ============================================================
+    # 8. RAPPORTS - Génération de rapports
+    # ============================================================
+    # Rapport complet
+    path('api/telemetry-stream/reports/full/',FullReportView.as_view(), name='report_full'),
+    
+    # Rapport journalier
+    path('api/telemetry-stream/reports/daily/',DailyReportView.as_view(), name='report_daily'),
+    
+    # Rapport hebdomadaire
+    path('api/telemetry-stream/reports/weekly/',WeeklyReportView.as_view(), name='report_weekly'),
+    
+    # Export CSV
+    path('api/telemetry-stream/reports/export/',ExportDataView.as_view(), name='report_export'),
+    
+    # ============================================================
+    # 9. DASHBOARD - Tableau de bord
+    # ============================================================
+    # Dashboard complet
+    path('api/telemetry-stream/dashboard/',DashboardView.as_view(), name='dashboard'),
+    
+    # Dashboard simplifié (pour mobile)
+    path('api/telemetry-stream/dashboard/summary/',DashboardSummaryView.as_view(), name='dashboard_summary'),
+    
+    # ============================================================
+    # 10. RECOMMANDATIONS - Suggestions d'actions
+    # ============================================================
+    # Recommandations automatiques
+    path('api/telemetry-stream/recommendations/',RecommendationsView.as_view(), name='recommendations'),
+
+    #=============================================================================================
+    #=============================================================================================
+    #=============================================================================================
 
     # Dashboard Starlink
     path('dashboard/', include('starlink_app.modules.dashboard_starlink.urls')),
