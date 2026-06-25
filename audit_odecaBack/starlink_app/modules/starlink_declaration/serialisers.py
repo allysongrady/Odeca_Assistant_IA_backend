@@ -107,11 +107,15 @@ class KitWithClientSerializer(serializers.ModelSerializer):
         model = StarlinkClientKitAbonnement
         fields = '__all__'
 
+
+from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
+
 class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     """Serializer pour la lecture avec relations"""
     declaration_type_id = J_StarlinkDeclarationTypeSerializer(read_only=True)
     declaration_statut_id = J_StarlinkDeclarationStatutSerializer(read_only=True)
-    user_id = AdminUserSimpleSerializer(read_only=True)
+    # user_id = AdminUserSimpleSerializer(read_only=True)
+    user_id = J_AdminUserSerializer2(read_only=True)
     kit_id = KitWithClientSerializer(read_only=True)
     nombre_reponses = serializers.SerializerMethodField()
 
@@ -121,7 +125,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
         expandable_fields = {
             'declaration_type_id': J_StarlinkDeclarationTypeSerializer,
             'declaration_statut_id': J_StarlinkDeclarationStatutSerializer,
-            'user_id': AdminUserSimpleSerializer,
+            'user_id': J_AdminUserSerializer2,
             'created_by': AdminUserSimpleSerializer,
             'kit_id': KitWithClientSerializer,
         }

@@ -154,7 +154,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'declaration_type_id',
         'declaration_statut_id',
         'user_id',
-        'user_id__client_id',
+        'user_id__client_id', 
         'created_by',
         'kit_id',
     ]

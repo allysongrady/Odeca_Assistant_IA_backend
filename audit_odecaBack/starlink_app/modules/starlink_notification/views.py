@@ -250,6 +250,623 @@ class MediaboxInvoiceTemplate(SimpleDocTemplate):
 # ✅ Code nettoyé - Les fonctions dupliquées ont été supprimées
 # generate_proforma_invoice_django, parse_money, format_money sont importées depuis generate_pdf_new.py
 
+def format_money(value):
+    """
+    Formate 1000000 -> '1 000 000'
+    """
+    return f"{value:,.0f}".replace(',', ' ')
+
+
+
+def generate_proforma_invoice_django(data):
+    """
+    Génère une facture proforma au format PDF avec le design exact Mediabox
+
+    Args:
+        data (dict): Dictionnaire contenant toutes les données de la facture
+
+    Returns:
+        ContentFile: Fichier Django prêt à être sauvegardé (ou BytesIO si Django non disponible)
+    """
+
+    buffer = io.BytesIO()
+    doc = MediaboxInvoiceTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=40,
+        leftMargin=40,
+        topMargin=170,  # Plus d'espace pour le header avec background
+        bottomMargin=60
+    )
+
+    # ============ STYLES ============
+    styles = getSampleStyleSheet()
+
+    # Style pour le logo/titre (blanc sur fond gris)
+    logo_style = ParagraphStyle(
+        'LogoStyle',
+        parent=styles['Normal'],
+        fontSize=24,
+        textColor=colors.white,
+        alignment=TA_LEFT,
+        leading=28,
+        fontName='Helvetica-Bold'
+    )
+
+    tagline_style = ParagraphStyle(
+        'TaglineStyle',
+        parent=styles['Normal'],
+        fontSize=11,
+        textColor=colors.white,
+        alignment=TA_LEFT,
+    )
+
+    # Style pour "FACTURE PROFORMA" (orange)
+    title_style = ParagraphStyle(
+        'TitleStyle',
+        parent=styles['Heading1'],
+        fontSize=18,
+        textColor=colors.HexColor('#f58424'),
+        alignment=TA_RIGHT,
+        fontName='Helvetica-Bold',
+        spaceAfter=5
+    )
+
+    # Style pour le numéro de facture (orange)
+    invoice_number_style = ParagraphStyle(
+        'InvoiceNumberStyle',
+        parent=styles['Normal'],
+        fontSize=14,
+        textColor=colors.HexColor('#f58424'),
+        alignment=TA_RIGHT,
+        fontName='Helvetica-Bold'
+    )
+
+    # Style pour la date (blanc)
+    date_style = ParagraphStyle(
+        'DateStyle',
+        parent=styles['Normal'],
+        fontSize=12,
+        textColor=colors.white,
+        alignment=TA_RIGHT,
+        fontName='Helvetica-Bold'
+    )
+
+    # Style pour les en-têtes de section (orange, pas de background)
+    section_header_style = ParagraphStyle(
+        'SectionHeader',
+        parent=styles['Heading2'],
+        fontSize=12,
+        textColor=colors.HexColor('#f58424'),
+        alignment=TA_LEFT,
+        fontName='Helvetica-Bold',
+        spaceAfter=10,
+        spaceBefore=35
+    )
+
+    normal_style = ParagraphStyle(
+        'NormalCustom',
+        parent=styles['Normal'],
+        fontSize=11,
+        leading=12,
+        alignment=TA_JUSTIFY
+    )
+
+
+    story = []
+
+    # ============ EN-TÊTE AVEC BACKGROUND GRIS ============
+    # On utilise un tableau pour positionner le logo et les infos
+    header_content = []
+
+     # ================= HEADER =================
+
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    logo_path = os.path.join(BASE_DIR, "img_syst", "mediabox_logo.png")
+
+    logo_cell = ""
+    if os.path.exists(logo_path):
+        logo_img = RLImage(
+            logo_path,
+            width=150,
+            height=80,
+            kind="proportional"
+        )
+        logo_cell = Table([[logo_img]], colWidths=[120])
+        logo_cell.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+        ]))
+    else:
+        print("❌ logo introuvable :", logo_path)
+
+    title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
+    invoice_num = Paragraph(data['invoice_number'], invoice_number_style)
+    date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
+
+    header_table = Table(
+        [[
+            logo_cell,
+            [title, invoice_num, Spacer(1, 10), date_text]
+        ]],
+        colWidths=[250, 250]
+    )
+
+    header_table.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    story.append(Spacer(1, -130))
+    story.append(header_table)
+    story.append(Spacer(1, 20))
+
+    # ============ IDENTIFICATION DU VENDEUR ============
+    vendor_header = Paragraph('<b>IDENTIFICATION DU VENDEUR</b>', section_header_style)
+    story.append(vendor_header)
+
+    bold_style = ParagraphStyle(
+    name='BoldStyle',
+    fontName='Helvetica-Bold',
+    fontSize=14,
+    textColor=colors.black,
+)
+
+    # Données
+    vendor_info = [
+        [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style), Paragraph('Secteur d\'activités : <b>Informatique</b>', normal_style)],
+        [Paragraph('NIF : <b>4000631509</b>', normal_style), Paragraph('Centre Fiscal : <b>DGC</b>', normal_style)],
+        [Paragraph('Registre de commerce : <b>N° 05887</b>', normal_style), Paragraph('<b>(+257) 76 126 000</b>', normal_style)],
+        [Paragraph('Commune : <b>Mukaza</b>', normal_style), Paragraph('<b>64, Boulevard MWEZI GISABO</b>', normal_style)],
+        [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u> / <u><font color="blue">www.mediabox.bi</font></u>', normal_style), '']
+    ]
+
+    vendor_table = Table(vendor_info, colWidths=[250, 250])
+    vendor_table.setStyle(TableStyle([
+        ('FONTSIZE', (0, 0), (-1, -1), 9),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+        ('TOPPADDING', (0, 0), (-1, -1), 3),
+    ]))
+    story.append(vendor_table)
+    story.append(Spacer(1, 15))
+
+    # ============ IDENTIFICATION DU CLIENT ============
+    client_header = Paragraph('<b>IDENTIFICATION DU CLIENT</b>', section_header_style)
+    story.append(client_header)
+
+    # Créer le tableau des informations client
+    client_info = [
+        [Paragraph(f'Nom : <b>{data["client_name"]}</b>', normal_style), ''],
+        [Paragraph(f'Personne de Contact : <b>{data["client_contact_person"]}</b>', normal_style), ''],
+        # [Paragraph(f'NIF : <b>{data["client_nif"]}</b>', normal_style), ''],
+        # [Paragraph(f'Adresse : <b>{data["client_address"]}</b>', normal_style), ''],
+        [Paragraph(f'Téléphone : <b>{data["client_phone"]}</b>', normal_style), ''],
+        # [Paragraph(f'Code client : <b>{data["client_code"]}</b>', normal_style), ''],
+        [Paragraph(f'E-mail : <u><font color="blue">{data["client_email"]}</font></u>', normal_style), '']
+    ]
+
+    client_table = Table(client_info, colWidths=[250, 250])
+    client_table.setStyle(TableStyle([
+        ('FONTSIZE', (0, 0), (-1, -1), 9),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+        ('TOPPADDING', (0, 0), (-1, -1), 3),
+    ]))
+    story.append(client_table)
+    story.append(Spacer(1, 15))
+
+    # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
+    items_header = [
+        [
+            Paragraph('<b>Site</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),  # ← nouveau
+            Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Prix Total<br/>HTVA / BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>TVA (18%)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>TTC (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER))
+        ]
+    ]
+
+    #Pour la facture ? La tax ott n’a pas de formule c’est 100 milles forfaitaires et
+    # pour le sous total tvac on additionne les totaux des prix tvac
+    #Pour le sous total ttc on additionne le sous total tvac et la tax ott
+
+    items_rows = []
+
+    sous_total = 0.0
+    nombre_lignes = len(data['items'])   # ← nombre d'abonnements
+    taxe_ott = 100000.0 * nombre_lignes
+
+    for item in data['items']:
+        prix_htva = parse_money(item['prix_htva'])
+        prix_ttc = parse_money(item['prix_ttc'])
+        sous_total += prix_ttc
+
+        # ✅ APRÈS : Paragraph avec wrapping automatique
+        cell_style = ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT, wordWrap='LTR')
+
+        items_rows.append([
+            # item['site'],
+            Paragraph(str(item.get('site', '-')), cell_style),
+            item['type_abonnement'],
+            item['nb'],
+            format_money(parse_money(item['prix_bif'])),
+            format_money(prix_htva),
+            format_money(parse_money(item['prix_tva'])),
+            format_money(parse_money(item['prix_ttc']))
+        ])
+
+    total_ttc = sous_total + taxe_ott
+
+    # Formatage pour affichage
+    sous_total_formatted = format_money(sous_total)
+    taxe_ott_formatted = format_money(taxe_ott)
+    total_ttc_formatted = format_money(total_ttc)
+
+    # Styles (meilleure pratique)
+    total_style = ParagraphStyle(
+        'total',
+        fontSize=9,
+        alignment=TA_CENTER
+    )
+
+    total_style_bold = ParagraphStyle(
+        'total_bold',
+        fontSize=10,
+        textColor=colors.white,
+        fontName='Helvetica-Bold',
+        alignment=TA_CENTER
+    )
+
+    # Lignes de totaux
+    items_rows.append([
+        Paragraph('<b>SOUS TOTAL</b>', total_style),
+        '', '', '', '', '',
+        Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
+    ])
+
+    items_rows.append([
+        Paragraph('<b>TAXE OTT</b>', total_style),
+        '', '', '', '', '',
+        Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
+    ])
+
+    items_rows.append([
+        Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
+        '', '', '', '', '',
+        Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
+    ])
+
+
+    items_data = items_header + items_rows
+
+    items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
+    items_table.setStyle(TableStyle([
+        # En-tête (fond noir, texte blanc)
+        ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 9),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+        ('TOPPADDING', (0, 0), (-1, 0), 10),
+
+        # Corps du tableau (fond gris clair)
+        ('BACKGROUND', (0, 1), (-1, -4), colors.HexColor('#E8E8E8')),
+        ('FONTSIZE', (0, 1), (-1, -4), 9),
+        ('ALIGN', (1, 1), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (-1, -4), 0.5, colors.grey),
+        ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+        ('TOPPADDING', (0, 1), (-1, -1), 8),
+
+        # Lignes de totaux (fond gris)
+        ('BACKGROUND', (0, -3), (-1, -3), colors.HexColor('#CCCCCC')),
+        ('BACKGROUND', (0, -2), (-1, -2), colors.HexColor('#CCCCCC')),
+        ('FONTNAME', (0, -3), (-1, -2), 'Helvetica-Bold'),
+
+        # Ligne TOTAL TTC (fond orange, texte blanc)
+        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f58424')),
+        ('TEXTCOLOR', (0, -1), (-1, -1), colors.white),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, -1), (-1, -1), 10),
+
+        # Spans pour les totaux
+        ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
+
+        ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
+    ]))
+
+    story.append(items_table)
+    # story.append(PageBreak())
+    story.append(Spacer(1, 15))
+
+    # ============ PAGE 2: CONDITIONS GÉNÉRALES ============
+    conditions_title = Paragraph('<b>Conditions Générales :</b>', styles['Heading2'])
+    story.append(conditions_title)
+    # story.append(Spacer(1, 10))
+
+    payment_text = f"""
+    Paiement avant prestation des services.<br/>
+    Validité de l'offre : <b>{data['payment_terms']['validity_days']}</b> à partir de <b>la date de l'émission de la facture</b>.<br/>
+    Mode de paiement : {data['payment_terms']['payment_mode']} ouvert à la banque <b>{data['payment_terms']['bank']}</b> au nom de <b>{data['payment_terms']['beneficiary']}</b><br/>
+    {data['payment_terms']['payment_proof']}
+    """
+    story.append(Paragraph(payment_text, normal_style))
+    # story.append(Spacer(1, 15))
+
+    important_note = Paragraph('<b>NOTE D\'INFORMATION IMPORTANTE !!!!!</b>', styles['Heading3'])
+    story.append(important_note)
+    # story.append(Spacer(1, 10))
+
+    subscription_title = Paragraph('<b>Cycle d\'abonnement et facturation :</b>', normal_style)
+    story.append(subscription_title)
+    # story.append(Spacer(1, 5))
+
+    subscription_text = f"""
+    L'abonnement Starlink est mensuel, avec un <b>cycle standard allant {data['subscription_info']['billing_cycle']}</b>.<br/><br/>
+    Toute activation effective du service à une <b>{data['subscription_info']['activation_note']}</b> donne lieu à une <b>facturation au prorata</b>,
+    couvrant uniquement les jours entre la date d'activation et le 13 du mois en cours.<br/><br/>
+    À compter du mois suivant, le plein abonnement mensuel s'applique pour chaque cycle du 14 au 13.
+    """
+    story.append(Paragraph(subscription_text, normal_style))
+    # story.append(Spacer(1, 15))
+
+    bouquets_title = Paragraph('<b>Fonctionnement des bouquets Starlink Type Entreprise</b>', normal_style)
+    story.append(bouquets_title)
+    # story.append(Spacer(1, 5))
+
+    bouquets_text = f"""
+    • Les abonnements Starlink de type <b>Entreprise</b> comprennent un volume de données prioritaires spécialement conçu pour les entreprises
+    et les utilisateurs à forte demande. Ces données prioritaires peuvent atteindre <b>{data['subscription_info']['data_volume']}</b>.
+    Une fois ce volume épuisé, la connexion bascule vers une vitesse pouvant atteindre <b>{data['subscription_info']['speed_down']} en téléchargement
+    et {data['subscription_info']['speed_up']} en téléversement</b>.<br/><br/>
+    • Pour garantir une expérience optimale et éviter l'épuisement des données prioritaires avant la fin du cycle mensuel, nous vous recommandons
+    d'optimiser votre usage en mettant en place un QoS (Quality of Service), en limitant l'accès à certains sites et applications à forte
+    consommation de données, ou en restreignant les usages gourmands en bande passante de certains utilisateurs.
+    """
+    story.append(Paragraph(bouquets_text, normal_style))
+    # story.append(Spacer(1, 50))
+
+    #================SIGNATURE-----------------------
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+    stamp_image_path = os.path.join(
+        BASE_DIR,
+        "img_syst",
+        "singature.png"
+    )
+
+
+    stamp_table = None
+    if os.path.exists(stamp_image_path):
+        stamp = RLImage(
+            stamp_image_path,
+            width=150,
+            height=150,
+            kind='proportional'
+        )
+
+        stamp_table = Table([[stamp]], colWidths=[500])
+        stamp_table.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
+            ('TOPPADDING', (0, 0), (-1, -1), 20),
+        ]))
+
+        story.append(stamp_table)
+    else:
+        print("❌ Signature introuvable :", stamp_image_path)
+
+
+
+    # Construire le PDF
+    doc.build(story)
+
+    buffer.seek(0)
+
+    # Créer un nom de fichier unique
+    filename = f"facture_proforma_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+    # Retourner un ContentFile Django si disponible, sinon BytesIO
+    if DJANGO_AVAILABLE and ContentFile:
+        return ContentFile(buffer.read(), name=filename)
+    else:
+        return buffer
+
+#=====================================
+# def generate_proforma_invoice_django(data):
+#     """
+#     Génère une facture proforma au format PDF avec le design exact Mediabox
+#     """
+
+#     buffer = io.BytesIO()
+#     doc = MediaboxInvoiceTemplate(
+#         buffer,
+#         pagesize=A4,
+#         rightMargin=40,
+#         leftMargin=40,
+#         topMargin=170,
+#         bottomMargin=60
+#     )
+
+#     # ============ STYLES ============
+#     styles = getSampleStyleSheet()
+
+#     logo_style = ParagraphStyle(
+#         'LogoStyle',
+#         parent=styles['Normal'],
+#         fontSize=24,
+#         textColor=colors.white,
+#         alignment=TA_LEFT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     tagline_style = ParagraphStyle(
+#         'TaglineStyle',
+#         parent=styles['Normal'],
+#         fontSize=11,
+#         textColor=colors.white,
+#         alignment=TA_LEFT,
+#     )
+
+#     title_style = ParagraphStyle(
+#         'TitleStyle',
+#         parent=styles['Heading1'],
+#         fontSize=18,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold',
+#     )
+
+#     invoice_number_style = ParagraphStyle(
+#         'InvoiceNumberStyle',
+#         parent=styles['Normal'],
+#         fontSize=14,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     date_style = ParagraphStyle(
+#         'DateStyle',
+#         parent=styles['Normal'],
+#         fontSize=12,
+#         textColor=colors.white,
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     section_header_style = ParagraphStyle(
+#         'SectionHeader',
+#         parent=styles['Heading2'],
+#         fontSize=12,
+#         textColor=colors.HexColor('#f58424'),
+#         fontName='Helvetica-Bold',
+#         spaceAfter=10,
+#         spaceBefore=35
+#     )
+
+#     normal_style = ParagraphStyle(
+#         'NormalCustom',
+#         parent=styles['Normal'],
+#         fontSize=11,
+#         leading=12
+#     )
+
+#     story = []
+
+#     # ================= HEADER =================
+
+#     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+#     logo_path = os.path.join(BASE_DIR, "img_syst", "mediabox_logo.png")
+
+#     logo_cell = ""
+#     if os.path.exists(logo_path):
+#         logo_img = RLImage(
+#             logo_path,
+#             width=150,
+#             height=80,
+#             kind="proportional"
+#         )
+#         logo_cell = Table([[logo_img]], colWidths=[120])
+#         logo_cell.setStyle(TableStyle([
+#             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+#             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+#             ('LEFTPADDING', (0, 0), (-1, -1), 0),
+#             ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+#             ('TOPPADDING', (0, 0), (-1, -1), 0),
+#             ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+#         ]))
+#     else:
+#         print("❌ logo introuvable :", logo_path)
+
+#     title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
+#     invoice_num = Paragraph("MBX 23/01-03/2026", invoice_number_style)
+#     date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
+
+#     header_table = Table(
+#         [[
+#             logo_cell,
+#             [title, invoice_num, Spacer(1, 10), date_text]
+#         ]],
+#         colWidths=[250, 250]
+#     )
+
+#     header_table.setStyle(TableStyle([
+#         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+#         ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+#         ('TOPPADDING', (0, 0), (-1, -1), 0),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+#     ]))
+
+#     story.append(Spacer(1, -130))
+#     story.append(header_table)
+#     story.append(Spacer(1, 20))
+
+#     # ================= IDENTIFICATION DU VENDEUR =================
+#     story.append(Paragraph("<b>IDENTIFICATION DU VENDEUR</b>", section_header_style))
+
+#     vendor_info = [
+#         [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style),
+#          Paragraph("Secteur d'activités : <b>Informatique</b>", normal_style)],
+#         [Paragraph('NIF : <b>4000631509</b>', normal_style),
+#          Paragraph('Centre Fiscal : <b>DGC</b>', normal_style)],
+#         [Paragraph('Registre de commerce : <b>N° 05887</b>', normal_style),
+#          Paragraph('<b>(+257) 76 126 000</b>', normal_style)],
+#         [Paragraph('Commune : <b>Mukaza</b>', normal_style),
+#          Paragraph('<b>64, Boulevard MWEZIGISABO</b>', normal_style)],
+#         [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u>', normal_style), '']
+#     ]
+
+#     vendor_table = Table(vendor_info, colWidths=[250, 250])
+#     vendor_table.setStyle(TableStyle([
+#         ('FONTSIZE', (0, 0), (-1, -1), 9),
+#         ('TOPPADDING', (0, 0), (-1, -1), 3),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+#     ]))
+#     story.append(vendor_table)
+#     story.append(Spacer(1, 15))
+
+#     # ================= SIGNATURE =================
+#     signature_path = os.path.join(BASE_DIR, "img_syst", "singature.png")
+#     if os.path.exists(signature_path):
+#         sign = RLImage(signature_path, width=120, height=60, kind='proportional')
+#         sign_table = Table([[sign]], colWidths=[500])
+#         sign_table.setStyle(TableStyle([
+#             ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+#             ('TOPPADDING', (0, 0), (-1, -1), 20),
+#         ]))
+#         story.append(sign_table)
+#     else:
+#         print("❌ Signature introuvable :", signature_path)
+
+#     # ================= BUILD =================
+#     doc.build(story)
+#     buffer.seek(0)
+
+#     filename = f"facture_proforma_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+#     if DJANGO_AVAILABLE and ContentFile:
+#         return ContentFile(buffer.read(), name=filename)
+#     return buffer
+
+#=====================================
+
+
+
+# # ============ EXEMPLE D'UTILISATION DANS UNE VUE DJANGO ============
+
+# #=================================================================================================
+#=================================================================================================
 from django.db import connection
 
 
@@ -373,7 +990,7 @@ def get_all_service_lines_by_client(client_id,echeance_id):
 def get_one_client_a_notifier(echeance_id,client_id):
     with connection.cursor() as cursor:
         cursor.execute("""
-        SELECT DISTINCT
+            SELECT DISTINCT
                     c.id,
                     trim(c.email) AS email,
                     c.telephone,

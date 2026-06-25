@@ -83,7 +83,7 @@ INSTALLED_APPS = [
     'cafe_app',
     'societe_app',
     'osint_app',
-
+    'django.contrib.postgres',
     'vison_app',
     'starlink_app',
     'meteo_app',
