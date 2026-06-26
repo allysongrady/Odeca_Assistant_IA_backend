@@ -10,8 +10,9 @@ class projectAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_projectSerializer
     filterset_class = projectFilter
     permit_list_expands = [
-    "bailleur_id",
-    "client_id",
-    "statut_id",
-    
+        "bailleur_id",
+        "client_id",
+        "client_id.type_client",
+        "client_id.nature_client_id",
+        "statut_id",
     ]
