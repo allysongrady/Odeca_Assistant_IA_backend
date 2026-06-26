@@ -35,3 +35,14 @@ urlpatterns = [
 # En production : laisser Nginx/Apache servir MEDIA_ROOT directement
 # ──────────────────────────────────────────────────────────────────────────────
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+from rest_framework import routers
+
+from .views import EquipementAPIView, StatutEquipementAPIView, TypeEquipementAPIView
+
+
+router = routers.DefaultRouter()
+router.register("type_equipement", TypeEquipementAPIView, basename="type_equipement")
+router.register("statut_equipement", StatutEquipementAPIView, basename="statut_equipement")
+router.register("equipements", EquipementAPIView, basename="equipements")
+
+urlpatterns = []
