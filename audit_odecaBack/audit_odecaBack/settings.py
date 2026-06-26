@@ -325,3 +325,4 @@ AUDIT_LOG_EXCLUDE_MODELS = [
 
 # Actions à exclure de l'audit (si nécessaire)
 AUDIT_LOG_EXCLUDE_ACTIONS = []
+
