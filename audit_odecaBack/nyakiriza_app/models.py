@@ -1,8 +1,6 @@
 from django.db import models
 
-<<<<<<< HEAD
 # Create your models here.
-=======
 
 class TypeEquipement(models.Model):
     id = models.AutoField(primary_key=True)
@@ -60,4 +58,3 @@ class Equipement(models.Model):
 
     def __str__(self):
         return self.numero_serie or self.device_id or self.numero_kit or f"Equipement {self.id}"
->>>>>>> main
