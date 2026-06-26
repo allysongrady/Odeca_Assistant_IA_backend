@@ -1,9 +1,6 @@
-from django.urls import path, include
-from django.conf import settings
-from django.conf.urls.static import static
+from django.urls import path
 from rest_framework import routers
 from .views import EquipementAPIView, StatutEquipementAPIView, TypeEquipementAPIView
-
 from nyakiriza_app.modules.site_status.views import site_statusAPIView
 from nyakiriza_app.modules.statut_projet.views import statut_projetAPIView
 from nyakiriza_app.modules.type_bailleur.views import type_bailleurAPIView
