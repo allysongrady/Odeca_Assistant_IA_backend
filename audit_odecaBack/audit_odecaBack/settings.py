@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     'vison_app',
     'starlink_app',
     'meteo_app',
+    'nyakiriza_app',
 
 ]
 
@@ -324,3 +325,4 @@ AUDIT_LOG_EXCLUDE_MODELS = [
 
 # Actions à exclure de l'audit (si nécessaire)
 AUDIT_LOG_EXCLUDE_ACTIONS = []
+

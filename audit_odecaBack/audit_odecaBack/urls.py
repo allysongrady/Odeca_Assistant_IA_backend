@@ -79,6 +79,7 @@ from osint_app.urls import router as osint_app_router
 from vison_app.urls import router as vison_app_router
 from starlink_app.urls import router as starlink_app_router
 from meteo_app.urls import router as meteo_app_router
+from nyakiriza_app.urls import router as nyakiriza_app_router
 
 from rest_framework import routers
 from .schema_views import (
@@ -106,6 +107,9 @@ for prefix, viewset, basename in starlink_app_router.registry:
 for prefix, viewset, basename in meteo_app_router.registry:
     router.register(f'meteo/{prefix}', viewset, basename=basename)
 
+for prefix, viewset, basename in nyakiriza_app_router.registry:
+    router.register(f'nyakiriza/{prefix}', viewset, basename=basename)
+
 
 urlpatterns = [
     # ── ViewSets : router central UNIQUEMENT ───────────────────────────────────
@@ -120,6 +124,7 @@ urlpatterns = [
     path('',          include('osint_app.urls')),
     path('starlink/', include('starlink_app.urls')),  # vues custom sous /starlink/
     path('meteo/',    include('meteo_app.urls')),     # vues custom sous /meteo/
+    path('nyakiriza/', include('nyakiriza_app.urls')),
 
     # ── Documentation API ───────────────────────────────────────────────────────
     path('api/schema/', CustomSpectacularAPIView.as_view(),                         name='schema'),
