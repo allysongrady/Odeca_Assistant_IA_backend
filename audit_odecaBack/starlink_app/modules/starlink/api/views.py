@@ -216,9 +216,54 @@ def user_terminals_view(request):
             data = list_user_terminals(page, limit, sl, status_filter, ut)
             return Response(data)
         raise e
+    
+    
 
-
-
+#==============================================================
+# @api_view(['GET'])
+# def get_stock_summary(request):
+#     """Récupère les statistiques pour le dashboard"""
+    
+#     # Appel à votre API existante
+#     data = user_terminals_view(request)
+#     terminals = data.get('results', [])
+    
+#     # Calcul des statistiques
+#     total_kits = len(terminals)
+#     kits_en_stock = [k for k in terminals if k.get('serviceLineNumber') is None]
+#     kits_installes = [k for k in terminals if k.get('serviceLineNumber') is not None]
+    
+#     # Extraire les numéros de série
+#     kit_serials = [k.get('kitSerialNumber') for k in terminals]
+    
+#     return Response({
+#         'statistiques': {
+#             'total': total_kits,
+#             'en_stock': len(kits_en_stock),
+#             'installes': len(kits_installes),
+#             'taux_occupation': round(len(kits_installes) / total_kits * 100, 2) if total_kits > 0 else 0,
+#         },
+#         'kits_en_stock': [
+#             {
+#                 'kitSerialNumber': k.get('kitSerialNumber'),
+#                 'dishSerialNumber': k.get('dishSerialNumber'),
+#                 'userTerminalId': k.get('userTerminalId'),
+#                 'status': 'En stock'
+#             }
+#             for k in kits_en_stock
+#         ],
+#         'kits_installes': [
+#             {
+#                 'kitSerialNumber': k.get('kitSerialNumber'),
+#                 'serviceLineNumber': k.get('serviceLineNumber'),
+#                 'dishSerialNumber': k.get('dishSerialNumber'),
+#                 'status': 'Installé'
+#             }
+#             for k in kits_installes[:10]  # Afficher seulement les 10 premiers
+#         ]
+#     })
+# #==============================================================
+#==============================================================
 # ⭐ NOUVEL ENDPOINT : Récupère TOUS les kits automatiquement
 # @api_view(['GET'])
 # def sync_all_user_terminals(request):
