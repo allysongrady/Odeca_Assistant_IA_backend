@@ -1,10 +1,11 @@
 from django.db import models
 from ..bailleur.models import bailleur
 from ..site_status.models import site_status
+from starlink_app.modules.starlink_client.models import StarlinkClient
 
 class project(models.Model):
     id = models.AutoField(primary_key=True)
-    client_id = models.IntegerField(null=True, blank=True)
+    client_id = models.ForeignKey(StarlinkClient, on_delete=models.SET_NULL, null=True, blank=True, db_column="client_id")
     bailleur_id = models.ForeignKey(bailleur,on_delete=models.SET_NULL,null=True,blank=True,db_column="bailleur_id")
     code = models.CharField(max_length=200, db_column="code")
     name = models.CharField(max_length=200, db_column="name")
@@ -16,10 +17,10 @@ class project(models.Model):
     target_starlink_kits = models.IntegerField(default=0, db_column="target_starlink_kits")
     target_qos_routers = models.IntegerField(default=0, db_column="target_qos_routers")
     budget_amount = models.DecimalField(
-        max_digits=18, 
-        decimal_places=2, 
-        null=True, 
-        blank=True, 
+        max_digits=18,
+        decimal_places=2,
+        null=True,
+        blank=True,
         db_column="budget_amount"
     )
     budget_currency = models.IntegerField(default=1, db_column="budget_currency")
@@ -28,7 +29,7 @@ class project(models.Model):
 
     class Meta:
         db_table = "project"
-        
+
 
     def __str__(self):
         return f"{self.code} - {self.name}"
