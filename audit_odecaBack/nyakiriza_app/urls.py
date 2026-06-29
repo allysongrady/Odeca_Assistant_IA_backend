@@ -8,8 +8,12 @@ from nyakiriza_app.modules.bailleur.views import bailleurAPIView
 from nyakiriza_app.modules.project.views import projectAPIView
 from nyakiriza_app.modules.site_type.views import site_typeAPIView
 from nyakiriza_app.modules.source_energie.views import source_energieAPIView
+from nyakiriza_app.modules.statut_commande.views import StatutCommandeAPIView
+from nyakiriza_app.modules.commande.views import CommandeAPIView
+from nyakiriza_app.modules.mouvement_stock.views import MouvementStockAPIView
+from nyakiriza_app.modules.stock.views import StockAPIView
 
-router=routers.DefaultRouter()
+router = routers.DefaultRouter()
 router.register("site_status", site_statusAPIView)
 router.register("statut_projet", statut_projetAPIView)
 router.register("type_bailleur", type_bailleurAPIView)
@@ -20,11 +24,13 @@ router.register("source_energie", source_energieAPIView)
 router.register("type_equipement", TypeEquipementAPIView, basename="type_equipement")
 router.register("statut_equipement", StatutEquipementAPIView, basename="statut_equipement")
 router.register("equipements", EquipementAPIView, basename="equipements")
+router.register("statut_commande", StatutCommandeAPIView, basename="statut_commande")
+router.register("commande", CommandeAPIView, basename="commande")
+router.register("mouvement_stock", MouvementStockAPIView, basename="mouvement_stock")
+router.register("stock", StockAPIView, basename="stock")
 
 
 urlpatterns = [
     # Kobo webhook
     # path("kobo/observation/", kobo_observation_ingest, name="kobo_observation_ingest"),
-
-
 ]
