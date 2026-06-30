@@ -97,12 +97,17 @@
 #============================================================================
 #============================================================================
 
-import time
 import requests
+import time
 import logging
-from .config import CLIENT_ID, CLIENT_SECRET, TOKEN_URL, API_BASE, validate_env
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
+from requests.exceptions import HTTPError
+from .config import CLIENT_ID, CLIENT_SECRET, TOKEN_URL, API_BASE, validate_env
+
+
+
 
 
 # class StarlinkClient:
@@ -193,13 +198,7 @@ logger = logging.getLogger(__name__)
 #         return self._request("POST", path, params=params, json=json)
 
 
-import time
-import requests
-import logging
-from requests.exceptions import HTTPError
-from .config import CLIENT_ID, CLIENT_SECRET, TOKEN_URL, API_BASE, validate_env
 
-logger = logging.getLogger(__name__)
 
 
 class StarlinkClient:
@@ -357,12 +356,6 @@ class StarlinkClient:
   
 # starlink/views.py
 
-import requests
-import time
-import logging
-from django.core.cache import cache
-
-logger = logging.getLogger(__name__)
 
 class StarlinkDirectClient:
     """Client direct pour l'API Starlink"""
