@@ -597,7 +597,16 @@ def generate_proforma_invoice_django(data):
     story.append(Spacer(1, 15))
 
     # ============ TABLEAU DES RECHARGES ============
+    # Vérifier s'il y a au moins une recharge avec count_OneTimePurchase > 0
+    has_recharges = False
     if data.get('liste_data_recharge') and len(data['liste_data_recharge']) > 0:
+        for recharge in data['liste_data_recharge']:
+            if recharge and isinstance(recharge, dict):
+                if recharge.get('count_OneTimePurchase', 0) > 0:
+                    has_recharges = True
+                    break
+
+    if has_recharges:
         recharges_header_title = Paragraph('<b>TABLEAU DES RECHARGES</b>', section_header_style)
         story.append(recharges_header_title)
         story.append(Spacer(1, 10))
@@ -614,13 +623,16 @@ def generate_proforma_invoice_django(data):
 
         for recharge in data['liste_data_recharge']:
             if recharge and isinstance(recharge, dict):
-                recharges_rows.append([
-                    Paragraph(str(numero_recharge), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
-                    Paragraph(str(recharge.get('site', '-')), ParagraphStyle('c', fontSize=9, alignment=TA_LEFT)),
-                    Paragraph(str(recharge.get('count_OneTimePurchase', 0)), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
-                    Paragraph(str(recharge.get('totalAmountGB_OneTimePurchase', 0)), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
-                ])
-                numero_recharge += 1
+                count = recharge.get('count_OneTimePurchase', 0)
+                # N'afficher que les sites avec des recharges
+                if count > 0:
+                    recharges_rows.append([
+                        Paragraph(str(numero_recharge), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+                        Paragraph(str(recharge.get('site', '-')), ParagraphStyle('c', fontSize=9, alignment=TA_LEFT)),
+                        Paragraph(str(count), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+                        Paragraph(str(recharge.get('totalAmountGB_OneTimePurchase', 0)), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+                    ])
+                    numero_recharge += 1
 
         recharges_data = recharges_header + recharges_rows
         recharges_table = Table(recharges_data, colWidths=[50, 250, 80, 100])
@@ -1839,3 +1851,105 @@ def preview_def(request):
 
     return response
 
+
+
+#==================================================================
+# NOUVEL ENDPOINT: Récupérer les articles et recharges d'un client
+#==================================================================
+@api_view(['GET'])
+def get_client_articles_and_recharges(request):
+    """
+    Endpoint pour récupérer les articles d'un client et ses recharges
+
+    Paramètres GET:
+    - echeance_id: ID de l'échéance
+    - client_id: ID du client
+
+    Retourne:
+    - articles: Liste des articles du client (abonnements)
+    - recharges: Liste des recharges pour chaque service line du client
+    - totaux: Sous-total, taxe OTT et total TTC
+    """
+    try:
+        echeance_id = request.GET.get('echeance_id')
+        client_id = request.GET.get('client_id')
+
+        # Validation des paramètres
+        if not echeance_id or not client_id:
+            return Response(
+                {
+                    "error": "Paramètres requis manquants",
+                    "required_fields": ["echeance_id", "client_id"]
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Récupération des articles du client
+        articles = get_client_articles(echeance_id, client_id)
+
+        if not articles:
+            return Response(
+                {
+                    "message": "Aucun article trouvé pour ce client",
+                    "articles": [],
+                    "recharges": [],
+                    "totaux": {
+                        "sous_total": 0,
+                        "taxe_ott": 0,
+                        "total_ttc": 0
+                    }
+                },
+                status=status.HTTP_200_OK
+            )
+
+        # Récupération des recharges pour chaque service line
+        _list_kits_recharge = []
+        all_service_lines = get_all_service_lines_by_client(client_id, echeance_id)
+
+        if all_service_lines:
+            for element in all_service_lines:
+                # Récupérer toutes les recharges du service line
+                datas_recharge = get_recharges(
+                    element['sl'],
+                    element['client_name'],
+                    element["site"]
+                )
+                if datas_recharge:
+                    _list_kits_recharge.append(datas_recharge)
+
+        # Calcul des totaux
+        taxe_ott = 100000.0 * len(articles)
+        sous_total = 0.0
+
+        for art in articles:
+            prix_ttc = parse_money(art.get('prix_ttc', 0))
+            sous_total += prix_ttc
+
+        total_ttc = sous_total + taxe_ott
+
+        # Formatage de la réponse
+        response_data = {
+            "articles": articles,
+            "recharges": _list_kits_recharge,
+            "totaux": {
+                "sous_total": sous_total,
+                "sous_total_formatted": format_money(sous_total),
+                "taxe_ott": taxe_ott,
+                "taxe_ott_formatted": format_money(taxe_ott),
+                "total_ttc": total_ttc,
+                "total_ttc_formatted": format_money(total_ttc)
+            },
+            "nombre_articles": len(articles),
+            "nombre_recharges": len(_list_kits_recharge)
+        }
+
+        return Response(response_data, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {
+                "error": "Erreur lors de la récupération des données",
+                "details": str(e)
+            },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
