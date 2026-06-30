@@ -297,8 +297,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # }
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "starlink-cache-unique",
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
     }
 }
 # ************************* CONFIGURATION STARLINK API *********************************
