@@ -249,6 +249,14 @@ class MediaboxInvoiceTemplate(SimpleDocTemplate):
 # ✅ Code nettoyé - Les fonctions dupliquées ont été supprimées
 # generate_proforma_invoice_django, parse_money, format_money sont importées depuis generate_pdf_new.py
 
+def parse_money(value):
+    """Convertit '1 000 000' ou '1,000,000' ou 1000000 en float"""
+    try:
+        return float(str(value).replace(' ', '').replace(',', ''))
+    except (ValueError, TypeError):
+        return 0.0
+
+
 def format_money(value):
     """
     Formate 1000000 -> '1 000 000'
