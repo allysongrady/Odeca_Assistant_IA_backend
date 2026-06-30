@@ -9,7 +9,6 @@ from .filter import *
 from starlink_app.modules.starlink_notification_request.models import starlink_notification_request
 from starlink_app.modules.starlink_notification_request.serialisers import I_starlink_notification_requestSerializer
 from other_modules.email_config import *
-from .generate_pdf_new import generate_proforma_invoice_django, parse_money, format_money
 
 #=========================================================================
 class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -249,6 +248,14 @@ class MediaboxInvoiceTemplate(SimpleDocTemplate):
 
 # ✅ Code nettoyé - Les fonctions dupliquées ont été supprimées
 # generate_proforma_invoice_django, parse_money, format_money sont importées depuis generate_pdf_new.py
+
+def parse_money(value):
+    """Convertit '1 000 000' ou '1,000,000' ou 1000000 en float"""
+    try:
+        return float(str(value).replace(' ', '').replace(',', ''))
+    except (ValueError, TypeError):
+        return 0.0
+
 
 def format_money(value):
     """
@@ -588,6 +595,57 @@ def generate_proforma_invoice_django(data):
     story.append(items_table)
     # story.append(PageBreak())
     story.append(Spacer(1, 15))
+
+    # ============ TABLEAU DES RECHARGES ============
+    if data.get('liste_data_recharge') and len(data['liste_data_recharge']) > 0:
+        recharges_header_title = Paragraph('<b>TABLEAU DES RECHARGES</b>', section_header_style)
+        story.append(recharges_header_title)
+        story.append(Spacer(1, 10))
+
+        recharges_header = [[
+            Paragraph('<b>N°</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Kit</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Qté</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+            Paragraph('<b>Total GB</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+        ]]
+
+        recharges_rows = []
+        numero_recharge = 1
+
+        for recharge in data['liste_data_recharge']:
+            if recharge and isinstance(recharge, dict):
+                recharges_rows.append([
+                    Paragraph(str(numero_recharge), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+                    Paragraph(str(recharge.get('site', '-')), ParagraphStyle('c', fontSize=9, alignment=TA_LEFT)),
+                    Paragraph(str(recharge.get('count_OneTimePurchase', 0)), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+                    Paragraph(str(recharge.get('totalAmountGB_OneTimePurchase', 0)), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+                ])
+                numero_recharge += 1
+
+        recharges_data = recharges_header + recharges_rows
+        recharges_table = Table(recharges_data, colWidths=[50, 250, 80, 100])
+
+        recharges_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 9),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+            ('TOPPADDING', (0, 0), (-1, 0), 10),
+
+            ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#E8E8E8')),
+            ('ALIGN', (0, 1), (-1, -1), 'CENTER'),
+            ('FONTSIZE', (0, 1), (-1, -1), 9),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+            ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+            ('TOPPADDING', (0, 1), (-1, -1), 8),
+            ('ALIGN', (1, 1), (1, -1), 'LEFT'),
+        ]))
+
+        story.append(recharges_table)
+        story.append(Spacer(1, 20))
 
     # ============ PAGE 2: CONDITIONS GÉNÉRALES ============
     conditions_title = Paragraph('<b>Conditions Générales :</b>', styles['Heading2'])
@@ -1417,7 +1475,7 @@ def cron_job_notification_client_auto(request):
                 # 'alexis@mediabox.bi',
                 # 'jean.luc@mediabox.bi',
                 # 'chriscedrick4@gmail.com',
-                # 'christa@mediabox.bi',
+                'christa@mediabox.bi',
                 'mushota09@gmail.com',
             ]
 
