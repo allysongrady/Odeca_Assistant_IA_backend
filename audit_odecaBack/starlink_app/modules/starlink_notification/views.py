@@ -553,8 +553,12 @@ def generate_proforma_invoice_django(data):
 
     items_data = items_header + items_rows
 
-    # Calculer le nombre de lignes de données (sans l'en-tête et les 3 lignes de totaux)
-    num_data_rows = len(items_rows) - 3
+    # Calculer les indices corrects
+    # items_data contient : 1 ligne d'en-tête + N lignes de données + 3 lignes de totaux
+    # On veut appliquer le fond gris de la ligne 1 (première ligne après l'en-tête)
+    # jusqu'à la ligne avant les totaux
+    total_rows = len(items_data)  # Nombre total de lignes dans le tableau
+    last_data_row = total_rows - 4  # Dernière ligne de données (avant les 3 lignes de totaux)
 
     items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
     items_table.setStyle(TableStyle([
@@ -568,11 +572,10 @@ def generate_proforma_invoice_django(data):
         ('TOPPADDING', (0, 0), (-1, 0), 10),
 
         # Corps du tableau (fond gris clair) - lignes de données seulement
-        ('BACKGROUND', (0, 1), (-1, num_data_rows), colors.HexColor('#E8E8E8')),
-        ('FONTSIZE', (0, 1), (-1, num_data_rows), 9),
+        ('BACKGROUND', (0, 1), (-1, last_data_row), colors.HexColor('#E8E8E8')),
+        ('FONTSIZE', (0, 1), (-1, last_data_row), 9),
         ('ALIGN', (1, 1), (-1, -1), 'CENTER'),
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('GRID', (0, 0), (-1, num_data_rows), 0.5, colors.grey),
         ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
         ('TOPPADDING', (0, 1), (-1, -1), 8),
 
