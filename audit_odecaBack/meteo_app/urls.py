@@ -157,7 +157,11 @@ urlpatterns = [
     path("send-sms-diffusion/", send_meteo_sms_to_diffusion_list, name="send-sms-diffusion"),
     
     path('api/infrastructures/proches/', InfrastructureProcheAPIView.as_view(), name='infra-proches'),
-    path('api/act_actor/proches/', act_actorAPIView.as_view(), name='infra-proches'),
+    path(
+        'api/act_actor/proches/', 
+        act_actorAPIView.as_view({'get': 'proches'}),  # <--- On lie le GET à ton action custom "proches"
+        name='act-actor-proches'
+    ),
 
 
 ]
