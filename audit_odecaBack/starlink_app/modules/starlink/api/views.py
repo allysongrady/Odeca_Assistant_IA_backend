@@ -118,41 +118,42 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
 
 from django.core.cache import cache
 
-
 @api_view(['GET'])
 def data_usage_view_get_new(request):
     """
-    Vue API pour récupérer les données d'utilisation avec mise en cache
-    pour éviter les erreurs 429 (Too Many Requests).
+    Vue API optimisée avec cache d'erreur pour briser la boucle des 429.
     """
-    # 1. Récupérer les paramètres de la requête
+    # 1. Récupérer et nettoyer les paramètres (On ignore client_id ou les trucs qui bougent)
     service_line_numbers = request.query_params.get("sl", "")
     accountNumber = request.query_params.get("acc", "")
     previous = int(request.query_params.get("previous", 1))
     page = int(request.query_params.get("page", 0))
     limit = int(request.query_params.get("limit", 100))
 
-    # 2. Générer une clé de cache unique basée sur les filtres demandés
+    # 2. Clé de cache stricte
     cache_key = f"starlink_usage_{accountNumber}_{service_line_numbers}_{previous}_{page}_{limit}"
     
-    # 3. Tenter de récupérer les données depuis le cache de Django
+    # 3. Vérification du cache (Renvoie la data OU l'erreur temporaire stockée)
     cached_data = cache.get(cache_key)
     if cached_data:
-        # Si les données sont dans le cache, on les renvoie directement ! (Zéro appel Starlink)
+        if isinstance(cached_data, dict) and cached_data.get("error") == "Too Many Requests":
+            return Response(cached_data, status=status.HTTP_429_TOO_MANY_REQUESTS)
         return Response(cached_data)
 
-    # 4. Si ce n'est pas en cache, on appelle la fonction qui interroge Starlink
+    # 4. Appel Starlink
     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
 
-    # 5. On vérifie si Starlink a renvoyé l'erreur 429 interceptée par le client
+    # 5. SI STARLINK BLOQUE : On met l'erreur en cache pour 60 secondes !
     if isinstance(data, dict) and data.get("error") == "Too Many Requests":
-        # On renvoie l'erreur au front, mais on change le statut HTTP en 429 pour que ce soit propre
+        # On sauvegarde le blocage dans le cache pour ne plus harceler Starlink pendant 1 min
+        cache.set(cache_key, data, timeout=60)
         return Response(data, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
-    # 6. Si la réponse est valide, on la stocke en cache pour 10 minutes (600 secondes)
+    # 6. Si tout est OK, cache normal de 10 minutes
     cache.set(cache_key, data, timeout=600)
 
     return Response(data)
+
 #====================================================================
 #====================================================================
 #====================================================================
