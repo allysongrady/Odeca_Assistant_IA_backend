@@ -553,6 +553,9 @@ def generate_proforma_invoice_django(data):
 
     items_data = items_header + items_rows
 
+    # Calculer le nombre de lignes de données (sans l'en-tête et les 3 lignes de totaux)
+    num_data_rows = len(items_rows) - 3
+
     items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
     items_table.setStyle(TableStyle([
         # En-tête (fond noir, texte blanc)
@@ -564,12 +567,12 @@ def generate_proforma_invoice_django(data):
         ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
         ('TOPPADDING', (0, 0), (-1, 0), 10),
 
-        # Corps du tableau (fond gris clair)
-        ('BACKGROUND', (0, 1), (-1, -4), colors.HexColor('#E8E8E8')),
-        ('FONTSIZE', (0, 1), (-1, -4), 9),
+        # Corps du tableau (fond gris clair) - lignes de données seulement
+        ('BACKGROUND', (0, 1), (-1, num_data_rows), colors.HexColor('#E8E8E8')),
+        ('FONTSIZE', (0, 1), (-1, num_data_rows), 9),
         ('ALIGN', (1, 1), (-1, -1), 'CENTER'),
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('GRID', (0, 0), (-1, -4), 0.5, colors.grey),
+        ('GRID', (0, 0), (-1, num_data_rows), 0.5, colors.grey),
         ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
         ('TOPPADDING', (0, 1), (-1, -1), 8),
 
@@ -585,11 +588,12 @@ def generate_proforma_invoice_django(data):
         ('FONTSIZE', (0, -1), (-1, -1), 10),
 
         # Spans pour les totaux
-        ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
-        ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
-        ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
+        ('SPAN', (0, -3), (5, -3)),
+        ('SPAN', (0, -2), (5, -2)),
+        ('SPAN', (0, -1), (5, -1)),
 
-        ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
+        # Grille pour toutes les lignes
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
     ]))
 
     story.append(items_table)
