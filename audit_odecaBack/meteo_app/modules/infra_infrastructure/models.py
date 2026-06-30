@@ -10,7 +10,7 @@ from ..meteo_infrastructure_type.models import MeteoInfrastructureType
 class InfraInfrastructure(models.Model):
     id = models.BigAutoField(primary_key=True)
 
-    category=models.IntegerField(null=True,db_column="category")
+    category=models.IntegerField(null=True,db_column="category_id")
     infra_type = models.ForeignKey(
         MeteoInfrastructureType,
         on_delete=models.CASCADE,
