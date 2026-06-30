@@ -98,23 +98,51 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
         active_only=True,
     )
 
+# @api_view(['GET'])
+# def data_usage_view_get_new(request):
+#     """
+#     Vue API pour récupérer les données d'utilisation
+#     """
+#     # Récupérer les paramètres de la requête
+#     service_line_numbers = request.query_params.get("sl", None)
+#     accountNumber = request.query_params.get("acc", None)
+#     previous = int(request.query_params.get("previous", 1))
+#     page = int(request.query_params.get("page", 0))
+#     limit = int(request.query_params.get("limit", 100))
+
+
+#     # Récupérer les données
+#     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+
+#     return Response(data)
+
+from django.core.cache import cache
+
 @api_view(['GET'])
 def data_usage_view_get_new(request):
-    """
-    Vue API pour récupérer les données d'utilisation
-    """
-    # Récupérer les paramètres de la requête
-    service_line_numbers = request.query_params.get("sl", None)
-    accountNumber = request.query_params.get("acc", None)
+    service_line_numbers = request.query_params.get("sl", "")
+    accountNumber = request.query_params.get("acc", "")
     previous = int(request.query_params.get("previous", 1))
     page = int(request.query_params.get("page", 0))
     limit = int(request.query_params.get("limit", 100))
 
+    # Générer une clé de cache unique basée sur les filtres de l'utilisateur
+    cache_key = f"starlink_usage_{accountNumber}_{service_line_numbers}_{previous}_{page}_{limit}"
+    
+    # Tenter de récupérer les données depuis le cache de Django
+    cached_data = cache.get(cache_key)
+    if cached_data:
+        return Response(cached_data)
 
-    # Récupérer les données
+    # Si pas en cache, faire la requête à Starlink
     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+    
+    # Si la requête est valide (pas une erreur 429 encapsulée), on la met en cache pour 10 minutes (600 secondes)
+    if isinstance(data, dict) and "error" not in data:
+        cache.set(cache_key, data, timeout=600)
 
     return Response(data)
+
 #====================================================================
 #====================================================================
 #====================================================================
