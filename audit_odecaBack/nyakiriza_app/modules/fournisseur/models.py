@@ -17,7 +17,7 @@ class fournisseur(models.Model):
     email = models.CharField(max_length=150, null=True, blank=True)
     site_web = models.CharField(max_length=200, null=True, blank=True)
 
-    pays_id = models.ForeignKey(syst_pays, on_delete=models.SET_NULL, null=True, blank=True)
+    pays_id = models.ForeignKey(syst_pays, on_delete=models.SET_NULL,db_column="pays_id", null=True, blank=True)
     ville = models.CharField(max_length=100, null=True, blank=True)
     adresse = models.TextField(null=True, blank=True)
 
@@ -25,7 +25,7 @@ class fournisseur(models.Model):
     numero_nif = models.CharField(max_length=100, null=True, blank=True)
 
     mode_paiement = models.CharField(max_length=100, null=True, blank=True)
-    devise_id = models.ForeignKey(devises, on_delete=models.SET_NULL, null=True, blank=True)
+    devise_id = models.ForeignKey(devises, on_delete=models.SET_NULL,db_column="devise_id", null=True, blank=True)
 
     actif = models.BooleanField(default=True)
     created_at = models.DateTimeField()
