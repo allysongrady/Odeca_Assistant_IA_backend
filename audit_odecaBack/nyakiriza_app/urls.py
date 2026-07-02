@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework import routers
 
+from nyakiriza_app.modules.fournisseur.views import fournisseurAPIView
 from nyakiriza_app.modules.devises.views import DeviseAPIView
 from .views import EquipementAPIView, StatutEquipementAPIView, TypeEquipementAPIView
 from nyakiriza_app.modules.site_status.views import site_statusAPIView
@@ -31,6 +32,7 @@ router.register("commande", CommandeAPIView, basename="commande")
 router.register("mouvement_stock", MouvementStockAPIView, basename="mouvement_stock")
 router.register("stock", StockAPIView, basename="stock")
 router.register("devises", DeviseAPIView)
+router.register("fournisseur", fournisseurAPIView)
 
 
 urlpatterns = [

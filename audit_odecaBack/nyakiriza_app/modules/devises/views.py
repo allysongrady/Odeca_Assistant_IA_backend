@@ -6,7 +6,7 @@ from .serialisers import DeviseSerializer
 
 
 class DeviseAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
-    queryset = devises.objects.all().order_by("description")
+    queryset = devises.objects.all().order_by("id")
     serializer_class = DeviseSerializer
     pagination_class = CustomPagination
 
