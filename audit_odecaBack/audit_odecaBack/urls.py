@@ -108,6 +108,9 @@ for prefix, viewset, basename in starlink_app_router.registry:
 
 for prefix, viewset, basename in meteo_app_router.registry:
     router.register(f'meteo/{prefix}', viewset, basename=basename)
+    
+for prefix, viewset, basename in meteo_app_router.registry:
+    router.register(f'nyakiriza/{prefix}', viewset, basename=basename)
 
 # for prefix, viewset, basename in nyakiriza_app_router.registry:
 #     router.register(f'nyakiriza/{prefix}', viewset, basename=basename)
@@ -124,7 +127,7 @@ urlpatterns = [
     path('',          include('localisation_app.urls')),
     path('',          include('societe_app.urls')),
     path('',          include('osint_app.urls')),
-    path('',          include('nyakiriza_app.urls')),
+    path('nyakiriza/',include('nyakiriza_app.urls')),
     path('starlink/', include('starlink_app.urls')),
     path('meteo/',    include('meteo_app.urls')),
 
