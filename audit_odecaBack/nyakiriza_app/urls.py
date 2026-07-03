@@ -15,6 +15,7 @@ from nyakiriza_app.modules.statut_commande.views import StatutCommandeAPIView
 from nyakiriza_app.modules.commande.views import CommandeAPIView
 from nyakiriza_app.modules.mouvement_stock.views import MouvementStockAPIView
 from nyakiriza_app.modules.stock.views import StockAPIView
+from nyakiriza_app.modules.equipements.views import equipementsAPIView
 
 router = routers.DefaultRouter()
 router.register("site_status", site_statusAPIView)
@@ -33,6 +34,7 @@ router.register("mouvement_stock", MouvementStockAPIView, basename="mouvement_st
 router.register("stock", StockAPIView, basename="stock")
 router.register("devises", DeviseAPIView)
 router.register("fournisseur", fournisseurAPIView)
+router.register("equipements", equipementsAPIView)
 
 
 urlpatterns = [

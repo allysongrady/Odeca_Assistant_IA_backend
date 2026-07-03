@@ -334,8 +334,78 @@ def user_terminals_view(request):
             return Response(data)
         raise e
     
-    
+from nyakiriza_app.modules.equipements.models import equipements
 
+@api_view(['GET'])
+def insert_telemetry_in_tb_equipement(request):
+    """
+    Endpoint pour insérer les données de télémétrie dans la table equipements.
+    Version utilisant get_or_create pour plus de simplicité.
+    """
+    try:
+        page = 0
+        limit = 100
+        total_created = 0
+        total_updated = 0
+        
+        for page in range(0, 20):
+            data = list_user_terminals(page, limit, sl=None, status_filter=None, ut=None)
+            
+            if not data.get("content", {}).get("results"):
+                break
+            
+            results = data.get("content", {}).get("results", [])
+            
+            for item in results:
+                # Extraire les données
+                device_id = item.get("userTerminalId")
+                kit_serial = item.get("kitSerialNumber")
+                dish_serial = item.get("dishSerialNumber")
+                service_line = item.get("serviceLineNumber")
+                
+                # Chercher d'abord par device_id (unique)
+                if device_id:
+                    equipement, created = equipements.objects.get_or_create(
+                        device_id=device_id,
+                        defaults={
+                            'numero_kit': kit_serial,
+                            'numero_serie': dish_serial,
+                            'ligne_service': service_line,
+                            'statut_id': 1,
+                            'type_equipement_id': 1,  # À adapter
+                        }
+                    )
+                    
+                    if not created:
+                        # Mettre à jour si nécessaire
+                        needs_update = False
+                        if kit_serial and equipement.numero_kit != kit_serial:
+                            equipement.numero_kit = kit_serial
+                            needs_update = True
+                        if dish_serial and equipement.numero_serie != dish_serial:
+                            equipement.numero_serie = dish_serial
+                            needs_update = True
+                        if service_line and equipement.ligne_service != service_line:
+                            equipement.ligne_service = service_line
+                            needs_update = True
+                        
+                        if needs_update:
+                            equipement.save()
+                            total_updated += 1
+                    else:
+                        total_created += 1
+        
+        return Response({
+            "message": "Données de télémétrie insérées avec succès.",
+            "details": {
+                "total_crees": total_created,
+                "total_mis_a_jour": total_updated
+            }
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Erreur lors de l'insertion des données de télémétrie: {str(e)}")
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 #==============================================================
 # @api_view(['GET'])
 # def get_stock_summary(request):
