@@ -2035,8 +2035,6 @@ def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb
         abonnement: Instance de StarlinkClientKitAbonnement, ou None si non trouvé
     """
     try:
-        print(f"[DEBUG] Recherche abonnement pour client_id={client_id}, service_line={service_line}, per_block_amount_gb={per_block_amount_gb}")
-
         # Chercher d'abord l'abonnement par service_line et client_id
         abonnements = StarlinkClientKitAbonnement.objects.filter(
             client_id=client_id,
