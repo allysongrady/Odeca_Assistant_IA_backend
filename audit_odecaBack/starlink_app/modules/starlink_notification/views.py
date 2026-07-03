@@ -2024,7 +2024,7 @@ def get_client_articles_and_recharges(request):
 #==================================================================
 def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb):
     """
-    Trouve l'abonnement_id correspondant en fonction du perBlockAmountGB
+    Trouve l'abonnement (instance) correspondant en fonction du perBlockAmountGB
 
     Args:
         client_id: ID du client
@@ -2032,7 +2032,7 @@ def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb
         per_block_amount_gb: Valeur perBlockAmountGB depuis les recharges
 
     Returns:
-        abonnement_id: ID de l'abonnement correspondant, ou None si non trouvé
+        abonnement: Instance de StarlinkClientKitAbonnement, ou None si non trouvé
     """
     try:
         # Chercher d'abord l'abonnement par service_line et client_id (abonnements actifs)
@@ -2069,28 +2069,28 @@ def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb
                             description_gb = float(match.group(1))
                             # Comparer avec une tolérance
                             if abs(description_gb - per_block_amount_gb) < 0.1:
-                                return abonnement.id
+                                return abonnement
 
                         # Méthode 2: Vérifier si le per_block_amount_gb est dans le description
                         per_block_str = str(int(per_block_amount_gb))
                         if per_block_str in description:
-                            return abonnement.id
+                            return abonnement
 
                         # Méthode 3: Vérifier les valeurs courantes de GB
                         common_gb_values = [50, 100, 150, 200, 250, 300, 500, 1000]
                         for gb_value in common_gb_values:
                             if str(gb_value) in description and abs(per_block_amount_gb - gb_value) < 1:
-                                return abonnement.id
+                                return abonnement
                 except StarlinkTypeAbonnement.DoesNotExist:
                     continue
 
         # Si aucun abonnement ne correspond exactement, prendre le premier abonnement actif
         first_abonnement = abonnements.filter(statut=1).first()
         if first_abonnement:
-            return first_abonnement.id
+            return first_abonnement
 
         # Sinon, prendre le premier abonnement trouvé
-        return abonnements.first().id
+        return abonnements.first()
 
     except Exception as e:
         print(f"Erreur lors de la recherche de l'abonnement: {e}")
