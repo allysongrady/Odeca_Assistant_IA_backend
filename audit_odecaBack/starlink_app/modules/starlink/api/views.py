@@ -349,7 +349,7 @@ def insert_telemetry_in_tb_equipement(request):
         total_updated = 0
         
         for page in range(0, 20):
-            data = list_user_terminals(page, limit, sl=None, status_filter=None, ut=None)
+            data = list_user_terminals(page, limit, sl=None, status=None, ut=None)
             
             if not data.get("content", {}).get("results"):
                 break
