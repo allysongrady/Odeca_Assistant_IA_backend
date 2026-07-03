@@ -9,6 +9,12 @@ class EntrepotAPIView(FlexFieldsModelViewSet):
     queryset = entrepots.objects.all().order_by("entrepot_id")
     serializer_class = EntrepotSerializer
     pagination_class = CustomPagination
+    permit_list_expands = [
+        'province_id',
+        'commune_id',
+        'zone_id',
+        'colline_id'
+    ]
     filterset_fields = (
         "province_id",
         "commune_id",
