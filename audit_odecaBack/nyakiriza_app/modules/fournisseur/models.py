@@ -28,7 +28,7 @@ class fournisseur(models.Model):
     devise_id = models.ForeignKey(devises, on_delete=models.SET_NULL,db_column="devise_id", null=True, blank=True)
 
     actif = models.BooleanField(default=True)
-    created_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = 'fournisseur'
