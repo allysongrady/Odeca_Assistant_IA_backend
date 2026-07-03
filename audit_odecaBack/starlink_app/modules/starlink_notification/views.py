@@ -1516,94 +1516,94 @@ def cron_job_notification_client_auto(request):
             dateGet=timezone.now()
             date_ech = f"13/{dateGet.month}/{dateGet.year}"
             date_ech_new = date(dateGet.year, dateGet.month, 13)
-            for item_email in get_client:
-                i=i+1
-                if not get_client:
-                    continue
 
-                invoice_number= generate_num_facture()
-                # 🔹 Récupération articles via SQL
-                get_client_id=item_email['id']
-                service_line=item_email['sl']
-                client_name_=item_email['client_name']
+            # for item_email in get_client:
+            #     i=i+1
+            #     if not get_client:
+            #         continue
+            invoice_number= generate_num_facture()
 
-                _list_kits_recharge=[]
+            get_client_id=item_email['id']
+            service_line=item_email['sl']
+            client_name_=item_email['client_name']
 
-                all_sevice_lines=get_all_service_lines_by_client(get_client_id,echeance_id)
-                if all_sevice_lines:
-                    for element in all_sevice_lines:
-                        # RECUPERER TOUTES LES RECHARGE DU SERVICE LINE
-                        datas_recharge= get_recharges(element['sl'],client_name_,element["site"])
-                        if datas_recharge:
-                            _list_kits_recharge.append(datas_recharge)
+            _list_kits_recharge=[]
+
+            all_sevice_lines=get_all_service_lines_by_client(get_client_id,echeance_id)
+            if all_sevice_lines:
+                for element in all_sevice_lines:
+                    # RECUPERER TOUTES LES RECHARGE DU SERVICE LINE
+                    datas_recharge= get_recharges(element['sl'],client_name_,element["site"])
+                    if datas_recharge:
+                        _list_kits_recharge.append(datas_recharge)
 
 
-                articles = get_client_articles(echeance_id,get_client_id)
-                # taxe_ott = 100000.0
-                taxe_ott = 100000.0 * len(articles)
-                total_ttc=0
-                sous_total=0
-                items = []
-                for art in articles:
-                    items.append({
-                        "site": art["site"],
-                        "type_abonnement": art["type_abonnement"],
-                        "nb": art["nb"],
-                        "prix_bif": art["prix_bif"],
-                        "prix_htva": art["prix_htva"],
-                        "prix_tva": art["prix_tva"],
-                        "prix_ttc": art["prix_ttc"],
+            articles = get_client_articles(echeance_id,get_client_id)
+            # taxe_ott = 100000.0
+            taxe_ott = 100000.0 * len(articles)
+            total_ttc=0
+            sous_total=0
+            items = []
+            for art in articles:
+                items.append({
+                    "site": art["site"],
+                    "type_abonnement": art["type_abonnement"],
+                    "nb": art["nb"],
+                    "prix_bif": art["prix_bif"],
+                    "prix_htva": art["prix_htva"],
+                    "prix_tva": art["prix_tva"],
+                    "prix_ttc": art["prix_ttc"],
                     })
-                    prix_ttc = parse_money(art['prix_ttc'])
-                    sous_total += prix_ttc
-                total_ttc = sous_total + taxe_ott
+                prix_ttc = parse_money(art['prix_ttc'])
+                sous_total += prix_ttc
+            total_ttc = sous_total + taxe_ott
 
-                data = {
+            data = {
                     # Infos client (ACCÈS CORRECT)
-                    "client_name": item_email['client_name'] or 'N/A',
-                    "client_contact_person":  'N/A',
-                    "client_nif": 'N/A',
-                    "client_address":  'N/A',
-                    "client_phone": item_email['telephone'] or 'N/A',
-                    "client_code": item_email['code'] or 'N/A',
-                    "client_email": item_email['email'] or 'N/A',
+                "client_name": item_email['client_name'] or 'N/A',
+                "client_contact_person":  'N/A',
+                "client_nif": 'N/A',
+                "client_address":  'N/A',
+                "client_phone": item_email['telephone'] or 'N/A',
+                "client_code": item_email['code'] or 'N/A',
+                "client_email": item_email['email'] or 'N/A',
 
 
-                    "invoice_date": timezone.now().strftime("%d/%m/%Y"),
-                    'invoice_number': invoice_number,
+                "invoice_date": timezone.now().strftime("%d/%m/%Y"),
+                'invoice_number': invoice_number,
 
 
-                    # Articles (depuis la requête SQL)
-                    "items": items,
+                # Articles (depuis la requête SQL)
+                "items": items,
 
-                    # data recharge
-                    "liste_data_recharge": _list_kits_recharge,
+                # data recharge
+                "liste_data_recharge": _list_kits_recharge,
 
-                    # Conditions de paiement
-                    'payment_terms': {
-                        'validity_days': '7 JOURS',
-                        'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
-                        'bank': 'CRDB Bank Burundi',
-                        'beneficiary': 'Mediabox Burundi',
-                        'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
+                # Conditions de paiement
+                'payment_terms': {
+                    'validity_days': '7 JOURS',
+                    'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
+                    'bank': 'CRDB Bank Burundi',
+                    'beneficiary': 'Mediabox Burundi',
+                    'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
                     },
 
                     # Informations abonnement
-                    'subscription_info': {
-                        'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
-                        'activation_note': 'autre date que le 14',
-                        'data_volume': '250 – 300 Mbps',
-                        'speed_down': '1 Mbps',
-                        'speed_up': '0.5 Mbps'
+                'subscription_info': {
+                    'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
+                    'activation_note': 'autre date que le 14',
+                    'data_volume': '250 – 300 Mbps',
+                    'speed_down': '1 Mbps',
+                    'speed_up': '0.5 Mbps'
                     }
                 }
 
 
-                for item in getAllEmail:
+            for item in getAllEmail:
 
-                    pdf_file = generate_proforma_invoice_django(data)
+                pdf_file = generate_proforma_invoice_django(data)
 
-                    context = {
+                context = {
                         # "MESSAGE":message,
                         "EMAIL": item,
                         "TEMPLATE": template,
@@ -1615,22 +1615,22 @@ def cron_job_notification_client_auto(request):
                         "YEAR":timezone.now().year,
                     }
                     # send=True
-                    send = send_email_auto(context)
+                send = send_email_auto(context)
 
 
-                    typFacture=starlink_facture_type.objects.get(id=1)
-                    echeance = StarlinkEcheance.objects.get(id=echeance_id)
+                typFacture=starlink_facture_type.objects.get(id=1)
+                echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
-                if send:
-                    if type_notification==1 :
+            if send:
+                if type_notification==1 :
 
-                        notif=starlink_notification_10_jr_avant.objects.create(
+                    notif=starlink_notification_10_jr_avant.objects.create(
                             message=message_get(item_email['client_name'], date_ech,type_notification),
                             email=item_email['email'],
                             document=pdf_file,
                             id_client_id=item_email['id']
                         )
-                        starlink_facture.objects.create(
+                    starlink_facture.objects.create(
                             date_notification = notif.date_insertion,
                             client_id_id=item_email['id'],
                             date_echeance=date_ech_new,
