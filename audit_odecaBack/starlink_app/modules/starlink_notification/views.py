@@ -1557,8 +1557,8 @@ def cron_job_notification_client_auto(request):
                 _list_kits_recharge = []
                 all_service_lines = get_all_service_lines_by_client(get_client_id, echeance_id)
 
-                # Variable pour stocker l'abonnement_id trouvé
-                abonnement_id_trouve = None
+                # Variable pour stocker l'abonnement trouvé (instance)
+                abonnement_trouve = None
 
                 if all_service_lines:
                     for element in all_service_lines:
@@ -1570,11 +1570,11 @@ def cron_job_notification_client_auto(request):
                         if datas_recharge:
                             _list_kits_recharge.append(datas_recharge)
 
-                            # Chercher l'abonnement_id en fonction des recharges
-                            if not abonnement_id_trouve and datas_recharge.get('RecurringPerBillingCycle'):
+                            # Chercher l'abonnement en fonction des recharges
+                            if not abonnement_trouve and datas_recharge.get('RecurringPerBillingCycle'):
                                 per_block_amount_gb = datas_recharge['RecurringPerBillingCycle'].get('perBlockAmountGB', 0)
                                 if per_block_amount_gb:
-                                    abonnement_id_trouve = trouver_abonnement_par_recharge(
+                                    abonnement_trouve = trouver_abonnement_par_recharge(
                                         get_client_id,
                                         element['sl'],
                                         per_block_amount_gb
@@ -1657,7 +1657,7 @@ def cron_job_notification_client_auto(request):
                     path_facture=pdf_file,
                     type_facture_id=typFacture,
                     statut_id_id=1,
-                    abonnement_id=abonnement_id_trouve,
+                    abonnement_id=abonnement_trouve,  # Instance de StarlinkClientKitAbonnement
                     montant=float(total_ttc),
                     echeance_id=echeance
                 )
