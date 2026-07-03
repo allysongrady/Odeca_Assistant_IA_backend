@@ -2067,7 +2067,7 @@ def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb
 
                         # Pattern pour extraire nombre et unité
                         # Exemples: "Abonnement 500 GB", "Abonnement 1 TB", "Abonnement 4.5 T"
-                        pattern = r'(\d+(?:\.\d+)?)\s*(GB|TB|T|GB?)?'
+                        pattern = r'(\d+(?:\.\d+)?)\s*(GB|TB|T|Go|Mo|KO)?'
                         match = re.search(pattern, description, re.IGNORECASE)
 
                         if match:
