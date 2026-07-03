@@ -1657,7 +1657,7 @@ def cron_job_notification_client_auto(request):
                     path_facture=pdf_file,
                     type_facture_id=typFacture,
                     statut_id_id=1,
-                    abonnement_id=abonnement_trouve,  # Instance de StarlinkClientKitAbonnement
+                    abonnement_id=abonnement_id_trouve,  # Instance de StarlinkClientKitAbonnement
                     montant=float(total_ttc),
                     echeance_id=echeance
                 )
