@@ -15,7 +15,7 @@ class CommandeAPIView(FlexFieldsModelViewSet):
         "date_commande",
         "date_livraison_prevue",
     )
-    search_fields = ("reference", "piece_jointe", "observation")
+    search_fields = ("reference", "observation")
     ordering_fields = (
         "commande_id",
         "reference",
