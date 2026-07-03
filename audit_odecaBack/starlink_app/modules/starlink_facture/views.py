@@ -21,9 +21,9 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "abonnement_id.type_abonnement",
         "abonnement_id.gestionnaire_id",
         "abonnement_id.client_id",
-        # Expands imbriqués pour abonnement_id.client_id
+        # Expands imbriqués pour abonnement_id.client_id (si besoin)
         "abonnement_id.client_id.type_client",
         # Expands imbriqués pour gestionnaire_id dans abonnement
-        "abonnement_id.gestionnaire_id.user_id",
+        "abonnement_id.gestionnaire_id.type_gestionnaire",
     ]
     search_fields = ["num_facture"]
