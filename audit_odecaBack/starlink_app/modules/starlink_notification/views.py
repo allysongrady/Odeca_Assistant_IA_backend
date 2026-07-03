@@ -1104,6 +1104,8 @@ from  starlink_app.modules.starlink_client.models import StarlinkClient
 from  starlink_app.modules.starlink_facture.models import starlink_facture
 from  starlink_app.modules.starlink_echeance.models import StarlinkEcheance
 from  starlink_app.modules.starlink_facture_type.models import starlink_facture_type
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+from starlink_app.modules.starlink_type_abonnement.models import StarlinkTypeAbonnement
 from django.utils import timezone
 
 
@@ -1555,6 +1557,9 @@ def cron_job_notification_client_auto(request):
                 _list_kits_recharge = []
                 all_service_lines = get_all_service_lines_by_client(get_client_id, echeance_id)
 
+                # Variable pour stocker l'abonnement_id trouvé
+                abonnement_id_trouve = None
+
                 if all_service_lines:
                     for element in all_service_lines:
                         datas_recharge = get_recharges(
@@ -1564,6 +1569,16 @@ def cron_job_notification_client_auto(request):
                         )
                         if datas_recharge:
                             _list_kits_recharge.append(datas_recharge)
+
+                            # Chercher l'abonnement_id en fonction des recharges
+                            if not abonnement_id_trouve and datas_recharge.get('RecurringPerBillingCycle'):
+                                per_block_amount_gb = datas_recharge['RecurringPerBillingCycle'].get('perBlockAmountGB', 0)
+                                if per_block_amount_gb:
+                                    abonnement_id_trouve = trouver_abonnement_par_recharge(
+                                        get_client_id,
+                                        element['sl'],
+                                        per_block_amount_gb
+                                    )
 
                 # Calcul des totaux
                 taxe_ott = 100000.0 * len(articles)
@@ -1642,6 +1657,7 @@ def cron_job_notification_client_auto(request):
                     path_facture=pdf_file,
                     type_facture_id=typFacture,
                     statut_id_id=1,
+                    abonnement_id=abonnement_id_trouve,
                     montant=float(total_ttc),
                     echeance_id=echeance
                 )
@@ -2001,3 +2017,81 @@ def get_client_articles_and_recharges(request):
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+#==================================================================
+# Fonction utilitaire: Trouver l'abonnement_id correspondant
+#==================================================================
+def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb):
+    """
+    Trouve l'abonnement_id correspondant en fonction du perBlockAmountGB
+
+    Args:
+        client_id: ID du client
+        service_line: Service line du client
+        per_block_amount_gb: Valeur perBlockAmountGB depuis les recharges
+
+    Returns:
+        abonnement_id: ID de l'abonnement correspondant, ou None si non trouvé
+    """
+    try:
+        # Chercher d'abord l'abonnement par service_line et client_id (abonnements actifs)
+        abonnements = StarlinkClientKitAbonnement.objects.filter(
+            client_id=client_id,
+            service_line=service_line,
+            statut=1  # Abonnement actif seulement
+        )
+
+        if not abonnements.exists():
+            # Si aucun abonnement actif, chercher tous les abonnements
+            abonnements = StarlinkClientKitAbonnement.objects.filter(
+                client_id=client_id,
+                service_line=service_line
+            )
+
+            if not abonnements.exists():
+                return None
+
+        # Pour chaque abonnement, vérifier si le type_abonnement.description correspond
+        # au per_block_amount_gb
+        for abonnement in abonnements:
+            if abonnement.type_abonnement_id:
+                try:
+                    # Récupérer le type d'abonnement
+                    type_abonnement = StarlinkTypeAbonnement.objects.get(id=abonnement.type_abonnement_id)
+                    description = type_abonnement.description
+
+                    if description and per_block_amount_gb:
+                        # Méthode 1: Extraire le nombre du description et comparer
+                        import re
+                        match = re.search(r'(\d+(\.\d+)?)', description)
+                        if match:
+                            description_gb = float(match.group(1))
+                            # Comparer avec une tolérance
+                            if abs(description_gb - per_block_amount_gb) < 0.1:
+                                return abonnement.id
+
+                        # Méthode 2: Vérifier si le per_block_amount_gb est dans le description
+                        per_block_str = str(int(per_block_amount_gb))
+                        if per_block_str in description:
+                            return abonnement.id
+
+                        # Méthode 3: Vérifier les valeurs courantes de GB
+                        common_gb_values = [50, 100, 150, 200, 250, 300, 500, 1000]
+                        for gb_value in common_gb_values:
+                            if str(gb_value) in description and abs(per_block_amount_gb - gb_value) < 1:
+                                return abonnement.id
+                except StarlinkTypeAbonnement.DoesNotExist:
+                    continue
+
+        # Si aucun abonnement ne correspond exactement, prendre le premier abonnement actif
+        first_abonnement = abonnements.filter(statut=1).first()
+        if first_abonnement:
+            return first_abonnement.id
+
+        # Sinon, prendre le premier abonnement trouvé
+        return abonnements.first().id
+
+    except Exception as e:
+        print(f"Erreur lors de la recherche de l'abonnement: {e}")
+        return None
