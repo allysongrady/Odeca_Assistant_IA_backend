@@ -117,42 +117,120 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
 #     return Response(data)
 
 from django.core.cache import cache
+import hashlib
+
+# Configuration
+CACHE_TIMEOUT_ERROR = 60  # 1 minute pour les erreurs
+CACHE_TIMEOUT_SUCCESS = 600  # 10 minutes pour les succès
+GLOBAL_BLOCK_TIMEOUT = 60  # Blocage global
 
 @api_view(['GET'])
 def data_usage_view_get_new(request):
     """
     Vue API optimisée avec cache d'erreur pour briser la boucle des 429.
     """
-    # 1. Récupérer et nettoyer les paramètres (On ignore client_id ou les trucs qui bougent)
+    # 1. Récupérer et nettoyer les paramètres
     service_line_numbers = request.query_params.get("sl", "")
     accountNumber = request.query_params.get("acc", "")
     previous = int(request.query_params.get("previous", 1))
     page = int(request.query_params.get("page", 0))
     limit = int(request.query_params.get("limit", 100))
 
-    # 2. Clé de cache stricte
-    cache_key = f"starlink_usage_{accountNumber}_{service_line_numbers}_{previous}_{page}_{limit}"
+    # 2. Créer une clé de cache robuste
+    # Inclure uniquement les paramètres qui affectent le résultat
+    cache_key_parts = [
+        "starlink_usage",
+        accountNumber,
+        service_line_numbers,
+        previous,
+        # Ne pas inclure page et limit si le résultat est paginé différemment
+        # ou les inclure si nécessaire
+    ]
+    if page != 0 or limit != 100:
+        cache_key_parts.extend([page, limit])
     
-    # 3. Vérification du cache (Renvoie la data OU l'erreur temporaire stockée)
+    cache_key = hashlib.md5("_".join(map(str, cache_key_parts)).encode()).hexdigest()
+    
+    # 3. Vérification du cache
     cached_data = cache.get(cache_key)
-    if cached_data:
+    if cached_data is not None:
+        # Si c'est une erreur 429, retourner avec le bon statut
         if isinstance(cached_data, dict) and cached_data.get("error") == "Too Many Requests":
-            return Response(cached_data, status=status.HTTP_429_TOO_MANY_REQUESTS)
-        return Response(cached_data)
+            # Vérifier si le timeout est dépassé
+            error_time = cached_data.get("timestamp", 0)
+            if time.time() - error_time < CACHE_TIMEOUT_ERROR:
+                return Response(cached_data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+            else:
+                # Supprimer le cache expiré
+                cache.delete(cache_key)
+        else:
+            return Response(cached_data)
 
-    # 4. Appel Starlink
-    data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+    # 4. Appel Starlink avec backoff
+    try:
+        data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+    except Exception as e:
+        # Gestion des erreurs réseau
+        logger.error(f"Erreur lors de l'appel Starlink: {str(e)}")
+        error_data = {
+            "error": "Service Unavailable",
+            "message": "Impossible de contacter l'API Starlink",
+            "timestamp": time.time()
+        }
+        cache.set(cache_key, error_data, timeout=CACHE_TIMEOUT_ERROR)
+        return Response(error_data, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-    # 5. SI STARLINK BLOQUE : On met l'erreur en cache pour 60 secondes !
+    # 5. Gestion de l'erreur 429
     if isinstance(data, dict) and data.get("error") == "Too Many Requests":
-        # On sauvegarde le blocage dans le cache pour ne plus harceler Starlink pendant 1 min
-        cache.set(cache_key, data, timeout=60)
+        # Ajouter un timestamp pour gérer l'expiration
+        data["timestamp"] = time.time()
+        # Utiliser un timeout dynamique basé sur retry-after si disponible
+        timeout = data.get("retry_after_seconds", CACHE_TIMEOUT_ERROR)
+        cache.set(cache_key, data, timeout=timeout)
         return Response(data, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
-    # 6. Si tout est OK, cache normal de 10 minutes
-    cache.set(cache_key, data, timeout=600)
-
+    # 6. Cache normal
+    cache.set(cache_key, data, timeout=CACHE_TIMEOUT_SUCCESS)
     return Response(data)
+
+
+
+
+# @api_view(['GET'])
+# def data_usage_view_get_new(request):
+#     """
+#     Vue API optimisée avec cache d'erreur pour briser la boucle des 429.
+#     """
+#     # 1. Récupérer et nettoyer les paramètres (On ignore client_id ou les trucs qui bougent)
+#     service_line_numbers = request.query_params.get("sl", "")
+#     accountNumber = request.query_params.get("acc", "")
+#     previous = int(request.query_params.get("previous", 1))
+#     page = int(request.query_params.get("page", 0))
+#     limit = int(request.query_params.get("limit", 100))
+
+#     # 2. Clé de cache stricte
+#     cache_key = f"starlink_usage_{accountNumber}_{service_line_numbers}_{previous}_{page}_{limit}"
+    
+#     # 3. Vérification du cache (Renvoie la data OU l'erreur temporaire stockée)
+#     cached_data = cache.get(cache_key)
+#     if cached_data:
+#         if isinstance(cached_data, dict) and cached_data.get("error") == "Too Many Requests":
+#             return Response(cached_data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+#         return Response(cached_data)
+
+#     # 4. Appel Starlink
+#     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+
+#     # 5. SI STARLINK BLOQUE : On met l'erreur en cache pour 60 secondes !
+#     if isinstance(data, dict) and data.get("error") == "Too Many Requests":
+#         # On sauvegarde le blocage dans le cache pour ne plus harceler Starlink pendant 1 min
+#         cache.set(cache_key, data, timeout=60)
+#         return Response(data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+#     # 6. Si tout est OK, cache normal de 10 minutes
+#     cache.set(cache_key, data, timeout=600)
+
+#     return Response(data)
 
 #====================================================================
 #====================================================================

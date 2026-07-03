@@ -1,8 +1,4 @@
-"""
-Author: franssen <franssen@mediabox.bi>
-description: Models for acteurs EWS
-Date: 2026-02-16
-"""
+
 
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django_filters.rest_framework import DjangoFilterBackend
@@ -99,6 +95,134 @@ class act_actorAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         serializer = act_actorDistanceSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+
+    # @action(detail=False, methods=["get"], url_path="proches")
+    # def proches(self, request):
+    #     """
+    #     GET /api/act_actor/proches/?latitude=-3.37&longitude=29.36&radius=20
+    #     """
+
+    #     lat_user = request.query_params.get("latitude")
+    #     lon_user = request.query_params.get("longitude")
+    #     radius_km = request.query_params.get("radius")
+    #     search = request.query_params.get("search", "").strip()
+
+    #     if not lat_user or not lon_user or not radius_km:
+    #         return Response(
+    #             {
+    #                 "error": "Veuillez fournir latitude, longitude et radius."
+    #             },
+    #             status=status.HTTP_400_BAD_REQUEST,
+    #         )
+
+    #     try:
+    #         lat_user = float(lat_user)
+    #         lon_user = float(lon_user)
+    #         radius_km = float(radius_km)
+    #     except ValueError:
+    #         return Response(
+    #             {
+    #                 "error": "Latitude, longitude et radius doivent être numériques."
+    #             },
+    #             status=status.HTTP_400_BAD_REQUEST,
+    #         )
+
+    #     haversine_query = """
+    #         6371 * acos(
+    #             cos(radians(%s))
+    #             * cos(radians(CAST(latitude AS double precision)))
+    #             * cos(radians(CAST(longitude AS double precision)) - radians(%s))
+    #             + sin(radians(%s))
+    #             * sin(radians(CAST(latitude AS double precision)))
+    #         )
+    #     """
+
+    #     sql = f"""
+    #         SELECT *,
+    #             ({haversine_query}) AS distance_km
+    #         FROM meteo.act_actor
+    #         WHERE latitude IS NOT NULL
+    #         AND longitude IS NOT NULL
+    #         AND ({haversine_query}) <= %s
+    #     """
+
+    #     params = [
+    #         lat_user,
+    #         lon_user,
+    #         lat_user,
+    #         lat_user,
+    #         lon_user,
+    #         lat_user,
+    #         radius_km,
+    #     ]
+
+    #     # Recherche
+    #     if search:
+    #         sql += """
+    #         AND (
+    #             LOWER(full_name) LIKE LOWER(%s)
+    #             OR LOWER(first_name) LIKE LOWER(%s)
+    #             OR LOWER(last_name) LIKE LOWER(%s)
+    #             OR LOWER(email) LIKE LOWER(%s)
+    #             OR LOWER(code) LIKE LOWER(%s)
+    #         )
+    #         """
+    #         keyword = f"%{search}%"
+    #         params.extend([keyword] * 5)
+
+    #     # Filtres
+    #     filters = {
+    #         "actor_type_id": "actor_type_id",
+    #         "category_id": "category_id",
+    #         "province_id": "province_id",
+    #         "commune_id": "commune_id",
+    #         "zone_id": "zone_id",
+    #         "colline_id": "colline_id",
+    #         "status": "status",
+    #     }
+
+    #     for param, column in filters.items():
+    #         value = request.query_params.get(param)
+    #         if value:
+    #             sql += f" AND {column} = %s"
+    #             params.append(value)
+
+    #     # Tri
+    #     ordering = request.query_params.get("ordering", "distance_km")
+
+    #     allowed = [
+    #         "distance_km",
+    #         "-distance_km",
+    #         "full_name",
+    #         "-full_name",
+    #         "created_at",
+    #         "-created_at",
+    #         "id",
+    #         "-id",
+    #     ]
+
+    #     if ordering not in allowed:
+    #         ordering = "distance_km"
+
+    #     if ordering.startswith("-"):
+    #         sql += f" ORDER BY {ordering[1:]} DESC"
+    #     else:
+    #         sql += f" ORDER BY {ordering} ASC"
+
+    #     queryset = list(act_actor.objects.raw(sql, params))
+
+    #     page = self.paginate_queryset(queryset)
+
+    #     if page is not None:
+    #         serializer = act_actorDistanceSerializer(page, many=True)
+    #         return self.get_paginated_response(serializer.data)
+
+    #     serializer = act_actorDistanceSerializer(queryset, many=True)
+    #     return Response(serializer.data)
+    
+    
+    
     queryset = act_actor.objects.all().order_by("-id")
     serializer_class_read = act_actorSerializer
     serializer_class_write = Insertact_actorSerializer

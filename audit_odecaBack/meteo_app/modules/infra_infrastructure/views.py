@@ -1,8 +1,4 @@
-"""
-Author : franssen <franssen@mediabox.bi>
-description : Viewsets for meteo infrastructure (infrastructure)
-date : 2026-02-16
-"""
+
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -14,6 +10,15 @@ from cafe_app.utils import CustomPagination, DynamicExpandMixin
 
 from .models import InfraInfrastructure
 from .serializers import *
+from rest_framework.pagination import PageNumberPagination
+
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .models import InfraInfrastructure
+from .serializers import InfraInfrastructureDistanceSerializer
+
 
 
 class InfrastructureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -101,11 +106,11 @@ class InfrastructureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return self.serializer_class_read
 
 
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from .models import InfraInfrastructure
-from .serializers import InfraInfrastructureDistanceSerializer
+
+# class CustomPagination(PageNumberPagination):
+#     page_size = 10  # Nombre d'éléments par page
+#     page_size_query_param = 'page_size'
+
 
 class InfrastructureProcheAPIView(APIView):
     
@@ -159,3 +164,92 @@ class InfrastructureProcheAPIView(APIView):
         # 4. Sérialisation et réponse
         serializer = InfraInfrastructureDistanceSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK) 
+    
+
+
+# class CustomPagination(PageNumberPagination):
+#     page_size = 10
+#     page_size_query_param = "page_size"
+#     max_page_size = 100
+
+
+# class InfrastructureProcheAPIView(APIView):
+
+#     pagination_class = CustomPagination
+
+#     def get(self, request, *args, **kwargs):
+
+#         lat_user = request.query_params.get("latitude")
+#         lon_user = request.query_params.get("longitude")
+#         radius_km = request.query_params.get("radius")
+#         search = request.query_params.get("search", "").strip()
+
+#         if not lat_user or not lon_user or not radius_km:
+#             return Response(
+#                 {
+#                     "error": "Veuillez fournir les paramètres latitude, longitude et radius."
+#                 },
+#                 status=status.HTTP_400_BAD_REQUEST,
+#             )
+
+#         try:
+#             lat_user = float(lat_user)
+#             lon_user = float(lon_user)
+#             radius_km = float(radius_km)
+#         except ValueError:
+#             return Response(
+#                 {"error": "Latitude, longitude et radius doivent être numériques."},
+#                 status=status.HTTP_400_BAD_REQUEST,
+#             )
+
+#         haversine_query = """
+#             6371 * acos(
+#                 cos(radians(%s))
+#                 * cos(radians(CAST(latitude AS double precision)))
+#                 * cos(radians(CAST(longitude AS double precision)) - radians(%s))
+#                 + sin(radians(%s))
+#                 * sin(radians(CAST(latitude AS double precision)))
+#             )
+#         """
+
+#         sql = f"""
+#             SELECT *,
+#                    ({haversine_query}) AS distance_km
+#             FROM meteo.infra_infrastructure
+#             WHERE latitude IS NOT NULL
+#               AND longitude IS NOT NULL
+#               AND ({haversine_query}) <= %s
+#         """
+
+#         params = [
+#             lat_user, lon_user, lat_user,
+#             lat_user, lon_user, lat_user,
+#             radius_km
+#         ]
+
+#         # Recherche sur le nom (à adapter selon votre modèle)
+#         if search:
+#             sql += """
+#                 AND (
+#                     LOWER(nom) LIKE LOWER(%s)
+#                     OR LOWER(code) LIKE LOWER(%s)
+#                     OR LOWER(description) LIKE LOWER(%s)
+#                 )
+#             """
+#             keyword = f"%{search}%"
+#             params.extend([keyword, keyword, keyword])
+
+#         sql += " ORDER BY distance_km ASC"
+
+#         queryset = list(
+#             InfraInfrastructure.objects.raw(sql, params)
+#         )
+
+#         paginator = self.pagination_class()
+#         page = paginator.paginate_queryset(queryset, request)
+
+#         serializer = InfraInfrastructureDistanceSerializer(page, many=True)
+
+#         return paginator.get_paginated_response(serializer.data)   
+    
+    
