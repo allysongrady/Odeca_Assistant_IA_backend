@@ -269,6 +269,7 @@ urlpatterns = [
     path("insert_service_line_to_client_kit_abonnement/", insert_service_line_to_client_kit_abonnement),
     path("service-lines/<str:sl_number>/", service_line_detail_view),
     path("user-terminals/", user_terminals_view),
+    path("insert-user-telemetry-in-tb-equipement/", insert_telemetry_in_tb_equipement),
 
     path("check_api_external_duplicates/", check_api_external_duplicates, name="check_api_external_duplicates"),
     #---------------telemetry endpoints ---------------#
