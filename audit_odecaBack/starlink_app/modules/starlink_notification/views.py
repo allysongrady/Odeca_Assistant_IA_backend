@@ -1483,175 +1483,218 @@ def generate_num_facture():
 def cron_job_notification_client_auto(request):
     try:
         with transaction.atomic():
-            # dataCheck=datetime.now().day
-            # if dataCheck==3:
-            type_notification=1
+            # Configuration
+            type_notification = 1
             getAllEmail = [
-                # 'bimotiva1@gmail.com',
-                # 'martin@mediabox.bi',
-                # 'alexis@mediabox.bi',
-                # 'jean.luc@mediabox.bi',
-                # 'chriscedrick4@gmail.com',
                 'christa@mediabox.bi',
                 'mushota09@gmail.com',
             ]
 
-            #1 Notification — 10 jours avant l’échéance
-            if type_notification==1:
-                template="starlink_notification_10_jr_avant.html"
-                subject="Notification de renouvellement – Abonnement Starlink"
+            # Configuration de la notification
+            if type_notification == 1:
+                template = "starlink_notification_10_jr_avant.html"
+                subject = "Notification de renouvellement – Abonnement Starlink"
 
-
-            # ✅ DÉFINIR AVANT UTILISATION
+            # Récupération de l'échéance
             echeance_id = sql_get_next_echeance_id()
-            email_test='missionrdcbujumbura@gmail.com'
+            echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
-            get_client = get_client_a_notifier(echeance_id)
-            i=0
-            inser=starlink_notification_request.objects.create(
+            # Création de la requête de notification
+            starlink_notification_request.objects.create(
                 echeance_id_id=echeance_id,
                 type_notification_id_id=type_notification,
-                # user_id_id=id_user
             )
-            dateGet=timezone.now()
+
+            dateGet = timezone.now()
             date_ech = f"13/{dateGet.month}/{dateGet.year}"
             date_ech_new = date(dateGet.year, dateGet.month, 13)
 
-            # for item_email in get_client:
-            #     i=i+1
-            #     if not get_client:
-            #         continue
-            invoice_number= generate_num_facture()
+            # Récupération des clients à notifier
+            get_client = get_client_a_notifier(echeance_id)
 
-            get_client_id=item_email['id']
-            service_line=item_email['sl']
-            client_name_=item_email['client_name']
+            if not get_client:
+                return Response(
+                    {"status": "Aucun client à notifier"},
+                    status=status.HTTP_200_OK
+                )
 
-            _list_kits_recharge=[]
+            stats = {
+                "clients_traites": 0,
+                "factures_crees": 0,
+                "mails_envoyes": 0,
+                "clients_deja_factures": 0,
+                "clients_sans_articles": 0
+            }
 
-            all_sevice_lines=get_all_service_lines_by_client(get_client_id,echeance_id)
-            if all_sevice_lines:
-                for element in all_sevice_lines:
-                    # RECUPERER TOUTES LES RECHARGE DU SERVICE LINE
-                    datas_recharge= get_recharges(element['sl'],client_name_,element["site"])
-                    if datas_recharge:
-                        _list_kits_recharge.append(datas_recharge)
+            # Traitement de chaque client
+            for item_email in get_client:
+                stats["clients_traites"] += 1
 
+                # Vérifier si une facture existe déjà pour ce client et cette échéance
+                existing_facture = starlink_facture.objects.filter(
+                    client_id_id=item_email['id'],
+                    echeance_id=echeance
+                ).first()
 
-            articles = get_client_articles(echeance_id,get_client_id)
-            # taxe_ott = 100000.0
-            taxe_ott = 100000.0 * len(articles)
-            total_ttc=0
-            sous_total=0
-            items = []
-            for art in articles:
-                items.append({
-                    "site": art["site"],
-                    "type_abonnement": art["type_abonnement"],
-                    "nb": art["nb"],
-                    "prix_bif": art["prix_bif"],
-                    "prix_htva": art["prix_htva"],
-                    "prix_tva": art["prix_tva"],
-                    "prix_ttc": art["prix_ttc"],
+                # Si la facture existe déjà, passer au client suivant
+                if existing_facture:
+                    stats["clients_deja_factures"] += 1
+                    continue
+
+                # Récupération des articles du client
+                get_client_id = item_email['id']
+                articles = get_client_articles(echeance_id, get_client_id)
+
+                # Vérifier si le client a des articles
+                if not articles:
+                    stats["clients_sans_articles"] += 1
+                    continue  # Pas d'articles, passer au client suivant
+
+                # Récupération des recharges
+                client_name_ = item_email['client_name']
+                _list_kits_recharge = []
+                all_service_lines = get_all_service_lines_by_client(get_client_id, echeance_id)
+
+                if all_service_lines:
+                    for element in all_service_lines:
+                        datas_recharge = get_recharges(
+                            element['sl'],
+                            client_name_,
+                            element["site"]
+                        )
+                        if datas_recharge:
+                            _list_kits_recharge.append(datas_recharge)
+
+                # Calcul des totaux
+                taxe_ott = 100000.0 * len(articles)
+                sous_total = 0.0
+                items = []
+
+                for art in articles:
+                    items.append({
+                        "site": art["site"],
+                        "type_abonnement": art["type_abonnement"],
+                        "nb": art["nb"],
+                        "prix_bif": art["prix_bif"],
+                        "prix_htva": art["prix_htva"],
+                        "prix_tva": art["prix_tva"],
+                        "prix_ttc": art["prix_ttc"],
                     })
-                prix_ttc = parse_money(art['prix_ttc'])
-                sous_total += prix_ttc
-            total_ttc = sous_total + taxe_ott
+                    prix_ttc = parse_money(art['prix_ttc'])
+                    sous_total += prix_ttc
 
-            data = {
-                    # Infos client (ACCÈS CORRECT)
-                "client_name": item_email['client_name'] or 'N/A',
-                "client_contact_person":  'N/A',
-                "client_nif": 'N/A',
-                "client_address":  'N/A',
-                "client_phone": item_email['telephone'] or 'N/A',
-                "client_code": item_email['code'] or 'N/A',
-                "client_email": item_email['email'] or 'N/A',
+                total_ttc = sous_total + taxe_ott
 
+                # Génération du numéro de facture
+                invoice_number = generate_num_facture()
 
-                "invoice_date": timezone.now().strftime("%d/%m/%Y"),
-                'invoice_number': invoice_number,
+                # Préparation des données pour la facture
+                data = {
+                    # Infos client
+                    "client_name": item_email['client_name'] or 'N/A',
+                    "client_contact_person": 'N/A',
+                    "client_nif": 'N/A',
+                    "client_address": 'N/A',
+                    "client_phone": item_email['telephone'] or 'N/A',
+                    "client_code": item_email['code'] or 'N/A',
+                    "client_email": item_email['email'] or 'N/A',
 
+                    "invoice_date": timezone.now().strftime("%d/%m/%Y"),
+                    'invoice_number': invoice_number,
 
-                # Articles (depuis la requête SQL)
-                "items": items,
+                    # Articles
+                    "items": items,
 
-                # data recharge
-                "liste_data_recharge": _list_kits_recharge,
+                    # Recharges
+                    "liste_data_recharge": _list_kits_recharge,
 
-                # Conditions de paiement
-                'payment_terms': {
-                    'validity_days': '7 JOURS',
-                    'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
-                    'bank': 'CRDB Bank Burundi',
-                    'beneficiary': 'Mediabox Burundi',
-                    'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
+                    # Conditions de paiement
+                    'payment_terms': {
+                        'validity_days': '7 JOURS',
+                        'payment_mode': 'Versement ou Virement bancaire au compte 0150801638106',
+                        'bank': 'CRDB Bank Burundi',
+                        'beneficiary': 'Mediabox Burundi',
+                        'payment_proof': 'Dépôt de la preuve de paiement après paiement.'
                     },
 
                     # Informations abonnement
-                'subscription_info': {
-                    'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
-                    'activation_note': 'autre date que le 14',
-                    'data_volume': '250 – 300 Mbps',
-                    'speed_down': '1 Mbps',
-                    'speed_up': '0.5 Mbps'
+                    'subscription_info': {
+                        'billing_cycle': 'du 14 du mois en cours au 13 du mois suivant',
+                        'activation_note': 'autre date que le 14',
+                        'data_volume': '250 – 300 Mbps',
+                        'speed_down': '1 Mbps',
+                        'speed_up': '0.5 Mbps'
                     }
                 }
 
-
-            for item in getAllEmail:
-
+                # Génération du PDF
                 pdf_file = generate_proforma_invoice_django(data)
 
-                context = {
-                        # "MESSAGE":message,
+                # Récupération du type de facture
+                typFacture = starlink_facture_type.objects.get(id=1)
+
+                # Création de la facture
+                facture = starlink_facture.objects.create(
+                    date_notification=timezone.now(),
+                    client_id_id=item_email['id'],
+                    date_echeance=date_ech_new,
+                    num_facture=invoice_number,
+                    path_facture=pdf_file,
+                    type_facture_id=typFacture,
+                    statut_id_id=1,
+                    montant=float(total_ttc),
+                    echeance_id=echeance
+                )
+                stats["factures_crees"] += 1
+
+                # Envoi des emails
+                mail_sent = False
+                for item in getAllEmail:
+                    context = {
                         "EMAIL": item,
                         "TEMPLATE": template,
                         "SUBJECT": subject,
                         "ATTACHMENT": pdf_file,
-                        "DATE_ECHEANCE":date_ech,
-                        "NOM_CLIENT":item_email['client_name'],
-                        "CONTACT":"info@mediabox.bi",
-                        "YEAR":timezone.now().year,
+                        "DATE_ECHEANCE": date_ech,
+                        "NOM_CLIENT": item_email['client_name'],
+                        "CONTACT": "info@mediabox.bi",
+                        "YEAR": timezone.now().year,
                     }
-                    # send=True
-                send = send_email_auto(context)
 
+                    send = send_email_auto(context)
+                    if send:
+                        mail_sent = True
 
-                typFacture=starlink_facture_type.objects.get(id=1)
-                echeance = StarlinkEcheance.objects.get(id=echeance_id)
+                # Si l'email a été envoyé avec succès, créer la notification
+                if mail_sent:
+                    stats["mails_envoyes"] += 1
 
-            if send:
-                if type_notification==1 :
-
-                    notif=starlink_notification_10_jr_avant.objects.create(
-                            message=message_get(item_email['client_name'], date_ech,type_notification),
+                    if type_notification == 1:
+                        notif = starlink_notification_10_jr_avant.objects.create(
+                            message=message_get(item_email['client_name'], date_ech, type_notification),
                             email=item_email['email'],
                             document=pdf_file,
                             id_client_id=item_email['id']
                         )
-                    starlink_facture.objects.create(
-                            date_notification = notif.date_insertion,
-                            client_id_id=item_email['id'],
-                            date_echeance=date_ech_new,
-                            num_facture=invoice_number,
-                            path_facture=pdf_file,
-                            type_facture_id=typFacture,
-                            statut_id_id=1,
-                            # abonnement_id_id=item_email['abonnement_id'],
-                            montant=float(total_ttc),
-                            echeance_id=echeance
-                        )
+                        # Mettre à jour la date de notification dans la facture
+                        facture.date_notification = notif.date_insertion
+                        facture.save()
 
-
+            # Retourner les statistiques
             return Response(
-                {"status": "Notifications envoyées avec succès"},
+                {
+                    "status": "Traitement terminé avec succès",
+                    "statistiques": stats
+                },
                 status=status.HTTP_200_OK
             )
 
     except Exception as e:
         return Response(
-            {"error": str(e)},
+            {
+                "error": "Erreur lors du traitement automatique des notifications",
+                "details": str(e)
+            },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
