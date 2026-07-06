@@ -1,13 +1,19 @@
 from django.db import models
 
+from localisation_app.modules.collines.models import syst_collines
+from localisation_app.modules.zones.models import syst_zones
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.provinces.models import syst_provinces
+
+
 
 class entrepots(models.Model):
     entrepot_id = models.AutoField(primary_key=True)
     nom = models.CharField(max_length=150)
-    province_id = models.IntegerField(null=True, blank=True)
-    commune_id = models.IntegerField(null=True, blank=True)
-    zone_id = models.IntegerField(null=True, blank=True)
-    colline_id = models.IntegerField(null=True, blank=True)
+    province_id = models.ForeignKey(syst_provinces, null=True, db_column='province_id', blank=True, on_delete=models.SET_NULL)
+    commune_id = models.ForeignKey(syst_communes, null=True, db_column='commune_id', blank=True, on_delete=models.SET_NULL)
+    zone_id = models.ForeignKey(syst_zones, null=True, db_column='zone_id', blank=True, on_delete=models.SET_NULL)
+    colline_id = models.ForeignKey(syst_collines, null=True, db_column='colline_id', blank=True, on_delete=models.SET_NULL)
     adresse = models.TextField(null=True, blank=True)
     latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
