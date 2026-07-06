@@ -1,14 +1,14 @@
 from django.db import models
 
-from nyakiriza_app.models import Equipement
+from nyakiriza_app.models import TypeEquipement
 
 
 class Stock(models.Model):
     stock_id = models.AutoField(primary_key=True)
-    equipement_id = models.OneToOneField(
-        Equipement,
+    type_equipement_id = models.OneToOneField(
+        TypeEquipement,
         on_delete=models.PROTECT,
-        db_column="equipement_id",
+        db_column="type_equipement_id",
         related_name="stock",
     )
     quantite = models.IntegerField(default=0)
@@ -19,4 +19,4 @@ class Stock(models.Model):
         managed = False
 
     def __str__(self):
-        return f"Stock {self.stock_id}"
+        return f"Stock {self.type_equipement_id} - {self.quantite}"

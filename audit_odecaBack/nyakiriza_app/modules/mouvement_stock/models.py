@@ -1,12 +1,18 @@
 from django.db import models
 
 from gestionUtilisateur.models import admin_user
-from nyakiriza_app.models import TypeMouvement
+from nyakiriza_app.models import TypeMouvement, TypeEquipement
 from nyakiriza_app.modules.commande.models import Commande
 
 
 class MouvementStock(models.Model):
     mouvement_stock_id = models.AutoField(primary_key=True)
+    type_equipement_id = models.ForeignKey(
+        TypeEquipement,
+        on_delete=models.PROTECT,
+        db_column="type_equipement_id",
+        related_name="mouvements_stock",
+    )
     commande_id = models.ForeignKey(
         Commande,
         on_delete=models.SET_NULL,
