@@ -126,19 +126,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         # 3. Exécution de la requête brute filtrée et triée par proximité
         queryset = starlink_installation.objects.raw(
             f"""
-            SELECT 
-            starlink_installation_id,
-            nom_client,
-            code_client,
-            personne_contact,
-            telephone,
-            adresse_email,
-            site,
-            latitude,
-            longitude,
-            numero_kit,
-            type_kit_id
-            , ({haversine_query}) AS distance_km
+            SELECT *, ({haversine_query}) AS distance_km
             FROM "starlink"."starlink_installation"
             WHERE latitude IS NOT NULL AND longitude IS NOT NULL
             AND ({haversine_query}) <= %s
@@ -147,10 +135,25 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             [lat_user, lon_user, lat_user, lat_user, lon_user, lat_user, radius_km]
         )
 
+            
         # 4. Pagination (Optionnel mais recommandé si tu as beaucoup d'acteurs)
         if no_pagination:
             serializer = J_starlink_installationSerializer(queryset, many=True)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            return Response({
+                "starlink_installation_id": serializer.data.get("starlink_installation_id"),
+                "nom_client": serializer.data.get("nom_client"),
+                "code_client": serializer.data.get("code_client"),
+                "personne_contact": serializer.data.get("personne_contact"),
+                "telephone": serializer.data.get("telephone"),
+                "adresse_email": serializer.data.get("adresse_email"),
+                "site": serializer.data.get("site"),
+                "adresse_site": serializer.data.get("adresse_site"),
+                "latitude": serializer.data.get("latitude"),
+                "longitude": serializer.data.get("longitude"),
+                "type_kit_id": serializer.data.get("type_kit_id"),
+                "numero_kit": serializer.data.get("numero_kit"),
+                
+                }, status=status.HTTP_200_OK)
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = J_starlink_installationSerializer(page, many=True)
