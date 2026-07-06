@@ -243,6 +243,11 @@ urlpatterns = [
     path('starlink_installation_json_insert/', starlink_installation_json_insert, name='starlink_installation_json_insert'),
     path('starlink_maintenance_json_insert/', starlink_maintenance_json_insert, name='starlink_maintenance_json_insert'),
 
+    path(
+        'api/starlink-installation/proches/',  
+        starlink_installationAPIView.as_view({'get': 'proches'}),  # <--- On lie le GET à ton action custom "proches"
+        name='starlink-installation-proches'
+    ),
     #=================================================================
     path("get_historique_consommation_auto_sl/",get_historique_consommation_auto_sl, name="get_historique_consommation_auto_sl"),
     path("traitement_starlink_survey_auto/",traitement_starlink_survey_auto, name="traitement_starlink_survey_auto"),

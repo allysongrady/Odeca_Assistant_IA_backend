@@ -49,6 +49,7 @@ class act_actorAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         lat_user = request.query_params.get('latitude')
         lon_user = request.query_params.get('longitude')
         radius_km = request.query_params.get('radius')
+        no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
 
         if not lat_user or not lon_user or not radius_km:
             return Response(
@@ -88,6 +89,9 @@ class act_actorAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         )
 
         # 4. Pagination (Optionnel mais recommandé si tu as beaucoup d'acteurs)
+        if no_pagination:
+            serializer = act_actorDistanceSerializer(queryset, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = act_actorDistanceSerializer(page, many=True)

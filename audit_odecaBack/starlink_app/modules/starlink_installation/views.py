@@ -7,6 +7,8 @@ from django.db import transaction
 from rest_framework.response import Response
 from rest_framework import status
 from gestionUtilisateur.utils import DynamicExpandMixin
+from rest_framework.decorators import action
+
 
 class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = starlink_installation.objects.all().order_by('-date_insertion')
@@ -84,3 +86,84 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         ]
     pagination_class=CustomPagination
     
+    @action(detail=False, methods=['get'], url_path='proches')
+    def proches(self, request):
+        """
+        Endpoint : GET /api/act_actor/proches/
+        Retourne les acteurs situés dans un rayon donné (en kilomètres).
+        """
+        # 1. Récupération des paramètres
+        lat_user = request.query_params.get('latitude')
+        lon_user = request.query_params.get('longitude')
+        radius_km = request.query_params.get('radius')
+        no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
+
+        if not lat_user or not lon_user or not radius_km:
+            return Response(
+                {"error": "Veuillez fournir 'latitude', 'longitude' et 'radius' en paramètres de requête."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            lat_user = float(lat_user)
+            lon_user = float(lon_user)
+            radius_km = float(radius_km)
+        except ValueError:
+            return Response(
+                {"error": "Les paramètres géographiques doivent être des nombres valides."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # 2. Formule de Haversine SQL
+        haversine_query = """
+            6371 * acos(
+                cos(radians(%s)) * cos(radians(CAST(latitude AS double precision)))
+                * cos(radians(CAST(longitude AS double precision)) - radians(%s))
+                + sin(radians(%s)) * sin(radians(CAST(latitude AS double precision)))
+            )
+        """
+
+        # 3. Exécution de la requête brute filtrée et triée par proximité
+        queryset = starlink_installation.objects.raw(
+            f"""
+            SELECT *, ({haversine_query}) AS distance_km
+            FROM "starlink"."starlink_installation"
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            AND ({haversine_query}) <= %s
+            ORDER BY distance_km ASC
+            """,
+            [lat_user, lon_user, lat_user, lat_user, lon_user, lat_user, radius_km]
+        )
+
+            
+        # 4. Pagination (Optionnel mais recommandé si tu as beaucoup d'acteurs)
+        if no_pagination:
+            serializer = J_starlink_installationSerializer(queryset, many=True)
+            
+            # Check if there are any results
+            if serializer.data:
+                # If you want to return the first result
+                first_item = serializer.data[0]
+                return Response({
+                    "starlink_installation_id": first_item["starlink_installation_id"],
+                    "nom_client": first_item["nom_client"],
+                    "code_client": first_item["code_client"],
+                    "personne_contact": first_item["personne_contact"],
+                    "telephone": first_item["telephone"],
+                    "adresse_email": first_item["adresse_email"],
+                    "site": first_item["site"],
+                    "adresse_site": first_item["adresse_site"],
+                    "latitude": first_item["latitude"],
+                    "longitude": first_item["longitude"],
+                    "type_kit_id": first_item["type_kit_id"],
+                    "numero_kit": first_item["numero_kit"],
+                    "distance_km": first_item["distance_km"],
+                }, status=status.HTTP_200_OK)
+   
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = J_starlink_installationSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = J_starlink_installationSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

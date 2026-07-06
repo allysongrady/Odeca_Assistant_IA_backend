@@ -15,7 +15,10 @@ class Commande(models.Model):
         db_column="statut_commande_id",
         related_name="commandes",
     )
-    piece_jointe = models.CharField(max_length=255, null=True, blank=True)
+    
+    piece_jointe = models.FileField(
+        upload_to="commande/piece_jointe", blank=True, db_column="piece_jointe"
+    )
     observation = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
