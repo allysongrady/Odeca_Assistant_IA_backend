@@ -17,6 +17,7 @@ from .serialisers import (
     SimpleStarlinkAbonnementPaiementSerializer
 )
 
+
 from rest_framework.pagination import PageNumberPagination
 from django.db.models import Sum, Count, Q, F
 from django.db.models.functions import Coalesce
@@ -111,6 +112,16 @@ def insert_abonnement_paiement_starlink(request):
                 try:
                     kit_id = int(item.get("kit_id"))
                     price_ttc = float(item.get("price_ttc"))
+
+                    # Récupérer le type_abonnement_id à partir du client_kit_abonnement
+                    type_abonnement_id = None
+                    try:
+                        kit = StarlinkClientKitAbonnement.objects.get(id=kit_id)
+                        if kit.type_abonnement:
+                            type_abonnement_id = kit.type_abonnement.id
+                    except StarlinkClientKitAbonnement.DoesNotExist:
+                        pass
+
                 except (TypeError, ValueError):
                     continue
 
@@ -125,6 +136,10 @@ def insert_abonnement_paiement_starlink(request):
                     "source": dataAll.get("source"),
                     "path": request.FILES.get("preuve_paiement"),
                 }
+
+                # Ajouter type_abonnement_id s'il existe
+                if type_abonnement_id:
+                    data["type_abonnement_id"] = type_abonnement_id
 
                 serializer_ = SimpleStarlinkAbonnementPaiementSerializer(data=data)
                 serializer_.is_valid(raise_exception=True)
@@ -165,7 +180,7 @@ def insert_abonnement_paiement_starlink(request):
         return Response(
             {"error": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )    
+        )
 
 class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
 
@@ -196,6 +211,8 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
         'echeance_id',
         'statut_validation_paiement_id',
         'source',
+        'type_abonnement_id',
+        'type_abonnement_id__description',
     ]
 
     # Champs autorisés pour l'expansion
@@ -214,6 +231,7 @@ class StarlinkAbonnementPaiementAPIView(viewsets.ModelViewSet):
     'client_kit_abonnement_id.client_id.nature_client_id',
     'echeance_id',
     'statut_validation_paiement_id',
+    'type_abonnement_id',
     ]
 
     def get_serializer_class(self):
@@ -517,7 +535,7 @@ def traiter_paiement(request):
 
 
 class FacturesPaiementPartielAPIView(APIView):
-    
+
     class Pagination(PageNumberPagination):
         page_size = 20
         page_size_query_param = "page_size"
