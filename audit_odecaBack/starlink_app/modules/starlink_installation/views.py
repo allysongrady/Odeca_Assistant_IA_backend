@@ -140,19 +140,19 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         if no_pagination:
             serializer = J_starlink_installationSerializer(queryset, many=True)
             return Response({
-                "starlink_installation_id": serializer.data.get("starlink_installation_id"),
-                "nom_client": serializer.data.get("nom_client"),
-                "code_client": serializer.data.get("code_client"),
-                "personne_contact": serializer.data.get("personne_contact"),
-                "telephone": serializer.data.get("telephone"),
-                "adresse_email": serializer.data.get("adresse_email"),
-                "site": serializer.data.get("site"),
-                "adresse_site": serializer.data.get("adresse_site"),
-                "latitude": serializer.data.get("latitude"),
-                "longitude": serializer.data.get("longitude"),
-                "type_kit_id": serializer.data.get("type_kit_id"),
-                "numero_kit": serializer.data.get("numero_kit"),
-                "distance_km": serializer.data.get("distance_km"),
+                "starlink_installation_id": serializer.data["starlink_installation_id"],
+                "nom_client": serializer.data["nom_client"],
+                "code_client": serializer.data["code_client"],
+                "personne_contact": serializer.data["personne_contact"],
+                "telephone": serializer.data["telephone"],
+                "adresse_email": serializer.data["adresse_email"],
+                "site": serializer.data["site"],
+                "adresse_site": serializer.data["adresse_site"],
+                "latitude": serializer.data["latitude"],
+                "longitude": serializer.data["longitude"],
+                "type_kit_id": serializer.data["type_kit_id"],
+                "numero_kit": serializer.data["numero_kit"],
+                "distance_km": serializer.data["distance_km"],
                 
                 }, status=status.HTTP_200_OK)
         page = self.paginate_queryset(queryset)
