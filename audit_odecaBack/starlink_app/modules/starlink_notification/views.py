@@ -1570,16 +1570,6 @@ def cron_job_notification_client_auto(request):
                         if datas_recharge:
                             _list_kits_recharge.append(datas_recharge)
 
-                            # Chercher l'abonnement en fonction des recharges
-                            if not abonnement_trouve and datas_recharge.get('RecurringPerBillingCycle'):
-                                per_block_amount_gb = datas_recharge['RecurringPerBillingCycle'].get('perBlockAmountGB', 0)
-                                if per_block_amount_gb:
-                                    abonnement_trouve = trouver_abonnement_par_recharge(
-                                        get_client_id,
-                                        element['sl'],
-                                        per_block_amount_gb
-                                    )
-
                 # Calcul des totaux
                 taxe_ott = 100000.0 * len(articles)
                 sous_total = 0.0
@@ -1657,7 +1647,6 @@ def cron_job_notification_client_auto(request):
                     path_facture=pdf_file,
                     type_facture_id=typFacture,
                     statut_id_id=1,
-                    abonnement_id=abonnement_trouve,
                     montant=float(total_ttc),
                     echeance_id=echeance
                 )
@@ -2017,120 +2006,3 @@ def get_client_articles_and_recharges(request):
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-
-
-#==================================================================
-# Fonction utilitaire: Trouver l'abonnement_id correspondant
-#==================================================================
-def trouver_abonnement_par_recharge(client_id, service_line, per_block_amount_gb):
-    """
-    Trouve l'abonnement (instance) correspondant en fonction du perBlockAmountGB
-
-    Args:
-        client_id: ID du client
-        service_line: Service line du client
-        per_block_amount_gb: Valeur perBlockAmountGB depuis les recharges
-
-    Returns:
-        abonnement: Instance de StarlinkClientKitAbonnement, ou None si non trouvé
-    """
-    try:
-        # Chercher d'abord l'abonnement par service_line et client_id
-        abonnements = StarlinkClientKitAbonnement.objects.filter(
-            client_id=client_id,
-            service_line=service_line
-        )
-
-        print(f"[DEBUG] Nombre d'abonnements trouvés: {abonnements.count()}")
-
-        if not abonnements.exists():
-            print(f"[DEBUG] Aucun abonnement trouvé pour ce client et service_line")
-            return None
-
-        # Pour chaque abonnement, vérifier si le type_abonnement.description correspond
-        # au per_block_amount_gb
-        for i, abonnement in enumerate(abonnements):
-            print(f"[DEBUG] Analyse de l'abonnement {i+1}: id={abonnement.id}, type_abonnement_id={abonnement.type_abonnement_id}")
-
-            if abonnement.type_abonnement_id:
-                try:
-                    # Récupérer le type d'abonnement
-                    type_abonnement = StarlinkTypeAbonnement.objects.get(id=abonnement.type_abonnement_id)
-                    description = type_abonnement.description
-                    print(f"[DEBUG] Description type_abonnement: '{description}'")
-
-                    if description and per_block_amount_gb:
-                        # Extraire la valeur numérique et l'unité de la description
-                        import re
-
-                        # Pattern pour extraire nombre et unité
-                        # Exemples: "Abonnement 500 GB", "Abonnement 1 TB", "Abonnement 4.5 T"
-                        pattern = r'(\d+(?:\.\d+)?)\s*(GB|TB|T|Go|Mo|KO)?'
-                        match = re.search(pattern, description, re.IGNORECASE)
-
-                        if match:
-                            description_value = float(match.group(1))
-                            description_unit = match.group(2) or ''
-                            description_unit = description_unit.upper()
-
-                            print(f"[DEBUG] Regex match: valeur={description_value}, unité='{description_unit}'")
-
-                            # Convertir en GB si nécessaire
-                            if description_unit in ['TB', 'T']:
-                                description_gb = description_value * 1000  # 1 TB = 1000 GB
-                                print(f"[DEBUG] Conversion TB/T vers GB: {description_value} {description_unit} = {description_gb} GB")
-                            else:
-                                description_gb = description_value  # GB ou unité non spécifiée
-                                print(f"[DEBUG] Considéré comme GB: {description_gb} GB")
-
-                            # Comparer avec une tolérance (10% ou 50GB max)
-                            tolerance = max(50, per_block_amount_gb * 0.1)  # 10% ou 50GB minimum
-                            diff = abs(description_gb - per_block_amount_gb)
-                            print(f"[DEBUG] Comparaison: {description_gb} GB vs {per_block_amount_gb} GB, diff={diff}, tolerance={tolerance}")
-
-                            if diff <= tolerance:
-                                print(f"[DEBUG] Correspondance trouvée! Différence {diff} <= tolérance {tolerance}")
-                                return abonnement
-                            else:
-                                print(f"[DEBUG] Pas de correspondance: différence {diff} > tolérance {tolerance}")
-
-                        else:
-                            print(f"[DEBUG] Aucun match regex dans la description")
-
-                        # Méthode de secours: chercher le nombre exact dans la description
-                        per_block_int = int(per_block_amount_gb)
-                        per_block_str = str(per_block_int)
-
-                        print(f"[DEBUG] Méthode de secours: recherche de '{per_block_str}' dans '{description}'")
-
-                        # Vérifier si le nombre exact est dans la description
-                        if per_block_str in description:
-                            print(f"[DEBUG] Trouvé via méthode de secours 1")
-                            return abonnement
-
-                        # Vérifier si c'est un multiple proche (ex: 500 dans "Abonnement 500 GB")
-                        # Enlever les espaces et vérifier
-                        description_no_spaces = description.replace(" ", "")
-                        print(f"[DEBUG] Méthode de secours 2: recherche de '{per_block_str}' dans '{description_no_spaces}'")
-                        if per_block_str in description_no_spaces:
-                            print(f"[DEBUG] Trouvé via méthode de secours 2")
-                            return abonnement
-
-                except StarlinkTypeAbonnement.DoesNotExist:
-                    print(f"[DEBUG] Type_abonnement {abonnement.type_abonnement_id} non trouvé")
-                    continue
-
-        # Si aucun abonnement ne correspond exactement, prendre le premier abonnement actif
-        first_abonnement = abonnements.filter(statut=1).first()
-        if first_abonnement:
-            print(f"[DEBUG] Aucune correspondance exacte, retour du premier abonnement actif: id={first_abonnement.id}")
-            return first_abonnement
-
-        # Sinon, prendre le premier abonnement trouvé
-        result = abonnements.first()
-        print(f"[DEBUG] Aucun abonnement actif, retour du premier abonnement trouvé: id={result.id if result else None}")
-        return result
-
-    except Exception as e:
-        print(f"[DEBUG] Erreur lors de la recherche de l'abonnement: {e}")
-        return None
