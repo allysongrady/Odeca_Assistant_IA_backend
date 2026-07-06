@@ -152,6 +152,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
                 "longitude": serializer.data.get("longitude"),
                 "type_kit_id": serializer.data.get("type_kit_id"),
                 "numero_kit": serializer.data.get("numero_kit"),
+                "distance_km": serializer.data.get("distance_km"),
                 
                 }, status=status.HTTP_200_OK)
         page = self.paginate_queryset(queryset)
