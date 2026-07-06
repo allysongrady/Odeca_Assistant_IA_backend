@@ -28,6 +28,7 @@ class J_starlink_installationSerializer(FlexFieldsModelSerializer):
     type_kit_id=serializers.PrimaryKeyRelatedField(read_only=True)
     type_abonnement_id=serializers.PrimaryKeyRelatedField(read_only=True)
     id_secteur_activite=serializers.PrimaryKeyRelatedField(read_only=True)
+    distance_km = serializers.FloatField(read_only=True)
  
     class Meta:
         model = starlink_installation
