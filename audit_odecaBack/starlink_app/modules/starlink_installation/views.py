@@ -140,25 +140,26 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         if no_pagination:
             serializer = J_starlink_installationSerializer(queryset, many=True)
             
-            # Check if there are any results
-            if serializer.data:
-                # If you want to return the first result
-                first_item = serializer.data[0]
-                return Response({
-                    "starlink_installation_id": first_item["starlink_installation_id"],
-                    "nom_client": first_item["nom_client"],
-                    "code_client": first_item["code_client"],
-                    "personne_contact": first_item["personne_contact"],
-                    "telephone": first_item["telephone"],
-                    "adresse_email": first_item["adresse_email"],
-                    "site": first_item["site"],
-                    "adresse_site": first_item["adresse_site"],
-                    "latitude": first_item["latitude"],
-                    "longitude": first_item["longitude"],
-                    "type_kit_id": first_item["type_kit_id"],
-                    "numero_kit": first_item["numero_kit"],
-                    "distance_km": first_item["distance_km"],
-                }, status=status.HTTP_200_OK)
+            # Transform the data if needed
+            response_data = []
+            for item in serializer.data:
+                response_data.append({
+                    "starlink_installation_id": item["starlink_installation_id"],
+                    "nom_client": item["nom_client"],
+                    "code_client": item["code_client"],
+                    "personne_contact": item["personne_contact"],
+                    "telephone": item["telephone"],
+                    "adresse_email": item["adresse_email"],
+                    "site": item["site"],
+                    "adresse_site": item["adresse_site"],
+                    "latitude": item["latitude"],
+                    "longitude": item["longitude"],
+                    "type_kit_id": item["type_kit_id"],
+                    "numero_kit": item["numero_kit"],
+                    "distance_km": item["distance_km"],
+                })
+            
+            return Response(response_data, status=status.HTTP_200_OK)
    
         page = self.paginate_queryset(queryset)
         if page is not None:
