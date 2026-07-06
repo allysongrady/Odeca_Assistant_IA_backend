@@ -230,9 +230,18 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             # --- OPTIMISATION EXPAND UNIQUE REQUÊTE ---
             kit_mapping = {}
             if expandStarlinkTypeKit == 'type_kit_id':
-                kit_ids = {item["type_kit_id"] for item in serializer.data if item.get("type_kit_id")}
+                kit_ids =StarlinkTypeKit.objects.filter(id=item.get("type_kit_id")).first()
                 if kit_ids:
-                    kit_mapping = {kit.id: kit.data for kit in StarlinkTypeKit.objects.filter(id__in=kit_ids)}
+                    kit_mapping = {
+                        "id": kit_ids.id,
+                        "nom": kit_ids.nom,
+                        # "image": kit_ids.image,
+                        "htva": kit_ids.htva,
+                        "tva": kit_ids.tva,
+                        "ttc": kit_ids.ttc,
+                        "prix": kit_ids.prix,
+                    }
+
             # ------------------------------------------
 
             # Transform the data if needed
