@@ -1,9 +1,10 @@
 from rest_framework import serializers
+from rest_flex_fields.serializers import FlexFieldsModelSerializer
 
 from .models import StatutCommande
 
 
-class StatutCommandeSerializer(serializers.ModelSerializer):
+class StatutCommandeSerializer(FlexFieldsModelSerializer):
     class Meta:
         model = StatutCommande
         fields = "__all__"

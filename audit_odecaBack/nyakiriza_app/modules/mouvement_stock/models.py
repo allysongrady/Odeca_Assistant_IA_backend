@@ -1,6 +1,7 @@
 from django.db import models
 
-from nyakiriza_app.models import Equipement
+from gestionUtilisateur.models import admin_user
+from nyakiriza_app.models import TypeMouvement
 from nyakiriza_app.modules.commande.models import Commande
 
 
@@ -14,12 +15,24 @@ class MouvementStock(models.Model):
         db_column="commande_id",
         related_name="mouvements_stock",
     )
-    type_mouvement_id = models.IntegerField()
-    stock_avant = models.IntegerField(null=True, blank=True)
+    type_mouvement_id = models.ForeignKey(
+        TypeMouvement,
+        on_delete=models.PROTECT,
+        db_column="type_mouvement_id",
+        related_name="mouvements_stock",
+    )
+    stock_avant = models.IntegerField(null=True, blank=True, default=0)
     quantite_ajoute = models.IntegerField(null=True, blank=True)
     stock_apres = models.IntegerField(null=True, blank=True)
     date_mouvement = models.DateTimeField(auto_now_add=True)
-    utilisateur_id = models.IntegerField(null=True, blank=True)
+    utilisateur_id = models.ForeignKey(
+        admin_user,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="utilisateur_id",
+        related_name="mouvements_stock",
+    )
     observation = models.TextField(null=True, blank=True)
 
     class Meta:
