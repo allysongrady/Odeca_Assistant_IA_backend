@@ -126,7 +126,19 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         # 3. Exécution de la requête brute filtrée et triée par proximité
         queryset = starlink_installation.objects.raw(
             f"""
-            SELECT *, ({haversine_query}) AS distance_km
+            SELECT 
+            starlink_installation_id,
+            nom_client,
+            code_client,
+            personne_contact,
+            telephone,
+            adresse_email,
+            site,
+            latitude,
+            longitude,
+            numero_kit,
+            type_kit_id
+            , ({haversine_query}) AS distance_km
             FROM "starlink"."starlink_installation"
             WHERE latitude IS NOT NULL AND longitude IS NOT NULL
             AND ({haversine_query}) <= %s
