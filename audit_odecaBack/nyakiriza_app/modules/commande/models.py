@@ -1,12 +1,19 @@
 from django.db import models
 
+from nyakiriza_app.modules.fournisseur.models import fournisseur
 from nyakiriza_app.modules.statut_commande.models import StatutCommande
+from nyakiriza_app.models import TypeEquipement
 
 
 class Commande(models.Model):
     commande_id = models.AutoField(primary_key=True)
     reference = models.CharField(max_length=100, unique=True)
-    fournisseur_id = models.IntegerField()
+    fournisseur_id = models.ForeignKey(
+        fournisseur,
+        on_delete=models.PROTECT,
+        db_column="fournisseur_id",
+        related_name="commandes",
+    )
     date_commande = models.DateField()
     date_livraison_prevue = models.DateField(null=True, blank=True)
     statut_commande_id = models.ForeignKey(
@@ -15,7 +22,15 @@ class Commande(models.Model):
         db_column="statut_commande_id",
         related_name="commandes",
     )
-    
+    type_equipement_id = models.ForeignKey(
+        TypeEquipement,
+        on_delete=models.PROTECT,
+        db_column="type_equipement_id",
+        related_name="commandes",
+        null=True,
+        blank=True,
+    )
+
     piece_jointe = models.FileField(
         upload_to="commande/piece_jointe", blank=True, db_column="piece_jointe"
     )
