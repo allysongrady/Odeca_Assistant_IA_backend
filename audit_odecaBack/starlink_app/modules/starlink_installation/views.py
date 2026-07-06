@@ -228,25 +228,28 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             serializer = J_starlink_installationSerializer(queryset, many=True)
             
             # --- OPTIMISATION EXPAND UNIQUE REQUÊTE ---
-            kit_mapping = {}
-            if expandStarlinkTypeKit == 'type_kit_id':
-                kit_ids =StarlinkTypeKit.objects.filter(id=item.get("type_kit_id")).first()
-                if kit_ids:
-                    kit_mapping = {
-                        "id": kit_ids.id,
-                        "nom": kit_ids.nom,
-                        # "image": kit_ids.image,
-                        "htva": kit_ids.htva,
-                        "tva": kit_ids.tva,
-                        "ttc": kit_ids.ttc,
-                        "prix": kit_ids.prix,
-                    }
+            
+            
 
             # ------------------------------------------
 
             # Transform the data if needed
             response_data = []
             for item in serializer.data:
+                
+                kit_mapping = {}
+                if expandStarlinkTypeKit == 'type_kit_id':
+                    kit_ids =StarlinkTypeKit.objects.filter(id=item.get("type_kit_id")).first()
+                    if kit_ids:
+                        kit_mapping = {
+                            "id": kit_ids.id,
+                            "nom": kit_ids.nom,
+                            # "image": kit_ids.image,
+                            "htva": kit_ids.htva,
+                            "tva": kit_ids.tva,
+                            "ttc": kit_ids.ttc,
+                            "prix": kit_ids.prix,
+                        }
                 response_data.append({
                     "starlink_installation_id": item["starlink_installation_id"],
                     "nom_client": item["nom_client"],
@@ -259,7 +262,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
                     "latitude": item["latitude"],
                     "longitude": item["longitude"],
                     # Remplacement sécurisé et sans crash N+1
-                    "type_kit_id": kit_mapping.get(item["type_kit_id"], item["type_kit_id"]) if expandStarlinkTypeKit == 'type_kit_id' else item["type_kit_id"],
+                    "type_kit_id": kit_mapping if expandStarlinkTypeKit == 'type_kit_id' else item["type_kit_id"],
                     "numero_kit": item["numero_kit"],
                     "distance_km": item["distance_km"],
                 })
