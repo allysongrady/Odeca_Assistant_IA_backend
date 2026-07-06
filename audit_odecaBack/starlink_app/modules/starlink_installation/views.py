@@ -139,22 +139,27 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         # 4. Pagination (Optionnel mais recommandé si tu as beaucoup d'acteurs)
         if no_pagination:
             serializer = J_starlink_installationSerializer(queryset, many=True)
-            return Response({
-                "starlink_installation_id": serializer.data["starlink_installation_id"],
-                "nom_client": serializer.data["nom_client"],
-                "code_client": serializer.data["code_client"],
-                "personne_contact": serializer.data["personne_contact"],
-                "telephone": serializer.data["telephone"],
-                "adresse_email": serializer.data["adresse_email"],
-                "site": serializer.data["site"],
-                "adresse_site": serializer.data["adresse_site"],
-                "latitude": serializer.data["latitude"],
-                "longitude": serializer.data["longitude"],
-                "type_kit_id": serializer.data["type_kit_id"],
-                "numero_kit": serializer.data["numero_kit"],
-                "distance_km": serializer.data["distance_km"],
-                
+            
+            # Check if there are any results
+            if serializer.data:
+                # If you want to return the first result
+                first_item = serializer.data[0]
+                return Response({
+                    "starlink_installation_id": first_item["starlink_installation_id"],
+                    "nom_client": first_item["nom_client"],
+                    "code_client": first_item["code_client"],
+                    "personne_contact": first_item["personne_contact"],
+                    "telephone": first_item["telephone"],
+                    "adresse_email": first_item["adresse_email"],
+                    "site": first_item["site"],
+                    "adresse_site": first_item["adresse_site"],
+                    "latitude": first_item["latitude"],
+                    "longitude": first_item["longitude"],
+                    "type_kit_id": first_item["type_kit_id"],
+                    "numero_kit": first_item["numero_kit"],
+                    "distance_km": first_item["distance_km"],
                 }, status=status.HTTP_200_OK)
+   
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = J_starlink_installationSerializer(page, many=True)
