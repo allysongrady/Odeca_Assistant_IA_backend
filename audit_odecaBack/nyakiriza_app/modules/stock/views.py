@@ -6,8 +6,8 @@ from .serialisers import StockSerializer
 
 
 class StockAPIView(FlexFieldsModelViewSet):
-    queryset = Stock.objects.select_related("equipement_id").all().order_by("stock_id")
+    queryset = Stock.objects.select_related("type_equipement_id").all().order_by("stock_id")
     serializer_class = StockSerializer
     pagination_class = CustomPagination
-    filterset_fields = ("equipement_id",)
-    ordering_fields = ("stock_id", "equipement_id", "quantite", "created_at")
+    filterset_fields = ("type_equipement_id",)
+    ordering_fields = ("stock_id", "type_equipement_id", "quantite", "created_at")

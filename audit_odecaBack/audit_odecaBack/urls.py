@@ -30,7 +30,7 @@ router.registry.extend(localisation_app_router.registry)
 router.registry.extend(societe_app_router.registry)
 router.registry.extend(osint_app_router.registry)
 router.registry.extend(vison_app_router.registry)
-router.registry.extend(nyakiriza_app_router.registry)
+# router.registry.extend(nyakiriza_app_router.registry)  # Enregistré avec préfixe plus bas
 
 
 # Apps avec préfixe : on enregistre avec le préfixe directement dans le router central

@@ -31,6 +31,8 @@ class Commande(models.Model):
         blank=True,
     )
 
+    quantite = models.IntegerField(null=True, blank=True, default=0)
+    
     piece_jointe = models.FileField(
         upload_to="commande/piece_jointe", blank=True, db_column="piece_jointe"
     )
