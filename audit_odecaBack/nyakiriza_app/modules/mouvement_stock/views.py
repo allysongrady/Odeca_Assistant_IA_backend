@@ -129,15 +129,18 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         # Mettre à jour l'équipement: statut_id et date_modification
-        equipement.statut_id_id = statut_id
+        equipement.statut_id = statut_id
         equipement.date_modification = timezone.now()
-        equipement.save(update_fields=['statut_id', 'date_modification'])
+        equipement.save()
 
         # Récupérer le type de mouvement "Sortie"
-        type_mouvement, _ = TypeMouvement.objects.get_or_create(
-            code='SORTIE',
-            defaults={'libelle': 'Sortie de stock', 'description': 'Sortie'}
-        )
+        try:
+            type_mouvement = TypeMouvement.objects.get(description='SORTIE')
+        except TypeMouvement.DoesNotExist:
+            return Response(
+                {"error": "Type de mouvement 'SORTIE' introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
         # Calculer les valeurs de stock
         stock_avant = stock.quantite
