@@ -338,14 +338,14 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         self._handle_post_save(
             reponse,
             send_email=True,
-            docu_path=docu_path
+            docu_path=reponse.docu_path
         )
 
 
     def perform_update(self, serializer):
         docu_path = self.request.FILES.get("docu_file")
         reponse = serializer.save(docu_path=docu_path)
-        self._handle_post_save(reponse, send_email=False, docu_path=docu_path)
+        self._handle_post_save(reponse, send_email=False, docu_path=reponse.docu_path)
 
     # ============================================================
     # ACTION GROUPÉES PAR DÉCLARATION
