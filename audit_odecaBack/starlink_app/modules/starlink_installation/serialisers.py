@@ -21,7 +21,6 @@ from starlink_app.modules.starlink.starlink_api import getonline_kits
 
 
 class J_starlink_installationSerializer(FlexFieldsModelSerializer):
-    online_device = serializers.SerializerMethodField()
     province_id=serializers.PrimaryKeyRelatedField(read_only=True)
     commune_id=serializers.PrimaryKeyRelatedField(read_only=True)
     zone_id=serializers.PrimaryKeyRelatedField(read_only=True)
@@ -32,18 +31,7 @@ class J_starlink_installationSerializer(FlexFieldsModelSerializer):
     id_secteur_activite=serializers.PrimaryKeyRelatedField(read_only=True)
     distance_km = serializers.FloatField(read_only=True)
     
-    def get_online_device(self, obj):
-        numero_kit = obj.numero_kit
-
-        if not numero_kit:
-            return False
-
-        kit = StarlinkClientKitAbonnement.objects.filter(numero_kit=numero_kit).first()
-
-        if not kit:
-            return False
-
-        return getonline_kits(kit.device_id)
+    
  
     class Meta:
         model = starlink_installation
