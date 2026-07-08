@@ -320,15 +320,32 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             send_email_auto_with_copie(context)
 
+    # def perform_create(self, serializer):
+    #     serializer['docu_path']= self.request.FILES.get("docu_file")
+    #     reponse = serializer.save(statut=2)
+    #     docu_path = serializer.validated_data.get("docu_file")
+
+    #     self._handle_post_save(reponse, send_email=True, docu_path=docu_path)
+
     def perform_create(self, serializer):
-        reponse = serializer.save(statut=2)
         docu_path = self.request.FILES.get("docu_file")
 
-        self._handle_post_save(reponse, send_email=True, docu_path=docu_path)
+        reponse = serializer.save(
+            statut=2,
+            docu_path=docu_path
+        )
+
+        self._handle_post_save(
+            reponse,
+            send_email=True,
+            docu_path=docu_path
+        )
+
 
     def perform_update(self, serializer):
-        reponse = serializer.save()
-        self._handle_post_save(reponse, send_email=False, docu_path=self.request.FILES.get("docu_file"))
+        docu_path = self.request.FILES.get("docu_file")
+        reponse = serializer.save(docu_path=docu_path)
+        self._handle_post_save(reponse, send_email=False, docu_path=docu_path)
 
     # ============================================================
     # ACTION GROUPÉES PAR DÉCLARATION
