@@ -17,7 +17,7 @@ from localisation_app.modules.zones.serialisers import zones_oldSerializers
 from localisation_app.modules.collines.serialisers import collines_oldSerializers
 
 from starlink_app.modules.starlink_type_kit.serialisers import StarlinkTypeKitSerializer
-from starlink_app.modules.starlink.starlink_api import getonline_kits
+# from starlink_app.modules.starlink.starlink_api import getonline_kits
 
 
 class J_starlink_installationSerializer(FlexFieldsModelSerializer):
