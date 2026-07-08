@@ -28,7 +28,7 @@ def forgot_password_request(request):
         email = serializer.validated_data['email']
 
         try:
-            user = User.objects.first(log_in=email).first()
+            user = User.objects.filter(log_in=email).first()
 
             # Invalidate any existing OTPs for this user
             PasswordResetOTP.objects.filter(
