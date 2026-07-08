@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from starlink_app.modules.starlink_installation_secteur_activite.serialisers import StarlinkInstallationSecteurActiviteSerializer
 from starlink_app.modules.starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
-from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnement
+
 from .models import starlink_installation
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 # from starlink_app.modules.starlink_support_appel_canal.serialisers import I_starlink_support_appel_canalSerializer
@@ -17,7 +17,7 @@ from localisation_app.modules.zones.serialisers import zones_oldSerializers
 from localisation_app.modules.collines.serialisers import collines_oldSerializers
 
 from starlink_app.modules.starlink_type_kit.serialisers import StarlinkTypeKitSerializer
-# from starlink_app.modules.starlink.starlink_api import getonline_kits
+
 
 
 class J_starlink_installationSerializer(FlexFieldsModelSerializer):
