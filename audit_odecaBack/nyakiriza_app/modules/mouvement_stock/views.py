@@ -113,6 +113,15 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         # Récupérer le type d'équipement
         type_equipement = equipement.type_equipement_id
 
+        # Récupérer le statut d'équipement
+        try:
+            statut = StatutEquipement.objects.get(id=statut_id)
+        except StatutEquipement.DoesNotExist:
+            return Response(
+                {"error": f"Statut {statut_id} inexistant"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
         # Vérifier que le stock existe
         try:
             stock = Stock.objects.get(type_equipement_id=type_equipement)
@@ -129,7 +138,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         # Mettre à jour l'équipement: statut_id et date_modification
-        equipement.statut_id = statut_id
+        equipement.statut_id = statut
         equipement.date_modification = timezone.now()
         equipement.save()
 
