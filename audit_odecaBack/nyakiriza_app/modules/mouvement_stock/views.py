@@ -14,6 +14,7 @@ from .serialisers import (
 from .models import MouvementStock
 from nyakiriza_app.models import TypeMouvement
 from nyakiriza_app.modules.stock.models import Stock
+from nyakiriza_app.models import StatutEquipement
 from nyakiriza_app.modules.equipements.models import equipements
 
 
