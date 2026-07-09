@@ -10,11 +10,12 @@ class equipementsFilter(django_filters.FilterSet):
     date_modification__gte = django_filters.DateTimeFilter(field_name='date_modification', lookup_expr='gte')
     date_modification__lte = django_filters.DateTimeFilter(field_name='date_modification', lookup_expr='lte')
 
-  
+
     class Meta:
         model = equipements
         fields = [
                 "device_id",
+                "statut_id",
                 "numero_kit",
                 "numero_serie",
                 "ligne_service",
