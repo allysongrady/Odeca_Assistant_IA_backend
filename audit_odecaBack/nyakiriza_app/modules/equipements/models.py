@@ -78,7 +78,7 @@ class equipements(models.Model):
     )
 
     class Meta:
-        db_table = '"nyakiriza"."statut_equipement"'
+        db_table = '"nyakiriza"."equipements"'
         managed = False
 
     def __str__(self):
