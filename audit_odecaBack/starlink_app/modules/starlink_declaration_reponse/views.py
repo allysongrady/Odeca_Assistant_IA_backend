@@ -181,7 +181,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
         )
 
    
-    def _handle_post_save(self, reponse, send_email=False):
+    def _handle_post_save(self, reponse, send_email=False,docu_path=None):
     # Mise à jour statut déclaration
         if reponse.declaration_statut_id and reponse.declaration_id:
             declaration = reponse.declaration_id
@@ -252,7 +252,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             reponse.declaration_id.code_declaration
             if reponse.declaration_id else None
         )
-
+        attachment_path = None
         if not reponse.user_id:
             # client envois a mediabox (suport)
             email_to_support=StarlinkClient.objects.filter(id=int(reponse.client_id)).first()
@@ -278,15 +278,11 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
             template     = "starlink_declaration_reponse_creation_ticket_01.html"
             object_email = TYPE_DEMANDE
             PERSONNE_CONTACT_NOM_01=reponse.declaration_id.user_id.nom if reponse.declaration_id.user_id else "" 
+            attachment_path =docu_path
 
         # --------------------------------------------------------------------------
         if send_email:
-            attachment_path = None
-            if reponse.docu_path:
-                attachment_path = os.path.join(
-                    settings.MEDIA_ROOT,
-                    reponse.docu_path.lstrip('/')
-                )
+            
 
             emailCopie = ['alexis@mediabox.bi','starlink_client_support@mediabox.bi', 'christa@mediabox.bi']
 
@@ -324,14 +320,32 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
 
             send_email_auto_with_copie(context)
 
-    def perform_create(self, serializer):
-        reponse = serializer.save(statut=2)
+    # def perform_create(self, serializer):
+    #     serializer['docu_path']= self.request.FILES.get("docu_file")
+    #     reponse = serializer.save(statut=2)
+    #     docu_path = serializer.validated_data.get("docu_file")
 
-        self._handle_post_save(reponse, send_email=True)
+    #     self._handle_post_save(reponse, send_email=True, docu_path=docu_path)
+
+    def perform_create(self, serializer):
+        docu_path = self.request.FILES.get("docu_file")
+
+        reponse = serializer.save(
+            statut=2,
+            docu_path=docu_path
+        )
+
+        self._handle_post_save(
+            reponse,
+            send_email=True,
+            docu_path=docu_path
+        )
+
 
     def perform_update(self, serializer):
-        reponse = serializer.save()
-        self._handle_post_save(reponse, send_email=False)
+        docu_path = self.request.FILES.get("docu_file")
+        reponse = serializer.save(docu_path=docu_path)
+        self._handle_post_save(reponse, send_email=False, docu_path=docu_path)
 
     # ============================================================
     # ACTION GROUPÉES PAR DÉCLARATION
@@ -393,7 +407,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     'id':                    reponse.id,
                     'reponse':               reponse.reponse,
                     'date_reponse':          reponse.date_reponse,
-                    'docu_path':             reponse.docu_path,
+                    'docu_path':             reponse.docu_path.url if reponse.docu_path else None,
                     'statut':                reponse.statut,
                     'client_id':             clients_map.get(reponse.client_id) if reponse.client_id else None,
                     'declaration_statut_id': {

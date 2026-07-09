@@ -30,7 +30,7 @@ class StarlinkDeclarationReponse(models.Model):
     )
     date_reponse = models.DateTimeField(auto_now_add=True)
     client_id = models.IntegerField(null=True, blank=True)
-    docu_path = models.TextField(null=True, blank=True)
+    docu_path = models.FileField(null=True, blank=True, upload_to='declaration_reponses/')
     statut = models.IntegerField(null=True, blank=True, default=0)
 
     class Meta:

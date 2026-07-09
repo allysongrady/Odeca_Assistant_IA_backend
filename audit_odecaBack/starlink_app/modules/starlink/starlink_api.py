@@ -899,6 +899,28 @@ class OnlineKitsView(APIView):
             'count': len(online_kits),
             'online_kits': [k['device_id'] for k in online_kits]
         })
+        
+
+def getonline_kits(device_id):
+    api = StableStarlinkAPI()
+
+    if not api.fetch():
+        return None
+
+    kits = api.get_kits()
+
+    is_online = any(
+        k["device_id"] == device_id and k["status"]["online"]
+        for k in kits
+    )
+
+    return {
+        "device_id": device_id,
+        "online": is_online,
+        "status": "online" if is_online else "offline",
+    }
+
+        
 
 
 class OfflineKitsView(APIView):

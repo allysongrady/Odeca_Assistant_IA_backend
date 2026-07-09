@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from starlink_app.modules.starlink_installation_secteur_activite.serialisers import StarlinkInstallationSecteurActiviteSerializer
 from starlink_app.modules.starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
+
 from .models import starlink_installation
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 # from starlink_app.modules.starlink_support_appel_canal.serialisers import I_starlink_support_appel_canalSerializer
@@ -18,8 +19,8 @@ from localisation_app.modules.collines.serialisers import collines_oldSerializer
 from starlink_app.modules.starlink_type_kit.serialisers import StarlinkTypeKitSerializer
 
 
+
 class J_starlink_installationSerializer(FlexFieldsModelSerializer):
-   
     province_id=serializers.PrimaryKeyRelatedField(read_only=True)
     commune_id=serializers.PrimaryKeyRelatedField(read_only=True)
     zone_id=serializers.PrimaryKeyRelatedField(read_only=True)
@@ -29,6 +30,8 @@ class J_starlink_installationSerializer(FlexFieldsModelSerializer):
     type_abonnement_id=serializers.PrimaryKeyRelatedField(read_only=True)
     id_secteur_activite=serializers.PrimaryKeyRelatedField(read_only=True)
     distance_km = serializers.FloatField(read_only=True)
+    
+    
  
     class Meta:
         model = starlink_installation

@@ -10,7 +10,8 @@ from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_framework.decorators import action
 
 from starlink_app.modules.starlink_type_kit.models import StarlinkTypeKit
-
+from starlink_app.modules.starlink.starlink_api import getonline_kits
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 
 class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     queryset = starlink_installation.objects.all().order_by('-date_insertion')
@@ -237,6 +238,10 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             response_data = []
             for item in serializer.data:
                 
+                numero_kit = item["numero_kit"]
+
+                kitDevice_id = StarlinkClientKitAbonnement.objects.filter(kit_number=numero_kit).first()
+
                 kit_mapping = {}
                 if expandStarlinkTypeKit == 'type_kit_id':
                     kit_ids =StarlinkTypeKit.objects.filter(id=item.get("type_kit_id")).first()
@@ -265,6 +270,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
                     "type_kit_id": kit_mapping if expandStarlinkTypeKit == 'type_kit_id' else item["type_kit_id"],
                     "numero_kit": item["numero_kit"],
                     "distance_km": item["distance_km"],
+                    "status_device": getonline_kits(kitDevice_id.device_id) if kitDevice_id else None,
                 })
             
             return Response(response_data, status=status.HTTP_200_OK)
