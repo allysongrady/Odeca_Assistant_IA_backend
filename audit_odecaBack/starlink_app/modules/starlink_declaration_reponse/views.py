@@ -407,7 +407,7 @@ class StarlinkDeclarationReponseAPIView(DynamicExpandMixin, FlexFieldsModelViewS
                     'id':                    reponse.id,
                     'reponse':               reponse.reponse,
                     'date_reponse':          reponse.date_reponse,
-                    'docu_path':             reponse.docu_path,
+                    'docu_path':             reponse.docu_path.url if reponse.docu_path else None,
                     'statut':                reponse.statut,
                     'client_id':             clients_map.get(reponse.client_id) if reponse.client_id else None,
                     'declaration_statut_id': {
