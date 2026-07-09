@@ -10,7 +10,6 @@ class equipements(models.Model):
         TypeEquipement,
         on_delete=models.PROTECT,
         db_column="type_equipement_id",
-        related_name="equipements_list",
     ) 
     numero_serie = models.CharField(
         max_length=100,
@@ -44,14 +43,12 @@ class equipements(models.Model):
         StatutEquipement,
         on_delete=models.SET_NULL,
         db_column="statut_id",
-        related_name="equipements_list",
         default=1,
     )
     entrepot_id = models.ForeignKey(
         entrepots,
         on_delete=models.SET_NULL,
         db_column="entrepot_id",
-        related_name="equipements_list",
         null=True,
         blank=True
     )
@@ -59,7 +56,6 @@ class equipements(models.Model):
         project,
         on_delete=models.SET_NULL,
         db_column="projet_id",
-        related_name="equipements_list",
         null=True,
         blank=True
     )
