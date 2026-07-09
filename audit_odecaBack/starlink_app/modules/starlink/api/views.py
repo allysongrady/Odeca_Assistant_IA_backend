@@ -371,8 +371,8 @@ def insert_telemetry_in_tb_equipement(request):
                             'numero_kit': kit_serial,
                             'numero_serie': dish_serial,
                             'ligne_service': service_line,
-                            'statut_id_id': 1,  # À adapter
-                            'type_equipement_id_id': 1,  # À adapter
+                            'statut_id': 1,  # À adapter
+                            'type_equipement_id': 1,  # À adapter
                         }
                     )
                     
