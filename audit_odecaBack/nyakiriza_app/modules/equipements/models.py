@@ -10,6 +10,7 @@ class equipements(models.Model):
         TypeEquipement,
         on_delete=models.PROTECT,
         db_column="type_equipement_id",
+        related_name="equipements_type_equipement_id"
     ) 
     numero_serie = models.CharField(
         max_length=100,
@@ -41,9 +42,10 @@ class equipements(models.Model):
     )
     statut_id = models.ForeignKey(
         StatutEquipement,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         db_column="statut_id",
         default=1,
+        related_name="equipements_statut_id"
     )
     entrepot_id = models.ForeignKey(
         entrepots,
@@ -74,7 +76,7 @@ class equipements(models.Model):
     )
 
     class Meta:
-        db_table = '"nyakiriza"."equipements"'
+        db_table = 'equipements'
         managed = False
 
     def __str__(self):
