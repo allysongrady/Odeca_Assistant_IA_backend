@@ -13,11 +13,18 @@ class equipements(models.Model):
         db_column="type_equipement_id",
         related_name="equipements_list",
     )
-    device_id = models.ForeignKey(
-        devises,
-        on_delete=models.PROTECT,
+    # device_id = models.ForeignKey(
+    #     devises,
+    #     on_delete=models.PROTECT,
+    #     db_column="device_id",
+    #     related_name="device_id_list",
+    # )
+    device_id = models.CharField(
+        max_length=200,
         db_column="device_id",
-        related_name="device_id_list",
+        unique=True,
+        null=True,
+        blank=True
     )
     numero_serie = models.CharField(
         max_length=100,
@@ -45,14 +52,13 @@ class equipements(models.Model):
         StatutEquipement,
         on_delete=models.PROTECT,
         db_column="statut_id",
-        related_name="equipements_list",
         default=1,
+        related_name="equipements_statut_id"
     )
     entrepot_id = models.ForeignKey(
         entrepots,
         on_delete=models.SET_NULL,
         db_column="entrepot_id",
-        related_name="equipements_list",
         null=True,
         blank=True
     )
@@ -60,7 +66,6 @@ class equipements(models.Model):
         project,
         on_delete=models.SET_NULL,
         db_column="projet_id",
-        related_name="equipements_list",
         null=True,
         blank=True
     )
@@ -79,7 +84,7 @@ class equipements(models.Model):
     )
 
     class Meta:
-        db_table = "equipements"
+        db_table = 'equipements'
         managed = False
 
     def __str__(self):
