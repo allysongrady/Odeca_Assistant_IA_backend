@@ -42,7 +42,7 @@ class equipements(models.Model):
     )
     statut_id = models.ForeignKey(
         StatutEquipement,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         db_column="statut_id",
         related_name="equipements_list",
         default=1,
@@ -78,7 +78,7 @@ class equipements(models.Model):
     )
 
     class Meta:
-        db_table = "equipements"
+        db_table = '"nyakiriza"."statut_equipement"'
         managed = False
 
     def __str__(self):
