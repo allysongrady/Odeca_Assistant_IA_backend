@@ -11,7 +11,7 @@ class equipements(models.Model):
         on_delete=models.PROTECT,
         db_column="type_equipement_id",
         related_name="equipements_list",
-    )
+    ) 
     numero_serie = models.CharField(
         max_length=100,
         db_column="numero_serie",
