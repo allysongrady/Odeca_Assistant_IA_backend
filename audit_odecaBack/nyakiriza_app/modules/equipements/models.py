@@ -13,11 +13,18 @@ class equipements(models.Model):
         db_column="type_equipement_id",
         related_name="equipements_list",
     )
-    device_id = models.ForeignKey(
-        devises,
-        on_delete=models.PROTECT,
+    # device_id = models.ForeignKey(
+    #     devises,
+    #     on_delete=models.PROTECT,
+    #     db_column="device_id",
+    #     related_name="device_id_list",
+    # )
+    device_id = models.CharField(
+        max_length=200,
         db_column="device_id",
-        related_name="device_id_list",
+        unique=True,
+        null=True,
+        blank=True
     )
     numero_serie = models.CharField(
         max_length=100,
