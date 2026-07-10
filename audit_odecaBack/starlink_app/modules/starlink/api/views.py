@@ -406,6 +406,8 @@ def insert_telemetry_in_tb_equipement(request):
     except Exception as e:
         logger.error(f"Erreur lors de l'insertion des données de télémétrie: {str(e)}")
         return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 #==============================================================
 # @api_view(['GET'])
 # def get_stock_summary(request):
