@@ -14,6 +14,7 @@ from .serialisers import (
 from .models import MouvementStock
 from nyakiriza_app.models import TypeMouvement
 from nyakiriza_app.modules.stock.models import Stock
+from nyakiriza_app.models import StatutEquipement
 from nyakiriza_app.modules.equipements.models import equipements
 
 
@@ -144,7 +145,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         # Récupérer le type de mouvement "Sortie"
         try:
-            type_mouvement = TypeMouvement.objects.get(description='SORTIE')
+            type_mouvement = TypeMouvement.objects.get(id=2)
         except TypeMouvement.DoesNotExist:
             return Response(
                 {"error": "Type de mouvement 'SORTIE' introuvable"},
