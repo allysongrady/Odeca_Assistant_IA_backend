@@ -18,6 +18,10 @@ from nyakiriza_app.modules.mouvement_stock.views import MouvementStockAPIView
 from nyakiriza_app.modules.stock.views import StockAPIView
 from nyakiriza_app.modules.equipements.views import equipementsAPIView
 from nyakiriza_app.modules.entrepots.views import EntrepotAPIView
+from nyakiriza_app.modules.sites.views import sitesAPIView
+from nyakiriza_app.modules.mission_logistique.views import MissionLogistiqueAPIView
+from nyakiriza_app.modules.mission_equipements_transportes.views import MissionEquipementsTransportesAPIView
+from nyakiriza_app.modules.logistique_vehicule.views import LogistiqueVehiculeAPIView
 
 router = routers.DefaultRouter()
 router.register("site_status", site_statusAPIView)
@@ -38,6 +42,10 @@ router.register("fournisseur", fournisseurAPIView)
 router.register("equipements", equipementsAPIView)
 router.register("entrepots", EntrepotAPIView, basename="entrepots")
 router.register("logistique_chauffeur", LogistiqueChauffeurAPIView)
+router.register("sites", sitesAPIView)
+router.register("mission_logistique", MissionLogistiqueAPIView)
+router.register("logistique_vehicule", LogistiqueVehiculeAPIView)
+router.register("mission_equipements_transportes", MissionEquipementsTransportesAPIView)
 
 
 urlpatterns = [
