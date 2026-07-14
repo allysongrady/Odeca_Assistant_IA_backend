@@ -34,6 +34,7 @@ from starlink_app.modules.starlink_type_notification.views import starlink_type_
 from starlink_app.modules.starlink_notification_request.views import starlink_notification_requestAPIView
 from starlink_app.modules.starlink_achivage_type_document.views import starlink_achivage_type_documentAPIView
 from starlink_app.modules.starlink_archivage.views import starlink_archivageAPIView
+from starlink_app.modules.starlink_type_document.views import StarlinkTypeDocumentAPIView
 
 
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
@@ -107,6 +108,8 @@ from starlink_app.modules.starlink_installation_raison_migration.views import St
 from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
 from starlink_app.modules.starlink_faq_type_question.views import StarlinkFaqTypeQuestionAPIView
 from starlink_app.modules.starlink_faq_infos.views import StarlinkFaqInfosAPIView
+from starlink_app.modules.starlink_contrat_documents.views import *
+from starlink_app.modules.starlink_contrat_kits.views import starlink_contrat_kitsAPIView
 
 from starlink_app.modules.starlink.starlink_api import *
 
@@ -136,7 +139,10 @@ router.register("starlink_statut_validation_paiement", StarlinkStatutValidationP
 router.register("starlink_historique_paiement", StarlinkHistoriquePaiementViewSet)
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
 router.register("starlink_client", StarlinkClientAPIView)
+router.register("starlink_type_document", StarlinkTypeDocumentAPIView)
 router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr_avantAPIView)
+router.register("starlink_contrat_documents", starlink_contrat_documentsAPIView)
+router.register("starlink_contrat_kits", starlink_contrat_kitsAPIView)
 
 router.register("starlink_notification_13_jr_apres", starlink_notification_13_jr_apresAPIView)
 router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_avantAPIView)
