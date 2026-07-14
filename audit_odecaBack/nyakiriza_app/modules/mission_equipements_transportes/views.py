@@ -15,7 +15,7 @@ class MissionEquipementsTransportesAPIView(DynamicExpandMixin, FlexFieldsModelVi
         "mission_logistique_id",
         "mission_logistique_id.vehicule_id",
         "mission_logistique_id.chauffeur_id",
-        "equipement_id"
+        "equipement_id",
         "equipement_id.type_equipement_id",
         "equipement_id.statut_id",
         "equipement_id.entrepot_id",
