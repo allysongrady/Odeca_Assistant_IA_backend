@@ -1,0 +1,23 @@
+from rest_framework import serializers
+from rest_flex_fields import FlexFieldsModelSerializer
+from .models import MissionLogistique
+from nyakiriza_app.modules.logistique_vehicule.serialisers import LogistiqueVehiculeSerializer
+from nyakiriza_app.modules.logistique_chauffeur.serialisers import LogistiqueChauffeurSerializer
+
+
+class MissionLogistiqueSerializer(FlexFieldsModelSerializer):
+    vehicule_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    chauffeur_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    class Meta:
+        model = MissionLogistique
+        fields = '__all__'
+        expandable_fields = {
+            'vehicule_id': (LogistiqueVehiculeSerializer, {}),
+            'chauffeur_id': (LogistiqueChauffeurSerializer, {}),
+        }
+
+
+class InsertMissionLogistiqueSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MissionLogistique
+        fields = '__all__'
