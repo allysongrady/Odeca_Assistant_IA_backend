@@ -42,9 +42,9 @@ class I_starlink_contratSerializer(serializers.ModelSerializer):
 
             starlink_contrat_kits.objects.create(
                 contrat_id=contrat,
-                kit_id=item.get("kit_id"),
-                abonnement_id=item.get("abonnement_id"),
-                nbre=item.get("nbre")
+                kit_id=int(item.get("kit_id")),
+                abonnement_id=int(item.get("abonnement_id")),
+                nbre=int(item.get("nbre"))
             )
 
         return contrat
