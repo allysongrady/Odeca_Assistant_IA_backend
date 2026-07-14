@@ -110,6 +110,7 @@ from starlink_app.modules.starlink_faq_type_question.views import StarlinkFaqTyp
 from starlink_app.modules.starlink_faq_infos.views import StarlinkFaqInfosAPIView
 from starlink_app.modules.starlink_contrat_documents.views import *
 from starlink_app.modules.starlink_contrat_kits.views import starlink_contrat_kitsAPIView
+from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
 
 from starlink_app.modules.starlink.starlink_api import *
 
@@ -253,6 +254,12 @@ urlpatterns = [
         'api/starlink-installation/proches/',  
         starlink_installationAPIView.as_view({'get': 'proches'}),  # <--- On lie le GET à ton action custom "proches"
         name='starlink-installation-proches'
+    ),
+
+    path(
+        'api/sites_spidernet/proches/',  
+        sites_spidernetAPIView.as_view({'get': 'proches'}),  # <--- On lie le GET à ton action custom "proches"
+        name='sites_spidernet-proches'
     ),
     #=================================================================
     path("get_historique_consommation_auto_sl/",get_historique_consommation_auto_sl, name="get_historique_consommation_auto_sl"),
