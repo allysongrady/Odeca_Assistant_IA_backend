@@ -91,13 +91,23 @@ class sites_spidernetAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             )
 
         # 2. Formule de Haversine SQL
+        # haversine_query = """
+        #     6371 * acos(
+        #         cos(radians(%s)) * cos(radians(CAST(latitude AS double precision)))
+        #         * cos(radians(CAST(longitude AS double precision)) - radians(%s))
+        #         + sin(radians(%s)) * sin(radians(CAST(latitude AS double precision)))
+        #     )
+        # """
+        
         haversine_query = """
-            6371 * acos(
-                cos(radians(%s)) * cos(radians(CAST(latitude AS double precision)))
-                * cos(radians(CAST(longitude AS double precision)) - radians(%s))
-                + sin(radians(%s)) * sin(radians(CAST(latitude AS double precision)))
-            )
-        """
+                6371 * acos(
+                    GREATEST(-1, LEAST(1,
+                        cos(radians(%s)) * cos(radians(CAST(latitude AS double precision)))
+                        * cos(radians(CAST(longitude AS double precision)) - radians(%s))
+                        + sin(radians(%s)) * sin(radians(CAST(latitude AS double precision)))
+                    ))
+                )
+            """
 
         # 3. Exécution de la requête brute filtrée et triée par proximité
         queryset = sites_spidernet.objects.raw(
