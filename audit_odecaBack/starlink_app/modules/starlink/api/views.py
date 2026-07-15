@@ -1975,7 +1975,7 @@ def traiter_abonnement(abonnement):
                     subject = f"Action requise – Abonnement Starlink arrivé à 100%"
 
                 # emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi', "alexis@mediabox.bi"]
-                emails = [clientEmail,'christa@mediabox.bi', "alexis@mediabox.bi"]
+                emails = [clientEmail,'christa@mediabox.bi', "alexis@mediabox.bi","starlink_client_support@mediabox.bi"]
 
                 for email in emails:
                     if email:
