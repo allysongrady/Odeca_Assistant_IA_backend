@@ -16,10 +16,10 @@ from localisation_app.modules.collines.serialisers import collines_oldSerializer
 
 
 class J_sites_spidernetSerializer(FlexFieldsModelSerializer):
-    province_id=serializers.PrimaryKeyRelatedField(read_only=True)
-    commune_id=serializers.PrimaryKeyRelatedField(read_only=True)
-    zone_id=serializers.PrimaryKeyRelatedField(read_only=True)
-    colline_id=serializers.PrimaryKeyRelatedField(read_only=True)
+    # province_id=serializers.PrimaryKeyRelatedField(read_only=True)
+    # commune_id=serializers.PrimaryKeyRelatedField(read_only=True)
+    # zone_id=serializers.PrimaryKeyRelatedField(read_only=True)
+    # colline_id=serializers.PrimaryKeyRelatedField(read_only=True)
     distance_km = serializers.FloatField(read_only=True)
     
     
@@ -28,10 +28,10 @@ class J_sites_spidernetSerializer(FlexFieldsModelSerializer):
         model = sites_spidernet
         fields = '__all__'
         expandable_fields = {
-        'province_id': provinces_oldSerializers,
-        'commune_id': communes_oldSerializers,
-        'zone_id': zones_oldSerializers,
-        'colline_id': collines_oldSerializers,
+        # 'province_id': provinces_oldSerializers,
+        # 'commune_id': communes_oldSerializers,
+        # 'zone_id': zones_oldSerializers,
+        # 'colline_id': collines_oldSerializers,
      
             }
 
