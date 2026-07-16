@@ -5,7 +5,7 @@ from starlink_app.modules.starlink_client.models import StarlinkClient
 
 class project(models.Model):
     id = models.AutoField(primary_key=True)
-    client_id = models.ForeignKey(StarlinkClient, on_delete=models.SET_NULL, null=True, blank=True, db_column="client_id")
+    client_id = models.ForeignKey(StarlinkClient, on_delete=models.PROTECT, null=True, blank=True, db_column="client_id")
     bailleur_id = models.ForeignKey(bailleur,on_delete=models.SET_NULL,null=True,blank=True,db_column="bailleur_id")
     code = models.CharField(max_length=200, db_column="code")
     name = models.CharField(max_length=200, db_column="name")
