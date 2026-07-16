@@ -195,7 +195,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
                     "type_kit_id": kit_mapping if expandStarlinkTypeKit == 'type_kit_id' else item["type_kit_id"],
                     "numero_kit": item["numero_kit"],
                     "distance_km": item["distance_km"],
-                    "status_device": getonline_kits(kitDevice_id.device_id) if kitDevice_id else None,
+                    "status_device": getonline_kits(f"ut{kitDevice_id.device_id}") if kitDevice_id else None,
                 })
             
             return Response(response_data, status=status.HTTP_200_OK)
