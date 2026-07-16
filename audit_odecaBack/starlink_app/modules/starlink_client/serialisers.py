@@ -63,15 +63,14 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         if not value or not value.strip():
             return None
         
-        # Nettoyer
-        value = value.strip()
+        # Nettoyer et normaliser (évite les doublons "AB123" vs "ab123")
+        value = value.strip().upper()
         
-        # Vérification d'unicité côté Django (optionnelle mais recommandée)
         instance = self.instance
         if instance:
-            exists = StarlinkClient.objects.filter(nif=value).exclude(pk=instance.pk).exists()
+            exists = StarlinkClient.objects.filter(nif__iexact=value).exclude(pk=instance.pk).exists()
         else:
-            exists = StarlinkClient.objects.filter(nif=value).exists()
+            exists = StarlinkClient.objects.filter(nif__iexact=value).exists()
         
         if exists:
             raise serializers.ValidationError("Ce NIF existe déjà.")
