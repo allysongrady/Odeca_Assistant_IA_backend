@@ -24,7 +24,7 @@ class StarlinkClient(models.Model):
         db_column='nature_client_id',
         related_name='clients'
     )
-    nif = models.CharField(max_length=255, null=True, blank=True)
+    nif = models.CharField(max_length=255, null=True, blank=True,unique=True)
     code_new = models.CharField(max_length=255, null=True, blank=True, unique=True)
     adresse = models.CharField(max_length=255, null=True, blank=True)
     
