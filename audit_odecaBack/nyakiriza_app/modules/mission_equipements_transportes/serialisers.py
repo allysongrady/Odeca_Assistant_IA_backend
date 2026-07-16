@@ -1,7 +1,6 @@
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
 from .models import MissionEquipementsTransportes
-from nyakiriza_app.modules.mission_logistique.serialisers import MissionLogistiqueSerializer
 from nyakiriza_app.serialisers import TypeEquipementSerializer
 
 
@@ -13,7 +12,7 @@ class MissionEquipementsTransportesSerializer(FlexFieldsModelSerializer):
         model = MissionEquipementsTransportes
         fields = '__all__'
         expandable_fields = {
-            'mission_logistique_id': MissionLogistiqueSerializer,
+            'mission_logistique_id': 'nyakiriza_app.modules.mission_logistique.serialisers.MissionLogistiqueSerializer',
             'type_equipement_id': TypeEquipementSerializer,
         }
 
