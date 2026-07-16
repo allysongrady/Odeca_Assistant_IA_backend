@@ -23,6 +23,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
             'nature_client_id': StarlinkClientNatureSerializer
         }
         
+
 from django.db import IntegrityError
 
 
@@ -36,7 +37,6 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'personne_contact', 'nature_client_id', 'nif', 'adresse'
-            # 'code' et 'code_new' sont exclus car générés automatiquement
         ]
         extra_kwargs = {
             'id': {'read_only': True},
@@ -44,41 +44,29 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         }
     
     def validate_email(self, value):
-        """
-        Valider le format de l'email
-        """
         if value and not value.strip():
             return None
         return value.strip() if value else value
     
     def validate_telephone(self, value):
-        """
-        Valider le format du téléphone
-        """
         if value and not value.strip():
             return None
         return value.strip() if value else value
     
     def validate_nom(self, value):
-        """
-        Valider que le nom n'est pas vide
-        """
         if value and not value.strip():
             raise serializers.ValidationError("Le nom ne peut pas être vide")
         return value.strip() if value else value
     
     def validate_nif(self, value):
-        """
-        Nettoyer le NIF et vérifier l'unicité
-        """
-        # Si le NIF est vide ou None, on retourne None
+        """Nettoyer le NIF et vérifier l'unicité (validation côté Django)"""
         if not value or not value.strip():
             return None
         
-        # Nettoyer les espaces
+        # Nettoyer
         value = value.strip()
         
-        # Vérifier l'unicité (optionnel car géré aussi dans create/update)
+        # Vérification d'unicité côté Django (optionnelle mais recommandée)
         instance = self.instance
         if instance:
             exists = StarlinkClient.objects.filter(nif=value).exclude(pk=instance.pk).exists()
@@ -91,26 +79,36 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         return value
     
     def create(self, validated_data):
-        """Création avec gestion de l'unicité"""
+        """Création avec gestion de l'unicité (validation côté base de données)"""
         try:
             return super().create(validated_data)
         except IntegrityError as e:
-            if 'nif' in str(e).lower():
+            # Vérifier si l'erreur concerne le champ nif
+            if 'nif' in str(e).lower() or 'duplicate key' in str(e).lower():
                 raise serializers.ValidationError({
                     'nif': 'Ce NIF existe déjà.'
                 })
-            raise
+            # Si c'est une autre erreur d'intégrité
+            raise serializers.ValidationError({
+                'non_field_errors': [f"Erreur de base de données: {str(e)}"]
+            })
     
     def update(self, instance, validated_data):
-        """Mise à jour avec gestion de l'unicité"""
+        """Mise à jour avec gestion de l'unicité (validation côté base de données)"""
         try:
             return super().update(instance, validated_data)
         except IntegrityError as e:
-            if 'nif' in str(e).lower():
+            # Vérifier si l'erreur concerne le champ nif
+            if 'nif' in str(e).lower() or 'duplicate key' in str(e).lower():
                 raise serializers.ValidationError({
                     'nif': 'Ce NIF est déjà utilisé par un autre client.'
                 })
-            raise
+            # Si c'est une autre erreur d'intégrité
+            raise serializers.ValidationError({
+                'non_field_errors': [f"Erreur de base de données: {str(e)}"]
+            })
+
+
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
