@@ -307,7 +307,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
         if kit_numbers:
             abonnements = StarlinkClientKitAbonnement.objects.filter(
                 kit_number__in=kit_numbers
-            ).select_related('device_id')
+            )
             abonnements_map = {a.kit_number: a for a in abonnements}
         
         # 3. Récupérer les statuts des kits en UNE SEULE fois (avec cache)
