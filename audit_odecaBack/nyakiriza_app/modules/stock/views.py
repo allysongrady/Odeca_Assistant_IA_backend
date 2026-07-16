@@ -11,3 +11,4 @@ class StockAPIView(FlexFieldsModelViewSet):
     pagination_class = CustomPagination
     filterset_fields = ("type_equipement_id",)
     ordering_fields = ("stock_id", "type_equipement_id", "quantite", "created_at")
+    permit_list_expands = ["type_equipement_id"]
