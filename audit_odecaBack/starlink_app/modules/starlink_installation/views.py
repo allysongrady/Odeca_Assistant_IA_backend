@@ -119,13 +119,6 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             )
 
         # 2. Formule de Haversine SQL
-        # haversine_query = """
-        #     6371 * acos(
-        #         cos(radians(%s)) * cos(radians(CAST(latitude AS double precision)))
-        #         * cos(radians(CAST(longitude AS double precision)) - radians(%s))
-        #         + sin(radians(%s)) * sin(radians(CAST(latitude AS double precision)))
-        #     )
-        # """
         haversine_query = """
                 6371 * acos(
                     GREATEST(-1, LEAST(1,
@@ -201,6 +194,85 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             return Response(response_data, status=status.HTTP_200_OK)
    
         page = self.paginate_queryset(list(queryset))  # list() ajouté ici pour éviter les crashs de pagination sur RawQuerySet
+        if page is not None:
+            serializer = J_starlink_installationSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = J_starlink_installationSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    
+    @action(detail=False, methods=['get'], url_path='proches-no-filtre')
+    def proches_no_filtre(self, request):
+        """
+        Endpoint : GET /api/starlink_installation/proches-no-filtre/
+        Retourne toutes les installations sans filtre géographique.
+        """
+        no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
+        expandStarlinkTypeKit = request.query_params.get('expand', None)
+
+        # Formule de Haversine avec des valeurs par défaut (0,0) pour ne pas avoir d'erreur
+        haversine_query = """
+            6371 * acos(
+                GREATEST(-1, LEAST(1,
+                    cos(radians(0)) * cos(radians(CAST(latitude AS double precision)))
+                    * cos(radians(CAST(longitude AS double precision)) - radians(0))
+                    + sin(radians(0)) * sin(radians(CAST(latitude AS double precision)))
+                ))
+            )
+        """
+
+        # Requête SQL sans filtre WHERE sur la distance
+        queryset = starlink_installation.objects.raw(
+            f"""
+            SELECT *, ({haversine_query}) AS distance_km
+            FROM "starlink"."starlink_installation"
+            WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+            ORDER BY id ASC
+            """
+        )
+
+        if no_pagination:
+            serializer = J_starlink_installationSerializer(queryset, many=True)
+            
+            response_data = []
+            for item in serializer.data:
+                numero_kit = item["numero_kit"]
+
+                kitDevice_id = StarlinkClientKitAbonnement.objects.filter(kit_number=numero_kit).first()
+
+                kit_mapping = {}
+                if expandStarlinkTypeKit == 'type_kit_id':
+                    kit_ids = StarlinkTypeKit.objects.filter(id=item.get("type_kit_id")).first()
+                    if kit_ids:
+                        kit_mapping = {
+                            "id": kit_ids.id,
+                            "nom": kit_ids.nom,
+                            "htva": kit_ids.htva,
+                            "tva": kit_ids.tva,
+                            "ttc": kit_ids.ttc,
+                            "prix": kit_ids.prix,
+                        }
+                response_data.append({
+                    "starlink_installation_id": item["starlink_installation_id"],
+                    "nom_client": item["nom_client"],
+                    "code_client": item["code_client"],
+                    "personne_contact": item["personne_contact"],
+                    "telephone": item["telephone"],
+                    "adresse_email": item["adresse_email"],
+                    "site": item["site"],
+                    "adresse_site": item["adresse_site"],
+                    "latitude": item["latitude"],
+                    "longitude": item["longitude"],
+                    "type_kit_id": kit_mapping if expandStarlinkTypeKit == 'type_kit_id' else item["type_kit_id"],
+                    "numero_kit": item["numero_kit"],
+                    "distance_km": item["distance_km"],
+                    "status_device": getonline_kits(f"ut{kitDevice_id.device_id}") if kitDevice_id else None,
+                })
+            
+            return Response(response_data, status=status.HTTP_200_OK)
+    
+        page = self.paginate_queryset(list(queryset))
         if page is not None:
             serializer = J_starlink_installationSerializer(page, many=True)
             return self.get_paginated_response(serializer.data)

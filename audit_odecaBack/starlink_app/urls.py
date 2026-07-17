@@ -255,6 +255,11 @@ urlpatterns = [
         starlink_installationAPIView.as_view({'get': 'proches'}),  # <--- On lie le GET à ton action custom "proches"
         name='starlink-installation-proches'
     ),
+    path(
+        'api/starlink-installation/proches-no-filtre/',  
+        starlink_installationAPIView.as_view({'get': 'proches-no-filtre'}),  # <--- On lie le GET à ton action custom "proches"
+        name='starlink-installation-proches-no-filtre'
+    ),
 
     path(
         'api/sites_spidernet/proches/',  
