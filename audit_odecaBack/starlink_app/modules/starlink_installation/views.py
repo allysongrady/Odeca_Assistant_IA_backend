@@ -228,7 +228,7 @@ class starlink_installationAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
             SELECT *, ({haversine_query}) AS distance_km
             FROM "starlink"."starlink_installation"
             WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-            ORDER BY id ASC
+            ORDER BY starlink_installation_id ASC
             """
         )
 
