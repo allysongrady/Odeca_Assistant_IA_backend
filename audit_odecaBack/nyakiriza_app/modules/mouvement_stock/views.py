@@ -26,6 +26,22 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_MouvementStockSerializer
     serializer_class_write = I_MouvementStockSerializer
     pagination_class = CustomPagination
+    
+    # def perform_create(self, serializer):
+    # # Sauvegarder la commande sans référence
+    #     mouvement_stock = serializer.save()
+        
+    #     try:
+    #         # Générer la référence
+    #         code_type = commande.type_equipement_id.code if commande.type_equipement_id else "GEN"
+    #         date_str = commande.date_commande.strftime("%Y%m%d")
+    #         commande.reference = f"CMD-{code_type}-{date_str}-{str(commande.commande_id).zfill(3)}"
+    #         commande.save(update_fields=['reference'])
+    #     except Exception as e:
+    #         # En cas d'erreur, supprimer la commande créée
+    #         print(f"Erreur lors de la génération de la référence : {str(e)}")
+   
+    #     return commande
 
     filterset_fields = [
         'type_equipement_id', 'commande_id', 'type_mouvement_id',

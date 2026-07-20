@@ -3,6 +3,7 @@ from .serialisers import (
     I_CommandeSerializer,
 )
 from .models import Commande
+from nyakiriza_app.models import TypeEquipement
 
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -19,17 +20,23 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     
     def perform_create(self, serializer):
     # Sauvegarder la commande sans référence
-        commande = serializer.save()
+       
         
         try:
             # Générer la référence
-            code_type = commande.type_equipement_id.code if commande.type_equipement_id else "GEN"
-            date_str = commande.date_commande.strftime("%Y%m%d")
-            commande.reference = f"CMD-{code_type}-{date_str}-{str(commande.commande_id).zfill(3)}"
-            commande.save(update_fields=['reference'])
+            GetlastCommade = Commande.objects.order_by('-commande_id').first()
+            type_equipement_id=TypeEquipement.objects.get(type_equipement_id=serializer.validated_data.get('type_equipement_id'))
+            if GetlastCommade:
+                commande_id = GetlastCommade.commande_id + 1
+            else:
+                commande_id = 1
+            code_type = type_equipement_id.code if type_equipement_id else "GEN"
+            date_str = serializer.validated_data.get('date_commande').strftime("%Y%m%d")
+            reference = f"CMD-{code_type}-{date_str}-{str(commande_id).zfill(3)}"
+            commande = serializer.save(reference=reference)
+         
         except Exception as e:
-            # En cas d'erreur, supprimer la commande créée
-            commande.delete()
+         
             raise serializers.ValidationError(f"Erreur lors de la génération de la référence : {str(e)}")
         
         return commande
