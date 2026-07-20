@@ -7,7 +7,7 @@ from nyakiriza_app.models import TypeEquipement
 
 class Commande(models.Model):
     commande_id = models.AutoField(primary_key=True)
-    reference = models.CharField(max_length=100, unique=True)
+    reference = models.CharField(max_length=100, blank=True, null=True)
     fournisseur_id = models.ForeignKey(
         fournisseur,
         on_delete=models.PROTECT,
