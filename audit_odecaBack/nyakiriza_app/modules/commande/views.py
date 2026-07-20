@@ -7,7 +7,7 @@ from .models import Commande
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from cafe_app.utils import CustomPagination
-
+from rest_framework import serializers
 
 class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = Commande.objects.select_related(
@@ -16,6 +16,23 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_CommandeSerializer
     serializer_class_write = I_CommandeSerializer
     pagination_class = CustomPagination
+    
+    def perform_create(self, serializer):
+    # Sauvegarder la commande sans référence
+        commande = serializer.save()
+        
+        try:
+            # Générer la référence
+            code_type = commande.type_equipement_id.code if commande.type_equipement_id else "GEN"
+            date_str = commande.date_commande.strftime("%Y%m%d")
+            commande.reference = f"CMD-{code_type}-{date_str}-{str(commande.commande_id).zfill(3)}"
+            commande.save(update_fields=['reference'])
+        except Exception as e:
+            # En cas d'erreur, supprimer la commande créée
+            commande.delete()
+            raise serializers.ValidationError(f"Erreur lors de la génération de la référence : {str(e)}")
+        
+        return commande
 
     filterset_fields = [
         'fournisseur_id',
