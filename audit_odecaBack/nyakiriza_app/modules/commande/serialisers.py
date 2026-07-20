@@ -26,3 +26,15 @@ class I_CommandeSerializer(FlexFieldsModelSerializer):
     class Meta:
         model = Commande
         fields = "__all__"
+        
+    def create(self, validated_data):
+        # Créer la commande sans référence
+        commande = Commande.objects.create(**validated_data)
+        
+        # Générer la référence
+        code_type = commande.type_equipement_id.code if commande.type_equipement_id else "GEN"
+        date_str = commande.date_commande.strftime("%Y%m%d")
+        commande.reference = f"CMD-{code_type}-{date_str}-{str(commande.commande_id).zfill(3)}"
+        commande.save(update_fields=['reference'])
+        
+        return commande
