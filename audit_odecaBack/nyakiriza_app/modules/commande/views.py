@@ -25,7 +25,7 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         try:
             # Générer la référence
             GetlastCommade = Commande.objects.order_by('-commande_id').first()
-            type_equipement_id=TypeEquipement.objects.get(type_equipement_id=serializer.validated_data.get('type_equipement_id'))
+            type_equipement_id=TypeEquipement.objects.get(id=serializer.validated_data.get('type_equipement_id'))
             if GetlastCommade:
                 commande_id = GetlastCommade.commande_id + 1
             else:
