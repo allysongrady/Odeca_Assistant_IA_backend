@@ -19,24 +19,30 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     pagination_class = CustomPagination
     
     def perform_create(self, serializer):
-    # Sauvegarder la commande sans référence
-       
-        
         try:
-            # Générer la référence
+            # Récupérer l'objet TypeEquipement directement depuis les données validées
+            type_equipement = serializer.validated_data.get('type_equipement')
+            
+            # Ou si c'est un ID, le récupérer correctement
+            if type_equipement is None:
+                type_equipement_id = serializer.validated_data.get('type_equipement_id')
+                if isinstance(type_equipement_id, int):
+                    type_equipement = TypeEquipement.objects.get(id=type_equipement_id)
+                else:
+                    type_equipement = type_equipement_id  # C'est déjà un objet
+            
             GetlastCommade = Commande.objects.order_by('-commande_id').first()
-            type_equipement_id=TypeEquipement.objects.get(id=serializer.validated_data.get('type_equipement_id'))
             if GetlastCommade:
                 commande_id = GetlastCommade.commande_id + 1
             else:
                 commande_id = 1
-            code_type = type_equipement_id.code if type_equipement_id else "GEN"
+                
+            code_type = type_equipement.code if type_equipement else "GEN"
             date_str = serializer.validated_data.get('date_commande').strftime("%Y%m%d")
             reference = f"CMD-{code_type}-{date_str}-{str(commande_id).zfill(3)}"
             commande = serializer.save(reference=reference)
-         
+        
         except Exception as e:
-         
             raise serializers.ValidationError(f"Erreur lors de la génération de la référence : {str(e)}")
         
         return commande
