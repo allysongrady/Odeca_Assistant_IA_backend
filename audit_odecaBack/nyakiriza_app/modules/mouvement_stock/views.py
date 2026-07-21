@@ -29,31 +29,32 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_MouvementStockSerializer
     pagination_class = CustomPagination
     
-    
-
+   
     def perform_create(self, serializer):
         with transaction.atomic():
             # Récupérer les données
             type_equipement = serializer.validated_data.get('type_equipement')
             quantite_ajoute = float(serializer.validated_data.get('quantite_ajoute', 0))
             
+            # Récupérer l'ID du type d'équipement
+            type_equipement_id = type_equipement.id if hasattr(type_equipement, 'id') else type_equipement
+            
             # Gestion du stock
-            stock = Stock.objects.filter(type_equipement_id=int(type_equipement)).first()
+            stock = Stock.objects.filter(type_equipement_id=type_equipement_id).first()
             
             if stock:
                 stock.quantite += quantite_ajoute
                 stock.save()
             else:
                 Stock.objects.create(
-                    type_equipement_id=type_equipement,
+                    type_equipement_id=type_equipement_id,
                     quantite=int(quantite_ajoute)
                 )
             
             # Sauvegarder le mouvement de stock
             mouvement = serializer.save()
-            
-            return mouvement
-
+        
+        return mouvement
     filterset_fields = [
         'type_equipement_id', 'commande_id', 'type_mouvement_id',
         'utilisateur_id', 'utilisateur_id__profil_id',
