@@ -33,7 +33,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def perform_create(self, serializer):
         with transaction.atomic():
             # Récupérer les données
-            type_equipement = serializer.validated_data.get('type_equipement')
+            type_equipement = serializer.validated_data.get('type_equipement_id')
             quantite_ajoute = float(serializer.validated_data.get('quantite_ajoute', 0))
             
             # Récupérer l'ID du type d'équipement
