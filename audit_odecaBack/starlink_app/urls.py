@@ -39,6 +39,7 @@ from starlink_app.modules.starlink_type_document.views import StarlinkTypeDocume
 
 from .modules.starlink_type_client.views import StarlinkTypeClientAPIView
 from .modules.starlink_client.views import *
+from .modules.starlink_conversion_prospect.views import StarlinkConversionProspectAPIView
 from .modules.starlink_notification.views import *
 from .modules.type_client.views import TypeClientAPIView
 from .modules.statut_contact_client.views import StatutContactClientAPIView
@@ -140,6 +141,7 @@ router.register("starlink_statut_validation_paiement", StarlinkStatutValidationP
 router.register("starlink_historique_paiement", StarlinkHistoriquePaiementViewSet)
 router.register("starlink_type_client", StarlinkTypeClientAPIView)
 router.register("starlink_client", StarlinkClientAPIView)
+router.register("starlink_conversion_prospect", StarlinkConversionProspectAPIView, basename="starlink_conversion_prospect")
 router.register("starlink_type_document", StarlinkTypeDocumentAPIView)
 router.register("starlink_notification_10_jr_avant", starlink_notification_10_jr_avantAPIView)
 router.register("starlink_contrat_documents", starlink_contrat_documentsAPIView)
