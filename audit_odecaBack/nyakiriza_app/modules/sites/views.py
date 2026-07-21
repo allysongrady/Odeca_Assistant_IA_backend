@@ -22,8 +22,9 @@ class sitesAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'source_energie_id',
         'statut_id',
     ]
-    permit_list_expands = [
-        'project_id',
+    
+permit_list_expands = [
+    'project_id',
     'project_id.client_id',
     'project_id.client_id.type_client',
     'project_id.client_id.nature_client_id',
@@ -43,4 +44,4 @@ class sitesAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
     'source_energie_id',
     'statut_id',
-    ]
+]
