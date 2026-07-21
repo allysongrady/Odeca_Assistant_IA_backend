@@ -13,7 +13,7 @@ from .serialisers import (
 
 
 class TypeEquipementAPIView(FlexFieldsModelViewSet):
-    queryset = TypeEquipement.objects.all().order_by("id")
+    queryset = TypeEquipement.objects.all().order_by("description")
     serializer_class = TypeEquipementSerializer
     pagination_class = CustomPagination
     search_fields = ("code", "description")
