@@ -16,7 +16,9 @@ from nyakiriza_app.models import TypeMouvement
 from nyakiriza_app.modules.stock.models import Stock
 from nyakiriza_app.models import StatutEquipement
 from nyakiriza_app.modules.equipements.models import equipements
-
+from nyakiriza_app.modules.stock.models import Stock
+from nyakiriza_app.models import TypeEquipement
+from django.db import transaction
 
 class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MouvementStock.objects.select_related(
@@ -27,21 +29,30 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_MouvementStockSerializer
     pagination_class = CustomPagination
     
-    # def perform_create(self, serializer):
-    # # Sauvegarder la commande sans référence
-    #     mouvement_stock = serializer.save()
-        
-    #     try:
-    #         # Générer la référence
-    #         code_type = commande.type_equipement_id.code if commande.type_equipement_id else "GEN"
-    #         date_str = commande.date_commande.strftime("%Y%m%d")
-    #         commande.reference = f"CMD-{code_type}-{date_str}-{str(commande.commande_id).zfill(3)}"
-    #         commande.save(update_fields=['reference'])
-    #     except Exception as e:
-    #         # En cas d'erreur, supprimer la commande créée
-    #         print(f"Erreur lors de la génération de la référence : {str(e)}")
-   
-    #     return commande
+    
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            # Récupérer les données
+            type_equipement = serializer.validated_data.get('type_equipement')
+            quantite_ajoute = float(serializer.validated_data.get('quantite_ajoute', 0))
+            
+            # Gestion du stock
+            stock = Stock.objects.filter(type_equipement_id=type_equipement.id).first()
+            
+            if stock:
+                stock.quantite += quantite_ajoute
+                stock.save()
+            else:
+                Stock.objects.create(
+                    type_equipement_id=type_equipement,
+                    quantite=int(quantite_ajoute)
+                )
+            
+            # Sauvegarder le mouvement de stock
+            mouvement = serializer.save()
+            
+            return mouvement
 
     filterset_fields = [
         'type_equipement_id', 'commande_id', 'type_mouvement_id',
