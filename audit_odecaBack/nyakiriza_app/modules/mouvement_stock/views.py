@@ -38,7 +38,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             quantite_ajoute = float(serializer.validated_data.get('quantite_ajoute', 0))
             
             # Gestion du stock
-            stock = Stock.objects.filter(type_equipement_id=type_equipement.id).first()
+            stock = Stock.objects.filter(type_equipement_id=int(type_equipement)).first()
             
             if stock:
                 stock.quantite += quantite_ajoute
