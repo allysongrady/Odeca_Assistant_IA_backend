@@ -13,8 +13,8 @@ class Migration(migrations.Migration):
         migrations.RunSQL(
             sql="""
                 ALTER TABLE starlink_conversion_prospect
-                ALTER COLUMN type_justificatif TYPE varchar(100)
-                USING type_justificatif::varchar(100);
+                ALTER COLUMN type_justificatif TYPE integer
+                USING type_justificatif::integer;
             """,
             reverse_sql=migrations.RunSQL.noop,
         ),
