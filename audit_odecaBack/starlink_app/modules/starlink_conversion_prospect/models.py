@@ -8,7 +8,7 @@ class StarlinkConversionProspect(models.Model):
     date_conversion = models.DateTimeField(db_column="date_conversion", auto_now_add=True)
     type_justificatif = models.CharField(max_length=100, db_column="type_justificatif")
     numero_justificatif = models.CharField(max_length=100, null=True, blank=True, db_column="numero_justificatif")
-    fichier_justificatif = models.CharField(max_length=255, null=True, blank=True, db_column="fichier_justificatif")
+    fichier_justificatif = models.FileField(upload_to="conversion_prospect_justificatifs/", max_length=255, null=True, blank=True, db_column="fichier_justificatif")
     commentaire = models.TextField(null=True, blank=True, db_column="commentaire")
     created_at = models.DateTimeField(db_column="created_at", auto_now_add=True)
 
