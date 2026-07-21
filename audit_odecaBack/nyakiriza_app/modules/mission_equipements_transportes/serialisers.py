@@ -21,3 +21,4 @@ class InsertMissionEquipementsTransportesSerializer(serializers.ModelSerializer)
     class Meta:
         model = MissionEquipementsTransportes
         fields = '__all__'
+        read_only_fields = ['mission_logistique_id']
