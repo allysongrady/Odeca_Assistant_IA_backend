@@ -7,6 +7,7 @@ from .serialisers import InsertStarlinkConversionProspectSerializer
 
 
 class StarlinkConversionProspectAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+    permit_list_expands = ["client_id", "user_id"]
     queryset = StarlinkConversionProspect.objects.all().order_by("-id")
     serializer_class = InsertStarlinkConversionProspectSerializer
     pagination_class = CustomPagination
