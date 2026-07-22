@@ -1,10 +1,16 @@
 from django.db import models
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 
 class StarlinkConversionProspect(models.Model):
     id = models.AutoField(primary_key=True)
     client_id = models.IntegerField(db_column="client_id")
-    user_id = models.IntegerField(db_column="user_id")
+    user_id = models.ForeignKey(
+        admin_user_new,
+        on_delete=models.DO_NOTHING,
+        db_column="user_id",
+        related_name="conversions_prospect",
+    )
     date_conversion = models.DateTimeField(db_column="date_conversion", auto_now_add=True)
     type_justificatif = models.IntegerField(db_column="type_justificatif")
     numero_justificatif = models.CharField(max_length=100, null=True, blank=True, db_column="numero_justificatif")
@@ -19,3 +25,4 @@ class StarlinkConversionProspect(models.Model):
 
     def __str__(self):
         return f"Conversion prospect {self.id}"
+
