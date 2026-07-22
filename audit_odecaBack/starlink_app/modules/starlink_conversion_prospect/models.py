@@ -1,15 +1,14 @@
 from django.db import models
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
-from ..starlink_client.models import StarlinkClient
 
 
 class StarlinkConversionProspect(models.Model):
     id = models.AutoField(primary_key=True)
     client_id = models.ForeignKey(
-        StarlinkClient,
+        admin_user_new,
         on_delete=models.DO_NOTHING,
         db_column="client_id",
-        related_name="conversions_prospect",
+        related_name="client_conversions_prospect",
     )
     user_id = models.ForeignKey(
         admin_user_new,
