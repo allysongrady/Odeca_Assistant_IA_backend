@@ -19,6 +19,8 @@ from .serialisers import (
     I_MouvementStockSerializer,
 )
 
+from .filters import MouvementStockFilter
+
 class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MouvementStock.objects.select_related(
         "type_equipement_id", "commande_id",
@@ -27,6 +29,8 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_MouvementStockSerializer
     serializer_class_write = I_MouvementStockSerializer
     pagination_class = CustomPagination
+    filterset_class = MouvementStockFilter
+    
     
    
     @transaction.atomic
@@ -67,11 +71,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             quantite_ajoute=quantite_mouvement,
             stock_apres=stock_apres,
         )
-    filterset_fields = [
-        'type_equipement_id', 'commande_id', 'type_mouvement_id',
-        'utilisateur_id', 'utilisateur_id__profil_id',
-        'utilisateur_id__fonction_id',
-    ]
+   
 
     permit_list_expands = [
         "type_equipement_id", "commande_id", "type_mouvement_id",

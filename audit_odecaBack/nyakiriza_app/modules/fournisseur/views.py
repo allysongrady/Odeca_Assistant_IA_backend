@@ -3,7 +3,7 @@ from .serialisers import (
     I_fournisseurSerializer,
 )
 from .models import fournisseur
-# from .filters import fournisseurFilter
+from .filters import fournisseurFilter
 
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -13,11 +13,7 @@ class fournisseurAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = fournisseur.objects.all().order_by("id")
     serializer_class_read = J_fournisseurSerializer
     serializer_class_write = I_fournisseurSerializer
-
-    filterset_fields = (
-        "pays_id",
-        "devise_id"
-    )
+    filterset_class = fournisseurFilter
 
     permit_list_expands = [
         'pays_id',
