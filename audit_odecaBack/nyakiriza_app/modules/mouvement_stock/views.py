@@ -164,12 +164,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         equipement.statut_id = statut
+        equipement.save()
+
         date_modification = request.query_params.get('date_modification')
         if date_modification:
-            equipement.date_modification = date_modification
-        else:
-            equipement.date_modification = timezone.now()
-        equipement.save()
+            equipements.objects.filter(id=equipement.id).update(date_modification=date_modification)
 
         mouvement_data = {
             'type_equipement_id': type_equipement.id,
@@ -184,9 +183,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         mouvement_serializer = I_MouvementStockSerializer(data=mouvement_data)
         mouvement_serializer.is_valid(raise_exception=True)
-        mouvement = mouvement_serializer.save()
+        mouvement = self.perform_create(mouvement_serializer)
 
         stock = Stock.objects.get(type_equipement_id=type_equipement)
+
+        equipement.refresh_from_db()
 
         return Response({
             "message": "Sortie d'équipement enregistrée avec succès",
