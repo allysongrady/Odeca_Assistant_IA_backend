@@ -164,7 +164,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         equipement.statut_id = statut
-        equipement.date_modification = timezone.now()
+        date_modification = request.query_params.get('date_modification')
+        if date_modification:
+            equipement.date_modification = date_modification
+        else:
+            equipement.date_modification = timezone.now()
         equipement.save()
 
         mouvement_data = {
