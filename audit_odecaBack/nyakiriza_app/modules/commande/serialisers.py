@@ -26,3 +26,5 @@ class I_CommandeSerializer(FlexFieldsModelSerializer):
     class Meta:
         model = Commande
         fields = "__all__"
+        
+    

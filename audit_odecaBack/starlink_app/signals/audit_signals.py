@@ -52,11 +52,19 @@ def get_user_from_context(request, instance):
     # Essayer de récupérer l'utilisateur depuis le modèle
     if not user and instance:
         if hasattr(instance, 'user_id') and instance.user_id:
-            user = instance.user_id
-            username = user.log_in if hasattr(user, 'log_in') else str(user)
+            user_value = instance.user_id
+            if hasattr(user_value, 'log_in'):
+                user = user_value
+                username = user_value.log_in
+            else:
+                username = str(user_value)
         elif hasattr(instance, 'created_by') and instance.created_by:
-            user = instance.created_by
-            username = user.log_in if hasattr(user, 'log_in') else str(user)
+            user_value = instance.created_by
+            if hasattr(user_value, 'log_in'):
+                user = user_value
+                username = user_value.log_in
+            else:
+                username = str(user_value)
 
     return user, username, ip_address, user_agent
 

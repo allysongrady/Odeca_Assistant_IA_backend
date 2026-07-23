@@ -1,22 +1,25 @@
-from rest_framework import status
-from rest_framework.decorators import action
-from rest_framework.response import Response
+from decimal import Decimal
+
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import serializers, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_flex_fields.views import FlexFieldsModelViewSet
-from gestionUtilisateur.utils import DynamicExpandMixin
-from cafe_app.utils import CustomPagination
 
+from cafe_app.utils import CustomPagination
+from gestionUtilisateur.utils import DynamicExpandMixin
+from nyakiriza_app.models import StatutEquipement, TypeMouvement
+from nyakiriza_app.modules.equipements.models import equipements
+from nyakiriza_app.modules.stock.models import Stock
+
+from .models import MouvementStock
 from .serialisers import (
     J_MouvementStockSerializer,
     I_MouvementStockSerializer,
 )
-from .models import MouvementStock
-from nyakiriza_app.models import TypeMouvement
-from nyakiriza_app.modules.stock.models import Stock
-from nyakiriza_app.models import StatutEquipement
-from nyakiriza_app.modules.equipements.models import equipements
 
+from .filters import MouvementStockFilter
 
 class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MouvementStock.objects.select_related(
@@ -26,12 +29,49 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_MouvementStockSerializer
     serializer_class_write = I_MouvementStockSerializer
     pagination_class = CustomPagination
+    filterset_class = MouvementStockFilter
+    
+    
+   
+    @transaction.atomic
+    def perform_create(self, serializer):
+        type_equipement = serializer.validated_data["type_equipement_id"]
+        type_mouvement = serializer.validated_data["type_mouvement_id"]
+        quantite = Decimal(serializer.validated_data["quantite_ajoute"])
 
-    filterset_fields = [
-        'type_equipement_id', 'commande_id', 'type_mouvement_id',
-        'utilisateur_id', 'utilisateur_id__profil_id',
-        'utilisateur_id__fonction_id',
-    ]
+        stock, created = Stock.objects.get_or_create(
+            type_equipement_id=type_equipement,
+            defaults={"quantite": 0}
+        )
+
+        stock_avant = stock.quantite
+
+        if type_mouvement.code == "ENTREE":
+            stock_apres = stock_avant + quantite
+            quantite_mouvement = quantite
+
+        elif type_mouvement.code == "SORTIE":
+            if stock_avant < quantite:
+                raise serializers.ValidationError({
+                    "quantite_ajoute": "Stock insuffisant."
+                })
+            stock_apres = stock_avant - quantite
+            quantite_mouvement = -quantite
+
+        else:
+            raise serializers.ValidationError({
+                "type_mouvement_id": "Type de mouvement inconnu."
+            })
+
+        stock.quantite = stock_apres
+        stock.save(update_fields=["quantite"])
+
+        return serializer.save(
+            stock_avant=stock_avant,
+            quantite_ajoute=quantite_mouvement,
+            stock_apres=stock_apres,
+        )
+   
 
     permit_list_expands = [
         "type_equipement_id", "commande_id", "type_mouvement_id",
@@ -57,22 +97,18 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def sortie_stock_avec_equipement(self, request):
         """
         Sortie de stock avec affectation d'un équipement spécifique.
-        Recherche l'équipement par son ID, met à jour son statut
-        et réduit le stock.
 
         Query params:
-            - equipement_id (required): ID de l'équipement
-            - statut_id (required): Nouveau statut de l'équipement
-            - utilisateur_id (required): ID de l'utilisateur
-            - observation (optional): Note sur l'opération
+            - equipement_id (required)
+            - statut_id (required)
+            - utilisateur_id (required)
+            - observation (optional)
         """
-        # Récupérer les paramètres depuis query params
         equipement_id = request.query_params.get('equipement_id')
         statut_id = request.query_params.get('statut_id')
         utilisateur_id = request.query_params.get('utilisateur_id')
         observation = request.query_params.get('observation', '')
 
-        # Validation des paramètres requis
         if not equipement_id:
             return Response(
                 {"error": "Le paramètre 'equipement_id' est requis"},
@@ -91,7 +127,6 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Conversion en entier
         try:
             equipement_id = int(equipement_id)
             statut_id = int(statut_id)
@@ -102,7 +137,6 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Rechercher l'équipement par ID
         try:
             equipement = equipements.objects.get(id=equipement_id)
         except equipements.DoesNotExist:
@@ -111,10 +145,8 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # Récupérer le type d'équipement
         type_equipement = equipement.type_equipement_id
 
-        # Récupérer le statut d'équipement
         try:
             statut = StatutEquipement.objects.get(id=statut_id)
         except StatutEquipement.DoesNotExist:
@@ -123,47 +155,22 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # Vérifier que le stock existe
         try:
-            stock = Stock.objects.get(type_equipement_id=type_equipement)
-        except Stock.DoesNotExist:
-            return Response(
-                {"error": f"Aucun stock pour type {type_equipement.id}"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # Vérifier la disponibilité
-        if stock.quantite < 1:
-            return Response({
-                "error": f"Stock insuffisant. Disponible: {stock.quantite}"
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        # Mettre à jour l'équipement: statut_id et date_modification
-        equipement.statut_id = statut
-        equipement.date_modification = timezone.now()
-        equipement.save()
-
-        # Récupérer le type de mouvement "Sortie"
-        try:
-            type_mouvement = TypeMouvement.objects.get(id=2)
+            type_mouvement = TypeMouvement.objects.get(code="SORTIE")
         except TypeMouvement.DoesNotExist:
             return Response(
                 {"error": "Type de mouvement 'SORTIE' introuvable"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        # Calculer les valeurs de stock
-        stock_avant = stock.quantite
-        quantite_ajoute = -1  # Sortie d'1 unité
-        stock_apres = stock_avant + quantite_ajoute
+        equipement.statut_id = statut
+        equipement.date_modification = timezone.now()
+        equipement.save()
 
-        # Créer le mouvement
         mouvement_data = {
             'type_equipement_id': type_equipement.id,
             'type_mouvement_id': type_mouvement.id,
-            'stock_avant': stock_avant,
-            'quantite_ajoute': quantite_ajoute,
-            'stock_apres': stock_apres,
+            'quantite_ajoute': 1,
             'utilisateur_id': utilisateur_id,
             'observation': (
                 f"Affectation équipement ID {equipement_id}"
@@ -175,9 +182,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         mouvement_serializer.is_valid(raise_exception=True)
         mouvement = mouvement_serializer.save()
 
-        # Mettre à jour le stock
-        stock.quantite = stock_apres
-        stock.save()
+        stock = Stock.objects.get(type_equipement_id=type_equipement)
 
         return Response({
             "message": "Sortie d'équipement enregistrée avec succès",
