@@ -9,7 +9,7 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from cafe_app.utils import CustomPagination
 from gestionUtilisateur.utils import DynamicExpandMixin
-from nyakiriza_app.models import StatutEquipement, TypeMouvement
+from nyakiriza_app.models import StatutEquipement, TypeEquipement, TypeMouvement
 from nyakiriza_app.modules.equipements.models import equipements
 from nyakiriza_app.modules.stock.models import Stock
 
@@ -17,6 +17,7 @@ from .models import MouvementStock
 from .serialisers import (
     J_MouvementStockSerializer,
     I_MouvementStockSerializer,
+    SortieStockBulkSerializer,
 )
 
 from .filters import MouvementStockFilter
@@ -202,4 +203,119 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             },
             "mouvement": J_MouvementStockSerializer(mouvement).data,
             "stock_actuel": stock.quantite
+        }, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['post'], url_path='sortie-stock')
+    @transaction.atomic
+    def sortie_stock_bulk(self, request):
+        serializer = SortieStockBulkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        type_equipement_id = data["type_equipement_id"]
+        list_equipement = data["list_equipement"]
+        type_mouvement_id = data["type_mouvement_id"]
+        quantite_totale = abs(data["quantite_ajoute"])
+        utilisateur_id = data["utilisateur_id"]
+        observation = data.get("observation", "")
+        statut_id = data["statut_id"]
+        date_modification = data.get("date_modification")
+
+        try:
+            type_equipement = TypeEquipement.objects.get(id=type_equipement_id)
+        except TypeEquipement.DoesNotExist:
+            return Response(
+                {"error": f"Type d'équipement {type_equipement_id} introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        try:
+            type_mouvement = TypeMouvement.objects.get(id=type_mouvement_id)
+        except TypeMouvement.DoesNotExist:
+            return Response(
+                {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        try:
+            statut = StatutEquipement.objects.get(id=statut_id)
+        except StatutEquipement.DoesNotExist:
+            return Response(
+                {"error": f"Statut {statut_id} inexistant"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        equipements_list = list(equipements.objects.filter(id__in=list_equipement))
+
+        found_ids = {e.id for e in equipements_list}
+        missing_ids = [eid for eid in list_equipement if eid not in found_ids]
+        if missing_ids:
+            return Response(
+                {"error": f"Équipements introuvables : {missing_ids}"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        wrong_type_list = [e.id for e in equipements_list if e.type_equipement_id != type_equipement_id]
+        if wrong_type_list:
+            return Response(
+                {"error": f"Ces équipements n'appartiennent pas au type {type_equipement_id} : {wrong_type_list}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if len(list_equipement) != quantite_totale:
+            return Response(
+                {"error": f"La quantité ({quantite_totale}) ne correspond pas au nombre d'équipements ({len(list_equipement)})"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        stock, created = Stock.objects.get_or_create(
+            type_equipement_id=type_equipement,
+            defaults={"quantite": 0}
+        )
+
+        stock_avant = stock.quantite
+
+        if type_mouvement.code == "SORTIE":
+            if stock_avant < quantite_totale:
+                return Response(
+                    {"error": f"Stock insuffisant. Disponible : {stock_avant}, demandé : {quantite_totale}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            stock_apres = stock_avant - quantite_totale
+            quantite_mouvement = -quantite_totale
+        elif type_mouvement.code == "ENTREE":
+            stock_apres = stock_avant + quantite_totale
+            quantite_mouvement = quantite_totale
+        else:
+            return Response(
+                {"error": "Type de mouvement inconnu"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        equipements.objects.filter(id__in=list_equipement).update(statut_id=statut)
+        if date_modification:
+            equipements.objects.filter(id__in=list_equipement).update(date_modification=date_modification)
+
+        stock.quantite = stock_apres
+        stock.save(update_fields=["quantite"])
+
+        kit_numbers = [e.numero_kit or str(e.id) for e in equipements_list]
+        mouvement = MouvementStock.objects.create(
+            type_equipement_id=type_equipement,
+            type_mouvement_id=type_mouvement,
+            stock_avant=stock_avant,
+            quantite_ajoute=quantite_mouvement,
+            stock_apres=stock_apres,
+            utilisateur_id=utilisateur_id,
+            observation=(
+                f"Affectation équipements ID {list_equipement}"
+                f" ({', '.join(kit_numbers)}). {observation}"
+            ),
+        )
+
+        return Response({
+            "message": f"Sortie de {len(list_equipement)} équipement(s) enregistrée avec succès",
+            "mouvement": J_MouvementStockSerializer(mouvement).data,
+            "stock_actuel": stock.quantite,
+            "equipements_modifies": list_equipement,
         }, status=status.HTTP_201_CREATED)

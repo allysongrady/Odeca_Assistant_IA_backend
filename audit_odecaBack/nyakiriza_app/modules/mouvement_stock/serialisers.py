@@ -38,3 +38,19 @@ class SortieStockAvecEquipementSerializer(serializers.Serializer):
     equipement_id = serializers.IntegerField(required=True)
     statut_id = serializers.IntegerField(required=True)
     observation = serializers.CharField(required=False, allow_blank=True)
+
+
+class SortieStockBulkSerializer(serializers.Serializer):
+    """Serializer pour la sortie de stock en masse"""
+    type_equipement_id = serializers.IntegerField(required=True)
+    list_equipement = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=True,
+        min_length=1,
+    )
+    type_mouvement_id = serializers.IntegerField(required=True)
+    quantite_ajoute = serializers.IntegerField(required=True)
+    date_modification = serializers.DateField(required=False, allow_null=True)
+    utilisateur_id = serializers.IntegerField(required=True)
+    observation = serializers.CharField(required=False, allow_blank=True, default='')
+    statut_id = serializers.IntegerField(required=False, default=2)
