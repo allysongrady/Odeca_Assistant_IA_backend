@@ -255,7 +255,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        wrong_type_list = [e.id for e in equipements_list if e.type_equipement_id != type_equipement_id]
+        wrong_type_list = [e.id for e in equipements_list if e.type_equipement_id_id != type_equipement_id]
         if wrong_type_list:
             return Response(
                 {"error": f"Ces équipements n'appartiennent pas au type {type_equipement_id} : {wrong_type_list}"},
