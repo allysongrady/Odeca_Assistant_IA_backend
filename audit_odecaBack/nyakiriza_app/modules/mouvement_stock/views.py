@@ -306,7 +306,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             stock_avant=stock_avant,
             quantite_ajoute=quantite_mouvement,
             stock_apres=stock_apres,
-            utilisateur_id=utilisateur_id,
+            utilisateur_id_id=utilisateur_id,
             observation=(
                 f"Affectation équipements ID {list_equipement}"
                 f" ({', '.join(kit_numbers)}). {observation}"
