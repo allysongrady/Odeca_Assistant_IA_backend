@@ -24,6 +24,8 @@ class StarlinkClientFilter(filters.FilterSet):
     code = filters.CharFilter(field_name='code_new', lookup_expr='icontains', help_text="Recherche par code (utilise code_new)")
     personne_contact = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par personne de contact")
     nif = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par NIF")
+    utilisateur__date_creation__gte = filters.DateFilter(field_name='utilisateur__date_creation', lookup_expr='gte', help_text="Date de création utilisateur à partir de (YYYY-MM-DD)")
+    utilisateur__date_creation__lte = filters.DateFilter(field_name='utilisateur__date_creation', lookup_expr='lte', help_text="Date de création utilisateur jusqu'à (YYYY-MM-DD)")
     
     # Filtres exacts
     type_client = filters.NumberFilter(help_text="Filtrer par ID du type de client")
