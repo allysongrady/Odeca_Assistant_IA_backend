@@ -24,9 +24,29 @@ class StarlinkClientFilter(filters.FilterSet):
     code = filters.CharFilter(field_name='code_new', lookup_expr='icontains', help_text="Recherche par code (utilise code_new)")
     personne_contact = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par personne de contact")
     nif = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par NIF")
-    utilisateur__date_creation__gte = filters.DateFilter(field_name='utilisateur__date_creation', lookup_expr='gte', help_text="Date de création utilisateur à partir de (YYYY-MM-DD)")
-    utilisateur__date_creation__lte = filters.DateFilter(field_name='utilisateur__date_creation', lookup_expr='lte', help_text="Date de création utilisateur jusqu'à (YYYY-MM-DD)")
     
+    utilisateur_date_creation_gte = filters.DateFilter(
+        method='filter_utilisateur_date_creation_gte'
+    )
+
+    utilisateur_date_creation_lte = filters.DateFilter(
+        method='filter_utilisateur_date_creation_lte'
+    )
+
+    def filter_utilisateur_date_creation_gte(self, queryset, name, value):
+        client_ids = admin_user_new.objects.filter(
+            date_create__date__gte=value
+        ).values_list('client_id_id', flat=True)
+
+        return queryset.filter(id__in=client_ids)
+
+    def filter_utilisateur_date_creation_lte(self, queryset, name, value):
+        client_ids = admin_user_new.objects.filter(
+            date_create__date__lte=value
+        ).values_list('client_id_id', flat=True)
+
+        return queryset.filter(id__in=client_ids)
+        
     # Filtres exacts
     type_client = filters.NumberFilter(help_text="Filtrer par ID du type de client")
     type_client_description = filters.CharFilter(
@@ -69,7 +89,8 @@ class StarlinkClientFilter(filters.FilterSet):
         fields = [
             'nom', 'email', 'telephone', 'code', 'personne_contact', 'nif',
             'type_client', 'type_client_description', 'nature_client_id', 'nature_client_description',
-            'id_min', 'id_max', 'search'
+            'id_min', 'id_max', 'search','utilisateur_date_creation_gte',
+    'utilisateur_date_creation_lte',
         ]
 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
