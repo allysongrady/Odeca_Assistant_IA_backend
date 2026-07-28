@@ -130,18 +130,21 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
     
     def get_utilisateur(self, obj):
-        
-        user=admin_user_new.objects.filter(client_id=obj.id).first()
+        user = admin_user_new.objects.filter(client_id__id=int(obj.id)).first()
+
+        if not user:
+            return None
+
         return {
-            'id': user.admin_id if user.admin_id else None,
-            'nom': user.nom if user.nom else None,
-            'prenom': user.prenom if user.prenom else None,
-            'log_in': user.log_in if user.log_in else None,
-            'email_pro': user.email_pro if user.email_pro else None,
-            'telephone': user.telephone if user.telephone else None,
-            'photo': user.photo if user.photo else None,
-            'date_create': user.date_create if user.date_create else None,
-            }
+            'id': user.admin_id,
+            'nom': user.nom,
+            'prenom': user.prenom,
+            'log_in': user.log_in,
+            'email_pro': user.email_pro,
+            'telephone': user.telephone,
+            'photo': user.photo,
+            'date_create': user.date_create,
+        }
     
     def get_code(self, obj):
         """
