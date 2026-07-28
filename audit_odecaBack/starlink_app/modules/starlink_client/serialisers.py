@@ -113,7 +113,7 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
     Inclut les kits, abonnements et service lines associés
     """
-    # utilisateur = serializers.SerializerMethodField()
+    utilisateur = serializers.SerializerMethodField()
     nombre_abo = serializers.IntegerField(read_only=True)
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
@@ -125,23 +125,23 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'code', 'personne_contact', 'nature_client_id', 
-            'nif', 'adresse', 'kits_abonnements', 'nombre_abo'
+            'nif', 'adresse', 'kits_abonnements', 'nombre_abo','utilisateur'
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
     
-    # def get_utilisateur(self, obj):
+    def get_utilisateur(self, obj):
         
-    #     user=admin_user_new.objects.filter(client_id=obj.id).first()
-    #     return {
-    #         'id': user.admin_id if user.admin_id else None,
-    #         'nom': user.nom if user.nom else None,
-    #         'prenom': user.prenom if user.prenom else None,
-    #         'log_in': user.log_in if user.log_in else None,
-    #         'email_pro': user.email_pro if user.email_pro else None,
-    #         'telephone': user.telephone if user.telephone else None,
-    #         'photo': user.photo if user.photo else None,
-    #         'date_create': user.date_create if user.date_create else None,
-    #         }
+        user=admin_user_new.objects.filter(client_id=obj.id).first()
+        return {
+            'id': user.admin_id if user.admin_id else None,
+            'nom': user.nom if user.nom else None,
+            'prenom': user.prenom if user.prenom else None,
+            'log_in': user.log_in if user.log_in else None,
+            'email_pro': user.email_pro if user.email_pro else None,
+            'telephone': user.telephone if user.telephone else None,
+            'photo': user.photo if user.photo else None,
+            'date_create': user.date_create if user.date_create else None,
+            }
     
     def get_code(self, obj):
         """
