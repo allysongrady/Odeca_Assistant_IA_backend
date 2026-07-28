@@ -142,7 +142,7 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
             'log_in': user.log_in,
             'email_pro': user.email_pro,
             'telephone': user.telephone,
-            'photo': user.photo,
+            'photo': user.photo.url if user.photo else None,
             'date_create': user.date_create,
         }
     
