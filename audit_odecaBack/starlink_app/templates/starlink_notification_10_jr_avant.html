@@ -103,29 +103,31 @@
                         </td>
                     </tr>
 
-                    <!-- BODY (TEXTE STRICTEMENT INCHANGÉ) -->
+                    <!-- BODY -->
                     <tr>
                         <td class="body">
-                            <p>Bonjour {{NOM_CLIENT}},</p>
+                            <p>Bonjour {% if NOM_CLIENT and NOM_CLIENT != '' and NOM_CLIENT != 'N/A' %}{{NOM_CLIENT}}{% else %}personne de contact {{PERSONNEL_CONTACT}}{% endif %},</p>
 
                             <p>
-                                Votre abonnement Starlink arrive à échéance le {{DATE_ECHEANCE}}.
-                                Afin d’assurer la continuité de votre service, nous vous invitons à procéder à son renouvellement avant cette date.
+                                Votre abonnement Starlink arrive à échéance le {{DATE_ECHEANCE}}. Afin d'assurer la continuité de votre service, nous vous invitons à procéder à son renouvellement avant cette date.
                             </p>
 
+                            <p>
+                                La facture relative à ce renouvellement est désormais disponible dans votre espace client.<br/>
+                                Vous pouvez la consulter et la télécharger en vous connectant à votre compte via <a href="{{PORTAIL_CLIENT}}" style="color: #0b5ed7; text-decoration: underline;">{{PORTAIL_CLIENT}}</a>, puis en accédant à la rubrique « Facturation ».
+                            </p>
 
                             <p>
                                 Notre équipe reste à votre disposition pour toute information complémentaire.
-                                Si le paiement a déjà été effectué, merci de ne pas tenir compte de ce message.
                             </p>
 
                             <p class="signature">
-                                Cordialement,<br />
+                                Cordialement,<br /><br />
                                 <strong>
                                     Mediabox <br />
                                     Service Administratif et Financier
                                 </strong><br />
-                                <i>{{CONTACT}}</i>
+                                <a href="mailto:info@mediabox.bi" style="color: #333333; text-decoration: none;">info@mediabox.bi</a>
                             </p>
                         </td>
                     </tr>
@@ -143,3 +145,8 @@
     </table>
 </body>
 </html>
+
+
+
+
+
