@@ -32,7 +32,22 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par service line du kit"
     )
-
+    
+    kit_id_code_client = filters.CharFilter(
+        field_name='kit_id__code_client',
+        lookup_expr='icontains',
+        help_text="Recherche par service line du kit"
+    )
+    kit_id_client_id_code_new = filters.CharFilter(
+        field_name='kit_id__client_id__code_new',
+        lookup_expr='icontains',
+        help_text="Recherche par code new du client du kit"
+    )
+    kit_id_client_id_code = filters.CharFilter(
+        field_name='kit_id__client_id__code',
+        lookup_expr='icontains',
+        help_text="Recherche par code du client du kit"
+    )
     # Filtres exacts
     declaration_type_id = filters.NumberFilter(help_text="Filtrer par ID du type de déclaration")
     declaration_type_description = filters.CharFilter(
@@ -128,9 +143,9 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search',
-            'kit_id__code_client',
-            'kit_id__client_id__code_new',
-            'kit_id__client_id__code',
+            'kit_id_code_client',
+            'kit_id_client_id_code_new',
+            'kit_id_client_id_code',
         ]
 
 from other_modules.email_config import *
