@@ -127,7 +127,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
             'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
-            'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
+            'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search','kit_id__code_client'
         ]
 
 from other_modules.email_config import *
