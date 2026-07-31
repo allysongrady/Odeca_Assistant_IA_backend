@@ -27,6 +27,23 @@ class StarlinkClient(models.Model):
     nif = models.CharField(max_length=255, null=True, blank=True,unique=True)
     code_new = models.CharField(max_length=255, null=True, blank=True, unique=True)
     adresse = models.CharField(max_length=255, null=True, blank=True)
+
+    province_id = models.IntegerField(null=True, blank=True)
+    commune_id = models.IntegerField(null=True, blank=True)
+    zone_id = models.IntegerField(null=True, blank=True)
+    colline_id = models.IntegerField(null=True, blank=True)
+    sens_id = models.IntegerField(null=True, blank=True)
+    canal_id = models.IntegerField(null=True, blank=True)
+
+    # Flags "non communiqué" (stockés en integer côté DB, 0/1)
+    telephone_non_communique = models.IntegerField(null=True, blank=True, default=0)
+    email_non_communique = models.IntegerField(null=True, blank=True, default=0)
+    nif_non_communique = models.IntegerField(null=True, blank=True, default=0)
+
+    # Champs de référence (personne référente si les infos ci-dessus manquent)
+    reference_nom = models.CharField(max_length=100, null=True, blank=True)
+    reference_email = models.CharField(max_length=100, null=True, blank=True)
+    reference_telephone = models.CharField(max_length=100, null=True, blank=True)
     
     
     class Meta:

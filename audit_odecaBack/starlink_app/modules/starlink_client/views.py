@@ -24,6 +24,14 @@ class StarlinkClientFilter(filters.FilterSet):
     code = filters.CharFilter(field_name='code_new', lookup_expr='icontains', help_text="Recherche par code (utilise code_new)")
     personne_contact = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par personne de contact")
     nif = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par NIF")
+
+     # --- nouveaux filtres ---
+    province_id = filters.NumberFilter(help_text="Filtrer par ID de province")
+    commune_id = filters.NumberFilter(help_text="Filtrer par ID de commune")
+    zone_id = filters.NumberFilter(help_text="Filtrer par ID de zone")
+    colline_id = filters.NumberFilter(help_text="Filtrer par ID de colline")
+    sens_id = filters.NumberFilter(help_text="Filtrer par ID de sens")
+    canal_id = filters.NumberFilter(help_text="Filtrer par ID de canal")
     
     utilisateur_date_creation_gte = filters.DateFilter(
         method='filter_utilisateur_date_creation_gte'
@@ -90,7 +98,8 @@ class StarlinkClientFilter(filters.FilterSet):
             'nom', 'email', 'telephone', 'code', 'personne_contact', 'nif',
             'type_client', 'type_client_description', 'nature_client_id', 'nature_client_description',
             'id_min', 'id_max', 'search','utilisateur_date_creation_gte',
-    'utilisateur_date_creation_lte',
+            'utilisateur_date_creation_lte',
+            'province_id', 'commune_id', 'zone_id', 'colline_id', 'sens_id', 'canal_id'
         ]
 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -289,7 +298,21 @@ class StarlinkClientDetailsAPIView(APIView):
                     'id': client.nature_client_id.id,
                     'description': client.nature_client_id.description,
                 } if client.nature_client_id else None,
+                # --- nouveaux champs ---
+                'province_id': client.province_id,
+                'commune_id': client.commune_id,
+                'zone_id': client.zone_id,
+                'colline_id': client.colline_id,
+                'sens_id': client.sens_id,
+                'canal_id': client.canal_id,
+                'telephone_non_communique': client.telephone_non_communique,
+                'email_non_communique': client.email_non_communique,
+                'nif_non_communique': client.nif_non_communique,
+                'reference_nom': client.reference_nom,
+                'reference_email': client.reference_email,
+                'reference_telephone': client.reference_telephone,
                 'kits_abonnements': []
+
             }
             
             # Ajouter les kits et abonnements

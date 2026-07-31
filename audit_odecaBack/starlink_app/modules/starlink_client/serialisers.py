@@ -1,5 +1,12 @@
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
+
+from localisation_app.modules.collines.serialisers import collines_oldSerializers
+from localisation_app.modules.communes.serialisers import communes_oldSerializers
+from localisation_app.modules.zones.serialisers import zones_oldSerializers
+from starlink_app.modules.starlink_canaux.serialisers import I_StarlinkCanauxSerializer
+from starlink_app.modules.starlink_contact_sens.serialisers import J_StarlinkContactSensSerializer
+from localisation_app.modules.provinces.serialisers import provinces_oldSerializers
 from .models import StarlinkClient
 from ..starlink_type_client.serialisers import J_StarlinkTypeClientSerializer
 from ..starlink_client_nature.serialisers import StarlinkClientNatureSerializer
@@ -14,13 +21,27 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
+
+    # --- nouveaux champs géographiques ---
+    province_id=provinces_oldSerializers(read_only=True)
+    commune_id=communes_oldSerializers(read_only=True)
+    zone_id=zones_oldSerializers(read_only=True)
+    colline_id=collines_oldSerializers(read_only=True)
+    sens_id=J_StarlinkContactSensSerializer(read_only=True)
+    canal_id=I_StarlinkCanauxSerializer(read_only=True)
     
     class Meta:
         model = StarlinkClient
         fields = '__all__'
         expandable_fields = {
             'type_client': J_StarlinkTypeClientSerializer,
-            'nature_client_id': StarlinkClientNatureSerializer
+            'nature_client_id': StarlinkClientNatureSerializer,
+            'province_id': provinces_oldSerializers,
+            'commune_id': communes_oldSerializers,
+            'zone_id': zones_oldSerializers,
+            'colline_id': collines_oldSerializers,
+            'sens_id': J_StarlinkContactSensSerializer,
+            'canal_id': I_StarlinkCanauxSerializer,
         }
         
 
@@ -36,7 +57,12 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         model = StarlinkClient
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
-            'personne_contact', 'nature_client_id', 'nif', 'adresse'
+            'personne_contact', 'nature_client_id', 'nif', 'adresse',
+            # --- nouveaux champs ---
+            'province_id', 'commune_id', 'zone_id', 'colline_id',
+            'sens_id', 'canal_id',
+            'telephone_non_communique', 'email_non_communique', 'nif_non_communique',
+            'reference_nom', 'reference_email', 'reference_telephone'
         ]
         extra_kwargs = {
             'id': {'read_only': True},
