@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_contact_sens.views import StarlinkContactSensAPIView
 from starlink_app.modules.starlink_installation_equipement_kit.views import starlink_installation_equipement_kitAPIView
 from starlink_app.modules.starlink_installation_raison_instalation_partielle.views import starlink_installation_raison_instalation_partielleAPIView
 from starlink_app.modules.starlink_installation_raisons_insta_partielle.views import StarlinkInstallationRaisonsInstaPartielleAPIView
@@ -220,6 +221,8 @@ router.register("starlink_ancien_client_spidernet_frauduleux", StarlinkAncienCli
 router.register("starlink_audit_log", AuditLogViewSet, basename="starlink_audit_log")
 router.register("starlink_faq_type_question", StarlinkFaqTypeQuestionAPIView, basename="starlink_faq_type_question")
 router.register("starlink_faq_infos", StarlinkFaqInfosAPIView, basename="starlink_faq_infos")
+
+router.register("starlink_contact_sens", StarlinkContactSensAPIView, basename="starlink_contact_sens")
 
 
 urlpatterns = [
