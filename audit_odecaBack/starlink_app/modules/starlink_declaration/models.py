@@ -50,6 +50,8 @@ class StarlinkDeclaration(models.Model):
         db_column='kit_id',
         related_name='declarations'
     )
+    sens_id = models.IntegerField(null=True, blank=True)
+    canal_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
         db_table = 'starlink_declaration'

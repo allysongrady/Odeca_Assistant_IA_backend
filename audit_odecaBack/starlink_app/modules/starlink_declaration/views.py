@@ -48,6 +48,9 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par code du client du kit"
     )
+    
+    sens_id = filters.NumberFilter(help_text="Filtrer par ID de sens")
+    canal_id = filters.NumberFilter(help_text="Filtrer par ID de canal")
     # Filtres exacts
     declaration_type_id = filters.NumberFilter(help_text="Filtrer par ID du type de déclaration")
     declaration_type_description = filters.CharFilter(
