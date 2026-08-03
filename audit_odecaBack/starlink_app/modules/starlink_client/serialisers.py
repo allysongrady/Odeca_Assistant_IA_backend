@@ -13,6 +13,7 @@ from ..starlink_client_nature.serialisers import StarlinkClientNatureSerializer
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from ..starlink_type_kit.serialisers import StarlinkTypeKitSerializer
 from ..starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
+from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
 
 class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     """
@@ -21,6 +22,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
+    creer_par = J_AdminUserSerializer2(read_only=True)
 
     # --- nouveaux champs géographiques ---
     province_id=provinces_oldSerializers(read_only=True)
@@ -34,6 +36,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
         model = StarlinkClient
         fields = '__all__'
         expandable_fields = {
+            'creer_par': J_AdminUserSerializer2,
             'type_client': J_StarlinkTypeClientSerializer,
             'nature_client_id': StarlinkClientNatureSerializer,
             'province_id': provinces_oldSerializers,
