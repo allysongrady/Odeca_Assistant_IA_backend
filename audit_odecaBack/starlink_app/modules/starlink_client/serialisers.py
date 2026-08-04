@@ -137,6 +137,10 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
             })
 
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
+from localisation_app.modules.provinces.models import syst_provinces_old
+from localisation_app.modules.communes.models import syst_communes_old
+from localisation_app.modules.zones.models import syst_zones_old
+
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
@@ -146,24 +150,23 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     nombre_abo = serializers.IntegerField(read_only=True)
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
-    code = serializers.SerializerMethodField()  # Utilise code_new comme valeur
+    code = serializers.SerializerMethodField()
     kits_abonnements = serializers.SerializerMethodField()
 
-    # --- champs géographiques avec leurs serializers ---
-    province_id = provinces_oldSerializers(read_only=True)
-    commune_id = communes_oldSerializers(read_only=True)
-    zone_id = zones_oldSerializers(read_only=True)
-    colline_id = collines_oldSerializers(read_only=True)
-    sens_id = J_StarlinkContactSensSerializer(read_only=True)
-    canal_id = I_StarlinkCanauxSerializer(read_only=True)
-    
+    # --- champs géographiques (IntegerField → SerializerMethodField) ---
+    province_id = serializers.SerializerMethodField()
+    commune_id = serializers.SerializerMethodField()
+    zone_id = serializers.SerializerMethodField()
+    colline_id = serializers.SerializerMethodField()
+    sens_id = serializers.SerializerMethodField()
+    canal_id = serializers.SerializerMethodField()
+
     class Meta:
         model = StarlinkClient
         fields = [
-            'id', 'nom', 'type_client', 'telephone', 'email', 
-            'code', 'personne_contact', 'nature_client_id', 
+            'id', 'nom', 'type_client', 'telephone', 'email',
+            'code', 'personne_contact', 'nature_client_id',
             'nif', 'adresse', 'kits_abonnements', 'nombre_abo', 'utilisateur',
-            # --- nouveaux champs ---
             'province_id', 'commune_id', 'zone_id', 'colline_id',
             'sens_id', 'canal_id',
             'telephone_non_communique', 'email_non_communique', 'nif_non_communique',
@@ -171,6 +174,63 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
             'creer_par',
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
+
+    def get_province_id(self, obj):
+        if not obj.province_id:
+            return None
+        try:
+            instance = syst_provinces_old.objects.get(pk=obj.province_id)
+            return provinces_oldSerializers(instance).data
+        except syst_provinces_old.DoesNotExist:
+            return None
+
+    def get_commune_id(self, obj):
+        if not obj.commune_id:
+            return None
+        try:
+            instance = syst_communes_old.objects.get(pk=obj.commune_id)
+            return communes_oldSerializers(instance).data
+        except syst_communes_old.DoesNotExist:
+            return None
+
+    def get_zone_id(self, obj):
+        if not obj.zone_id:
+            return None
+        try:
+            instance = syst_zones_old.objects.get(pk=obj.zone_id)
+            return zones_oldSerializers(instance).data
+        except syst_zones_old.DoesNotExist:
+            return None
+
+    def get_colline_id(self, obj):
+        if not obj.colline_id:
+            return None
+        try:
+            from localisation_app.modules.collines.models import syst_collines_old
+            instance = syst_collines_old.objects.get(pk=obj.colline_id)
+            return collines_oldSerializers(instance).data
+        except Exception:
+            return None
+
+    def get_sens_id(self, obj):
+        if not obj.sens_id:
+            return None
+        try:
+            from starlink_app.modules.starlink_contact_sens.models import starlink_contact_sens
+            instance = starlink_contact_sens.objects.get(pk=obj.sens_id)
+            return J_StarlinkContactSensSerializer(instance).data
+        except Exception:
+            return None
+
+    def get_canal_id(self, obj):
+        if not obj.canal_id:
+            return None
+        try:
+            from starlink_app.modules.starlink_canaux.models import StarlinkCanaux
+            instance = StarlinkCanaux.objects.get(pk=obj.canal_id)
+            return I_StarlinkCanauxSerializer(instance).data
+        except Exception:
+            return None
     
     def get_utilisateur(self, obj):
         user = admin_user_new.objects.filter(client_id__id=int(obj.id)).first()
