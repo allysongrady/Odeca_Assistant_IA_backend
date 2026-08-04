@@ -19,7 +19,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
 class AdminUserViewSet(DynamicExpandMixin,FlexFieldsModelViewSet):
-    queryset = admin_user.objects.all().order_by('nom')
+    queryset = admin_user_new.objects.all().order_by('nom')
     serializer_class_write= I_AdminUserSerializer2
     serializer_class_read= J_AdminUserSerializer2
     filterset_class = admin_userFilter

@@ -1,7 +1,7 @@
 from django.db import models
 from ..starlink_type_client.models import StarlinkTypeClient
 from ..starlink_client_nature.models import StarlinkClientNature
-from gestionUtilisateur.modules.admin_user.models import admin_user_new
+# from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
 class StarlinkClient(models.Model):
     id = models.AutoField(primary_key=True)
@@ -13,8 +13,15 @@ class StarlinkClient(models.Model):
         blank=True,
         db_column='type_client'
     )
+    # creer_par = models.ForeignKey(
+    #     admin_user_new,
+    #     on_delete=models.CASCADE, 
+    #     null=True, 
+    #     blank=True,
+    #     db_column='creer_par'
+    # )
     creer_par = models.ForeignKey(
-        admin_user_new,
+        'gestionUtilisateur.admin_user_new',
         on_delete=models.CASCADE, 
         null=True, 
         blank=True,
