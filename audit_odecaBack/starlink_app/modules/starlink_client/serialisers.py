@@ -148,13 +148,27 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
     code = serializers.SerializerMethodField()  # Utilise code_new comme valeur
     kits_abonnements = serializers.SerializerMethodField()
+
+    # --- champs géographiques avec leurs serializers ---
+    province_id = provinces_oldSerializers(read_only=True)
+    commune_id = communes_oldSerializers(read_only=True)
+    zone_id = zones_oldSerializers(read_only=True)
+    colline_id = collines_oldSerializers(read_only=True)
+    sens_id = J_StarlinkContactSensSerializer(read_only=True)
+    canal_id = I_StarlinkCanauxSerializer(read_only=True)
     
     class Meta:
         model = StarlinkClient
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'code', 'personne_contact', 'nature_client_id', 
-            'nif', 'adresse', 'kits_abonnements', 'nombre_abo','utilisateur'
+            'nif', 'adresse', 'kits_abonnements', 'nombre_abo', 'utilisateur',
+            # --- nouveaux champs ---
+            'province_id', 'commune_id', 'zone_id', 'colline_id',
+            'sens_id', 'canal_id',
+            'telephone_non_communique', 'email_non_communique', 'nif_non_communique',
+            'reference_nom', 'reference_email', 'reference_telephone',
+            'creer_par',
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
     
