@@ -20,13 +20,14 @@ class StarlinkClient(models.Model):
     #     blank=True,
     #     db_column='creer_par'
     # )
-    creer_par = models.ForeignKey(
-        'gestionUtilisateur.admin_user_new',
-        on_delete=models.CASCADE, 
-        null=True, 
-        blank=True,
-        db_column='creer_par'
-    )
+    # creer_par = models.ForeignKey(
+    #     'gestionUtilisateur.admin_user_new',
+    #     on_delete=models.CASCADE, 
+    #     null=True, 
+    #     blank=True,
+    #     db_column='creer_par'
+    # )
+    creer_par = models.IntegerField(null=True, blank=True,db_column="creer_par")  # Stocke l'ID de l'utilisateur qui a créé le client
     telephone = models.CharField(max_length=255, null=True, blank=True)
     email = models.EmailField(max_length=255, null=True, blank=True, db_column="email")
     code = models.CharField(max_length=100, null=True, blank=True)
