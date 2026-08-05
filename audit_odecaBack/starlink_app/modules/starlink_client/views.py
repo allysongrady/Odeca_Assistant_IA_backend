@@ -144,10 +144,37 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         Le code_new sera généré automatiquement par le trigger PostgreSQL
         """
         instance = serializer.save()
+        create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
         # Recharger l'instance pour récupérer le code_new généré par le trigger
         instance.refresh_from_db()
         return instance
-    
+ 
+ 
+def create_users_from_clients_call(data):
+    # Import tardif
+
+    user_exists = admin_user_new.objects.filter(
+        log_in=data.email
+    ).exists() or admin_user_new.objects.filter(
+        email_pro=data.email
+    ).exists()
+
+    if not user_exists:
+        user = admin_user_new.objects.create(
+            nom=data.nom,
+            prenom=None,
+            log_in=data.email,
+            email_pro=data.email,
+            telephone=data.telephone,
+            password=make_password("12345"),
+            profil_id_id=15,
+            fonction_id_id=14,
+            code_societe='UID22010016',
+            color='#0F056B',
+            client_id_id=data.id
+        )
+        return user
+    return None  
 
 @api_view(['GET'])
 def create_users_from_clients(request):
@@ -188,6 +215,8 @@ def create_users_from_clients(request):
         },
         status=status.HTTP_201_CREATED
     )
+
+
 
 
 class StarlinkAbonnementsStatAPIView(APIView):
