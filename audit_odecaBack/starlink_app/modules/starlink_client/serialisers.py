@@ -91,7 +91,7 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
             'province_id', 'commune_id', 'zone_id', 'colline_id',
             'sens_id', 'canal_id',
             'telephone_non_communique', 'email_non_communique', 'nif_non_communique',
-            'reference_nom', 'reference_email', 'reference_telephone','is_active','creer_par'
+            'reference_nom', 'reference_email', 'reference_telephone','is_active','creer_par','referral_source_id'
         ]
         extra_kwargs = {
             'id': {'read_only': True},
@@ -221,7 +221,7 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
             'sens_id', 'canal_id',
             'telephone_non_communique', 'email_non_communique', 'nif_non_communique',
             'reference_nom', 'reference_email', 'reference_telephone',
-            'creer_par',
+            'creer_par','referral_source_id'
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
 

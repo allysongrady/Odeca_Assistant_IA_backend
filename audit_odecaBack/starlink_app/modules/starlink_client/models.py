@@ -3,6 +3,8 @@ from ..starlink_type_client.models import StarlinkTypeClient
 from ..starlink_client_nature.models import StarlinkClientNature
 # from gestionUtilisateur.modules.admin_user.models import admin_user_new
 
+from ..starlink_canaux.models import StarlinkCanaux
+
 class StarlinkClient(models.Model):
     id = models.AutoField(primary_key=True)
     nom = models.CharField(max_length=255, null=True, blank=True,db_column="nom")
@@ -20,14 +22,15 @@ class StarlinkClient(models.Model):
     #     blank=True,
     #     db_column='creer_par'
     # )
-    # creer_par = models.ForeignKey(
-    #     'gestionUtilisateur.admin_user_new',
-    #     on_delete=models.CASCADE, 
-    #     null=True, 
-    #     blank=True,
-    #     db_column='creer_par'
-    # )
-    creer_par = models.IntegerField(null=True, blank=True,db_column="creer_par")  # Stocke l'ID de l'utilisateur qui a créé le client
+    referral_source_id = models.ForeignKey(
+        StarlinkCanaux,
+        on_delete=models.CASCADE, 
+        null=True, 
+        blank=True,
+        db_column='referral_source_id'
+    )
+   
+    # creer_par = models.IntegerField(null=True, blank=True,db_column="creer_par")  
     telephone = models.CharField(max_length=255, null=True, blank=True)
     email = models.EmailField(max_length=255, null=True, blank=True, db_column="email")
     code = models.CharField(max_length=100, null=True, blank=True)
