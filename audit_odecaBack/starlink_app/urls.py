@@ -113,6 +113,7 @@ from starlink_app.modules.starlink_faq_infos.views import StarlinkFaqInfosAPIVie
 from starlink_app.modules.starlink_contrat_documents.views import *
 from starlink_app.modules.starlink_contrat_kits.views import starlink_contrat_kitsAPIView
 from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
+from starlink_app.modules.starlink_type_canal.views import *
 
 from starlink_app.modules.starlink.starlink_api import *
 
@@ -154,6 +155,7 @@ router.register("starlink_facture_type", starlink_facture_typeAPIView)
 router.register("starlink_facture_statut", starlink_facture_statutAPIView)
 router.register("starlink_facture", starlink_factureAPIView)
 
+router.register("starlink_type_canal", starlink_type_canalAPIView)
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)
 router.register("starlink_kit_contenu_box", starlink_kit_contenu_boxAPIView)
