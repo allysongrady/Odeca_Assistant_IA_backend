@@ -102,6 +102,8 @@ class StarlinkClientFilter(filters.FilterSet):
             'province_id', 'commune_id', 'zone_id', 'colline_id', 'sens_id', 'canal_id'
         ]
 
+from django.db import transaction
+
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkClient.objects.all()
     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
@@ -143,11 +145,12 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         Actions à effectuer lors de la création
         Le code_new sera généré automatiquement par le trigger PostgreSQL
         """
-        instance = serializer.save()
-        create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
-        # Recharger l'instance pour récupérer le code_new généré par le trigger
-        instance.refresh_from_db()
-        return instance
+        with transaction.atomic():
+            instance = serializer.save()
+            create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
+            # Recharger l'instance pour récupérer le code_new généré par le trigger
+            instance.refresh_from_db()
+            return instance
  
  
 def create_users_from_clients_call(data):
