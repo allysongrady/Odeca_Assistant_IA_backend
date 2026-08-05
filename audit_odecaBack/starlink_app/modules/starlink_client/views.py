@@ -103,6 +103,7 @@ class StarlinkClientFilter(filters.FilterSet):
         ]
 
 from django.db import transaction
+from rest_framework import serializers
 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkClient.objects.all()
@@ -118,6 +119,7 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     permit_list_expands = [
         'type_client',
         'nature_client_id',
+        'referral_source_id',
     ]
     
     def get_serializer_class(self):
@@ -146,6 +148,10 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         Le code_new sera généré automatiquement par le trigger PostgreSQL
         """
         with transaction.atomic():
+            #nif doit etre unique, on verifie si le nif existe deja
+            nif = serializer.validated_data.get('nif')
+            if nif and StarlinkClient.objects.filter(nif=nif).exists():
+                raise serializers.ValidationError({"nif": "Le NIF existe déjà."})
             instance = serializer.save()
             create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
             # Recharger l'instance pour récupérer le code_new généré par le trigger

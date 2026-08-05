@@ -15,6 +15,9 @@ from ..starlink_type_kit.serialisers import StarlinkTypeKitSerializer
 from ..starlink_type_abonnement.serialisers import StarlinkTypeAbonnementSerializer
 # from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
 
+from ..starlink_canaux.serialisers import I_StarlinkCanauxSerializer
+
+
 class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     """
     Serializer pour la lecture des clients Starlink (avec relations)
@@ -31,6 +34,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     colline_id = collinesSerializers(read_only=True)
     sens_id = J_StarlinkContactSensSerializer(read_only=True)
     canal_id = I_StarlinkCanauxSerializer(read_only=True)
+    referral_source_id = I_StarlinkCanauxSerializer(read_only=True)
     
     class Meta:
         model = StarlinkClient
@@ -45,6 +49,7 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
             'colline_id': collinesSerializers,
             'sens_id': J_StarlinkContactSensSerializer,
             'canal_id': I_StarlinkCanauxSerializer,
+            'referral_source_id': I_StarlinkCanauxSerializer,
         }
         
 
