@@ -30,7 +30,7 @@ class StarlinkClient(models.Model):
         db_column='referral_source_id'
     )
    
-    # creer_par = models.IntegerField(null=True, blank=True,db_column="creer_par")  
+    creer_par = models.IntegerField(null=True, blank=True,db_column="creer_par")  
     telephone = models.CharField(max_length=255, null=True, blank=True)
     email = models.EmailField(max_length=255, null=True, blank=True, db_column="email")
     code = models.CharField(max_length=100, null=True, blank=True)
