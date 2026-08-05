@@ -60,8 +60,7 @@ class StarlinkClient(models.Model):
     reference_nom = models.CharField(max_length=100, null=True, blank=True)
     reference_email = models.CharField(max_length=100, null=True, blank=True)
     reference_telephone = models.CharField(max_length=100, null=True, blank=True)
-    
-    
+    is_active=models.BooleanField(default=True,db_column="is_active")    
     class Meta:
         db_table = 'starlink_client'
         managed = False  # Django ne gère pas la table (elle existe déjà)

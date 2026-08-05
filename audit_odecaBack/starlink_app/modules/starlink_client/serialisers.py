@@ -91,7 +91,7 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
             'province_id', 'commune_id', 'zone_id', 'colline_id',
             'sens_id', 'canal_id',
             'telephone_non_communique', 'email_non_communique', 'nif_non_communique',
-            'reference_nom', 'reference_email', 'reference_telephone'
+            'reference_nom', 'reference_email', 'reference_telephone','is_active'
         ]
         extra_kwargs = {
             'id': {'read_only': True},

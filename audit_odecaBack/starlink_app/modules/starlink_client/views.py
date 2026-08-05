@@ -24,7 +24,7 @@ class StarlinkClientFilter(filters.FilterSet):
     code = filters.CharFilter(field_name='code_new', lookup_expr='icontains', help_text="Recherche par code (utilise code_new)")
     personne_contact = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par personne de contact")
     nif = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par NIF")
-
+    is_active = filters.BooleanFilter(field_name='is_active', help_text="Filtrer par statut actif/inactif")
      # --- nouveaux filtres ---
     province_id = filters.NumberFilter(help_text="Filtrer par ID de province")
     commune_id = filters.NumberFilter(help_text="Filtrer par ID de commune")
