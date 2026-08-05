@@ -1,12 +1,12 @@
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
 
-from localisation_app.modules.collines.serialisers import collines_oldSerializers
-from localisation_app.modules.communes.serialisers import communes_oldSerializers
-from localisation_app.modules.zones.serialisers import zones_oldSerializers
+from localisation_app.modules.collines.serialisers import collinesSerializers
+from localisation_app.modules.communes.serialisers import communesSerializers
+from localisation_app.modules.zones.serialisers import zonesSerializers
 from starlink_app.modules.starlink_canaux.serialisers import I_StarlinkCanauxSerializer
 from starlink_app.modules.starlink_contact_sens.serialisers import J_StarlinkContactSensSerializer
-from localisation_app.modules.provinces.serialisers import provinces_oldSerializers
+from localisation_app.modules.provinces.serialisers import provincesSerializers
 from .models import StarlinkClient
 from ..starlink_type_client.serialisers import J_StarlinkTypeClientSerializer
 from ..starlink_client_nature.serialisers import StarlinkClientNatureSerializer
@@ -25,12 +25,12 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     # creer_par = J_AdminUserSerializer2(read_only=True)
 
     # --- nouveaux champs géographiques ---
-    province_id=provinces_oldSerializers(read_only=True)
-    commune_id=communes_oldSerializers(read_only=True)
-    zone_id=zones_oldSerializers(read_only=True)
-    colline_id=collines_oldSerializers(read_only=True)
-    sens_id=J_StarlinkContactSensSerializer(read_only=True)
-    canal_id=I_StarlinkCanauxSerializer(read_only=True)
+    province_id = provincesSerializers(read_only=True)
+    commune_id = communesSerializers(read_only=True)
+    zone_id = zonesSerializers(read_only=True)
+    colline_id = collinesSerializers(read_only=True)
+    sens_id = J_StarlinkContactSensSerializer(read_only=True)
+    canal_id = I_StarlinkCanauxSerializer(read_only=True)
     
     class Meta:
         model = StarlinkClient
@@ -39,16 +39,42 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
             # 'creer_par': J_AdminUserSerializer2,
             'type_client': J_StarlinkTypeClientSerializer,
             'nature_client_id': StarlinkClientNatureSerializer,
-            'province_id': provinces_oldSerializers,
-            'commune_id': communes_oldSerializers,
-            'zone_id': zones_oldSerializers,
-            'colline_id': collines_oldSerializers,
+            'province_id': provincesSerializers,
+            'commune_id': communesSerializers,
+            'zone_id': zonesSerializers,
+            'colline_id': collinesSerializers,
             'sens_id': J_StarlinkContactSensSerializer,
             'canal_id': I_StarlinkCanauxSerializer,
         }
         
 
 from django.db import IntegrityError
+import uuid
+
+
+def _generate_unique_nif():
+    """Génère un NIF unique garanti (chiffres uniquement, max 15 chiffres)"""
+    import random
+    while True:
+        value = str(random.randint(100000000000000, 999999999999999))  # 15 chiffres
+        if not StarlinkClient.objects.filter(nif=value).exists():
+            return value
+
+
+def _generate_unique_telephone():
+    """Génère un téléphone unique garanti (NC-<uuid4 tronqué>)"""
+    while True:
+        value = f"NC-{uuid.uuid4().hex[:8].upper()}"
+        if not StarlinkClient.objects.filter(telephone=value).exists():
+            return value
+
+
+def _generate_unique_email():
+    """Génère un email unique garanti"""
+    while True:
+        value = f"nc-{uuid.uuid4().hex[:10]}@non-communique.local"
+        if not StarlinkClient.objects.filter(email=value).exists():
+            return value
 
 
 class I_StarlinkClientSerializer(serializers.ModelSerializer):
@@ -70,6 +96,8 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'id': {'read_only': True},
             'nif': {'required': False, 'allow_null': True, 'allow_blank': True},
+            'telephone': {'required': False, 'allow_null': True, 'allow_blank': True},
+            'email': {'required': False, 'allow_null': True, 'allow_blank': True},
         }
     
     def validate_email(self, value):
@@ -92,31 +120,55 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         if not value or not value.strip():
             return None
         
-        # Nettoyer et normaliser (évite les doublons "AB123" vs "ab123")
-        value = value.strip().upper()
-        
+        value = value.strip()
+
+        # Vérifier que le NIF est composé uniquement de chiffres
+        if not value.isdigit():
+            raise serializers.ValidationError("Le NIF doit contenir uniquement des chiffres.")
+
+        # Vérifier la longueur maximale
+        if len(value) > 15:
+            raise serializers.ValidationError("Le NIF ne doit pas dépasser 15 chiffres.")
+
         instance = self.instance
         if instance:
-            exists = StarlinkClient.objects.filter(nif__iexact=value).exclude(pk=instance.pk).exists()
+            exists = StarlinkClient.objects.filter(nif=value).exclude(pk=instance.pk).exists()
         else:
-            exists = StarlinkClient.objects.filter(nif__iexact=value).exists()
+            exists = StarlinkClient.objects.filter(nif=value).exists()
         
         if exists:
             raise serializers.ValidationError("Ce NIF existe déjà.")
         
         return value
+
+    def validate(self, attrs):
+        """
+        Si un flag 'non communiqué' est à 1, générer automatiquement
+        une valeur unique pour le champ correspondant.
+        """
+        # telephone_non_communique = 1 → générer un téléphone unique
+        if attrs.get('telephone_non_communique') == 1:
+            attrs['telephone'] = _generate_unique_telephone()
+
+        # email_non_communique = 1 → générer un email unique
+        if attrs.get('email_non_communique') == 1:
+            attrs['email'] = _generate_unique_email()
+
+        # nif_non_communique = 1 → générer un NIF unique
+        if attrs.get('nif_non_communique') == 1:
+            attrs['nif'] = _generate_unique_nif()
+
+        return attrs
     
     def create(self, validated_data):
         """Création avec gestion de l'unicité (validation côté base de données)"""
         try:
             return super().create(validated_data)
         except IntegrityError as e:
-            # Vérifier si l'erreur concerne le champ nif
             if 'nif' in str(e).lower() or 'duplicate key' in str(e).lower():
                 raise serializers.ValidationError({
                     'nif': 'Ce NIF existe déjà.'
                 })
-            # Si c'est une autre erreur d'intégrité
             raise serializers.ValidationError({
                 'non_field_errors': [f"Erreur de base de données: {str(e)}"]
             })
@@ -126,20 +178,18 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         try:
             return super().update(instance, validated_data)
         except IntegrityError as e:
-            # Vérifier si l'erreur concerne le champ nif
             if 'nif' in str(e).lower() or 'duplicate key' in str(e).lower():
                 raise serializers.ValidationError({
                     'nif': 'Ce NIF est déjà utilisé par un autre client.'
                 })
-            # Si c'est une autre erreur d'intégrité
             raise serializers.ValidationError({
                 'non_field_errors': [f"Erreur de base de données: {str(e)}"]
             })
 
 from gestionUtilisateur.modules.admin_user.models import admin_user_new
-from localisation_app.modules.provinces.models import syst_provinces_old
-from localisation_app.modules.communes.models import syst_communes_old
-from localisation_app.modules.zones.models import syst_zones_old
+from localisation_app.modules.provinces.models import syst_provinces
+from localisation_app.modules.communes.models import syst_communes
+from localisation_app.modules.zones.models import syst_zones
 
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
@@ -179,36 +229,36 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
         if not obj.province_id:
             return None
         try:
-            instance = syst_provinces_old.objects.get(pk=obj.province_id)
-            return provinces_oldSerializers(instance).data
-        except syst_provinces_old.DoesNotExist:
+            instance = syst_provinces.objects.get(pk=obj.province_id)
+            return provincesSerializers(instance).data
+        except syst_provinces.DoesNotExist:
             return None
 
     def get_commune_id(self, obj):
         if not obj.commune_id:
             return None
         try:
-            instance = syst_communes_old.objects.get(pk=obj.commune_id)
-            return communes_oldSerializers(instance).data
-        except syst_communes_old.DoesNotExist:
+            instance = syst_communes.objects.get(pk=obj.commune_id)
+            return communesSerializers(instance).data
+        except syst_communes.DoesNotExist:
             return None
 
     def get_zone_id(self, obj):
         if not obj.zone_id:
             return None
         try:
-            instance = syst_zones_old.objects.get(pk=obj.zone_id)
-            return zones_oldSerializers(instance).data
-        except syst_zones_old.DoesNotExist:
+            instance = syst_zones.objects.get(pk=obj.zone_id)
+            return zonesSerializers(instance).data
+        except syst_zones.DoesNotExist:
             return None
 
     def get_colline_id(self, obj):
         if not obj.colline_id:
             return None
         try:
-            from localisation_app.modules.collines.models import syst_collines_old
-            instance = syst_collines_old.objects.get(pk=obj.colline_id)
-            return collines_oldSerializers(instance).data
+            from localisation_app.modules.collines.models import syst_collines
+            instance = syst_collines.objects.get(pk=obj.colline_id)
+            return collinesSerializers(instance).data
         except Exception:
             return None
 
