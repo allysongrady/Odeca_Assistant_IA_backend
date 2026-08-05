@@ -149,9 +149,7 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         """
         with transaction.atomic():
             #nif doit etre unique, on verifie si le nif existe deja
-            nif = serializer.validated_data.get('nif')
-            if nif and StarlinkClient.objects.filter(nif=nif).exists():
-                raise serializers.ValidationError({"nif": "Le NIF existe déjà."})
+            
             instance = serializer.save()
             create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
             # Recharger l'instance pour récupérer le code_new généré par le trigger

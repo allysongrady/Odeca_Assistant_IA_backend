@@ -66,13 +66,32 @@ def _generate_unique_nif():
             return value
 
 
+# def _generate_unique_telephone():
+#     """Génère un téléphone unique garanti (NC-<uuid4 tronqué>)"""
+#     while True:
+#         value = f"NC-{uuid.uuid4().hex[:8].upper()}"
+#         if not StarlinkClient.objects.filter(telephone=value).exists():
+#             return value
+
+import random
+
 def _generate_unique_telephone():
-    """Génère un téléphone unique garanti (NC-<uuid4 tronqué>)"""
+    """
+    Génère un numéro de téléphone unique avec le code +257 suivi de 8 chiffres
+    Les numéros burundais commencent généralement par 6, 7, 8 ou 9
+    """
     while True:
-        value = f"NC-{uuid.uuid4().hex[:8].upper()}"
+        # Premier chiffre doit être 6, 7, 8 ou 9 (valide au Burundi)
+        first_digit = random.choice(['6', '7', '8', '9'])
+        # Les 7 chiffres suivants sont aléatoires
+        remaining_digits = ''.join(random.choices('0123456789', k=7))
+        digits = first_digit + remaining_digits
+        
+        value = f"+257{digits}"
+        
+        # Vérifie si le numéro existe déjà
         if not StarlinkClient.objects.filter(telephone=value).exists():
             return value
-
 
 def _generate_unique_email():
     """Génère un email unique garanti"""
