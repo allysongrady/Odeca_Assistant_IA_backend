@@ -105,6 +105,57 @@ class StarlinkClientFilter(filters.FilterSet):
 from django.db import transaction
 from rest_framework import serializers
 
+# class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+#     queryset = StarlinkClient.objects.all()
+#     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
+#     serializer_class_write = I_StarlinkClientSerializer   # Utilise le serializer sans code_new pour création
+#     filterset_class = StarlinkClientFilter
+#     search_fields = [
+#         'nom', 'email', 'telephone', 'code_new', 'personne_contact', 'nif',
+#         'type_client__description', 'nature_client_id__description'
+#     ]
+#     ordering_fields = ['id', 'nom', 'email', 'telephone', 'code_new', 'type_client', 'nature_client_id', 'nombre_abo']
+#     # ordering = ['id']
+#     permit_list_expands = [
+#         'type_client',
+#         'nature_client_id',
+#         'referral_source_id',
+#     ]
+    
+#     def get_serializer_class(self):
+#         """
+#         Retourne le serializer approprié selon l'action
+#         """
+#         if self.action in ['list', 'retrieve']:
+#             return StarlinkClientReadSerializer  # Inclut code_new dans les réponses GET
+#         elif self.action in ['create', 'update', 'partial_update']:
+#             return I_StarlinkClientSerializer    # Exclut code_new des payloads POST/PUT/PATCH
+#         return super().get_serializer_class()
+    
+    
+
+#     def get_queryset(self):
+#         return StarlinkClient.objects.select_related(
+#             'type_client',
+#             'nature_client_id'
+#         ).annotate(
+#             nombre_abo=Count('abonnements__service_line', distinct=True)
+#         ).order_by('-nombre_abo')
+    
+#     def perform_create(self, serializer):
+#         """
+#         Actions à effectuer lors de la création
+#         Le code_new sera généré automatiquement par le trigger PostgreSQL
+#         """
+#         with transaction.atomic():
+#             #nif doit etre unique, on verifie si le nif existe deja
+            
+#             instance = serializer.save()
+#             create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
+#             # Recharger l'instance pour récupérer le code_new généré par le trigger
+#             instance.refresh_from_db()
+#             return instance
+ 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkClient.objects.all()
     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
@@ -121,7 +172,7 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'nature_client_id',
         'referral_source_id',
     ]
-    
+
     def get_serializer_class(self):
         """
         Retourne le serializer approprié selon l'action
@@ -131,8 +182,6 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         elif self.action in ['create', 'update', 'partial_update']:
             return I_StarlinkClientSerializer    # Exclut code_new des payloads POST/PUT/PATCH
         return super().get_serializer_class()
-    
-    
 
     def get_queryset(self):
         return StarlinkClient.objects.select_related(
@@ -141,18 +190,60 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         ).annotate(
             nombre_abo=Count('abonnements__service_line', distinct=True)
         ).order_by('-nombre_abo')
-    
+
+    def _get_creer_par(self):
+        """
+        Récupère l'admin_user à associer au champ 'creer_par'.
+
+        ⚠️ À ADAPTER : la relation exacte entre request.user (utilisateur authentifié)
+        et admin_user_new dépend de votre système d'authentification.
+        Décommentez / adaptez l'une des options ci-dessous.
+        """
+        user = getattr(self.request, 'user', None)
+
+        if not user or not getattr(user, 'is_authenticated', False):
+            return None
+
+        # OPTION A : request.user EST déjà une instance de admin_user_new
+        if isinstance(user, admin_user_new):
+            return user
+
+        # OPTION B : request.user est un User Django lié à admin_user_new via un FK "user"
+        # return admin_user_new.objects.filter(user=user).first()
+
+        # OPTION C : le lien se fait par email
+        # return admin_user_new.objects.filter(email_pro=user.email).first()
+
+        return None
+
     def perform_create(self, serializer):
         """
-        Actions à effectuer lors de la création
-        Le code_new sera généré automatiquement par le trigger PostgreSQL
+        Actions à effectuer lors de la création.
+        Le code_new sera généré automatiquement par le trigger PostgreSQL.
+        Le téléphone (si 'non_communique') est généré après le save(),
+        une fois l'ID de l'instance connu.
         """
         with transaction.atomic():
-            #nif doit etre unique, on verifie si le nif existe deja
-            
-            instance = serializer.save()
+            instance = serializer.save(creer_par=self._get_creer_par())
+
+            # Génère le téléphone à partir de l'ID une fois l'instance créée
+            if instance.telephone_non_communique == 1 or not instance.telephone:
+                instance.telephone = f"+257{str(instance.id).zfill(8)}"
+                instance.save(update_fields=['telephone'])
+
             create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
+
             # Recharger l'instance pour récupérer le code_new généré par le trigger
+            instance.refresh_from_db()
+            return instance
+
+    def perform_update(self, serializer):
+        """
+        Mise à jour : nif et telephone sont neutralisés côté serializer (validate()),
+        donc ils resteront inchangés quel que soit le contenu du payload.
+        """
+        with transaction.atomic():
+            instance = serializer.save()
             instance.refresh_from_db()
             return instance
  
