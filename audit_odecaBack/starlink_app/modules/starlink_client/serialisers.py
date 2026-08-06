@@ -57,14 +57,31 @@ from django.db import IntegrityError
 import uuid
 
 
-def _generate_unique_nif():
-    """Génère un NIF unique garanti (chiffres uniquement, max 15 chiffres)"""
-    import random
-    while True:
-        value = str(random.randint(100000000000000, 999999999999999))  # 15 chiffres
-        if not StarlinkClient.objects.filter(nif=value).exists():
-            return value
+# def _generate_unique_nif():
+#     """Génère un NIF unique garanti (chiffres uniquement, max 15 chiffres)"""
+#     import random
+#     while True:
+#         value = str(random.randint(100000000000000, 999999999999999))  # 15 chiffres
+#         if not StarlinkClient.objects.filter(nif=value).exists():
+#             return value
 
+def _generate_unique_nif():
+    """Génère un NIF unique garanti (15 chiffres, format 000000000000001)"""
+    import random
+    
+    # Récupérer l'ID client maximum
+    max_client_id = StarlinkClient.objects.count()
+    new_num = max_client_id + 1
+    
+    # Formater avec 15 chiffres
+    new_nif = str(new_num).zfill(15)
+    
+    # Vérification de sécurité
+    while StarlinkClient.objects.filter(nif=new_nif).exists():
+        new_num += 1
+        new_nif = str(new_num).zfill(15)
+    
+    return new_nif
 
 # def _generate_unique_telephone():
 #     """Génère un téléphone unique garanti (NC-<uuid4 tronqué>)"""
