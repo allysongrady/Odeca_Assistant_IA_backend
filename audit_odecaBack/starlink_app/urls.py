@@ -83,6 +83,10 @@ from .modules.starlink_declaration_categorie.views import StarlinkDeclarationCat
 from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
 from .modules.starlink_declaration.views import *
 from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
+from .modules.starlink_declaration_service.views import StarlinkDeclarationServiceAPIView
+from .modules.starlink_declaration_images.views import StarlinkDeclarationImagesAPIView
+from .modules.starlink_declaration_sites.views import StarlinkDeclarationSitesAPIView
+from .modules.starlink_declaration_historique.views import StarlinkDeclarationHistoriqueAPIView
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
@@ -213,6 +217,10 @@ router.register("starlink_declaration_categorie", StarlinkDeclarationCategorieAP
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
 router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
+router.register("starlink_declaration_service", StarlinkDeclarationServiceAPIView)
+router.register("starlink_declaration_images", StarlinkDeclarationImagesAPIView)
+router.register("starlink_declaration_sites", StarlinkDeclarationSitesAPIView)
+router.register("starlink_declaration_historique", StarlinkDeclarationHistoriqueAPIView)
 router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
 router.register("starlink_installation_technicien", starlink_installation_technicienAPIView)
 router.register("starlink_installation_validation_kit", starlink_installation_validation_kitAPIView)
