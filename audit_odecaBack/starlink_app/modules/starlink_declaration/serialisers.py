@@ -181,17 +181,18 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         declaration_image=validated_data.pop('declaration_image', [])
        
         reponse = super().create(validated_data)
-        for site in declaration_site:
-            StarlinkDeclarationSites.objects.create(
-                declaration_id=reponse,
-                site_id_id=site
-            )
-        
-        for image in declaration_image:
-            StarlinkDeclarationImages.objects.create(
-                declaration_id=reponse,
-                image=image
-            )
+        if declaration_site:
+            for site in declaration_site:
+                StarlinkDeclarationSites.objects.create(
+                    declaration_id=reponse,
+                    site_id_id=site
+                )
+        if declaration_image:
+            for image in declaration_image:
+                StarlinkDeclarationImages.objects.create(
+                    declaration_id=reponse,
+                    image=image
+                )
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
