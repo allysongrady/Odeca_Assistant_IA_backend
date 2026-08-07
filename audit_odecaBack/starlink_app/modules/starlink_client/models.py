@@ -5,6 +5,11 @@ from ..starlink_client_nature.models import StarlinkClientNature
 
 from ..starlink_canaux.models import StarlinkCanaux
 
+from localisation_app.modules.provinces.models import syst_provinces_old
+from localisation_app.modules.communes.models import syst_communes_old
+from localisation_app.modules.zones.models import syst_zones_old
+from localisation_app.modules.collines.models import syst_collines_old
+
 class StarlinkClient(models.Model):
     id = models.AutoField(primary_key=True)
     nom = models.CharField(max_length=255, null=True, blank=True,db_column="nom")
@@ -47,10 +52,16 @@ class StarlinkClient(models.Model):
     code_new = models.CharField(max_length=255, null=True, blank=True, unique=True)
     adresse = models.CharField(max_length=255, null=True, blank=True)
 
-    province_id = models.IntegerField(null=True, blank=True)
-    commune_id = models.IntegerField(null=True, blank=True)
-    zone_id = models.IntegerField(null=True, blank=True)
-    colline_id = models.IntegerField(null=True, blank=True)
+    # province_id = models.IntegerField(null=True, blank=True)
+    # commune_id = models.IntegerField(null=True, blank=True)
+    # zone_id = models.IntegerField(null=True, blank=True)
+    # colline_id = models.IntegerField(null=True, blank=True)
+    
+    province_id=models.ForeignKey(syst_provinces_old, on_delete=models.CASCADE, blank=True, null=True, db_column='province_id')
+    commune_id=models.ForeignKey(syst_communes_old, on_delete=models.CASCADE, blank=True, null=True, db_column='commune_id')
+    zone_id=models.ForeignKey(syst_zones_old, on_delete=models.CASCADE, blank=True, null=True, db_column='zone_id')
+    colline_id=models.ForeignKey(syst_collines_old, on_delete=models.CASCADE, blank=True, null=True,db_column='colline_id')
+    
     sens_id = models.IntegerField(null=True, blank=True)
     canal_id = models.IntegerField(null=True, blank=True)
 
