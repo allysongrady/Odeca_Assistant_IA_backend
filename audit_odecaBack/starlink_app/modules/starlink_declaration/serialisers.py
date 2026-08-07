@@ -191,8 +191,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             for image in declaration_image:
                 StarlinkDeclarationImages.objects.create(
                     declaration_id=reponse,
-                    image=image
-                )
+                    image=image.FILES.get('docu_path')
+                    )
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
