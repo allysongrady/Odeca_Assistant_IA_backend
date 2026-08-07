@@ -135,6 +135,9 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
 
 from django.utils import timezone
 
+from ..starlink_declaration_sites.models import StarlinkDeclarationSites
+from ..starlink_declaration_images.models import StarlinkDeclarationImages
+
 class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""
     # Champ virtuel pour recevoir le fichier uploadé (non stocké en DB)
@@ -174,7 +177,21 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             validated_data['docu_path'] = attachment_data["relative_path"]
 
         # ── Création objet en DB ──────────────────────────────────────────────
+        declaration_site=validated_data.pop('declaration_site', [])
+        declaration_image=validated_data.pop('declaration_image', [])
+       
         reponse = super().create(validated_data)
+        for site in declaration_site:
+            StarlinkDeclarationSites.objects.create(
+                declaration_id=reponse,
+                site_id_id=site
+            )
+        
+        for image in declaration_image:
+            StarlinkDeclarationImages.objects.create(
+                declaration_id=reponse,
+                image=image
+            )
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
@@ -228,9 +245,9 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Destinataires (filtrer les None) ──────────────────────────────────
         tous_emails = [
-            clientEmail_1,
-            'alexis@mediabox.bi',
-            'starlink_client_support@mediabox.bi',
+            # clientEmail_1,
+            # 'alexis@mediabox.bi',
+            # 'starlink_client_support@mediabox.bi',
             'christa@mediabox.bi',
             # 'bimotiva1@mediabox.bi',
         ] 

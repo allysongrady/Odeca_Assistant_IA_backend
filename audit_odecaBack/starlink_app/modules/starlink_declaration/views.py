@@ -339,3 +339,19 @@ def test_email_template(request):
             'status': 'error',
             'message': f'Erreur inattendue : {str(e)}'
         }, status=500)
+        
+ 
+#  @api_view(['POST'])   
+#  def insert_declaration_tickets(request):
+#      """
+#      avant dinser on recuperer le statut dans la tb declaration, (c la id de la tabl et le statut, on ajoute dans la tb historique, puis on retourne dans la tb declaration, on met a jour la colonne statut)
+     
+#      a chak fois quon chance le statut on envois un email saut pour le statut 7
+     
+#      NB: on peut uploader de document, si on les envois on inser dans s. declaration image
+     
+#      insertion dans declaration_historique, puis on change le statut (
+#         dans la tb declaration je change le statut a 2 
+#      )
+#      """
+    
