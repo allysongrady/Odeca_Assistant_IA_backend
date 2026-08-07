@@ -239,7 +239,65 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
+from starlink_app.modules.starlink_declaration_reponse.models import StarlinkDeclarationReponse
 
+@api_view(['GET'])
+def all_document_starlink_client(request):
+    #si on ne filtre pas par client, on retourne tous les documents
+    client_id = request.query_params.get('client_id', None)
+    data={
+        "proformat":[],
+        "contrat":[],
+        "factures":[],
+    }
+    
+    
+    if client_id:
+        #===================factures======================
+        factures = StarlinkDeclaration.objects.filter(user_id__client_id=client_id,declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture.id,
+                "client_name": facture.user_id.client_id.nom if facture.user_id.client_id else None,
+                "docu_path": facture.docu_path.url if facture.docu_path else None,
+                "date_creation": facture.date_creation,
+            }
+            for facture in factures
+        ]
+        factures_reponse = StarlinkDeclarationReponse.objects.filter(client_id=client_id,declaration_id__declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture_reponse.id,
+                "client_name": StarlinkClient.objects.get(id=facture_reponse.client_id).nom if facture_reponse.client_id else None,
+                "docu_path": facture_reponse.docu_path.url if facture_reponse.docu_path else None,
+                "date_creation": facture_reponse.date_reponse,
+            }
+            for facture_reponse in factures_reponse
+        ]
+    else:
+        #===================factures======================
+        factures = StarlinkDeclaration.objects.filter(declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture.id,
+                "client_name": facture.user_id.client_id.nom if facture.user_id.client_id else None,
+                "docu_path": facture.docu_path.url if facture.docu_path else None,
+                "date_creation": facture.date_creation,
+            }
+            for facture in factures
+        ]
+        factures_reponse = StarlinkDeclarationReponse.objects.filter(declaration_id__declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture_reponse.id,
+                "client_name": StarlinkClient.objects.get(id=facture_reponse.client_id).nom if facture_reponse.client_id else None,
+                "docu_path": facture_reponse.docu_path.url if facture_reponse.docu_path else None,
+                "date_creation": facture_reponse.date_reponse,
+            }
+            for facture_reponse in factures_reponse
+        ]  
+        
+    return Response(data)      
 
 # Vue API corrigée
 @api_view(['GET'])  # Correction: parenthèses et liste
