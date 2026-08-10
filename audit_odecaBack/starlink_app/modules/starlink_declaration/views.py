@@ -2,10 +2,15 @@ from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
+from django_filters.filters import BaseInFilter, NumberFilter  # Ajoutez cette ligne
 from django.db.models import Q, Count
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
 from ..starlink_client.models import StarlinkClient
+
+class NumberInFilter(BaseInFilter, NumberFilter):
+    """Filtre personnalisé pour accepter une liste de nombres"""
+    pass
 
 class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres de recherche
@@ -59,11 +64,16 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         help_text="Recherche par description du type"
     )
 
-    declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
+    # declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
     declaration_statut_description = filters.CharFilter(
         field_name='declaration_statut_id__description',
         lookup_expr='icontains',
         help_text="Recherche par description du statut"
+    )
+    
+    declaration_statut_id = NumberInFilter(
+        field_name='declaration_statut_id',
+        help_text="Filtrer par ID du statut (ex: ?declaration_statut_id=1,2)"
     )
 
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
