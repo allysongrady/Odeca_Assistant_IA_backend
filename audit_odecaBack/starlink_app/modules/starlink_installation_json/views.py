@@ -198,6 +198,19 @@ def convert_heic_to_jpeg(image_content, original_filename):
         print(f"❌ Erreur lors de la conversion HEIC: {str(e)}")
         return None
 
+def to_boolean(value):
+    if value is None:
+        return None
+
+    value = str(value).replace('\xa0', '').strip().lower()
+
+    if value in ('1', 'true', 'oui', 'yes'):
+        return True
+
+    if value in ('2', '0', 'false', 'non', 'no'):
+        return False
+
+    return None
 
 def download_attachment(attachment):
     """
@@ -388,7 +401,12 @@ def traitement_starlink_installation_auto(request):
                         'id_installation_support_type': int(k.get("installation_starlink/detail_info/installation_support_type")) if k.get("installation_starlink/detail_info/installation_support_type") else None,
                         'chemin_cable': None,  # Non présent dans le JSON
                         'autre_chemin_cable': None,  # Non présent dans le JSON
-                        'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
+                        # 'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
+                        'emplacement_valide_avec_client': to_boolean(
+                            k.get(
+                                "installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client"
+                            )
+                        ),
 
                         # Problèmes et solutions
                         'probleme': k.get("installation_starlink/info_complementaire/probleme", ""),
