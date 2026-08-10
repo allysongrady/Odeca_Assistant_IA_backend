@@ -149,6 +149,20 @@ from django.conf import settings
 KOBOTOOLBOX_API_TOKEN = "c47683cf8a349b297282c91e558b41119547368c"  # À remplacer par votre vrai token
 # KOBOTOOLBOX_API_TOKEN=settings.KOBOTOOLBOX_API_TOKEN  # Si vous préférez le stocker dans settings.py
 
+def to_boolean(value):
+    if value is None:
+        return None
+
+    value = str(value).replace('\xa0', '').strip().lower()
+
+    if value in ('1', 'true', 'oui', 'yes'):
+        return True
+
+    if value in ('2', '0', 'false', 'non', 'no'):
+        return False
+
+    return None
+
 def download_attachment(attachment):
     try:
         url = attachment.get("download_url")
@@ -300,7 +314,13 @@ def traitement_starlink_installation_auto(request):
                         'id_installation_support_type': int(k.get("installation_starlink/detail_info/installation_support_type")) if k.get("installation_starlink/detail_info/installation_support_type") else None,
                         'chemin_cable': None,  # Non présent dans le JSON
                         'autre_chemin_cable': None,  # Non présent dans le JSON
-                        'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
+                        # 'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
+
+                        'emplacement_valide_avec_client': to_boolean(
+                            k.get(
+                                "installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client"
+                            )
+                        ),
                         
                         # Problèmes et solutions
                         'probleme': k.get("installation_starlink/info_complementaire/probleme", ""),
