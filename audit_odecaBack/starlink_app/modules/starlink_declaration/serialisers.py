@@ -177,21 +177,50 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             validated_data['docu_path'] = attachment_data["relative_path"]
 
         # ── Création objet en DB ──────────────────────────────────────────────
-        declaration_site=validated_data.pop('declaration_site', [])
-        declaration_image=validated_data.pop('declaration_image', [])
+         # ── Récupérer les données relationnelles ──────────────────────────────
+        declaration_site_data = validated_data.pop('declaration_site', [])
+        declaration_image_data = validated_data.pop('declaration_image', [])
        
         reponse = super().create(validated_data)
-        if declaration_site:
-            for site in declaration_site:
+        # ── Traitement des sites ──────────────────────────────────────────────
+        if declaration_site_data:
+            for site_item in declaration_site_data:
+                # Si c'est un objet avec site_id, extraire l'ID
+                if isinstance(site_item, dict) and 'site_id' in site_item:
+                    site_id = site_item['site_id']
+                else:
+                    site_id = site_item  # Si c'est déjà un ID direct
+                    
                 StarlinkDeclarationSites.objects.create(
                     declaration_id=reponse,
-                    site_id_id=site
+                    site_id_id=site_id
                 )
-        if declaration_image:
-            for image in declaration_image:
-                StarlinkDeclarationImages.objects.create(
-                    declaration_id=reponse,
-                    image=image.FILES.get('docu_path')
+        
+        # ── Traitement des images ──────────────────────────────────────────────
+        if declaration_image_data:
+            for image_item in declaration_image_data:
+                # Si c'est un objet avec 'image' (File) ou 'docu_path'
+                if isinstance(image_item, dict):
+                    # Cas 1: L'image est dans la clé 'image' (frontend)
+                    if 'image' in image_item and hasattr(image_item['image'], 'name'):
+                        image_file = image_item['image']
+                        # Sauvegarder l'image
+                        image_path = self._save_image(image_file, reponse.code_declaration)
+                        StarlinkDeclarationImages.objects.create(
+                            declaration_id=reponse,
+                            image=image_path
+                        )
+                    # Cas 2: L'image est dans la clé 'docu_path' (backend)
+                    elif 'docu_path' in image_item:
+                        StarlinkDeclarationImages.objects.create(
+                            declaration_id=reponse,
+                            image=image_item['docu_path']
+                        )
+                # Cas 3: C'est déjà un chemin direct
+                elif isinstance(image_item, str):
+                    StarlinkDeclarationImages.objects.create(
+                        declaration_id=reponse,
+                        image=image_item
                     )
 
         # ── Infos client ──────────────────────────────────────────────────────
@@ -293,6 +322,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 print(f"[ERREUR EMAIL] {code_declaration} : {e}")
 
         return reponse
+    
     #==============================================================================   
     #==============================================================================   
 
