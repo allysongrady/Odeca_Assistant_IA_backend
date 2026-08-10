@@ -10,7 +10,7 @@ class StarlinkDeclarationImages(models.Model):
         db_column='declaration_id',
         related_name='images'
     )
-    image = models.FileField(upload_to='declarations/', null=True, blank=True,db_column='docu_path')
+    image = models.FileField(upload_to='declarations/', null=True, blank=True,db_column='image')
 
     class Meta:
         db_table = 'starlink_declaration_images'
@@ -18,4 +18,4 @@ class StarlinkDeclarationImages(models.Model):
         managed = False
 
     def __str__(self):
-        return f"Image {self.id} - Déclaration {self.declaration_id_id}"
+        return f"Image {self.id} - Déclaration {self.declaration_id}"
