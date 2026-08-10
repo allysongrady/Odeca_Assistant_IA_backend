@@ -323,6 +323,181 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
 #         return reponse
     
+    # def create(self, validated_data):
+    #     uploaded_file = validated_data.pop('docu_file', None)
+
+    #     # ── Génération code déclaration ───────────────────────────────────────
+    #     type_id = validated_data.get('declaration_type_id')
+    #     type_pk = type_id.pk if hasattr(type_id, 'pk') else type_id
+    #     validated_data['code_declaration'] = generate_code_declaration(type_pk)
+
+    #     # ── Sauvegarde fichier ────────────────────────────────────────────────
+    #     if uploaded_file:
+    #         attachment_data = save_declaration_file(
+    #             uploaded_file,
+    #             validated_data['code_declaration']
+    #         )
+    #         validated_data['docu_path'] = attachment_data["relative_path"]
+
+    #     # ── Récupérer les données relationnelles ──────────────────────────────
+    #     declaration_site_data = validated_data.pop('declaration_site', [])
+    #     declaration_image_data = validated_data.pop('declaration_image', [])
+
+    #     # ── Création objet en DB ──────────────────────────────────────────────
+    #     reponse = super().create(validated_data)
+
+    #     # ── Traitement des sites ──────────────────────────────────────────────
+    #     if declaration_site_data:
+    #         for site_item in declaration_site_data:
+    #             site_id = None
+
+    #             # Cas 1: dict avec clé 'site_id' (JSON classique OU multipart parsé par DRF)
+    #             if isinstance(site_item, dict) and 'site_id' in site_item:
+    #                 site_id = site_item['site_id']
+    #             # Cas 2: déjà un ID direct (int ou string numérique)
+    #             elif isinstance(site_item, (int, str)):
+    #                 site_id = site_item
+    #             else:
+    #                 print(f"[WARN] declaration_site : format inattendu ignoré -> {site_item!r}")
+    #                 continue
+
+    #             # Multipart envoie tout en string -> caster proprement
+    #             try:
+    #                 site_id = int(site_id)
+    #             except (TypeError, ValueError):
+    #                 print(f"[WARN] declaration_site : site_id invalide ignoré -> {site_id!r}")
+    #                 continue
+
+    #             StarlinkDeclarationSites.objects.create(
+    #                 declaration_id=reponse,
+    #                 site_id_id=site_id
+    #             )
+
+    #     # ── Traitement des images ──────────────────────────────────────────────
+    #     if declaration_image_data:
+    #         for image_item in declaration_image_data:
+    #             # Cas 1: dict avec 'image' -> fichier Django (File/UploadedFile)
+    #             if isinstance(image_item, dict) and 'image' in image_item and hasattr(image_item['image'], 'name'):
+    #                 StarlinkDeclarationImages.objects.create(
+    #                     declaration_id=reponse,
+    #                     image=image_item['image']
+    #                 )
+    #             # Cas 2: dict avec 'docu_path' -> chemin déjà connu côté backend
+    #             elif isinstance(image_item, dict) and 'docu_path' in image_item:
+    #                 StarlinkDeclarationImages.objects.create(
+    #                     declaration_id=reponse,
+    #                     image=image_item['docu_path']
+    #                 )
+    #             # Cas 3: fichier Django direct (pas encapsulé dans un dict)
+    #             elif hasattr(image_item, 'name') and hasattr(image_item, 'read'):
+    #                 StarlinkDeclarationImages.objects.create(
+    #                     declaration_id=reponse,
+    #                     image=image_item
+    #                 )
+    #             # Cas 4: chemin direct sous forme de string
+    #             elif isinstance(image_item, str):
+    #                 StarlinkDeclarationImages.objects.create(
+    #                     declaration_id=reponse,
+    #                     image=image_item
+    #                 )
+    #             else:
+    #                 print(f"[WARN] declaration_image : format inattendu ignoré -> {image_item!r}")
+
+    #     # ── Infos client ──────────────────────────────────────────────────────
+    #     emailClient = reponse.kit_id.client_id if reponse.kit_id else None
+    #     clientEmail = emailClient.email        if emailClient else None
+    #     clientTel   = emailClient.telephone    if emailClient else None
+
+    #     PRENOM_CLIENT = emailClient.nom if emailClient else None
+
+    #     PERSONNE_CONTACT = (
+    #         emailClient.personne_contact
+    #         if emailClient and emailClient.personne_contact
+    #         else None
+    #     )
+    #     PERSONNE_CONTACT_NOM = (
+    #         f"{PERSONNE_CONTACT} - {PRENOM_CLIENT}"
+    #         if PERSONNE_CONTACT and PRENOM_CLIENT
+    #         else PRENOM_CLIENT
+    #     )
+    #     # ── Infos User ──────────────────────────────────────────────────────
+    #     emailClient_1 = reponse.user_id if reponse.user_id else None
+    #     clientEmail_1 = emailClient_1.email_pro        if emailClient_1 else None
+    #     clientTel_1   = emailClient_1.telephone    if emailClient_1 else None
+
+    #     PRENOM_CLIENT_1 = emailClient_1.nom if emailClient_1 else None
+    #     PERSONNE_CONTACT_1 = (
+    #         emailClient_1.telephone
+    #         if emailClient_1 and emailClient_1.telephone
+    #         else None
+    #     )
+
+    #     PERSONNE_CONTACT_NOM_1 = PRENOM_CLIENT_1
+    #     #========================================================================
+    #     NUMERO_TICKET    = f"#{reponse.id:04d}"
+    #     code_declaration = reponse.code_declaration
+    #     type_demande     = (
+    #         reponse.declaration_type_id.description
+    #         if reponse.declaration_type_id else None
+    #     )
+    #     object_email = type_demande or f"Ticket {NUMERO_TICKET}"
+
+    #     # ── Template selon qui crée ───────────────────────────────────────────
+    #     # user_id absent = côté client, présent = côté Mediabox
+    #     DATE_OUVERTURE = None
+    #     if not validated_data.get("created_by"):
+    #         # client envois a mediabox (suport)
+    #         template = "starlink_declaration_reponse_resolution_ticket.html"
+    #         DATE_OUVERTURE = reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_creation else None
+
+    #     else:
+    #         template = "starlink_declaration_reponse_creation_ticket_01.html"
+
+    #     # ── Destinataires (filtrer les None) ──────────────────────────────────
+    #     tous_emails = [
+    #         # clientEmail_1,
+    #         # 'alexis@mediabox.bi',
+    #         # 'starlink_client_support@mediabox.bi',
+    #         'christa@mediabox.bi',
+    #         # 'bimotiva1@mediabox.bi',
+    #     ]
+
+    #     for email in tous_emails:
+    #         # ── Contexte email ────────────────────────────────────────────────
+    #         context = {
+    #             'SUBJECT':              object_email,
+    #             'EMAIL':                email,
+    #             'SUJET_TICKET':         object_email,
+    #             'CODE_DECLARATION':     code_declaration,
+    #             'CC':                   [],
+    #             'CONTACT':              "(+257) 76 126 000",
+    #             'STATUS': (
+    #                 reponse.declaration_statut_id.description
+    #                 if reponse.declaration_statut_id else None
+    #             ),
+    #             'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
+    #             'PRENOM_CLIENT':        PRENOM_CLIENT_1,
+    #             'PERSONNE_CONTACT':     PERSONNE_CONTACT,
+    #             'TYPE_DEMANDE':         type_demande,
+    #             'TEL_CLIENT':           clientTel_1,
+    #             'EMAIL_CLIENT':         clientEmail_1,
+    #             'DATE_OUVERTURE':       DATE_OUVERTURE,
+    #             'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+    #             'NUMERO_TICKET':        NUMERO_TICKET,
+    #             'DESCRIPTION':          reponse.commentaire,
+    #             'SOLUTION':             reponse.commentaire,
+    #             'TEMPLATE':             template,
+    #             'ATTACHMENT':           uploaded_file,
+    #             'YEAR':                 timezone.now().year,
+    #         }
+
+    #         try:
+    #             send_email_auto(context)
+    #         except Exception as e:
+    #             print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+
+    #     return reponse
+    
     def create(self, validated_data):
         uploaded_file = validated_data.pop('docu_file', None)
 
@@ -351,17 +526,14 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             for site_item in declaration_site_data:
                 site_id = None
 
-                # Cas 1: dict avec clé 'site_id' (JSON classique OU multipart parsé par DRF)
                 if isinstance(site_item, dict) and 'site_id' in site_item:
                     site_id = site_item['site_id']
-                # Cas 2: déjà un ID direct (int ou string numérique)
                 elif isinstance(site_item, (int, str)):
                     site_id = site_item
                 else:
                     print(f"[WARN] declaration_site : format inattendu ignoré -> {site_item!r}")
                     continue
 
-                # Multipart envoie tout en string -> caster proprement
                 try:
                     site_id = int(site_id)
                 except (TypeError, ValueError):
@@ -376,25 +548,21 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         # ── Traitement des images ──────────────────────────────────────────────
         if declaration_image_data:
             for image_item in declaration_image_data:
-                # Cas 1: dict avec 'image' -> fichier Django (File/UploadedFile)
                 if isinstance(image_item, dict) and 'image' in image_item and hasattr(image_item['image'], 'name'):
                     StarlinkDeclarationImages.objects.create(
                         declaration_id=reponse,
                         image=image_item['image']
                     )
-                # Cas 2: dict avec 'docu_path' -> chemin déjà connu côté backend
                 elif isinstance(image_item, dict) and 'docu_path' in image_item:
                     StarlinkDeclarationImages.objects.create(
                         declaration_id=reponse,
                         image=image_item['docu_path']
                     )
-                # Cas 3: fichier Django direct (pas encapsulé dans un dict)
                 elif hasattr(image_item, 'name') and hasattr(image_item, 'read'):
                     StarlinkDeclarationImages.objects.create(
                         declaration_id=reponse,
                         image=image_item
                     )
-                # Cas 4: chemin direct sous forme de string
                 elif isinstance(image_item, str):
                     StarlinkDeclarationImages.objects.create(
                         declaration_id=reponse,
@@ -443,27 +611,19 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         object_email = type_demande or f"Ticket {NUMERO_TICKET}"
 
         # ── Template selon qui crée ───────────────────────────────────────────
-        # user_id absent = côté client, présent = côté Mediabox
         DATE_OUVERTURE = None
         if not validated_data.get("created_by"):
-            # client envois a mediabox (suport)
             template = "starlink_declaration_reponse_resolution_ticket.html"
             DATE_OUVERTURE = reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S") if reponse.date_creation else None
-
         else:
             template = "starlink_declaration_reponse_creation_ticket_01.html"
 
         # ── Destinataires (filtrer les None) ──────────────────────────────────
         tous_emails = [
-            # clientEmail_1,
-            # 'alexis@mediabox.bi',
-            # 'starlink_client_support@mediabox.bi',
             'christa@mediabox.bi',
-            # 'bimotiva1@mediabox.bi',
         ]
 
         for email in tous_emails:
-            # ── Contexte email ────────────────────────────────────────────────
             context = {
                 'SUBJECT':              object_email,
                 'EMAIL':                email,
@@ -496,7 +656,13 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             except Exception as e:
                 print(f"[ERREUR EMAIL] {code_declaration} : {e}")
 
+        # ── Attacher les données brutes à l'instance avant de la retourner ────
+        reponse.declaration_site_data = declaration_site_data
+        reponse.declaration_image_data = declaration_image_data
+
         return reponse
+    
+    
     #==============================================================================   
     #==============================================================================   
 
