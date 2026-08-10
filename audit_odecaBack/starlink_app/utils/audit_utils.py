@@ -285,7 +285,7 @@ def format_audit_message(action, entity_type, entity_id, user=None):
     Returns:
         str: Message formaté
     """
-    user_str = user.log_in if user else "Système"
+    user_str = user.log_in if hasattr(user, 'log_in') else (str(user) if user else "Système")
 
     action_verbs = {
         'CREATE': 'a créé',

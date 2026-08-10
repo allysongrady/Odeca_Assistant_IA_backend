@@ -113,7 +113,7 @@ class StarlinkProformaClientCreateSerializer(serializers.ModelSerializer):
             'telephone_client', 'email_client', 'reference_proforma',
             'path_profomat', 'date_insertion','autres_frais', 'extensions','remise','is_support_original','has_remise'
         ]
-        read_only_fields = ['id_proforma_client', 'date_insertion', 'reference_proforma', 'path_profomat']
+        read_only_fields = ['id_proforma_client', 'date_insertion', 'reference_proforma']
 
     def validate_kits(self, value):
         """Valider et normaliser les kits"""

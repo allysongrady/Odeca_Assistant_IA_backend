@@ -98,23 +98,140 @@ def get_data_usage_new(previous: int, page: int, limit: int, sl: str = None, acc
         active_only=True,
     )
 
+# @api_view(['GET'])
+# def data_usage_view_get_new(request):
+#     """
+#     Vue API pour récupérer les données d'utilisation
+#     """
+#     # Récupérer les paramètres de la requête
+#     service_line_numbers = request.query_params.get("sl", None)
+#     accountNumber = request.query_params.get("acc", None)
+#     previous = int(request.query_params.get("previous", 1))
+#     page = int(request.query_params.get("page", 0))
+#     limit = int(request.query_params.get("limit", 100))
+
+
+#     # Récupérer les données
+#     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+
+#     return Response(data)
+
+from django.core.cache import cache
+import hashlib
+
+# Configuration
+CACHE_TIMEOUT_ERROR = 60  # 1 minute pour les erreurs
+CACHE_TIMEOUT_SUCCESS = 600  # 10 minutes pour les succès
+GLOBAL_BLOCK_TIMEOUT = 60  # Blocage global
+
 @api_view(['GET'])
 def data_usage_view_get_new(request):
     """
-    Vue API pour récupérer les données d'utilisation
+    Vue API optimisée avec cache d'erreur pour briser la boucle des 429.
     """
-    # Récupérer les paramètres de la requête
-    service_line_numbers = request.query_params.get("sl", None)
-    accountNumber = request.query_params.get("acc", None)
+    # 1. Récupérer et nettoyer les paramètres
+    service_line_numbers = request.query_params.get("sl", "")
+    accountNumber = request.query_params.get("acc", "")
     previous = int(request.query_params.get("previous", 1))
     page = int(request.query_params.get("page", 0))
     limit = int(request.query_params.get("limit", 100))
 
+    # 2. Créer une clé de cache robuste
+    # Inclure uniquement les paramètres qui affectent le résultat
+    cache_key_parts = [
+        "starlink_usage",
+        accountNumber,
+        service_line_numbers,
+        previous,
+        # Ne pas inclure page et limit si le résultat est paginé différemment
+        # ou les inclure si nécessaire
+    ]
+    if page != 0 or limit != 100:
+        cache_key_parts.extend([page, limit])
+    
+    cache_key = hashlib.md5("_".join(map(str, cache_key_parts)).encode()).hexdigest()
+    
+    # 3. Vérification du cache
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        # Si c'est une erreur 429, retourner avec le bon statut
+        if isinstance(cached_data, dict) and cached_data.get("error") == "Too Many Requests":
+            # Vérifier si le timeout est dépassé
+            error_time = cached_data.get("timestamp", 0)
+            if time.time() - error_time < CACHE_TIMEOUT_ERROR:
+                return Response(cached_data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+            else:
+                # Supprimer le cache expiré
+                cache.delete(cache_key)
+        else:
+            return Response(cached_data)
 
-    # Récupérer les données
-    data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+    # 4. Appel Starlink avec backoff
+    try:
+        data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+    except Exception as e:
+        # Gestion des erreurs réseau
+        logger.error(f"Erreur lors de l'appel Starlink: {str(e)}")
+        error_data = {
+            "error": "Service Unavailable",
+            "message": "Impossible de contacter l'API Starlink",
+            "timestamp": time.time()
+        }
+        cache.set(cache_key, error_data, timeout=CACHE_TIMEOUT_ERROR)
+        return Response(error_data, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
+    # 5. Gestion de l'erreur 429
+    if isinstance(data, dict) and data.get("error") == "Too Many Requests":
+        # Ajouter un timestamp pour gérer l'expiration
+        data["timestamp"] = time.time()
+        # Utiliser un timeout dynamique basé sur retry-after si disponible
+        timeout = data.get("retry_after_seconds", CACHE_TIMEOUT_ERROR)
+        cache.set(cache_key, data, timeout=timeout)
+        return Response(data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+    # 6. Cache normal
+    cache.set(cache_key, data, timeout=CACHE_TIMEOUT_SUCCESS)
     return Response(data)
+
+
+
+
+# @api_view(['GET'])
+# def data_usage_view_get_new(request):
+#     """
+#     Vue API optimisée avec cache d'erreur pour briser la boucle des 429.
+#     """
+#     # 1. Récupérer et nettoyer les paramètres (On ignore client_id ou les trucs qui bougent)
+#     service_line_numbers = request.query_params.get("sl", "")
+#     accountNumber = request.query_params.get("acc", "")
+#     previous = int(request.query_params.get("previous", 1))
+#     page = int(request.query_params.get("page", 0))
+#     limit = int(request.query_params.get("limit", 100))
+
+#     # 2. Clé de cache stricte
+#     cache_key = f"starlink_usage_{accountNumber}_{service_line_numbers}_{previous}_{page}_{limit}"
+    
+#     # 3. Vérification du cache (Renvoie la data OU l'erreur temporaire stockée)
+#     cached_data = cache.get(cache_key)
+#     if cached_data:
+#         if isinstance(cached_data, dict) and cached_data.get("error") == "Too Many Requests":
+#             return Response(cached_data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+#         return Response(cached_data)
+
+#     # 4. Appel Starlink
+#     data = get_data_usage_new(previous, page, limit, service_line_numbers, accountNumber)
+
+#     # 5. SI STARLINK BLOQUE : On met l'erreur en cache pour 60 secondes !
+#     if isinstance(data, dict) and data.get("error") == "Too Many Requests":
+#         # On sauvegarde le blocage dans le cache pour ne plus harceler Starlink pendant 1 min
+#         cache.set(cache_key, data, timeout=60)
+#         return Response(data, status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+#     # 6. Si tout est OK, cache normal de 10 minutes
+#     cache.set(cache_key, data, timeout=600)
+
+#     return Response(data)
+
 #====================================================================
 #====================================================================
 #====================================================================
@@ -175,7 +292,7 @@ def service_line_detail_view(request, sl_number):
 @api_view(['GET'])
 def user_terminals_view(request):
     page = int(request.GET.get("page", 0))
-    limit = int(request.GET.get("limit", 50))
+    limit = int(request.GET.get("limit", 100))
     sl = request.GET.get("sl")
     status_filter = request.GET.get("status")
     ut = request.GET.get("ut")
@@ -183,6 +300,196 @@ def user_terminals_view(request):
     data = list_user_terminals(page, limit, sl, status_filter, ut)
     return Response(data)
 
+
+# @api_view(['GET'])
+# def user_terminals_view(request):
+#     page = int(request.GET.get("page", 0))
+#     limit = int(request.GET.get("limit", 100))
+#     sl = request.GET.get("sl")
+#     status_filter = request.GET.get("status")
+#     ut = request.GET.get("ut")
+    
+#     data = list_user_terminals(page, limit, sl, status_filter, ut)
+#     return Response(data)
+
+from urllib.error import HTTPError
+
+@api_view(['GET'])
+def user_terminals_view(request):
+    page = int(request.GET.get("page", 0))
+    limit = int(request.GET.get("limit", 100))
+    sl = request.GET.get("sl")
+    status_filter = request.GET.get("status")
+    ut = request.GET.get("ut")
+    
+    try:
+        data = list_user_terminals(page, limit, sl, status_filter, ut)
+        return Response(data)
+    except HTTPError as e:
+        if e.response.status_code == 429:
+            # En cas d'erreur 429, attendre et réessayer
+            import time
+            time.sleep(5)
+            data = list_user_terminals(page, limit, sl, status_filter, ut)
+            return Response(data)
+        raise e
+    
+from nyakiriza_app.modules.equipements.models import equipements
+
+@api_view(['GET'])
+def insert_telemetry_in_tb_equipement(request):
+    """
+    Endpoint pour insérer les données de télémétrie dans la table equipements.
+    Version utilisant get_or_create pour plus de simplicité.
+    """
+    try:
+        page = 0
+        limit = 100
+        total_created = 0
+        total_updated = 0
+        
+        for page in range(0, 20):
+            data = list_user_terminals(page, limit, sl=None, status=None, ut=None)
+            
+            if not data.get("content", {}).get("results"):
+                break
+            
+            results = data.get("content", {}).get("results", [])
+            
+            for item in results:
+                # Extraire les données
+                device_id = item.get("userTerminalId")
+                kit_serial = item.get("kitSerialNumber")
+                dish_serial = item.get("dishSerialNumber")
+                service_line = item.get("serviceLineNumber")
+                
+                # Chercher d'abord par device_id (unique)
+                if device_id:
+                    equipement, created = equipements.objects.get_or_create(
+                        device_id=device_id,
+                        defaults={
+                            'numero_kit': kit_serial,
+                            'numero_serie': dish_serial,
+                            'ligne_service': service_line,
+                            'statut_id_id': 1,  # À adapter
+                            'type_equipement_id_id': 1,  # À adapter
+                        }
+                    )
+                    
+                    if not created:
+                        # Mettre à jour si nécessaire
+                        needs_update = False
+                        if kit_serial and equipement.numero_kit != kit_serial:
+                            equipement.numero_kit = kit_serial
+                            needs_update = True
+                        if dish_serial and equipement.numero_serie != dish_serial:
+                            equipement.numero_serie = dish_serial
+                            needs_update = True
+                        if service_line and equipement.ligne_service != service_line:
+                            equipement.ligne_service = service_line
+                            needs_update = True
+                        
+                        if needs_update:
+                            equipement.save()
+                            total_updated += 1
+                    else:
+                        total_created += 1
+        
+        return Response({
+            "message": "Données de télémétrie insérées avec succès.",
+            "details": {
+                "total_crees": total_created,
+                "total_mis_a_jour": total_updated
+            }
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        logger.error(f"Erreur lors de l'insertion des données de télémétrie: {str(e)}")
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+#==============================================================
+# @api_view(['GET'])
+# def get_stock_summary(request):
+#     """Récupère les statistiques pour le dashboard"""
+    
+#     # Appel à votre API existante
+#     data = user_terminals_view(request)
+#     terminals = data.get('results', [])
+    
+#     # Calcul des statistiques
+#     total_kits = len(terminals)
+#     kits_en_stock = [k for k in terminals if k.get('serviceLineNumber') is None]
+#     kits_installes = [k for k in terminals if k.get('serviceLineNumber') is not None]
+    
+#     # Extraire les numéros de série
+#     kit_serials = [k.get('kitSerialNumber') for k in terminals]
+    
+#     return Response({
+#         'statistiques': {
+#             'total': total_kits,
+#             'en_stock': len(kits_en_stock),
+#             'installes': len(kits_installes),
+#             'taux_occupation': round(len(kits_installes) / total_kits * 100, 2) if total_kits > 0 else 0,
+#         },
+#         'kits_en_stock': [
+#             {
+#                 'kitSerialNumber': k.get('kitSerialNumber'),
+#                 'dishSerialNumber': k.get('dishSerialNumber'),
+#                 'userTerminalId': k.get('userTerminalId'),
+#                 'status': 'En stock'
+#             }
+#             for k in kits_en_stock
+#         ],
+#         'kits_installes': [
+#             {
+#                 'kitSerialNumber': k.get('kitSerialNumber'),
+#                 'serviceLineNumber': k.get('serviceLineNumber'),
+#                 'dishSerialNumber': k.get('dishSerialNumber'),
+#                 'status': 'Installé'
+#             }
+#             for k in kits_installes[:10]  # Afficher seulement les 10 premiers
+#         ]
+#     })
+# #==============================================================
+#==============================================================
+# ⭐ NOUVEL ENDPOINT : Récupère TOUS les kits automatiquement
+# @api_view(['GET'])
+# def sync_all_user_terminals(request):
+#     """Synchronise tous les terminaux (gère la pagination automatiquement)"""
+#     import time
+    
+#     client = StarlinkClient()
+#     all_results = []
+#     page = 0
+#     limit = 100
+    
+#     while True:
+#         try:
+#             # Récupérer une page
+#             data = list_user_terminals(page, limit)
+#             content = data.get("content", {})
+#             results = content.get("results", [])
+#             all_results.extend(results)
+            
+#             # Vérifier si c'est la dernière page
+#             if content.get("isLastPage", True):
+#                 break
+            
+#             page += 1
+#             time.sleep(0.5)  # ⏰ Pause de 0.5s entre chaque requête
+            
+#         except Exception as e:
+#             if "429" in str(e):
+#                 print(f"Erreur 429, pause de 5 secondes...")
+#                 time.sleep(5)
+#                 continue
+#             raise e
+    
+#     return Response({
+#         "total": len(all_results),
+#         "terminals": all_results
+#     })
 
 @api_view(['GET'])
 def telemetry_view(request):
@@ -1338,7 +1645,7 @@ from datetime import datetime, timedelta
 #             start_date_utc = min(all_start_dates) if all_start_dates else None
 #             expiration_date_utc = max(all_expiration_dates) if all_expiration_dates else None
 
-#         # Calculer le pourcentage 
+#         # Calculer le pourcentage
 #         percentage = (total_consumed_gb / total_amount_gb * 100) if total_amount_gb > 0 else 0
 
 #         data_info = {
@@ -1561,6 +1868,7 @@ def traiter_abonnement(abonnement):
                         blocks = pool.get('dataBlocks', [])
                         if isinstance(blocks, list):
                             all_blocks.extend(blocks)
+                            # ICI
 
             total_amount_gb = sum(block.get('totalAmountGB', 0) for block in all_blocks)
 
@@ -1667,7 +1975,7 @@ def traiter_abonnement(abonnement):
                     subject = f"Action requise – Abonnement Starlink arrivé à 100%"
 
                 # emails = ['bimotiva1@gmail.com', 'christa@mediabox.bi', "alexis@mediabox.bi"]
-                emails = [clientEmail,'christa@mediabox.bi', "alexis@mediabox.bi"]
+                emails = [clientEmail,'christa@mediabox.bi', "alexis@mediabox.bi","starlink_client_support@mediabox.bi"]
 
                 for email in emails:
                     if email:

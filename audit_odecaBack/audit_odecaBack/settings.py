@@ -161,7 +161,7 @@ DATABASES = {
         'HOST': DB_HOST,
         'PORT': DB_PORT,
         'OPTIONS': {
-            'options': '-c search_path=starlink,vision,meteo,public',
+            'options': '-c search_path=starlink,vision,meteo,nyakiriza,public',
             'connect_timeout': 10,  # Timeout de connexion
             'keepalives': 1,  # Activer les keepalives TCP
             'keepalives_idle': 30,  # Temps avant premier keepalive
@@ -289,13 +289,18 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # ************************* CONFIGURATION DU CACHE *********************************
+# CACHES = {
+#     'default': {
+#         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+#         'LOCATION': 'unique-snowflake',
+#     }
+# }
 CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'unique-snowflake',
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
     }
 }
-
 # ************************* CONFIGURATION STARLINK API *********************************
 
 # Configuration directe dans settings.py (plus fiable que .env en production)

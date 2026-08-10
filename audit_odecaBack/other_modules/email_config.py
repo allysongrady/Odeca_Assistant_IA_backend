@@ -45,27 +45,77 @@ def send_email_auto_with_copie(context):
         # Gestion des pièces jointes
         attachment = context.get('ATTACHMENT')
         
+        # if attachment:
+        #     try:
+        #         if isinstance(attachment, (list, tuple)):
+        #             attachments = attachment
+        #         else:
+        #             attachments = [attachment]
+
+        #         for att in attachments:
+        #             if isinstance(att, str) and os.path.exists(att):
+        #                 filename = os.path.basename(att)
+        #                 with open(att, 'rb') as f:
+        #                     message.attach(filename, f.read(), "application/pdf")
+
+        #             elif hasattr(att, "read"):
+        #                 if hasattr(att, "open"):
+        #                     att.open("rb")
+        #                 file_content = att.read()
+        #                 filename = getattr(att, "name", "document.pdf")
+        #                 message.attach(os.path.basename(filename), file_content, "application/pdf")
+        #             else:
+        #                 print(f"⚠️ Type d'attachement non supporté : {type(att)}")
+        #     except Exception as e:
+        #         print(f"❌ Erreur lors de l'attachement : {e}")
+
+        attachment = context.get('ATTACHMENT')
+
         if attachment:
             try:
-                if isinstance(attachment, (list, tuple)):
-                    attachments = attachment
-                else:
-                    attachments = [attachment]
+                attachments = attachment if isinstance(attachment, (list, tuple)) else [attachment]
 
                 for att in attachments:
-                    if isinstance(att, str) and os.path.exists(att):
-                        filename = os.path.basename(att)
-                        with open(att, 'rb') as f:
-                            message.attach(filename, f.read(), "application/pdf")
 
+                    # Cas Django FileField / FieldFile
+                    if hasattr(att, "path") and os.path.exists(att.path):
+                        filename = os.path.basename(att.name)
+
+                        with open(att.path, "rb") as f:
+                            message.attach(
+                                filename,
+                                f.read(),
+                                "application/pdf"
+                            )
+
+                    # Cas fichier uploadé en mémoire
                     elif hasattr(att, "read"):
                         if hasattr(att, "open"):
                             att.open("rb")
+
                         file_content = att.read()
                         filename = getattr(att, "name", "document.pdf")
-                        message.attach(os.path.basename(filename), file_content, "application/pdf")
+
+                        message.attach(
+                            os.path.basename(filename),
+                            file_content,
+                            "application/pdf"
+                        )
+
+                    # Cas chemin string
+                    elif isinstance(att, str) and os.path.exists(att):
+                        filename = os.path.basename(att)
+
+                        with open(att, "rb") as f:
+                            message.attach(
+                                filename,
+                                f.read(),
+                                "application/pdf"
+                            )
+
                     else:
                         print(f"⚠️ Type d'attachement non supporté : {type(att)}")
+
             except Exception as e:
                 print(f"❌ Erreur lors de l'attachement : {e}")
 

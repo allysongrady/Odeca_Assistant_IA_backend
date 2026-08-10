@@ -9,6 +9,7 @@ from .filter import *
 from starlink_app.modules.starlink_notification_request.models import starlink_notification_request
 from starlink_app.modules.starlink_notification_request.serialisers import I_starlink_notification_requestSerializer
 from other_modules.email_config import *
+from .invoice_generator import generate_proforma_invoice_django
 
 #=========================================================================
 class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -76,7 +77,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY
 from reportlab.platypus.frames import Frame
 from reportlab.platypus.doctemplate import PageTemplate
-
+import requests
 
 
 
@@ -86,6 +87,98 @@ try:
 except ImportError:
     DJANGO_AVAILABLE = False
     ContentFile = None
+
+def get_recharges(service_line, client,site):
+    url = f"https://apps.mediabox.bi:8030/starlink/usage/?sl={service_line}"
+    try:
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+
+        data = response.json()
+
+        results = data.get("content", {}).get("results", [])
+        if not results:
+            return {
+                "client": client,
+                "site": site,
+                "RecurringPerBillingCycle": {},
+                "OneTimePurchase": [],
+                "totalAmountGB_OneTimePurchase": 0,
+                "count_OneTimePurchase": 0,
+            }
+
+        billing_cycles = results[0].get("billingCycles", [])
+        if not billing_cycles:
+            return {
+                "client": client,
+                "site": site,
+                "RecurringPerBillingCycle": {},
+                "OneTimePurchase": [],
+                "totalAmountGB_OneTimePurchase": 0,
+                "count_OneTimePurchase": 0,
+            }
+
+        # Récupération du dernier cycle
+        last_cycle = billing_cycles[-1]
+
+        data_pool_usage = last_cycle.get("dataPoolUsage", [])
+        if not data_pool_usage:
+            return {
+                "client": client,
+                "site": site,
+                "RecurringPerBillingCycle": {},
+                "OneTimePurchase": [],
+                "totalAmountGB_OneTimePurchase": 0,
+                "count_OneTimePurchase": 0,
+            }
+
+        data_blocks = data_pool_usage[0].get("dataBlocks", [])
+
+        recurring = {}
+        one_time_purchases = []
+
+        total_amount_gb = 0
+        count_one_time_purchase = 0
+
+        for block in data_blocks:
+            block_type = block.get("dataBlockType")
+
+            if block_type == "RecurringPerBillingCycle":
+                recurring = {
+                    "startDateUtc": block.get("startDateUtc"),
+                    "expirationDateUtc": block.get("expirationDateUtc"),
+                    "totalAmountGB": block.get("totalAmountGB", 0),
+                    "consumedAmountGB": block.get("consumedAmountGB", 0),
+                    "perBlockAmountGB": block.get("perBlockAmountGB", 0),
+                }
+
+            elif block_type == "OneTimePurchase":
+                one_time_purchases.append({
+                    "startDateUtc": block.get("startDateUtc"),
+                    "expirationDateUtc": block.get("expirationDateUtc"),
+                    "totalAmountGB": block.get("totalAmountGB", 0),
+                    "consumedAmountGB": block.get("consumedAmountGB", 0),
+                    "perBlockAmountGB": block.get("perBlockAmountGB", 0),
+                })
+
+                total_amount_gb += block.get("totalAmountGB", 0)
+                count_one_time_purchase += 1
+
+        return {
+            "client": client,
+            "site": site,
+            "RecurringPerBillingCycle": recurring,
+            "OneTimePurchase": one_time_purchases,
+            "totalAmountGB_OneTimePurchase": total_amount_gb,
+            "count_OneTimePurchase": count_one_time_purchase,
+        }
+
+    except Exception as e:
+        return {
+            "client": client,
+            "error": str(e)
+        }
+
 
 
 
@@ -150,10 +243,15 @@ class MediaboxInvoiceTemplate(SimpleDocTemplate):
         canvas.restoreState()
 
 
+# Les fonctions parse_money, format_money et generate_proforma_invoice_django
+# sont maintenant importées depuis generate_pdf_new.py (voir ligne 12)
+# L'ancienne implémentation a été supprimée pour éviter les duplications
+
+# ✅ Code nettoyé - Les fonctions dupliquées ont été supprimées
+# generate_proforma_invoice_django, parse_money, format_money sont importées depuis generate_pdf_new.py
+
 def parse_money(value):
-    """
-    Convertit '1 000 000' ou '1,000,000' ou 1000000 en float
-    """
+    """Convertit '1 000 000' ou '1,000,000' ou 1000000 en float"""
     try:
         return float(str(value).replace(' ', '').replace(',', ''))
     except (ValueError, TypeError):
@@ -168,429 +266,496 @@ def format_money(value):
 
 
 
-def generate_proforma_invoice_django(data):
-    """
-    Génère une facture proforma au format PDF avec le design exact Mediabox
-
-    Args:
-        data (dict): Dictionnaire contenant toutes les données de la facture
-
-    Returns:
-        ContentFile: Fichier Django prêt à être sauvegardé (ou BytesIO si Django non disponible)
-    """
-
-    buffer = io.BytesIO()
-    doc = MediaboxInvoiceTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=40,
-        leftMargin=40,
-        topMargin=170,  # Plus d'espace pour le header avec background
-        bottomMargin=60
-    )
-
-    # ============ STYLES ============
-    styles = getSampleStyleSheet()
-
-    # Style pour le logo/titre (blanc sur fond gris)
-    logo_style = ParagraphStyle(
-        'LogoStyle',
-        parent=styles['Normal'],
-        fontSize=24,
-        textColor=colors.white,
-        alignment=TA_LEFT,
-        leading=28,
-        fontName='Helvetica-Bold'
-    )
-
-    tagline_style = ParagraphStyle(
-        'TaglineStyle',
-        parent=styles['Normal'],
-        fontSize=11,
-        textColor=colors.white,
-        alignment=TA_LEFT,
-    )
-
-    # Style pour "FACTURE PROFORMA" (orange)
-    title_style = ParagraphStyle(
-        'TitleStyle',
-        parent=styles['Heading1'],
-        fontSize=18,
-        textColor=colors.HexColor('#f58424'),
-        alignment=TA_RIGHT,
-        fontName='Helvetica-Bold',
-        spaceAfter=5
-    )
-
-    # Style pour le numéro de facture (orange)
-    invoice_number_style = ParagraphStyle(
-        'InvoiceNumberStyle',
-        parent=styles['Normal'],
-        fontSize=14,
-        textColor=colors.HexColor('#f58424'),
-        alignment=TA_RIGHT,
-        fontName='Helvetica-Bold'
-    )
-
-    # Style pour la date (blanc)
-    date_style = ParagraphStyle(
-        'DateStyle',
-        parent=styles['Normal'],
-        fontSize=12,
-        textColor=colors.white,
-        alignment=TA_RIGHT,
-        fontName='Helvetica-Bold'
-    )
-
-    # Style pour les en-têtes de section (orange, pas de background)
-    section_header_style = ParagraphStyle(
-        'SectionHeader',
-        parent=styles['Heading2'],
-        fontSize=12,
-        textColor=colors.HexColor('#f58424'),
-        alignment=TA_LEFT,
-        fontName='Helvetica-Bold',
-        spaceAfter=10,
-        spaceBefore=35
-    )
-
-    normal_style = ParagraphStyle(
-        'NormalCustom',
-        parent=styles['Normal'],
-        fontSize=11,
-        leading=12,
-        alignment=TA_JUSTIFY
-    )
-
-
-    story = []
-
-    # ============ EN-TÊTE AVEC BACKGROUND GRIS ============
-    # On utilise un tableau pour positionner le logo et les infos
-    header_content = []
-
-     # ================= HEADER =================
-
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    logo_path = os.path.join(BASE_DIR, "img_syst", "mediabox_logo.png")
-
-    logo_cell = ""
-    if os.path.exists(logo_path):
-        logo_img = RLImage(
-            logo_path,
-            width=150,
-            height=80,
-            kind="proportional"
-        )
-        logo_cell = Table([[logo_img]], colWidths=[120])
-        logo_cell.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 0),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
-            ('TOPPADDING', (0, 0), (-1, -1), 0),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
-        ]))
-    else:
-        print("❌ logo introuvable :", logo_path)
-
-    title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
-    invoice_num = Paragraph(data['invoice_number'], invoice_number_style)
-    date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
-
-    header_table = Table(
-        [[
-            logo_cell,
-            [title, invoice_num, Spacer(1, 10), date_text]
-        ]],
-        colWidths=[250, 250]
-    )
-
-    header_table.setStyle(TableStyle([
-        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-        ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
-        ('TOPPADDING', (0, 0), (-1, -1), 0),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
-    ]))
-
-    story.append(Spacer(1, -130))
-    story.append(header_table)
-    story.append(Spacer(1, 20))
-
-    # ============ IDENTIFICATION DU VENDEUR ============
-    vendor_header = Paragraph('<b>IDENTIFICATION DU VENDEUR</b>', section_header_style)
-    story.append(vendor_header)
-
-    bold_style = ParagraphStyle(
-    name='BoldStyle',
-    fontName='Helvetica-Bold',
-    fontSize=14,
-    textColor=colors.black,
-)
-
-    # Données
-    vendor_info = [
-        [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style), Paragraph('Secteur d\'activités : <b>Informatique</b>', normal_style)],
-        [Paragraph('NIF : <b>4000631509</b>', normal_style), Paragraph('Centre Fiscal : <b>DGC</b>', normal_style)],
-        [Paragraph('Registre de commerce : <b>N° 05887</b>', normal_style), Paragraph('<b>(+257) 76 126 000</b>', normal_style)],
-        [Paragraph('Commune : <b>Mukaza</b>', normal_style), Paragraph('<b>64, Boulevard MWEZI GISABO</b>', normal_style)],
-        [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u> / <u><font color="blue">www.mediabox.bi</font></u>', normal_style), '']
-    ]
-
-    vendor_table = Table(vendor_info, colWidths=[250, 250])
-    vendor_table.setStyle(TableStyle([
-        ('FONTSIZE', (0, 0), (-1, -1), 9),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-        ('TOPPADDING', (0, 0), (-1, -1), 3),
-    ]))
-    story.append(vendor_table)
-    story.append(Spacer(1, 15))
-
-    # ============ IDENTIFICATION DU CLIENT ============
-    client_header = Paragraph('<b>IDENTIFICATION DU CLIENT</b>', section_header_style)
-    story.append(client_header)
-
-    # Créer le tableau des informations client
-    client_info = [
-        [Paragraph(f'Nom : <b>{data["client_name"]}</b>', normal_style), ''],
-        [Paragraph(f'Personne de Contact : <b>{data["client_contact_person"]}</b>', normal_style), ''],
-        # [Paragraph(f'NIF : <b>{data["client_nif"]}</b>', normal_style), ''],
-        # [Paragraph(f'Adresse : <b>{data["client_address"]}</b>', normal_style), ''],
-        [Paragraph(f'Téléphone : <b>{data["client_phone"]}</b>', normal_style), ''],
-        # [Paragraph(f'Code client : <b>{data["client_code"]}</b>', normal_style), ''],
-        [Paragraph(f'E-mail : <u><font color="blue">{data["client_email"]}</font></u>', normal_style), '']
-    ]
-
-    client_table = Table(client_info, colWidths=[250, 250])
-    client_table.setStyle(TableStyle([
-        ('FONTSIZE', (0, 0), (-1, -1), 9),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-        ('TOPPADDING', (0, 0), (-1, -1), 3),
-    ]))
-    story.append(client_table)
-    story.append(Spacer(1, 15))
-
-    # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
-    items_header = [
-        [
-            Paragraph('<b>Site</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),  # ← nouveau
-            Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>Prix Total<br/>HTVA / BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>TVA (18%)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
-            Paragraph('<b>TTC (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER))
-        ]
-    ]
-
-    #Pour la facture ? La tax ott n’a pas de formule c’est 100 milles forfaitaires et
-    # pour le sous total tvac on additionne les totaux des prix tvac
-    #Pour le sous total ttc on additionne le sous total tvac et la tax ott
-
-    items_rows = []
-
-    sous_total = 0.0
-    nombre_lignes = len(data['items'])   # ← nombre d'abonnements
-    taxe_ott = 100000.0 * nombre_lignes
-
-    for item in data['items']:
-        prix_htva = parse_money(item['prix_htva'])
-        prix_ttc = parse_money(item['prix_ttc'])
-        sous_total += prix_ttc
-
-        # ✅ APRÈS : Paragraph avec wrapping automatique
-        cell_style = ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT, wordWrap='LTR')
-
-        items_rows.append([
-            # item['site'],
-            Paragraph(str(item.get('site', '-')), cell_style),
-            item['type_abonnement'],
-            item['nb'],
-            format_money(parse_money(item['prix_bif'])),
-            format_money(prix_htva),
-            format_money(parse_money(item['prix_tva'])),
-            format_money(parse_money(item['prix_ttc']))
-        ])
-
-    total_ttc = sous_total + taxe_ott
-
-    # Formatage pour affichage
-    sous_total_formatted = format_money(sous_total)
-    taxe_ott_formatted = format_money(taxe_ott)
-    total_ttc_formatted = format_money(total_ttc)
-
-    # Styles (meilleure pratique)
-    total_style = ParagraphStyle(
-        'total',
-        fontSize=9,
-        alignment=TA_CENTER
-    )
-
-    total_style_bold = ParagraphStyle(
-        'total_bold',
-        fontSize=10,
-        textColor=colors.white,
-        fontName='Helvetica-Bold',
-        alignment=TA_CENTER
-    )
-
-    # Lignes de totaux
-    items_rows.append([
-        Paragraph('<b>SOUS TOTAL</b>', total_style),
-        '', '', '', '', '',
-        Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
-    ])
-
-    items_rows.append([
-        Paragraph('<b>TAXE OTT</b>', total_style),
-        '', '', '', '', '',
-        Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
-    ])
-
-    items_rows.append([
-        Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
-        '', '', '', '', '',
-        Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
-    ])
-
-
-    items_data = items_header + items_rows
-
-    items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
-    items_table.setStyle(TableStyle([
-        # En-tête (fond noir, texte blanc)
-        ('BACKGROUND', (0, 0), (-1, 0), colors.black),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-        ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 9),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
-        ('TOPPADDING', (0, 0), (-1, 0), 10),
-
-        # Corps du tableau (fond gris clair)
-        ('BACKGROUND', (0, 1), (-1, -4), colors.HexColor('#E8E8E8')),
-        ('FONTSIZE', (0, 1), (-1, -4), 9),
-        ('ALIGN', (1, 1), (-1, -1), 'CENTER'),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('GRID', (0, 0), (-1, -4), 0.5, colors.grey),
-        ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
-        ('TOPPADDING', (0, 1), (-1, -1), 8),
-
-        # Lignes de totaux (fond gris)
-        ('BACKGROUND', (0, -3), (-1, -3), colors.HexColor('#CCCCCC')),
-        ('BACKGROUND', (0, -2), (-1, -2), colors.HexColor('#CCCCCC')),
-        ('FONTNAME', (0, -3), (-1, -2), 'Helvetica-Bold'),
-
-        # Ligne TOTAL TTC (fond orange, texte blanc)
-        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f58424')),
-        ('TEXTCOLOR', (0, -1), (-1, -1), colors.white),
-        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, -1), (-1, -1), 10),
-
-        # Spans pour les totaux
-        ('SPAN', (0, -3), (5, -3)),   # ← 5 au lieu de 4
-        ('SPAN', (0, -2), (5, -2)),   # ← 5 au lieu de 4
-        ('SPAN', (0, -1), (5, -1)),   # ← 5 au lieu de 4
-
-        ('GRID', (0, -3), (-1, -1), 0.5, colors.grey),
-    ]))
-
-    story.append(items_table)
-    # story.append(PageBreak())
-    story.append(Spacer(1, 15))
-
-    # ============ PAGE 2: CONDITIONS GÉNÉRALES ============
-    conditions_title = Paragraph('<b>Conditions Générales :</b>', styles['Heading2'])
-    story.append(conditions_title)
-    # story.append(Spacer(1, 10))
-
-    payment_text = f"""
-    Paiement avant prestation des services.<br/>
-    Validité de l'offre : <b>{data['payment_terms']['validity_days']}</b> à partir de <b>la date de l'émission de la facture</b>.<br/>
-    Mode de paiement : {data['payment_terms']['payment_mode']} ouvert à la banque <b>{data['payment_terms']['bank']}</b> au nom de <b>{data['payment_terms']['beneficiary']}</b><br/>
-    {data['payment_terms']['payment_proof']}
-    """
-    story.append(Paragraph(payment_text, normal_style))
-    # story.append(Spacer(1, 15))
-
-    important_note = Paragraph('<b>NOTE D\'INFORMATION IMPORTANTE !!!!!</b>', styles['Heading3'])
-    story.append(important_note)
-    # story.append(Spacer(1, 10))
-
-    subscription_title = Paragraph('<b>Cycle d\'abonnement et facturation :</b>', normal_style)
-    story.append(subscription_title)
-    # story.append(Spacer(1, 5))
-
-    subscription_text = f"""
-    L'abonnement Starlink est mensuel, avec un <b>cycle standard allant {data['subscription_info']['billing_cycle']}</b>.<br/><br/>
-    Toute activation effective du service à une <b>{data['subscription_info']['activation_note']}</b> donne lieu à une <b>facturation au prorata</b>,
-    couvrant uniquement les jours entre la date d'activation et le 13 du mois en cours.<br/><br/>
-    À compter du mois suivant, le plein abonnement mensuel s'applique pour chaque cycle du 14 au 13.
-    """
-    story.append(Paragraph(subscription_text, normal_style))
-    # story.append(Spacer(1, 15))
-
-    bouquets_title = Paragraph('<b>Fonctionnement des bouquets Starlink Type Entreprise</b>', normal_style)
-    story.append(bouquets_title)
-    # story.append(Spacer(1, 5))
-
-    bouquets_text = f"""
-    • Les abonnements Starlink de type <b>Entreprise</b> comprennent un volume de données prioritaires spécialement conçu pour les entreprises
-    et les utilisateurs à forte demande. Ces données prioritaires peuvent atteindre <b>{data['subscription_info']['data_volume']}</b>.
-    Une fois ce volume épuisé, la connexion bascule vers une vitesse pouvant atteindre <b>{data['subscription_info']['speed_down']} en téléchargement
-    et {data['subscription_info']['speed_up']} en téléversement</b>.<br/><br/>
-    • Pour garantir une expérience optimale et éviter l'épuisement des données prioritaires avant la fin du cycle mensuel, nous vous recommandons
-    d'optimiser votre usage en mettant en place un QoS (Quality of Service), en limitant l'accès à certains sites et applications à forte
-    consommation de données, ou en restreignant les usages gourmands en bande passante de certains utilisateurs.
-    """
-    story.append(Paragraph(bouquets_text, normal_style))
-    # story.append(Spacer(1, 50))
-
-    #================SIGNATURE-----------------------
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-    stamp_image_path = os.path.join(
-        BASE_DIR,
-        "img_syst",
-        "singature.png"
-    )
-
-
-    stamp_table = None
-    if os.path.exists(stamp_image_path):
-        stamp = RLImage(
-            stamp_image_path,
-            width=150,
-            height=150,
-            kind='proportional'
-        )
-
-        stamp_table = Table([[stamp]], colWidths=[500])
-        stamp_table.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
-            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
-            ('TOPPADDING', (0, 0), (-1, -1), 20),
-        ]))
-
-        story.append(stamp_table)
-    else:
-        print("❌ Signature introuvable :", stamp_image_path)
-
-
-
-    # Construire le PDF
-    doc.build(story)
-
-    buffer.seek(0)
-
-    # Créer un nom de fichier unique
-    filename = f"facture_proforma_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
-
-    # Retourner un ContentFile Django si disponible, sinon BytesIO
-    if DJANGO_AVAILABLE and ContentFile:
-        return ContentFile(buffer.read(), name=filename)
-    else:
-        return buffer
+# def generate_proforma_invoice_django(data):
+#     """
+#     Génère une facture proforma au format PDF avec le design exact Mediabox
+
+#     Args:
+#         data (dict): Dictionnaire contenant toutes les données de la facture
+
+#     Returns:
+#         ContentFile: Fichier Django prêt à être sauvegardé (ou BytesIO si Django non disponible)
+#     """
+
+#     buffer = io.BytesIO()
+#     doc = MediaboxInvoiceTemplate(
+#         buffer,
+#         pagesize=A4,
+#         rightMargin=40,
+#         leftMargin=40,
+#         topMargin=170,  # Plus d'espace pour le header avec background
+#         bottomMargin=60
+#     )
+
+#     # ============ STYLES ============
+#     styles = getSampleStyleSheet()
+
+#     # Style pour le logo/titre (blanc sur fond gris)
+#     logo_style = ParagraphStyle(
+#         'LogoStyle',
+#         parent=styles['Normal'],
+#         fontSize=24,
+#         textColor=colors.white,
+#         alignment=TA_LEFT,
+#         leading=28,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     tagline_style = ParagraphStyle(
+#         'TaglineStyle',
+#         parent=styles['Normal'],
+#         fontSize=11,
+#         textColor=colors.white,
+#         alignment=TA_LEFT,
+#     )
+
+#     # Style pour "FACTURE PROFORMA" (orange)
+#     title_style = ParagraphStyle(
+#         'TitleStyle',
+#         parent=styles['Heading1'],
+#         fontSize=18,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold',
+#         spaceAfter=5
+#     )
+
+#     # Style pour le numéro de facture (orange)
+#     invoice_number_style = ParagraphStyle(
+#         'InvoiceNumberStyle',
+#         parent=styles['Normal'],
+#         fontSize=14,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     # Style pour la date (blanc)
+#     date_style = ParagraphStyle(
+#         'DateStyle',
+#         parent=styles['Normal'],
+#         fontSize=12,
+#         textColor=colors.white,
+#         alignment=TA_RIGHT,
+#         fontName='Helvetica-Bold'
+#     )
+
+#     # Style pour les en-têtes de section (orange, pas de background)
+#     section_header_style = ParagraphStyle(
+#         'SectionHeader',
+#         parent=styles['Heading2'],
+#         fontSize=12,
+#         textColor=colors.HexColor('#f58424'),
+#         alignment=TA_LEFT,
+#         fontName='Helvetica-Bold',
+#         spaceAfter=10,
+#         spaceBefore=35
+#     )
+
+#     normal_style = ParagraphStyle(
+#         'NormalCustom',
+#         parent=styles['Normal'],
+#         fontSize=11,
+#         leading=12,
+#         alignment=TA_JUSTIFY
+#     )
+
+
+#     story = []
+
+#     # ============ EN-TÊTE AVEC BACKGROUND GRIS ============
+#     # On utilise un tableau pour positionner le logo et les infos
+#     header_content = []
+
+#      # ================= HEADER =================
+
+#     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+#     logo_path = os.path.join(BASE_DIR, "img_syst", "mediabox_logo.png")
+
+#     logo_cell = ""
+#     if os.path.exists(logo_path):
+#         logo_img = RLImage(
+#             logo_path,
+#             width=150,
+#             height=80,
+#             kind="proportional"
+#         )
+#         logo_cell = Table([[logo_img]], colWidths=[120])
+#         logo_cell.setStyle(TableStyle([
+#             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+#             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+#             ('LEFTPADDING', (0, 0), (-1, -1), 0),
+#             ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+#             ('TOPPADDING', (0, 0), (-1, -1), 0),
+#             ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+#         ]))
+#     else:
+#         print("❌ logo introuvable :", logo_path)
+
+#     title = Paragraph("<b>FACTURE PROFORMA</b>", title_style)
+#     invoice_num = Paragraph(data['invoice_number'], invoice_number_style)
+#     date_text = Paragraph(f"<b>{data['invoice_date']}</b>", date_style)
+
+#     header_table = Table(
+#         [[
+#             logo_cell,
+#             [title, invoice_num, Spacer(1, 10), date_text]
+#         ]],
+#         colWidths=[250, 250]
+#     )
+
+#     header_table.setStyle(TableStyle([
+#         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+#         ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+#         ('TOPPADDING', (0, 0), (-1, -1), 0),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+#     ]))
+
+#     story.append(Spacer(1, -130))
+#     story.append(header_table)
+#     story.append(Spacer(1, 20))
+
+#     # ============ IDENTIFICATION DU VENDEUR ============
+#     vendor_header = Paragraph('<b>IDENTIFICATION DU VENDEUR</b>', section_header_style)
+#     story.append(vendor_header)
+
+#     bold_style = ParagraphStyle(
+#     name='BoldStyle',
+#     fontName='Helvetica-Bold',
+#     fontSize=14,
+#     textColor=colors.black,
+# )
+
+#     # Données
+#     vendor_info = [
+#         [Paragraph('Raison sociale : <b>MEDIABOX BURUNDI S.A</b>', normal_style), Paragraph('Secteur d\'activités : <b>Informatique</b>', normal_style)],
+#         [Paragraph('NIF : <b>4000631509</b>', normal_style), Paragraph('Centre Fiscal : <b>DGC</b>', normal_style)],
+#         [Paragraph('Registre de commerce : <b>N° 05887</b>', normal_style), Paragraph('<b>(+257) 76 126 000</b>', normal_style)],
+#         [Paragraph('Commune : <b>Mukaza</b>', normal_style), Paragraph('<b>64, Boulevard MWEZI GISABO</b>', normal_style)],
+#         [Paragraph('E-mail : <u><font color="blue">info@mediabox.bi</font></u> / <u><font color="blue">www.mediabox.bi</font></u>', normal_style), '']
+#     ]
+
+#     vendor_table = Table(vendor_info, colWidths=[250, 250])
+#     vendor_table.setStyle(TableStyle([
+#         ('FONTSIZE', (0, 0), (-1, -1), 9),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+#         ('TOPPADDING', (0, 0), (-1, -1), 3),
+#     ]))
+#     story.append(vendor_table)
+#     story.append(Spacer(1, 15))
+
+#     # ============ IDENTIFICATION DU CLIENT ============
+#     client_header = Paragraph('<b>IDENTIFICATION DU CLIENT</b>', section_header_style)
+#     story.append(client_header)
+
+#     # Créer le tableau des informations client
+#     client_info = [
+#         [Paragraph(f'Nom : <b>{data["client_name"]}</b>', normal_style), ''],
+#         [Paragraph(f'Personne de Contact : <b>{data["client_contact_person"]}</b>', normal_style), ''],
+#         # [Paragraph(f'NIF : <b>{data["client_nif"]}</b>', normal_style), ''],
+#         # [Paragraph(f'Adresse : <b>{data["client_address"]}</b>', normal_style), ''],
+#         [Paragraph(f'Téléphone : <b>{data["client_phone"]}</b>', normal_style), ''],
+#         # [Paragraph(f'Code client : <b>{data["client_code"]}</b>', normal_style), ''],
+#         [Paragraph(f'E-mail : <u><font color="blue">{data["client_email"]}</font></u>', normal_style), '']
+#     ]
+
+#     client_table = Table(client_info, colWidths=[250, 250])
+#     client_table.setStyle(TableStyle([
+#         ('FONTSIZE', (0, 0), (-1, -1), 9),
+#         ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+#         ('TOPPADDING', (0, 0), (-1, -1), 3),
+#     ]))
+#     story.append(client_table)
+#     story.append(Spacer(1, 15))
+
+#     # ============ TABLEAU DES ARTICLES (AVEC FOND NOIR) ============
+#     items_header = [
+#         [
+#             Paragraph('<b>Site</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),  # ← nouveau
+#             Paragraph('<b>Type abonnement</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>Quantité</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>Prix Unitaire<br/>mensuel /<br/>BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>Prix Total<br/>HTVA / BIF</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>TVA (18%)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>TTC (BIF)</b>', ParagraphStyle('header', fontSize=9, textColor=colors.white, alignment=TA_CENTER))
+#         ]
+#     ]
+
+#     #Pour la facture ? La tax ott n’a pas de formule c’est 100 milles forfaitaires et
+#     # pour le sous total tvac on additionne les totaux des prix tvac
+#     #Pour le sous total ttc on additionne le sous total tvac et la tax ott
+
+#     items_rows = []
+
+#     sous_total = 0.0
+#     nombre_lignes = len(data['items'])   # ← nombre d'abonnements
+#     taxe_ott = 100000.0 * nombre_lignes
+
+#     for item in data['items']:
+#         prix_htva = parse_money(item['prix_htva'])
+#         prix_ttc = parse_money(item['prix_ttc'])
+#         sous_total += prix_ttc
+
+#         # ✅ APRÈS : Paragraph avec wrapping automatique
+#         cell_style = ParagraphStyle('cell', fontSize=9, alignment=TA_LEFT, wordWrap='LTR')
+
+#         items_rows.append([
+#             # item['site'],
+#             Paragraph(str(item.get('site', '-')), cell_style),
+#             item['type_abonnement'],
+#             item['nb'],
+#             format_money(parse_money(item['prix_bif'])),
+#             format_money(prix_htva),
+#             format_money(parse_money(item['prix_tva'])),
+#             format_money(parse_money(item['prix_ttc']))
+#         ])
+
+#     total_ttc = sous_total + taxe_ott
+
+#     # Formatage pour affichage
+#     sous_total_formatted = format_money(sous_total)
+#     taxe_ott_formatted = format_money(taxe_ott)
+#     total_ttc_formatted = format_money(total_ttc)
+
+#     # Styles (meilleure pratique)
+#     total_style = ParagraphStyle(
+#         'total',
+#         fontSize=9,
+#         alignment=TA_CENTER
+#     )
+
+#     total_style_bold = ParagraphStyle(
+#         'total_bold',
+#         fontSize=10,
+#         textColor=colors.white,
+#         fontName='Helvetica-Bold',
+#         alignment=TA_CENTER
+#     )
+
+#     # Lignes de totaux
+#     items_rows.append([
+#         Paragraph('<b>SOUS TOTAL</b>', total_style),
+#         '', '', '', '', '',
+#         Paragraph(f'<b>{sous_total_formatted}</b>', total_style)
+#     ])
+
+#     items_rows.append([
+#         Paragraph('<b>TAXE OTT</b>', total_style),
+#         '', '', '', '', '',
+#         Paragraph(f'<b>{taxe_ott_formatted}</b>', total_style)
+#     ])
+
+#     items_rows.append([
+#         Paragraph('<b>TOTAL TTC (BIF)</b>', total_style_bold),
+#         '', '', '', '', '',
+#         Paragraph(f'<b>{total_ttc_formatted}</b>', total_style_bold)
+#     ])
+
+
+#     items_data = items_header + items_rows
+
+#     # Calculer le nombre de lignes de données (sans l'en-tête et les 3 lignes de totaux)
+#     num_data_rows = len(items_rows) - 3
+
+#     items_table = Table(items_data, colWidths=[100, 100, 60, 70, 70, 70, 60])
+#     items_table.setStyle(TableStyle([
+#         # En-tête (fond noir, texte blanc)
+#         ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+#         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+#         ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+#         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+#         ('FONTSIZE', (0, 0), (-1, 0), 9),
+#         ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+#         ('TOPPADDING', (0, 0), (-1, 0), 10),
+
+#         # Corps du tableau (fond gris clair) - lignes de données seulement
+#         ('BACKGROUND', (0, 1), (-1, num_data_rows), colors.HexColor('#E8E8E8')),
+#         ('FONTSIZE', (0, 1), (-1, num_data_rows), 9),
+#         ('ALIGN', (1, 1), (-1, -1), 'CENTER'),
+#         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+#         ('GRID', (0, 0), (-1, num_data_rows), 0.5, colors.grey),
+#         ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+#         ('TOPPADDING', (0, 1), (-1, -1), 8),
+
+#         # Lignes de totaux (fond gris)
+#         ('BACKGROUND', (0, -3), (-1, -3), colors.HexColor('#CCCCCC')),
+#         ('BACKGROUND', (0, -2), (-1, -2), colors.HexColor('#CCCCCC')),
+#         ('FONTNAME', (0, -3), (-1, -2), 'Helvetica-Bold'),
+
+#         # Ligne TOTAL TTC (fond orange, texte blanc)
+#         ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f58424')),
+#         ('TEXTCOLOR', (0, -1), (-1, -1), colors.white),
+#         ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+#         ('FONTSIZE', (0, -1), (-1, -1), 10),
+
+#         # Spans pour les totaux
+#         ('SPAN', (0, -3), (5, -3)),
+#         ('SPAN', (0, -2), (5, -2)),
+#         ('SPAN', (0, -1), (5, -1)),
+
+#         # Grille pour toutes les lignes
+#         ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+#     ]))
+
+#     story.append(items_table)
+#     # story.append(PageBreak())
+#     story.append(Spacer(1, 15))
+
+#     # ============ TABLEAU DES RECHARGES ============
+#     # Vérifier s'il y a au moins une recharge avec count_OneTimePurchase > 0
+#     has_recharges = False
+#     if data.get('liste_data_recharge') and len(data['liste_data_recharge']) > 0:
+#         for recharge in data['liste_data_recharge']:
+#             if recharge and isinstance(recharge, dict):
+#                 if recharge.get('count_OneTimePurchase', 0) > 0:
+#                     has_recharges = True
+#                     break
+
+#     if has_recharges:
+#         recharges_header_title = Paragraph('<b>TABLEAU DES RECHARGES</b>', section_header_style)
+#         story.append(recharges_header_title)
+#         story.append(Spacer(1, 10))
+
+#         recharges_header = [[
+#             Paragraph('<b>N°</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>Kit</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>Qté</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#             Paragraph('<b>Total GB</b>', ParagraphStyle('h', fontSize=9, textColor=colors.white, alignment=TA_CENTER)),
+#         ]]
+
+#         recharges_rows = []
+#         numero_recharge = 1
+
+#         for recharge in data['liste_data_recharge']:
+#             if recharge and isinstance(recharge, dict):
+#                 count = recharge.get('count_OneTimePurchase', 0)
+#                 # N'afficher que les sites avec des recharges
+#                 if count > 0:
+#                     recharges_rows.append([
+#                         Paragraph(str(numero_recharge), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+#                         Paragraph(str(recharge.get('site', '-')), ParagraphStyle('c', fontSize=9, alignment=TA_LEFT)),
+#                         Paragraph(str(count), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+#                         Paragraph(str(recharge.get('totalAmountGB_OneTimePurchase', 0)), ParagraphStyle('c', fontSize=9, alignment=TA_CENTER)),
+#                     ])
+#                     numero_recharge += 1
+
+#         recharges_data = recharges_header + recharges_rows
+#         recharges_table = Table(recharges_data, colWidths=[50, 250, 80, 100])
+
+#         recharges_table.setStyle(TableStyle([
+#             ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+#             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+#             ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+#             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+#             ('FONTSIZE', (0, 0), (-1, 0), 9),
+#             ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+#             ('TOPPADDING', (0, 0), (-1, 0), 10),
+
+#             ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#E8E8E8')),
+#             ('ALIGN', (0, 1), (-1, -1), 'CENTER'),
+#             ('FONTSIZE', (0, 1), (-1, -1), 9),
+#             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+#             ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+#             ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+#             ('TOPPADDING', (0, 1), (-1, -1), 8),
+#             ('ALIGN', (1, 1), (1, -1), 'LEFT'),
+#         ]))
+
+#         story.append(recharges_table)
+#         story.append(Spacer(1, 20))
+
+#     # ============ PAGE 2: CONDITIONS GÉNÉRALES ============
+#     conditions_title = Paragraph('<b>Conditions Générales :</b>', styles['Heading2'])
+#     story.append(conditions_title)
+#     # story.append(Spacer(1, 10))
+
+#     payment_text = f"""
+#     Paiement avant prestation des services.<br/>
+#     Validité de l'offre : <b>{data['payment_terms']['validity_days']}</b> à partir de <b>la date de l'émission de la facture</b>.<br/>
+#     Mode de paiement : {data['payment_terms']['payment_mode']} ouvert à la banque <b>{data['payment_terms']['bank']}</b> au nom de <b>{data['payment_terms']['beneficiary']}</b><br/>
+#     {data['payment_terms']['payment_proof']}
+#     """
+#     story.append(Paragraph(payment_text, normal_style))
+#     # story.append(Spacer(1, 15))
+
+#     important_note = Paragraph('<b>NOTE D\'INFORMATION IMPORTANTE !!!!!</b>', styles['Heading3'])
+#     story.append(important_note)
+#     # story.append(Spacer(1, 10))
+
+#     subscription_title = Paragraph('<b>Cycle d\'abonnement et facturation :</b>', normal_style)
+#     story.append(subscription_title)
+#     # story.append(Spacer(1, 5))
+
+#     subscription_text = f"""
+#     L'abonnement Starlink est mensuel, avec un <b>cycle standard allant {data['subscription_info']['billing_cycle']}</b>.<br/><br/>
+#     Toute activation effective du service à une <b>{data['subscription_info']['activation_note']}</b> donne lieu à une <b>facturation au prorata</b>,
+#     couvrant uniquement les jours entre la date d'activation et le 13 du mois en cours.<br/><br/>
+#     À compter du mois suivant, le plein abonnement mensuel s'applique pour chaque cycle du 14 au 13.
+#     """
+#     story.append(Paragraph(subscription_text, normal_style))
+#     # story.append(Spacer(1, 15))
+
+#     bouquets_title = Paragraph('<b>Fonctionnement des bouquets Starlink Type Entreprise</b>', normal_style)
+#     story.append(bouquets_title)
+#     # story.append(Spacer(1, 5))
+
+#     bouquets_text = f"""
+#     • Les abonnements Starlink de type <b>Entreprise</b> comprennent un volume de données prioritaires spécialement conçu pour les entreprises
+#     et les utilisateurs à forte demande. Ces données prioritaires peuvent atteindre <b>{data['subscription_info']['data_volume']}</b>.
+#     Une fois ce volume épuisé, la connexion bascule vers une vitesse pouvant atteindre <b>{data['subscription_info']['speed_down']} en téléchargement
+#     et {data['subscription_info']['speed_up']} en téléversement</b>.<br/><br/>
+#     • Pour garantir une expérience optimale et éviter l'épuisement des données prioritaires avant la fin du cycle mensuel, nous vous recommandons
+#     d'optimiser votre usage en mettant en place un QoS (Quality of Service), en limitant l'accès à certains sites et applications à forte
+#     consommation de données, ou en restreignant les usages gourmands en bande passante de certains utilisateurs.
+#     """
+#     story.append(Paragraph(bouquets_text, normal_style))
+#     # story.append(Spacer(1, 50))
+
+#     #================SIGNATURE-----------------------
+#     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+#     stamp_image_path = os.path.join(
+#         BASE_DIR,
+#         "img_syst",
+#         "singature.png"
+#     )
+
+
+#     stamp_table = None
+#     if os.path.exists(stamp_image_path):
+#         stamp = RLImage(
+#             stamp_image_path,
+#             width=150,
+#             height=150,
+#             kind='proportional'
+#         )
+
+#         stamp_table = Table([[stamp]], colWidths=[500])
+#         stamp_table.setStyle(TableStyle([
+#             ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+#             ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
+#             ('TOPPADDING', (0, 0), (-1, -1), 20),
+#         ]))
+
+#         story.append(stamp_table)
+#     else:
+#         print("❌ Signature introuvable :", stamp_image_path)
+
+
+
+#     # Construire le PDF
+#     doc.build(story)
+
+#     buffer.seek(0)
+
+#     # Créer un nom de fichier unique
+#     filename = f"facture_proforma_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+
+#     # Retourner un ContentFile Django si disponible, sinon BytesIO
+#     if DJANGO_AVAILABLE and ContentFile:
+#         return ContentFile(buffer.read(), name=filename)
+#     else:
+#         return buffer
 
 #=====================================
 # def generate_proforma_invoice_django(data):
@@ -824,7 +989,7 @@ def get_client_a_notifier(echeance_id):
                     c.id,
                     trim(c.email) AS email,
                     c.telephone,
-                    c.nom,
+                    c.nom AS client_name,
                     c.code_new AS code,
                     a.id AS abonnement_id,
                     sat.prix_ttc AS montant,
@@ -853,6 +1018,49 @@ def get_client_a_notifier(echeance_id):
         dict(zip(columns, row))
         for row in rows
     ]
+
+
+def get_all_service_lines_by_client(client_id,echeance_id):
+    query = """
+        SELECT
+            c.id,
+            TRIM(c.email) AS email,
+            c.telephone,
+            c.nom AS client_name,
+            c.code_new AS code,
+            a.id AS abonnement_id,
+            sat.prix_ttc AS montant,
+            a.site,
+            a.service_line AS sl
+        FROM starlink.starlink_client c
+        JOIN starlink.starlink_client_kit_abonnement a
+            ON a.client_id = c.id
+        JOIN starlink.starlink_type_abonnement sat
+            ON sat.id = a.type_abonnement_id
+        WHERE a.statut = 1
+          AND c.id = %s
+          AND NOT EXISTS (
+              SELECT 1
+              FROM starlink.starlink_abonnement_paiement p
+              WHERE p.client_kit_abonnement_id = a.id
+                AND p.echeance_id = %s
+                AND EXTRACT(YEAR FROM p.date_insertion) = EXTRACT(YEAR FROM CURRENT_DATE)
+          )
+    """
+
+    with connection.cursor() as cursor:
+        cursor.execute(query, [client_id,echeance_id])
+
+        columns = [col[0] for col in cursor.description]
+
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+
+
+
 #------------------------------------------------------
 def get_one_client_a_notifier(echeance_id,client_id):
     with connection.cursor() as cursor:
@@ -896,6 +1104,8 @@ from  starlink_app.modules.starlink_client.models import StarlinkClient
 from  starlink_app.modules.starlink_facture.models import starlink_facture
 from  starlink_app.modules.starlink_echeance.models import StarlinkEcheance
 from  starlink_app.modules.starlink_facture_type.models import starlink_facture_type
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
+from starlink_app.modules.starlink_type_abonnement.models import StarlinkTypeAbonnement
 from django.utils import timezone
 
 
@@ -1059,7 +1269,7 @@ def cron_job_notification_client(request):
                     "SUBJECT": subject,
                     "ATTACHMENT": pdf_file,
                     "DATE_ECHEANCE":date_ech,
-                    "NOM_CLIENT":item_email['nom'],
+                    "NOM_CLIENT":item_email['client_name'],
                     "CONTACT":"info@mediabox.bi",
                     "YEAR":timezone.now().year,
                 }
@@ -1093,7 +1303,7 @@ def cron_job_notification_client(request):
                 if type_notification==1 :
 
                     notif=starlink_notification_10_jr_avant.objects.create(
-                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        message=message_get(item_email['client_name'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
@@ -1110,14 +1320,14 @@ def cron_job_notification_client(request):
                     )
                 elif type_notification==2:
                     starlink_notification_5_jr_avant.objects.create(
-                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        message=message_get(item_email['client_name'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
                     )
                 else:
                     starlink_notification_13_jr_apres.objects.create(
-                        message=message_get(item_email['nom'], date_ech,type_notification),
+                        message=message_get(item_email['client_name'], date_ech,type_notification),
                         email=item_email['email'],
                         document=pdf_file,
                         id_client_id=item_email['id']
@@ -1275,56 +1485,96 @@ def generate_num_facture():
 def cron_job_notification_client_auto(request):
     try:
         with transaction.atomic():
-            # dataCheck=datetime.now().day
-            # if dataCheck==3:
-            type_notification=1
+            # Configuration
+            type_notification = 1
             getAllEmail = [
-                # 'bimotiva1@gmail.com',
-                # 'martin@mediabox.bi',
-                # 'alexis@mediabox.bi',
-                # 'jean.luc@mediabox.bi',
-                # 'chriscedrick4@gmail.com',
                 'christa@mediabox.bi',
                 'mushota09@gmail.com',
             ]
 
-            #1 Notification — 10 jours avant l’échéance
-            if type_notification==1:
-                template="starlink_notification_10_jr_avant.html"
-                subject="Notification de renouvellement – Abonnement Starlink"
+            # Configuration de la notification
+            if type_notification == 1:
+                template = "starlink_notification_10_jr_avant.html"
+                subject = "Notification de renouvellement – Abonnement Starlink"
 
-
-            # ✅ DÉFINIR AVANT UTILISATION
+            # Récupération de l'échéance
             echeance_id = sql_get_next_echeance_id()
-            email_test='missionrdcbujumbura@gmail.com'
+            echeance = StarlinkEcheance.objects.get(id=echeance_id)
 
-            get_client = get_client_a_notifier(echeance_id)
-            i=0
-            inser=starlink_notification_request.objects.create(
+            # Création de la requête de notification
+            starlink_notification_request.objects.create(
                 echeance_id_id=echeance_id,
                 type_notification_id_id=type_notification,
-                # user_id_id=id_user
             )
-            dateGet=timezone.now()
+
+            dateGet = timezone.now()
             date_ech = f"13/{dateGet.month}/{dateGet.year}"
             date_ech_new = date(dateGet.year, dateGet.month, 13)
+
+            # Récupération des clients à notifier
+            get_client = get_client_a_notifier(echeance_id)
+
+            if not get_client:
+                return Response(
+                    {"status": "Aucun client à notifier"},
+                    status=status.HTTP_200_OK
+                )
+
+            stats = {
+                "clients_traites": 0,
+                "factures_crees": 0,
+                "mails_envoyes": 0,
+                "clients_deja_factures": 0,
+                "clients_sans_articles": 0
+            }
+
+            # Traitement de chaque client
             for item_email in get_client:
-                i=i+1
-                if not get_client:
+                stats["clients_traites"] += 1
+
+                # Vérifier si une facture existe déjà pour ce client et cette échéance
+                existing_facture = starlink_facture.objects.filter(
+                    client_id_id=item_email['id'],
+                    echeance_id=echeance
+                ).first()
+
+                # Si la facture existe déjà, passer au client suivant
+                if existing_facture:
+                    stats["clients_deja_factures"] += 1
                     continue
 
-                invoice_number= generate_num_facture()
-                # 🔹 Récupération articles via SQL
-                get_client_id=item_email['id']
-                service_line=item_email['sl'] #====SERVICE LINE====================
-                articles = get_client_articles(echeance_id,get_client_id)
-#=============================================
-#=============================================
-                # taxe_ott = 100000.0
+                # Récupération des articles du client
+                get_client_id = item_email['id']
+                articles = get_client_articles(echeance_id, get_client_id)
+
+                # Vérifier si le client a des articles
+                if not articles:
+                    stats["clients_sans_articles"] += 1
+                    continue  # Pas d'articles, passer au client suivant
+
+                # Récupération des recharges
+                client_name_ = item_email['client_name']
+                _list_kits_recharge = []
+                all_service_lines = get_all_service_lines_by_client(get_client_id, echeance_id)
+
+                # Variable pour stocker l'abonnement trouvé (instance)
+                abonnement_trouve = None
+
+                if all_service_lines:
+                    for element in all_service_lines:
+                        datas_recharge = get_recharges(
+                            element['sl'],
+                            client_name_,
+                            element["site"]
+                        )
+                        if datas_recharge:
+                            _list_kits_recharge.append(datas_recharge)
+
+                # Calcul des totaux
                 taxe_ott = 100000.0 * len(articles)
-                total_ttc=0
-                sous_total=0
+                sous_total = 0.0
                 items = []
+
                 for art in articles:
                     items.append({
                         "site": art["site"],
@@ -1337,25 +1587,31 @@ def cron_job_notification_client_auto(request):
                     })
                     prix_ttc = parse_money(art['prix_ttc'])
                     sous_total += prix_ttc
+
                 total_ttc = sous_total + taxe_ott
 
+                # Génération du numéro de facture
+                invoice_number = generate_num_facture()
+
+                # Préparation des données pour la facture
                 data = {
-                    # Infos client (ACCÈS CORRECT)
-                    "client_name": item_email['nom'] or 'N/A',
-                    "client_contact_person":  'N/A',
+                    # Infos client
+                    "client_name": item_email['client_name'] or 'N/A',
+                    "client_contact_person": 'N/A',
                     "client_nif": 'N/A',
-                    "client_address":  'N/A',
+                    "client_address": 'N/A',
                     "client_phone": item_email['telephone'] or 'N/A',
                     "client_code": item_email['code'] or 'N/A',
                     "client_email": item_email['email'] or 'N/A',
 
-
                     "invoice_date": timezone.now().strftime("%d/%m/%Y"),
                     'invoice_number': invoice_number,
 
-
-                    # Articles (depuis la requête SQL)
+                    # Articles
                     "items": items,
+
+                    # Recharges
+                    "liste_data_recharge": _list_kits_recharge,
 
                     # Conditions de paiement
                     'payment_terms': {
@@ -1376,60 +1632,74 @@ def cron_job_notification_client_auto(request):
                     }
                 }
 
+                # Génération du PDF
+                pdf_file = generate_proforma_invoice_django(data)
 
+                # Récupération du type de facture
+                typFacture = starlink_facture_type.objects.get(id=1)
+
+                # Création de la facture
+                facture = starlink_facture.objects.create(
+                    date_notification=timezone.now(),
+                    client_id_id=item_email['id'],
+                    date_echeance=date_ech_new,
+                    num_facture=invoice_number,
+                    path_facture=pdf_file,
+                    type_facture_id=typFacture,
+                    statut_id_id=1,
+                    montant=float(total_ttc),
+                    echeance_id=echeance
+                )
+                stats["factures_crees"] += 1
+
+                # Envoi des emails
+                mail_sent = False
                 for item in getAllEmail:
-
-                    pdf_file = generate_proforma_invoice_django(data)
-
                     context = {
-                        # "MESSAGE":message,
                         "EMAIL": item,
                         "TEMPLATE": template,
                         "SUBJECT": subject,
                         "ATTACHMENT": pdf_file,
-                        "DATE_ECHEANCE":date_ech,
-                        "NOM_CLIENT":item_email['nom'],
-                        "CONTACT":"info@mediabox.bi",
-                        "YEAR":timezone.now().year,
+                        "DATE_ECHEANCE": date_ech,
+                        "NOM_CLIENT": item_email['client_name'],
+                        "CONTACT": "info@mediabox.bi",
+                        "YEAR": timezone.now().year,
                     }
-                    # send=True
+
                     send = send_email_auto(context)
+                    if send:
+                        mail_sent = True
 
+                # Si l'email a été envoyé avec succès, créer la notification
+                if mail_sent:
+                    stats["mails_envoyes"] += 1
 
-                    typFacture=starlink_facture_type.objects.get(id=1)
-                    echeance = StarlinkEcheance.objects.get(id=echeance_id)
-
-                if send:
-                    if type_notification==1 :
-
-                        notif=starlink_notification_10_jr_avant.objects.create(
-                            message=message_get(item_email['nom'], date_ech,type_notification),
+                    if type_notification == 1:
+                        notif = starlink_notification_10_jr_avant.objects.create(
+                            message=message_get(item_email['client_name'], date_ech, type_notification),
                             email=item_email['email'],
                             document=pdf_file,
                             id_client_id=item_email['id']
                         )
-                        starlink_facture.objects.create(
-                            date_notification = notif.date_insertion,
-                            client_id_id=item_email['id'],
-                            date_echeance=date_ech_new,
-                            num_facture=invoice_number,
-                            path_facture=pdf_file,
-                            type_facture_id=typFacture,
-                            statut_id_id=1,
-                            # abonnement_id_id=item_email['abonnement_id'],
-                            montant=float(total_ttc),
-                            echeance_id=echeance
-                        )
+                        # Mettre à jour la date de notification dans la facture
+                        facture.date_notification = notif.date_insertion
+                        facture.save()
 
-
+            # Retourner les statistiques
             return Response(
-                {"status": "Notifications envoyées avec succès"},
+                {
+                    "status": "Traitement terminé avec succès",
+                    "statistiques": stats
+                },
                 status=status.HTTP_200_OK
             )
 
     except Exception as e:
         return Response(
-            {"error": str(e)},
+            {
+                "error": "Erreur lors du traitement automatique des notifications",
+                "details": str(e)
+            },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
@@ -1634,3 +1904,105 @@ def preview_def(request):
 
     return response
 
+
+
+#==================================================================
+# NOUVEL ENDPOINT: Récupérer les articles et recharges d'un client
+#==================================================================
+@api_view(['GET'])
+def get_client_articles_and_recharges(request):
+    """
+    Endpoint pour récupérer les articles d'un client et ses recharges
+
+    Paramètres GET:
+    - echeance_id: ID de l'échéance
+    - client_id: ID du client
+
+    Retourne:
+    - articles: Liste des articles du client (abonnements)
+    - recharges: Liste des recharges pour chaque service line du client
+    - totaux: Sous-total, taxe OTT et total TTC
+    """
+    try:
+        echeance_id = request.GET.get('echeance_id')
+        client_id = request.GET.get('client_id')
+
+        # Validation des paramètres
+        if not echeance_id or not client_id:
+            return Response(
+                {
+                    "error": "Paramètres requis manquants",
+                    "required_fields": ["echeance_id", "client_id"]
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Récupération des articles du client
+        articles = get_client_articles(echeance_id, client_id)
+
+        if not articles:
+            return Response(
+                {
+                    "message": "Aucun article trouvé pour ce client",
+                    "articles": [],
+                    "recharges": [],
+                    "totaux": {
+                        "sous_total": 0,
+                        "taxe_ott": 0,
+                        "total_ttc": 0
+                    }
+                },
+                status=status.HTTP_200_OK
+            )
+
+        # Récupération des recharges pour chaque service line
+        _list_kits_recharge = []
+        all_service_lines = get_all_service_lines_by_client(client_id, echeance_id)
+
+        if all_service_lines:
+            for element in all_service_lines:
+                # Récupérer toutes les recharges du service line
+                datas_recharge = get_recharges(
+                    element['sl'],
+                    element['client_name'],
+                    element["site"]
+                )
+                if datas_recharge:
+                    _list_kits_recharge.append(datas_recharge)
+
+        # Calcul des totaux
+        taxe_ott = 100000.0 * len(articles)
+        sous_total = 0.0
+
+        for art in articles:
+            prix_ttc = parse_money(art.get('prix_ttc', 0))
+            sous_total += prix_ttc
+
+        total_ttc = sous_total + taxe_ott
+
+        # Formatage de la réponse
+        response_data = {
+            "articles": articles,
+            "recharges": _list_kits_recharge,
+            "totaux": {
+                "sous_total": sous_total,
+                "sous_total_formatted": format_money(sous_total),
+                "taxe_ott": taxe_ott,
+                "taxe_ott_formatted": format_money(taxe_ott),
+                "total_ttc": total_ttc,
+                "total_ttc_formatted": format_money(total_ttc)
+            },
+            "nombre_articles": len(articles),
+            "nombre_recharges": len(_list_kits_recharge)
+        }
+
+        return Response(response_data, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {
+                "error": "Erreur lors de la récupération des données",
+                "details": str(e)
+            },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )

@@ -3,7 +3,7 @@ from ..client import StarlinkClient
 def list_user_terminals(
     client: StarlinkClient,
     page: int = 0,
-    limit: int = 2,
+    limit: int = 100,
     # filtres optionnels (selon ce que ton tenant supporte)
     service_line_numbers=None,
     statuses=None,

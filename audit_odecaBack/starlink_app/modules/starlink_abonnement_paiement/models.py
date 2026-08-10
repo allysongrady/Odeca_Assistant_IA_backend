@@ -5,6 +5,7 @@ from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from ..starlink_echeance.models import StarlinkEcheance
 from ..starlink_statut_validation_paiement.models import StarlinkStatutValidationPaiement
 from ..starlink_facture.models import starlink_facture
+from ..starlink_type_abonnement.models import StarlinkTypeAbonnement
 
 
 class starlink_abonnement_paiement(models.Model):
@@ -18,6 +19,7 @@ class starlink_abonnement_paiement(models.Model):
         db_column='client_id'
     )
     code_client = models.CharField(max_length=255, blank=True, null=True)
+    type_abonnement_id = models.ForeignKey(StarlinkTypeAbonnement, on_delete=models.CASCADE, blank=True, null=True, db_column='type_abonnement_id')
     montant = models.FloatField(blank=True, null=True)
     path = models.FileField(upload_to='path_document_payement/', null=True, blank=True, db_column='path')
     commentaire = models.CharField(max_length=500, blank=True, null=True)

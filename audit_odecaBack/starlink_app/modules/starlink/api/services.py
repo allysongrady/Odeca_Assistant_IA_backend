@@ -84,7 +84,7 @@ def get_service_line(service_line_number):
     return service_lines.get_service_line(client, service_line_number)
 
 
-def list_user_terminals(page=0, limit=50, sl=None, status=None, ut=None):
+def list_user_terminals(page=0, limit=100, sl=None, status=None, ut=None):
     client = StarlinkClient()
     return user_terminals.list_user_terminals(
         client,

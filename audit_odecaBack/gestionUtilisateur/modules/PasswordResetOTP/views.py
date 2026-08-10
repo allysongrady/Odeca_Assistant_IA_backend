@@ -28,7 +28,7 @@ def forgot_password_request(request):
         email = serializer.validated_data['email']
 
         try:
-            user = User.objects.get(log_in=email)
+            user = User.objects.filter(log_in=email).first()
 
             # Invalidate any existing OTPs for this user
             PasswordResetOTP.objects.filter(
@@ -68,7 +68,8 @@ def forgot_password_request(request):
 
         except Exception as e:
             return Response({
-                'detail': 'Une erreur est survenue. Veuillez réessayer.'
+                'detail': 'Une erreur est survenue. Veuillez réessayer.',
+                # 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -22,7 +22,29 @@ class J_starlink_contratSerializer(FlexFieldsModelSerializer):
             'user_id': I_AdminUserSerializer2
         }
 
+
+from django.db import transaction
+from ..starlink_contrat_kits.models import starlink_contrat_kits
+
 class I_starlink_contratSerializer(serializers.ModelSerializer):
     class Meta:
         model = starlink_contrat
         fields = '__all__'
+
+    @transaction.atomic
+    def create(self, validated_data):
+
+        kits = validated_data.pop("kits", [])
+
+        contrat = starlink_contrat.objects.create(**validated_data)
+
+        for item in kits:
+
+            starlink_contrat_kits.objects.create(
+                contrat_id=contrat,
+                kit_id=int(item.get("kit_id")),
+                abonnement_id=int(item.get("abonnement_id")),
+                nbre=int(item.get("nbre"))
+            )
+
+        return contrat

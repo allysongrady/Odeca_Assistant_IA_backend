@@ -1,0 +1,34 @@
+name: starlink_back_dev
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Executing remote SSH commands
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST_DEV }}
+          username: ${{ secrets.USERNAME_DEV }}
+          key: ${{ secrets.KEY_DEV }}
+          port: 22
+          script: |
+            cd ${{ secrets.REMOTE_PATH_DEV }}
+            git fetch origin develop
+            git reset --hard origin/develop
+            
+            source venv/bin/activate
+            
+            if [ -f requirements.txt ]; then
+              pip install -r requirements.txt
+            else
+              echo "requirements.txt introuvable, étape ignorée"
+            fi
+            
+            cd audit_odecaBack
+            python manage.py migrate --fake-initial || echo "Attention : Échec ou conflit de migration, ignoré temporairement"

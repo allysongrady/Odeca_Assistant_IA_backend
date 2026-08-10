@@ -23,7 +23,9 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
             'nature_client_id': StarlinkClientNatureSerializer
         }
         
-       
+
+from django.db import IntegrityError
+
 
 class I_StarlinkClientSerializer(serializers.ModelSerializer):
     """
@@ -35,41 +37,83 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'personne_contact', 'nature_client_id', 'nif', 'adresse'
-            # 'code' et 'code_new' sont exclus car générés automatiquement
         ]
         extra_kwargs = {
             'id': {'read_only': True},
+            'nif': {'required': False, 'allow_null': True, 'allow_blank': True},
         }
     
     def validate_email(self, value):
-        """
-        Valider le format de l'email
-        """
         if value and not value.strip():
             return None
-        return value
+        return value.strip() if value else value
     
     def validate_telephone(self, value):
-        """
-        Valider le format du téléphone
-        """
         if value and not value.strip():
             return None
-        return value
+        return value.strip() if value else value
     
     def validate_nom(self, value):
-        """
-        Valider que le nom n'est pas vide
-        """
         if value and not value.strip():
             raise serializers.ValidationError("Le nom ne peut pas être vide")
         return value.strip() if value else value
+    
+    def validate_nif(self, value):
+        """Nettoyer le NIF et vérifier l'unicité (validation côté Django)"""
+        if not value or not value.strip():
+            return None
+        
+        # Nettoyer et normaliser (évite les doublons "AB123" vs "ab123")
+        value = value.strip().upper()
+        
+        instance = self.instance
+        if instance:
+            exists = StarlinkClient.objects.filter(nif__iexact=value).exclude(pk=instance.pk).exists()
+        else:
+            exists = StarlinkClient.objects.filter(nif__iexact=value).exists()
+        
+        if exists:
+            raise serializers.ValidationError("Ce NIF existe déjà.")
+        
+        return value
+    
+    def create(self, validated_data):
+        """Création avec gestion de l'unicité (validation côté base de données)"""
+        try:
+            return super().create(validated_data)
+        except IntegrityError as e:
+            # Vérifier si l'erreur concerne le champ nif
+            if 'nif' in str(e).lower() or 'duplicate key' in str(e).lower():
+                raise serializers.ValidationError({
+                    'nif': 'Ce NIF existe déjà.'
+                })
+            # Si c'est une autre erreur d'intégrité
+            raise serializers.ValidationError({
+                'non_field_errors': [f"Erreur de base de données: {str(e)}"]
+            })
+    
+    def update(self, instance, validated_data):
+        """Mise à jour avec gestion de l'unicité (validation côté base de données)"""
+        try:
+            return super().update(instance, validated_data)
+        except IntegrityError as e:
+            # Vérifier si l'erreur concerne le champ nif
+            if 'nif' in str(e).lower() or 'duplicate key' in str(e).lower():
+                raise serializers.ValidationError({
+                    'nif': 'Ce NIF est déjà utilisé par un autre client.'
+                })
+            # Si c'est une autre erreur d'intégrité
+            raise serializers.ValidationError({
+                'non_field_errors': [f"Erreur de base de données: {str(e)}"]
+            })
 
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
     Inclut les kits, abonnements et service lines associés
     """
+    utilisateur = serializers.SerializerMethodField()
     nombre_abo = serializers.IntegerField(read_only=True)
     type_client = J_StarlinkTypeClientSerializer(read_only=True)
     nature_client_id = StarlinkClientNatureSerializer(read_only=True)
@@ -81,15 +125,26 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
         fields = [
             'id', 'nom', 'type_client', 'telephone', 'email', 
             'code', 'personne_contact', 'nature_client_id', 
-            'nif', 'adresse', 'kits_abonnements', 'nombre_abo'
+            'nif', 'adresse', 'kits_abonnements', 'nombre_abo','utilisateur'
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
     
-    # def get_nombre_abo(self, obj):
-    #     """
-    #     Retourne le nombre d'abonnements associés à ce client
-    #     """
-    #     return StarlinkClientKitAbonnement.objects.filter(client_id=obj.id).count() 
+    def get_utilisateur(self, obj):
+        user = admin_user_new.objects.filter(client_id__id=int(obj.id)).first()
+
+        if not user:
+            return None
+
+        return {
+            'id': user.admin_id,
+            'nom': user.nom,
+            'prenom': user.prenom,
+            'log_in': user.log_in,
+            'email_pro': user.email_pro,
+            'telephone': user.telephone,
+            'photo': user.photo.url if user.photo else None,
+            'date_create': user.date_create,
+        }
     
     def get_code(self, obj):
         """

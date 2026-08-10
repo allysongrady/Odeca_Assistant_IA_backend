@@ -54,6 +54,8 @@ from meteo_app.modules.ews_odk_confirmation_terrain.views import kobo_confirmati
 from meteo_app.modules.ews_odk_confirmation_terrain_traite.views import OdkConfirmationTerrainTraiteViewSet
 from meteo_app.modules.remonte_pilier.views import RemontePilierAPIView
 from meteo_app.modules.reponse_besoin.views import ReponseBesoinAPIView
+from meteo_app.modules.infra_infrastructure.views import *
+from meteo_app.modules.act_actor.views import *
 # from meteo_app.modules.meteo
 
 
@@ -153,6 +155,14 @@ urlpatterns = [
     # Logs endpoint
     path('logs/', alerte_precoce_ai_views.system_logs, name='system-logs'),
     path("send-sms-diffusion/", send_meteo_sms_to_diffusion_list, name="send-sms-diffusion"),
+    
+    path('api/infrastructures/proches/', InfrastructureProcheAPIView.as_view(), name='infra-proches'),
+    path(
+        'api/act_actor/proches/', 
+        act_actorAPIView.as_view({'get': 'proches'}),  # <--- On lie le GET à ton action custom "proches"
+        name='act-actor-proches'
+    ),
+
 
 ]
 

@@ -1,3 +1,6 @@
+from django.shortcuts import render
+
+# Create your views here.
 from cafe_app.utils import CustomPagination
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
@@ -10,7 +13,7 @@ from .serialisers import (
 
 
 class TypeEquipementAPIView(FlexFieldsModelViewSet):
-    queryset = TypeEquipement.objects.all().order_by("id")
+    queryset = TypeEquipement.objects.all().order_by("description")
     serializer_class = TypeEquipementSerializer
     pagination_class = CustomPagination
     search_fields = ("code", "description")
