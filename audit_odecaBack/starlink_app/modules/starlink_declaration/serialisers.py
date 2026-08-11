@@ -146,12 +146,12 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
         return obj.reponses.count()
     def get_declaration_sites(self, obj):
         # ✅ related_name='sites' défini dans StarlinkDeclarationSites.declaration_id
-        sites = obj.sites.all()
+        sites = StarlinkDeclarationSites.objects.filter(declaration_id=obj.id)
         return I_StarlinkDeclarationSitesSerializer(sites, many=True).data
 
     def get_declaration_images(self, obj):
         # ⚠️ related_name inconnu -> requête directe pour être sûr que ça fonctionne
-        images = StarlinkDeclarationImages.objects.filter(declaration_id=obj)
+        images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
         return I_StarlinkDeclarationImagesSerializer(images, many=True).data
            
 
