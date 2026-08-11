@@ -152,7 +152,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             data.append({
                 'id': item.id,
                 'declaration_id': item.declaration_id.id,
-                'site_id': item.site_id.id if item.site_id else None,
+                'site_id': item.site_id if item.site_id else None,
                 # 'site_name': item.site_id.nom if item.site_id else None,
             })
         return data
