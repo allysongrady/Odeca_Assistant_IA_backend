@@ -116,8 +116,6 @@ from django.utils import timezone
 from ..starlink_declaration_sites.models import StarlinkDeclarationSites
 from ..starlink_declaration_images.models import StarlinkDeclarationImages
 
-from ..starlink_declaration_sites.serialisers import I_StarlinkDeclarationSitesSerializer
-from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
 
 class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     """Serializer pour la lecture avec relations"""
@@ -145,11 +143,15 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     def get_nombre_reponses(self, obj):
         return obj.reponses.count()
     def get_declaration_sites(self, obj):
+        
+        from ..starlink_declaration_sites.serialisers import I_StarlinkDeclarationSitesSerializer
         # ✅ related_name='sites' défini dans StarlinkDeclarationSites.declaration_id
         sites = StarlinkDeclarationSites.objects.filter(declaration_id=obj.id)
         return I_StarlinkDeclarationSitesSerializer(sites, many=True).data
 
     def get_declaration_images(self, obj):
+        from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
+        
         # ⚠️ related_name inconnu -> requête directe pour être sûr que ça fonctionne
         images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
         return I_StarlinkDeclarationImagesSerializer(images, many=True).data
