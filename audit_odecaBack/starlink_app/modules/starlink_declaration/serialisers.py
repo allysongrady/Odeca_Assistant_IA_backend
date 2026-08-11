@@ -110,6 +110,15 @@ class KitWithClientSerializer(serializers.ModelSerializer):
 
 from gestionUtilisateur.modules.admin_user.serialisers import J_AdminUserSerializer2
 
+
+from django.utils import timezone
+
+from ..starlink_declaration_sites.models import StarlinkDeclarationSites
+from ..starlink_declaration_images.models import StarlinkDeclarationImages
+
+from ..starlink_declaration_sites.serialisers import I_StarlinkDeclarationSitesSerializer
+from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
+
 class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     """Serializer pour la lecture avec relations"""
     declaration_type_id = J_StarlinkDeclarationTypeSerializer(read_only=True)
@@ -118,6 +127,9 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     user_id = J_AdminUserSerializer2(read_only=True)
     kit_id = KitWithClientSerializer(read_only=True)
     nombre_reponses = serializers.SerializerMethodField()
+    declaration_images = serializers.SerializerMethodField()
+    declaration_sites = serializers.SerializerMethodField()
+    
 
     class Meta:
         model = StarlinkDeclaration
@@ -132,11 +144,17 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
 
     def get_nombre_reponses(self, obj):
         return obj.reponses.count()
+    def get_declaration_sites(self, obj):
+        # ✅ related_name='sites' défini dans StarlinkDeclarationSites.declaration_id
+        sites = obj.sites.all()
+        return I_StarlinkDeclarationSitesSerializer(sites, many=True).data
 
-from django.utils import timezone
+    def get_declaration_images(self, obj):
+        # ⚠️ related_name inconnu -> requête directe pour être sûr que ça fonctionne
+        images = StarlinkDeclarationImages.objects.filter(declaration_id=obj)
+        return I_StarlinkDeclarationImagesSerializer(images, many=True).data
+           
 
-from ..starlink_declaration_sites.models import StarlinkDeclarationSites
-from ..starlink_declaration_images.models import StarlinkDeclarationImages
 
 # class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 #     """Serializer pour la création/modification"""
