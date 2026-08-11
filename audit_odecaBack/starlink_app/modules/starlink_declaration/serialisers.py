@@ -702,13 +702,15 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    
+    
 
     class Meta:
         model = StarlinkDeclaration
         fields = [
             'id', 'declaration_type_id', 'sujet', 'declaration_statut_id',
             'commentaire', 'user_id', 'date_creation', 'code_declaration',
-            'docu_path', 'docu_file', 'kit_id', 'created_by','date_ticket'
+            'docu_path', 'docu_file', 'kit_id', 'created_by','date_ticket',
             'declaration_site', 'declaration_image',   # ✅ AJOUTÉS
         ]
         extra_kwargs = {
