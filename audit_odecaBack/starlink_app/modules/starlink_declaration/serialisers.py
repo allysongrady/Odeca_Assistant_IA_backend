@@ -708,7 +708,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'declaration_type_id', 'sujet', 'declaration_statut_id',
             'commentaire', 'user_id', 'date_creation', 'code_declaration',
-            'docu_path', 'docu_file', 'kit_id', 'created_by',
+            'docu_path', 'docu_file', 'kit_id', 'created_by','date_ticket'
             'declaration_site', 'declaration_image',   # ✅ AJOUTÉS
         ]
         extra_kwargs = {
@@ -717,6 +717,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             'code_declaration': {'read_only': True},
             'docu_path': {'read_only': True},
             'kit_id': {'required': False, 'allow_null': True},
+            # 'date_ticket': {'read_only': True},
         }
 
     def create(self, validated_data):
