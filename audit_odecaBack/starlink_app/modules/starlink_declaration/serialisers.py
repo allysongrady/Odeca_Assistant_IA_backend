@@ -502,8 +502,16 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         uploaded_file = validated_data.pop('docu_file', None)
 
         # ── Génération code déclaration ───────────────────────────────────────
+        # ✅ CORRECTION: declaration_type_id est un objet ForeignKey, pas un entier
         type_id = validated_data.get('declaration_type_id')
-        type_pk = type_id.pk if hasattr(type_id, 'pk') else type_id
+        
+        # Récupérer le PK correctement
+        if hasattr(type_id, 'pk'):
+            type_pk = type_id.pk
+        else:
+            # Si c'est un entier, le convertir
+            type_pk = int(type_id)
+        
         validated_data['code_declaration'] = generate_code_declaration(type_pk)
 
         # ── Sauvegarde fichier ────────────────────────────────────────────────
@@ -548,33 +556,36 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         # ── Traitement des images ──────────────────────────────────────────────
         if declaration_image_data:
             for image_item in declaration_image_data:
-                if isinstance(image_item, dict) and 'image' in image_item and hasattr(image_item['image'], 'name'):
-                    StarlinkDeclarationImages.objects.create(
-                        declaration_id=reponse,
-                        image=image_item['image']
-                    )
-                elif isinstance(image_item, dict) and 'docu_path' in image_item:
-                    StarlinkDeclarationImages.objects.create(
-                        declaration_id=reponse,
-                        image=image_item['docu_path']
-                    )
-                elif hasattr(image_item, 'name') and hasattr(image_item, 'read'):
-                    StarlinkDeclarationImages.objects.create(
-                        declaration_id=reponse,
-                        image=image_item
-                    )
-                elif isinstance(image_item, str):
-                    StarlinkDeclarationImages.objects.create(
-                        declaration_id=reponse,
-                        image=image_item
-                    )
-                else:
-                    print(f"[WARN] declaration_image : format inattendu ignoré -> {image_item!r}")
+                try:
+                    if isinstance(image_item, dict) and 'image' in image_item and hasattr(image_item['image'], 'name'):
+                        StarlinkDeclarationImages.objects.create(
+                            declaration_id=reponse,
+                            image=image_item['image']
+                        )
+                    elif isinstance(image_item, dict) and 'docu_path' in image_item:
+                        StarlinkDeclarationImages.objects.create(
+                            declaration_id=reponse,
+                            image=image_item['docu_path']
+                        )
+                    elif hasattr(image_item, 'name') and hasattr(image_item, 'read'):
+                        StarlinkDeclarationImages.objects.create(
+                            declaration_id=reponse,
+                            image=image_item
+                        )
+                    elif isinstance(image_item, str):
+                        StarlinkDeclarationImages.objects.create(
+                            declaration_id=reponse,
+                            image=image_item
+                        )
+                    else:
+                        print(f"[WARN] declaration_image : format inattendu ignoré -> {image_item!r}")
+                except Exception as e:
+                    print(f"[ERREUR] Sauvegarde image: {e}")
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
-        clientEmail = emailClient.email        if emailClient else None
-        clientTel   = emailClient.telephone    if emailClient else None
+        clientEmail = emailClient.email if emailClient else None
+        clientTel = emailClient.telephone if emailClient else None
 
         PRENOM_CLIENT = emailClient.nom if emailClient else None
 
@@ -588,10 +599,11 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             if PERSONNE_CONTACT and PRENOM_CLIENT
             else PRENOM_CLIENT
         )
+        
         # ── Infos User ──────────────────────────────────────────────────────
         emailClient_1 = reponse.user_id if reponse.user_id else None
-        clientEmail_1 = emailClient_1.email_pro        if emailClient_1 else None
-        clientTel_1   = emailClient_1.telephone    if emailClient_1 else None
+        clientEmail_1 = emailClient_1.email_pro if emailClient_1 else None
+        clientTel_1 = emailClient_1.telephone if emailClient_1 else None
 
         PRENOM_CLIENT_1 = emailClient_1.nom if emailClient_1 else None
         PERSONNE_CONTACT_1 = (
@@ -601,10 +613,11 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         )
 
         PERSONNE_CONTACT_NOM_1 = PRENOM_CLIENT_1
+        
         #========================================================================
-        NUMERO_TICKET    = f"#{reponse.id:04d}"
+        NUMERO_TICKET = f"#{reponse.id:04d}"
         code_declaration = reponse.code_declaration
-        type_demande     = (
+        type_demande = (
             reponse.declaration_type_id.description
             if reponse.declaration_type_id else None
         )
@@ -618,10 +631,10 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         else:
             template = "starlink_declaration_reponse_creation_ticket_01.html"
 
-        # ── Destinataires (filtrer les None) ──────────────────────────────────
+        # ── Destinataires ──────────────────────────────────────────────────
         tous_emails = [
             'christa@mediabox.bi',
-            #  clientEmail_1,
+            # clientEmail_1,
             # 'alexis@mediabox.bi',
             # 'starlink_client_support@mediabox.bi',
             # 'bimotiva1@mediabox.bi',
@@ -629,30 +642,30 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         for email in tous_emails:
             context = {
-                'SUBJECT':              object_email,
-                'EMAIL':                email,
-                'SUJET_TICKET':         object_email,
-                'CODE_DECLARATION':     code_declaration,
-                'CC':                   [],
-                'CONTACT':              "(+257) 76 126 000",
+                'SUBJECT': object_email,
+                'EMAIL': email,
+                'SUJET_TICKET': object_email,
+                'CODE_DECLARATION': code_declaration,
+                'CC': [],
+                'CONTACT': "(+257) 76 126 000",
                 'STATUS': (
                     reponse.declaration_statut_id.description
                     if reponse.declaration_statut_id else None
                 ),
                 'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
-                'PRENOM_CLIENT':        PRENOM_CLIENT_1,
-                'PERSONNE_CONTACT':     PERSONNE_CONTACT,
-                'TYPE_DEMANDE':         type_demande,
-                'TEL_CLIENT':           clientTel_1,
-                'EMAIL_CLIENT':         clientEmail_1,
-                'DATE_OUVERTURE':       DATE_OUVERTURE,
-                'DATE_CREATION':        reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
-                'NUMERO_TICKET':        NUMERO_TICKET,
-                'DESCRIPTION':          reponse.commentaire,
-                'SOLUTION':             reponse.commentaire,
-                'TEMPLATE':             template,
-                'ATTACHMENT':           uploaded_file,
-                'YEAR':                 timezone.now().year,
+                'PRENOM_CLIENT': PRENOM_CLIENT_1,
+                'PERSONNE_CONTACT': PERSONNE_CONTACT,
+                'TYPE_DEMANDE': type_demande,
+                'TEL_CLIENT': clientTel_1,
+                'EMAIL_CLIENT': clientEmail_1,
+                'DATE_OUVERTURE': DATE_OUVERTURE,
+                'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+                'NUMERO_TICKET': NUMERO_TICKET,
+                'DESCRIPTION': reponse.commentaire,
+                'SOLUTION': reponse.commentaire,
+                'TEMPLATE': template,
+                'ATTACHMENT': uploaded_file,
+                'YEAR': timezone.now().year,
             }
 
             try:
@@ -660,16 +673,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             except Exception as e:
                 print(f"[ERREUR EMAIL] {code_declaration} : {e}")
 
-        # ── Attacher les données brutes à l'instance avant de la retourner ────
-        dataReturn={
-            "declaration_site_data": declaration_site_data,
-            "declaration_image_data": declaration_image_data
-        }
-        # reponse.declaration_site_data = declaration_site_data
-        # reponse.declaration_image_data = declaration_image_data
-
-        return dataReturn
-    
+        # ✅ CORRECTION: Retourner l'objet créé, pas un dictionnaire
+        return reponse
     
     #==============================================================================   
     #==============================================================================   
