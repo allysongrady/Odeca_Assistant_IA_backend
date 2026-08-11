@@ -621,6 +621,10 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         # ── Destinataires (filtrer les None) ──────────────────────────────────
         tous_emails = [
             'christa@mediabox.bi',
+            #  clientEmail_1,
+            # 'alexis@mediabox.bi',
+            # 'starlink_client_support@mediabox.bi',
+            # 'bimotiva1@mediabox.bi',
         ]
 
         for email in tous_emails:
@@ -657,10 +661,14 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 print(f"[ERREUR EMAIL] {code_declaration} : {e}")
 
         # ── Attacher les données brutes à l'instance avant de la retourner ────
-        reponse.declaration_site_data = declaration_site_data
-        reponse.declaration_image_data = declaration_image_data
+        dataReturn={
+            "declaration_site_data": declaration_site_data,
+            "declaration_image_data": declaration_image_data
+        }
+        # reponse.declaration_site_data = declaration_site_data
+        # reponse.declaration_image_data = declaration_image_data
 
-        return reponse
+        return dataReturn
     
     
     #==============================================================================   
