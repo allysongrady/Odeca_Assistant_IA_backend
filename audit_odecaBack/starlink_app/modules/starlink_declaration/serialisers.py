@@ -502,15 +502,14 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         uploaded_file = validated_data.pop('docu_file', None)
 
         # ── Génération code déclaration ───────────────────────────────────────
-        # ✅ CORRECTION: declaration_type_id est un objet ForeignKey, pas un entier
+        # ✅ CORRECTION : declaration_type_id est un objet, pas un entier
         type_id = validated_data.get('declaration_type_id')
         
-        # Récupérer le PK correctement
-        if hasattr(type_id, 'pk'):
-            type_pk = type_id.pk
+        # Récupérer le PK de l'objet
+        if isinstance(type_id, int):
+            type_pk = type_id
         else:
-            # Si c'est un entier, le convertir
-            type_pk = int(type_id)
+            type_pk = type_id.pk  # C'est un objet ForeignKey
         
         validated_data['code_declaration'] = generate_code_declaration(type_pk)
 
@@ -531,56 +530,29 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Traitement des sites ──────────────────────────────────────────────
         if declaration_site_data:
-            for site_item in declaration_site_data:
-                site_id = None
-
-                if isinstance(site_item, dict) and 'site_id' in site_item:
-                    site_id = site_item['site_id']
-                elif isinstance(site_item, (int, str)):
-                    site_id = site_item
-                else:
-                    print(f"[WARN] declaration_site : format inattendu ignoré -> {site_item!r}")
-                    continue
-
+            for site_id in declaration_site_data:
                 try:
-                    site_id = int(site_id)
-                except (TypeError, ValueError):
-                    print(f"[WARN] declaration_site : site_id invalide ignoré -> {site_id!r}")
-                    continue
-
-                StarlinkDeclarationSites.objects.create(
-                    declaration_id=reponse,
-                    site_id_id=site_id
-                )
+                    StarlinkDeclarationSites.objects.create(
+                        declaration_id=reponse,
+                        site_id_id=int(site_id)
+                    )
+                    print(f"✅ Site {site_id} ajouté à la déclaration {reponse.id}")
+                except Exception as e:
+                    print(f"❌ Erreur ajout site {site_id}: {e}")
 
         # ── Traitement des images ──────────────────────────────────────────────
         if declaration_image_data:
-            for image_item in declaration_image_data:
+            for image_file in declaration_image_data:
                 try:
-                    if isinstance(image_item, dict) and 'image' in image_item and hasattr(image_item['image'], 'name'):
+                    # image_file est un objet File
+                    if hasattr(image_file, 'name'):
                         StarlinkDeclarationImages.objects.create(
                             declaration_id=reponse,
-                            image=image_item['image']
+                            image=image_file  # Sauvegarde avec le champ 'image' (db_column='docu_path')
                         )
-                    elif isinstance(image_item, dict) and 'docu_path' in image_item:
-                        StarlinkDeclarationImages.objects.create(
-                            declaration_id=reponse,
-                            image=image_item['docu_path']
-                        )
-                    elif hasattr(image_item, 'name') and hasattr(image_item, 'read'):
-                        StarlinkDeclarationImages.objects.create(
-                            declaration_id=reponse,
-                            image=image_item
-                        )
-                    elif isinstance(image_item, str):
-                        StarlinkDeclarationImages.objects.create(
-                            declaration_id=reponse,
-                            image=image_item
-                        )
-                    else:
-                        print(f"[WARN] declaration_image : format inattendu ignoré -> {image_item!r}")
+                        print(f"✅ Image {image_file.name} ajoutée à la déclaration {reponse.id}")
                 except Exception as e:
-                    print(f"[ERREUR] Sauvegarde image: {e}")
+                    print(f"❌ Erreur ajout image: {e}")
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
@@ -634,10 +606,6 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         # ── Destinataires ──────────────────────────────────────────────────
         tous_emails = [
             'christa@mediabox.bi',
-            # clientEmail_1,
-            # 'alexis@mediabox.bi',
-            # 'starlink_client_support@mediabox.bi',
-            # 'bimotiva1@mediabox.bi',
         ]
 
         for email in tous_emails:
@@ -673,8 +641,9 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             except Exception as e:
                 print(f"[ERREUR EMAIL] {code_declaration} : {e}")
 
-        # ✅ CORRECTION: Retourner l'objet créé, pas un dictionnaire
+        # ✅ Retourner l'objet créé
         return reponse
+    
     
     #==============================================================================   
     #==============================================================================   
