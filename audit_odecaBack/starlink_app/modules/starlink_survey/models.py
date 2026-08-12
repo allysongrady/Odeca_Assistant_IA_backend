@@ -42,13 +42,13 @@ class starlink_survey(models.Model):
     
     emplacement_id=models.ForeignKey(starlink_survey_emplacement_kit, on_delete=models.CASCADE, blank=True, null=True,db_column='emplacement_id')
     id_json=models.ForeignKey(starlink_survey_json, on_delete=models.CASCADE, blank=True, null=True,db_column="id_json")
-    obtacle_trouve_id=models.ForeignKey(starlink_survey_obstacle_trouve, on_delete=models.CASCADE, blank=True, null=True,db_column="obtacle_trouve_id")
+    obtacle_id=models.ForeignKey(starlink_survey_obstacle_trouve, on_delete=models.CASCADE, blank=True, null=True,db_column="obtacle_id")
     travaux_id=models.ForeignKey(starlink_survey_travaux_requis, on_delete=models.CASCADE, blank=True, null=True,db_column="travaux_id")
     raison_migration_starlink_id=models.ForeignKey(starlink_survey_raison_migration_starlink, on_delete=models.CASCADE, blank=True, null=True,db_column="raison_migration_starlink_id")
     fournisseur_id=models.ForeignKey(starlink_survey_fournisseur_acces_internet, on_delete=models.CASCADE, blank=True, null=True,db_column="fournisseur_id")
     technologie_utilise_id=models.ForeignKey(starlink_survey_technologie_utilise, on_delete=models.CASCADE, blank=True, null=True,db_column="technologie_utilise_id")
 
-    obtacle_id=models.IntegerField(null=True, blank=True)
+    obtacle_trouve_id=models.IntegerField(null=True, blank=True)
     securite_id=models.IntegerField(null=True, blank=True)
     acces_dispose_id=models.SmallIntegerField(null=True, blank=True)
 

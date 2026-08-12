@@ -918,25 +918,29 @@ def traitement_starlink_survey_auto(request):
                         'visibilite_id': int(k.get("installation_starlink/analyse_site/visibilite_id")) if k.get("installation_starlink/analyse_site/visibilite_id") else None,
                         'emplacement_id_id': int(k.get("installation_starlink/analyse_site/emplacement_id")) if k.get("installation_starlink/analyse_site/emplacement_id") else None,
                         'obtacle_trouve_id_id': int(k.get("installation_starlink/analyse_site/obstacle_id")) if k.get("installation_starlink/analyse_site/obstacle_id") else None,  # CORRECTION: obtacle -> obstacle
+                        'obstacle_id': int(k.get("installation_starlink/analyse_site/obstacletrouve_id")) if k.get("installation_starlink/analyse_site/obstacletrouve_id") else None,
                         'securite_id': int(k.get("installation_starlink/analyse_site/securite_id")) if k.get("installation_starlink/analyse_site/securite_id") else None,
                         'travaux_id_id': int(k.get("installation_starlink/analyse_site/traveaux_id")) if k.get("installation_starlink/analyse_site/traveaux_id") else None,  # CORRECTION: traveaux_id
                         'chemin_cable': int(k.get("installation_starlink/analyse_site/chemin_site")) if k.get("installation_starlink/analyse_site/chemin_site") else None,
                         
                         # Vérification
                         'acces_dispose_id': int(k.get("installation_starlink/verification/acces_dispose_id")) if k.get("installation_starlink/verification/acces_dispose_id") else None,
+
+                        'fournisseur_id': int(k.get("installation_starlink/verification/autre_acces")) if k.get("installation_starlink/verification/autre_acces") else None,
+
                         'raison_migration_starlink_id_id': int(k.get("installation_starlink/verification/migre_starlink_id")) if k.get("installation_starlink/verification/migre_starlink_id") else None,
                         'technologie_utilise_id_id': int(k.get("installation_starlink/verification/technologie_utilise")) if k.get("installation_starlink/verification/technologie_utilise") else None,
                         
                         # Champs texte
                         'autre_visibilite': k.get("installation_starlink/analyse_site/autre_visibilite", ""),
-                        'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emplacement", ""),
+                        'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emeplacement", ""),
                         'autre_obtacle': k.get("installation_starlink/analyse_site/autre_obstacle", ""),  # CORRECTION: obtacle -> obstacle
                         'source_alimentaire': k.get("installation_starlink/analyse_site/source_alimentation", ""),
                         'autre_securite': k.get("installation_starlink/analyse_site/autre_securite", ""),
                         'autre_travaux': k.get("installation_starlink/analyse_site/autre_travaux", ""),
                         'autre_technologie_utiliser': k.get("installation_starlink/verification/autre_technologie", ""),
                         'bande_passante': k.get("installation_starlink/verification/bande_passante", ""),
-                        'autre_migre_starlink': k.get("installation_starlink/verification/autre_migre_starlink", ""),
+                        'autre_migre_starlink': k.get("installation_starlink/verification/Autre_migre", ""),
                         'autre_chemin_cable': k.get("installation_starlink/analyse_site/autre_chemin_cable", ""),
                         'observation': k.get("installation_starlink/besoin_connectivite/observabilite", ""),
                         
