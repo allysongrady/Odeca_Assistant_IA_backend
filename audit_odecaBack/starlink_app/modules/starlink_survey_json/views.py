@@ -825,11 +825,14 @@ def traitement_starlink_survey_auto(request):
             try:
                 with transaction.atomic():
                     data_json_raw = record.data_json
-                    
-                    # DEBUG
-                    print(f"DEBUG Record {record_identifier}: {repr(data_json_raw[:100])}")
-                    
+
                     # Cas 1: None ou vide
+                    if data_json_raw is None:
+                        raise ValueError(f"data_json vide pour record {record_identifier}")
+
+                    # DEBUG uniquement si on a bien du JSON
+                    print(f"DEBUG Record {record_identifier}: {repr(str(data_json_raw)[:100])}")
+
                     if not data_json_raw:
                         raise ValueError(f"data_json vide pour record {record_identifier}")
                     
@@ -917,16 +920,16 @@ def traitement_starlink_survey_auto(request):
                         # Analyse site
                         'visibilite_id': int(k.get("installation_starlink/analyse_site/visibilite_id")) if k.get("installation_starlink/analyse_site/visibilite_id") else None,
                         'emplacement_id_id': int(k.get("installation_starlink/analyse_site/emplacement_id")) if k.get("installation_starlink/analyse_site/emplacement_id") else None,
-                        'obtacle_trouve_id_id': int(k.get("installation_starlink/analyse_site/obstacle_id")) if k.get("installation_starlink/analyse_site/obstacle_id") else None,  # CORRECTION: obtacle -> obstacle
-                        'obstacle_id': int(k.get("installation_starlink/analyse_site/obstacletrouve_id")) if k.get("installation_starlink/analyse_site/obstacletrouve_id") else None,
+                        'obtacle_trouve_id': int(k.get("installation_starlink/analyse_site/obstacle_id")) if k.get("installation_starlink/analyse_site/obstacle_id") else None,
+                        'obstacle_id_id': int(k.get("installation_starlink/analyse_site/obstacletrouve_id")) if k.get("installation_starlink/analyse_site/obstacletrouve_id") else None,
                         'securite_id': int(k.get("installation_starlink/analyse_site/securite_id")) if k.get("installation_starlink/analyse_site/securite_id") else None,
-                        'travaux_id_id': int(k.get("installation_starlink/analyse_site/traveaux_id")) if k.get("installation_starlink/analyse_site/traveaux_id") else None,  # CORRECTION: traveaux_id
+                        'travaux_id_id': int(k.get("installation_starlink/analyse_site/traveaux_id")) if k.get("installation_starlink/analyse_site/traveaux_id") else None,
                         'chemin_cable': int(k.get("installation_starlink/analyse_site/chemin_site")) if k.get("installation_starlink/analyse_site/chemin_site") else None,
                         
                         # Vérification
                         'acces_dispose_id': int(k.get("installation_starlink/verification/acces_dispose_id")) if k.get("installation_starlink/verification/acces_dispose_id") else None,
 
-                        'fournisseur_id': int(k.get("installation_starlink/verification/autre_acces")) if k.get("installation_starlink/verification/autre_acces") else None,
+                        'fournisseur_id_id': int(k.get("installation_starlink/verification/autre_acces")) if k.get("installation_starlink/verification/autre_acces") else None,
 
                         'raison_migration_starlink_id_id': int(k.get("installation_starlink/verification/migre_starlink_id")) if k.get("installation_starlink/verification/migre_starlink_id") else None,
                         'technologie_utilise_id_id': int(k.get("installation_starlink/verification/technologie_utilise")) if k.get("installation_starlink/verification/technologie_utilise") else None,
