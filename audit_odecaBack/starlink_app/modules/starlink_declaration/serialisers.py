@@ -143,17 +143,13 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     def get_nombre_reponses(self, obj):
         return obj.reponses.count()
     def get_declaration_sites(self, obj):
-        
-        from ..starlink_declaration_sites.serialisers import I_StarlinkDeclarationSitesSerializer
-        # ✅ related_name='sites' défini dans StarlinkDeclarationSites.declaration_id
         sites = StarlinkDeclarationSites.objects.filter(declaration_id=obj.id)
-        data=[]
+        data = []
         for item in sites:
             data.append({
                 'id': item.id,
-                'declaration_id': item.declaration_id.id,
-                'site_id': item.site_id if item.site_id else None,
-                # 'site_name': item.site_id.nom if item.site_id else None,
+                'declaration_id': item.declaration_id_id,
+                'site_id': item.site_id_id if getattr(item, 'site_id_id', None) is not None else None,
             })
         return data
 
