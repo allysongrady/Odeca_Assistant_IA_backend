@@ -39,7 +39,7 @@ class starlink_surveyAPIView(DynamicExpandMixin,FlexFieldsModelViewSet):
     'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
     'emplacement_id',
     'id_json',
-    'obtacle_trouve_id',
+    'obtacle_id',
     'travaux_id',
     'raison_migration_starlink_id',
     'fournisseur_id',
