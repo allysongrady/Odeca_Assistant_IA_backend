@@ -6,13 +6,11 @@ from .models import StarlinkDeclarationSites
 from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
 
 class J_StarlinkDeclarationSitesSerializer(FlexFieldsModelSerializer):
-    # declaration_id = J_StarlinkDeclarationSerializer(read_only=True)
-    site_id = StarlinkClientKitAbonnementSerializer(read_only=True)
+    site_id = serializers.PrimaryKeyRelatedField(read_only=True)
     class Meta:
         model = StarlinkDeclarationSites
         fields = '__all__'
         expandable_fields = {
-            # 'declaration_id': J_StarlinkDeclarationSerializer,
             'site_id': StarlinkClientKitAbonnementSerializer,
         }
 
