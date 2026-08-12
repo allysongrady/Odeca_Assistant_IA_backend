@@ -28,7 +28,7 @@ class J_starlink_surveySerializer(FlexFieldsModelSerializer):
     zone_id=serializers.PrimaryKeyRelatedField(read_only=True)
     colline_id=serializers.PrimaryKeyRelatedField(read_only=True)
     obtacle_id=serializers.PrimaryKeyRelatedField(read_only=True)
-    obtacle_trouve_id=serializers.PrimaryKeyRelatedField(read_only=True)
+    # obtacle_trouve_id=serializers.PrimaryKeyRelatedField(read_only=True)
     emplacement_id=serializers.PrimaryKeyRelatedField(read_only=True)
     securite_id=serializers.PrimaryKeyRelatedField(read_only=True)
     travaux_id=serializers.PrimaryKeyRelatedField(read_only=True)
@@ -48,7 +48,7 @@ class J_starlink_surveySerializer(FlexFieldsModelSerializer):
         
         'emplacement_id': starlink_survey_emplacement_kitSerializer,
         'id_json': starlink_survey_jsonSerializer,
-        'obtacle_trouve_id': Insertstarlink_survey_obstacle_trouveSerializer,
+        'obtacle_id': Insertstarlink_survey_obstacle_trouveSerializer,
         'travaux_id': starlink_survey_travaux_requisSerializer,
         'raison_migration_starlink_id': starlink_survey_raison_migration_starlinkSerializer,
         'fournisseur_id': starlink_survey_fournisseur_acces_internetSerializer,
