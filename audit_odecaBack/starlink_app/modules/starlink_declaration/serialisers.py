@@ -707,7 +707,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             'id', 'declaration_type_id', 'sujet', 'declaration_statut_id',
             'commentaire', 'user_id', 'date_creation', 'code_declaration',
             'docu_path', 'docu_file', 'kit_id', 'created_by','date_ticket',
-            'declaration_site', 'declaration_image',   # ✅ AJOUTÉS
+            'declaration_site', 'declaration_image', 'en_interne',
         ]
         extra_kwargs = {
             'id': {'read_only': True},
@@ -715,11 +715,15 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             'code_declaration': {'read_only': True},
             'docu_path': {'read_only': True},
             'kit_id': {'required': False, 'allow_null': True},
+            'en_interne': {'required': False, 'allow_null': True, 'initial': 0},
             # 'date_ticket': {'read_only': True},
         }
 
     def create(self, validated_data):
         uploaded_file = validated_data.pop('docu_file', None)
+
+        # IMPORTANT: garder la valeur envoyée par le frontend pour en_interne
+        validated_data.setdefault('en_interne', 0)
 
         # ── Génération code déclaration ───────────────────────────────────────
         type_id = validated_data.get('declaration_type_id')
