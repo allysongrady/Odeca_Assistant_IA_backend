@@ -38,7 +38,7 @@ class StarlinkDeclarationSitesAPIView(DynamicExpandMixin, FlexFieldsModelViewSet
     search_fields = ['site_id', 'declaration_id__sujet']
     ordering_fields = ['id', 'declaration_id', 'site_id']
     ordering = ['id']
-    permit_list_expands = ['declaration_id']
+    permit_list_expands = ['site_id']
 
     def get_serializer_class(self):
         if self.action in ['list', 'retrieve']:
