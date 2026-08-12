@@ -932,7 +932,7 @@ def traitement_starlink_survey_auto(request):
                         'technologie_utilise_id_id': int(k.get("installation_starlink/verification/technologie_utilise")) if k.get("installation_starlink/verification/technologie_utilise") else None,
                         
                         # Champs texte
-                        'autre_visibilite': k.get("installation_starlink/analyse_site/autre_visibilite", ""),
+                        'autre_visibilite': k.get("installation_starlink/analyse_site/Autre_visibite", ""),
                         'autre_emplacement': k.get("installation_starlink/analyse_site/autre_emeplacement", ""),
                         'autre_obtacle': k.get("installation_starlink/analyse_site/autre_obstacle", ""),  # CORRECTION: obtacle -> obstacle
                         'source_alimentaire': k.get("installation_starlink/analyse_site/source_alimentation", ""),
