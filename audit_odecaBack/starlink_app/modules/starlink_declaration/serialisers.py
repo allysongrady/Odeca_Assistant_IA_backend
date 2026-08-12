@@ -819,43 +819,46 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         else:
             template = "starlink_declaration_reponse_creation_ticket_01.html"
 
-        # ── Destinataires ──────────────────────────────────────────────────
-        tous_emails = [
-            'christa@mediabox.bi',
-        ]
+        # ── Envoyer l'email seulement si la déclaration n'est pas interne ──
+        if getattr(reponse, 'en_interne', 0) == 0:
+            tous_emails = [
+                'christa@mediabox.bi',
+            ]
 
-        for email in tous_emails:
-            context = {
-                'SUBJECT': object_email,
-                'EMAIL': email,
-                'SUJET_TICKET': object_email,
-                'CODE_DECLARATION': code_declaration,
-                'CC': [],
-                'CONTACT': "(+257) 76 126 000",
-                'STATUS': (
-                    reponse.declaration_statut_id.description
-                    if reponse.declaration_statut_id else None
-                ),
-                'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
-                'PRENOM_CLIENT': PRENOM_CLIENT_1,
-                'PERSONNE_CONTACT': PERSONNE_CONTACT,
-                'TYPE_DEMANDE': type_demande,
-                'TEL_CLIENT': clientTel_1,
-                'EMAIL_CLIENT': clientEmail_1,
-                'DATE_OUVERTURE': DATE_OUVERTURE,
-                'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
-                'NUMERO_TICKET': NUMERO_TICKET,
-                'DESCRIPTION': reponse.commentaire,
-                'SOLUTION': reponse.commentaire,
-                'TEMPLATE': template,
-                'ATTACHMENT': uploaded_file,
-                'YEAR': timezone.now().year,
-            }
+            for email in tous_emails:
+                context = {
+                    'SUBJECT': object_email,
+                    'EMAIL': email,
+                    'SUJET_TICKET': object_email,
+                    'CODE_DECLARATION': code_declaration,
+                    'CC': [],
+                    'CONTACT': "(+257) 76 126 000",
+                    'STATUS': (
+                        reponse.declaration_statut_id.description
+                        if reponse.declaration_statut_id else None
+                    ),
+                    'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
+                    'PRENOM_CLIENT': PRENOM_CLIENT_1,
+                    'PERSONNE_CONTACT': PERSONNE_CONTACT,
+                    'TYPE_DEMANDE': type_demande,
+                    'TEL_CLIENT': clientTel_1,
+                    'EMAIL_CLIENT': clientEmail_1,
+                    'DATE_OUVERTURE': DATE_OUVERTURE,
+                    'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+                    'NUMERO_TICKET': NUMERO_TICKET,
+                    'DESCRIPTION': reponse.commentaire,
+                    'SOLUTION': reponse.commentaire,
+                    'TEMPLATE': template,
+                    'ATTACHMENT': uploaded_file,
+                    'YEAR': timezone.now().year,
+                }
 
-            try:
-                send_email_auto(context)
-            except Exception as e:
-                print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+                try:
+                    send_email_auto(context)
+                except Exception as e:
+                    print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+        else:
+            print(f"[INFO] Déclaration interne {reponse.id} -> email non envoyé (en_interne={reponse.en_interne})")
 
         # ✅ Retourner l'objet créé
         return reponse
