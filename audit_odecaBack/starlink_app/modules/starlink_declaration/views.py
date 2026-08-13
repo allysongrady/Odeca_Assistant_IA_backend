@@ -22,6 +22,10 @@ class StarlinkDeclarationFilter(filters.FilterSet):
 
     # Filtres sur kit
     kit_id = filters.NumberFilter(help_text="Filtrer par ID du kit")
+    service_id = filters.NumberFilter(
+        field_name='kit_id__service_id',
+        help_text="Filtrer par ID du service"
+    )
     kit_code_client = filters.CharFilter(
         field_name='kit_id__code_client',
         lookup_expr='icontains',
@@ -152,7 +156,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         model = StarlinkDeclaration
         fields = [
             'sujet', 'commentaire', 'code_declaration', 'code_declaration_exact', 'docu_path',
-            'kit_id', 'kit_code_client', 'kit_site', 'kit_service_line',
+            'kit_id', 'service_id', 'kit_code_client', 'kit_site', 'kit_service_line',
             'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
             'en_interne',
@@ -181,7 +185,8 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__prenom',
         'user_id__email_pro',
         'user_id__log_in',
-        'user_id__telephone'
+        'user_id__telephone',
+        'service_id__description'
     ]
     ordering_fields = ['id', 'sujet', 'date_creation', 'code_declaration', 'declaration_type_id', 'declaration_statut_id', 'user_id']
     ordering = ['-date_creation']
@@ -192,6 +197,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__client_id', 
         'created_by',
         'kit_id',
+        'service_id',
     ]
 
 
