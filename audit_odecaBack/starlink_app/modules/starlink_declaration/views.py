@@ -23,7 +23,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres sur kit
     kit_id = filters.NumberFilter(help_text="Filtrer par ID du kit")
     service_id = filters.NumberFilter(
-        field_name='kit_id__service_id',
+        field_name='service_id',
         help_text="Filtrer par ID du service"
     )
     kit_code_client = filters.CharFilter(

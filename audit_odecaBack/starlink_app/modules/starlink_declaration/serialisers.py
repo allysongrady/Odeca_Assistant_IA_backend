@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
+
+from starlink_app.modules.starlink_declaration_service.serialisers import J_StarlinkDeclarationServiceSerializer
 from .models import StarlinkDeclaration
 from ..starlink_declaration_type.serialisers import J_StarlinkDeclarationTypeSerializer
 from ..starlink_declaration_statut.serialisers import J_StarlinkDeclarationStatutSerializer
@@ -124,6 +126,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
     # user_id = AdminUserSimpleSerializer(read_only=True)
     user_id = J_AdminUserSerializer2(read_only=True)
     kit_id = KitWithClientSerializer(read_only=True)
+    service_id = J_StarlinkDeclarationServiceSerializer(read_only=True)
     nombre_reponses = serializers.SerializerMethodField()
     declaration_images = serializers.SerializerMethodField()
     declaration_sites = serializers.SerializerMethodField()
@@ -138,6 +141,7 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             'user_id': J_AdminUserSerializer2,
             'created_by': AdminUserSimpleSerializer,
             'kit_id': KitWithClientSerializer,
+            'service_id': J_StarlinkDeclarationServiceSerializer,
         }
 
     def get_nombre_reponses(self, obj):
