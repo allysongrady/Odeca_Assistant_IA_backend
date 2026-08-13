@@ -921,7 +921,7 @@ def traitement_starlink_survey_auto(request):
                         'visibilite_id': int(k.get("installation_starlink/analyse_site/visibilite_id")) if k.get("installation_starlink/analyse_site/visibilite_id") else None,
                         'emplacement_id_id': int(k.get("installation_starlink/analyse_site/emplacement_id")) if k.get("installation_starlink/analyse_site/emplacement_id") else None,
                         'obtacle_trouve_id': int(k.get("installation_starlink/analyse_site/obstacle_id")) if k.get("installation_starlink/analyse_site/obstacle_id") else None,
-                        'obstacle_id_id': int(k.get("installation_starlink/analyse_site/obstacletrouve_id")) if k.get("installation_starlink/analyse_site/obstacletrouve_id") else None,
+                        'obtacle_id_id': int(k.get("installation_starlink/analyse_site/obstacletrouve_id")) if k.get("installation_starlink/analyse_site/obstacletrouve_id") else None,
                         'securite_id': int(k.get("installation_starlink/analyse_site/securite_id")) if k.get("installation_starlink/analyse_site/securite_id") else None,
                         'travaux_id_id': int(k.get("installation_starlink/analyse_site/traveaux_id")) if k.get("installation_starlink/analyse_site/traveaux_id") else None,
                         'chemin_cable': int(k.get("installation_starlink/analyse_site/chemin_site")) if k.get("installation_starlink/analyse_site/chemin_site") else None,
