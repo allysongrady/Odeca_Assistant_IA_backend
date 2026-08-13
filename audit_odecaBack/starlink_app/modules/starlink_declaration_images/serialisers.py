@@ -4,7 +4,8 @@ from .models import StarlinkDeclarationImages
 from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
 
 class J_StarlinkDeclarationImagesSerializer(FlexFieldsModelSerializer):
-    declaration_id = J_StarlinkDeclarationSerializer(read_only=True)
+    declaration_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    
 
     class Meta:
         model = StarlinkDeclarationImages
