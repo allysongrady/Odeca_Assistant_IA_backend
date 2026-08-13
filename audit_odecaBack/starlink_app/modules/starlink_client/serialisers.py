@@ -584,6 +584,12 @@ from localisation_app.modules.communes.models import syst_communes
 from localisation_app.modules.zones.models import syst_zones
 
 
+
+from localisation_app.modules.provinces.serialisers import provinces_oldSerializers
+from localisation_app.modules.communes.serialisers import exclure_communes_oldSerializers
+from localisation_app.modules.zones.serialisers import zones_oldSerializers
+from localisation_app.modules.collines.serialisers import collines_oldSerializers
+
 class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
     """
     Serializer optimisé pour la lecture seule (code contient la valeur de code_new)
@@ -617,43 +623,51 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
             'creer_par', 'referral_source_id'
         ]
         read_only_fields = ['id', 'code', 'kits_abonnements', 'nombre_abo']
+        expandable_fields = {
+                    'province_id': provinces_oldSerializers,
+                    'commune_id': exclure_communes_oldSerializers,
+                    'colline_id': collines_oldSerializers,
+                    'zone_id': zones_oldSerializers,
+                }
 
-    def get_province_id(self, obj):
-        if not obj.province_id:
-            return None
-        try:
-            instance = syst_provinces.objects.get(pk=obj.province_id)
-            return provincesSerializers(instance).data
-        except syst_provinces.DoesNotExist:
-            return None
+    # def get_province_id(self, obj):
+    #     if not obj.province_id:
+    #         return None
+    #     try:
+    #         instance = syst_provinces.objects.get(pk=obj.province_id)
+    #         return provincesSerializers(instance).data
+    #     except syst_provinces.DoesNotExist:
+    #         return None
 
-    def get_commune_id(self, obj):
-        if not obj.commune_id:
-            return None
-        try:
-            instance = syst_communes.objects.get(pk=obj.commune_id)
-            return communesSerializers(instance).data
-        except syst_communes.DoesNotExist:
-            return None
+    # def get_commune_id(self, obj):
+    #     if not obj.commune_id:
+    #         return None
+    #     try:
+    #         instance = syst_communes.objects.get(pk=obj.commune_id)
+    #         return communesSerializers(instance).data
+    #     except syst_communes.DoesNotExist:
+    #         return None
 
-    def get_zone_id(self, obj):
-        if not obj.zone_id:
-            return None
-        try:
-            instance = syst_zones.objects.get(pk=obj.zone_id)
-            return zonesSerializers(instance).data
-        except syst_zones.DoesNotExist:
-            return None
+    # def get_zone_id(self, obj):
+    #     if not obj.zone_id:
+    #         return None
+    #     try:
+    #         instance = syst_zones.objects.get(pk=obj.zone_id)
+    #         return zonesSerializers(instance).data
+    #     except syst_zones.DoesNotExist:
+    #         return None
 
-    def get_colline_id(self, obj):
-        if not obj.colline_id:
-            return None
-        try:
-            from localisation_app.modules.collines.models import syst_collines
-            instance = syst_collines.objects.get(pk=obj.colline_id)
-            return collinesSerializers(instance).data
-        except Exception:
-            return None
+    # def get_colline_id(self, obj):
+    #     if not obj.colline_id:
+    #         return None
+    #     try:
+    #         from localisation_app.modules.collines.models import syst_collines
+    #         instance = syst_collines.objects.get(pk=obj.colline_id)
+    #         return collinesSerializers(instance).data
+    #     except Exception:
+    #         return None
+
+
 
     def get_sens_id(self, obj):
         if not obj.sens_id:
