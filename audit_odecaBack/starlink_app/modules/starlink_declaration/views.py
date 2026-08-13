@@ -75,6 +75,9 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         field_name='declaration_statut_id',
         help_text="Filtrer par ID du statut (ex: ?declaration_statut_id=1,2)"
     )
+    en_interne = filters.NumberFilter(
+        help_text="Filtrer par interne (0 = externe, 1 = interne)"
+    )
 
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
     nom = filters.CharFilter(
@@ -152,6 +155,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'kit_id', 'kit_code_client', 'kit_site', 'kit_service_line',
             'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
+            'en_interne',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
             'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
