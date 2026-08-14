@@ -360,7 +360,6 @@ def traitement_starlink_installation_auto(request):
                         'chemin_cable': None,  # Non présent dans le JSON
                         'autre_chemin_cable': None,  # Non présent dans le JSON
                         # 'emplacement_valide_avec_client': k.get("installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client", ""),
-
                         'emplacement_valide_avec_client': to_boolean(
                             k.get(
                                 "installation_starlink/detail_info/verification_kit/emplacement_valide_avec_client"

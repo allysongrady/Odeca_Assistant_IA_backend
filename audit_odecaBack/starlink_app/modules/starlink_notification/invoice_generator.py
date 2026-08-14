@@ -660,30 +660,59 @@ def build_conditions_section(data, styles):
 
 
 def build_signature_section():
-    """Construit la section signature avec le tampon."""
+    """Construit la section signature avec deux tampons côte à côte."""
     elements = []
 
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     stamp_image_path = os.path.join(BASE_DIR, "img_syst", "singature.png")
+    vraie_stamp_image_path = os.path.join(BASE_DIR, "img_syst", "vraie_signature.png")
 
-    if os.path.exists(stamp_image_path):
+    stamp_exists = os.path.exists(stamp_image_path)
+    vraie_stamp_exists = os.path.exists(vraie_stamp_image_path)
+
+    if not stamp_exists and not vraie_stamp_exists:
+        print("❌ Aucune signature introuvable")
+        return elements
+
+    signature_cells = []
+
+    if stamp_exists:
         stamp = RLImage(
             stamp_image_path,
             width=150,
             height=150,
             kind='proportional'
         )
-
-        stamp_table = Table([[stamp]], colWidths=[500])
-        stamp_table.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
-            ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
-            ('TOPPADDING', (0, 0), (-1, -1), 20),
-        ]))
-
-        elements.append(stamp_table)
+        signature_cells.append(stamp)
     else:
         print("❌ Signature introuvable :", stamp_image_path)
+        signature_cells.append("")
+
+    signature_cells.append("")
+
+    if vraie_stamp_exists:
+        vraie_stamp = RLImage(
+            vraie_stamp_image_path,
+            width=150,
+            height=150,
+            kind='proportional'
+        )
+        signature_cells.append(vraie_stamp)
+    else:
+        print("❌ Vraie signature introuvable :", vraie_stamp_image_path)
+        signature_cells.append("")
+
+    stamp_table = Table(
+        [signature_cells],
+        colWidths=[200, 100, 200]
+    )
+    stamp_table.setStyle(TableStyle([
+        ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'BOTTOM'),
+        ('TOPPADDING', (0, 0), (-1, -1), 20),
+    ]))
+
+    elements.append(stamp_table)
 
     return elements
 
@@ -766,11 +795,3 @@ def generate_proforma_invoice_django(data):
         return buffer
 # '''
 
-# # Sauvegarder le fichier
-# output_path = "/mnt/agents/output/invoice_generator.py"
-# with open(output_path, "w", encoding="utf-8") as f:
-#     f.write(full_code)
-
-# print(f"Fichier sauvegardé: {output_path}")
-# print(f"Taille: {len(full_code)} caractères")
-# print(f"Lignes: {full_code.count(chr(10))}")

@@ -24,7 +24,37 @@ class StarlinkClientFilter(filters.FilterSet):
     code = filters.CharFilter(field_name='code_new', lookup_expr='icontains', help_text="Recherche par code (utilise code_new)")
     personne_contact = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par personne de contact")
     nif = filters.CharFilter(lookup_expr='icontains', help_text="Recherche par NIF")
+    is_active = filters.BooleanFilter(field_name='is_active', help_text="Filtrer par statut actif/inactif")
+     # --- nouveaux filtres ---
+    province_id = filters.NumberFilter(help_text="Filtrer par ID de province")
+    commune_id = filters.NumberFilter(help_text="Filtrer par ID de commune")
+    zone_id = filters.NumberFilter(help_text="Filtrer par ID de zone")
+    colline_id = filters.NumberFilter(help_text="Filtrer par ID de colline")
+    sens_id = filters.NumberFilter(help_text="Filtrer par ID de sens")
+    canal_id = filters.NumberFilter(help_text="Filtrer par ID de canal")
     
+    utilisateur_date_creation_gte = filters.DateFilter(
+        method='filter_utilisateur_date_creation_gte'
+    )
+
+    utilisateur_date_creation_lte = filters.DateFilter(
+        method='filter_utilisateur_date_creation_lte'
+    )
+
+    def filter_utilisateur_date_creation_gte(self, queryset, name, value):
+        client_ids = admin_user_new.objects.filter(
+            date_create__date__gte=value
+        ).values_list('client_id_id', flat=True)
+
+        return queryset.filter(id__in=client_ids)
+
+    def filter_utilisateur_date_creation_lte(self, queryset, name, value):
+        client_ids = admin_user_new.objects.filter(
+            date_create__date__lte=value
+        ).values_list('client_id_id', flat=True)
+
+        return queryset.filter(id__in=client_ids)
+        
     # Filtres exacts
     type_client = filters.NumberFilter(help_text="Filtrer par ID du type de client")
     type_client_description = filters.CharFilter(
@@ -67,9 +97,65 @@ class StarlinkClientFilter(filters.FilterSet):
         fields = [
             'nom', 'email', 'telephone', 'code', 'personne_contact', 'nif',
             'type_client', 'type_client_description', 'nature_client_id', 'nature_client_description',
-            'id_min', 'id_max', 'search'
+            'id_min', 'id_max', 'search','utilisateur_date_creation_gte',
+            'utilisateur_date_creation_lte',
+            'province_id', 'commune_id', 'zone_id', 'colline_id', 'sens_id', 'canal_id'
         ]
 
+from django.db import transaction
+from rest_framework import serializers
+
+# class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
+#     queryset = StarlinkClient.objects.all()
+#     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
+#     serializer_class_write = I_StarlinkClientSerializer   # Utilise le serializer sans code_new pour création
+#     filterset_class = StarlinkClientFilter
+#     search_fields = [
+#         'nom', 'email', 'telephone', 'code_new', 'personne_contact', 'nif',
+#         'type_client__description', 'nature_client_id__description'
+#     ]
+#     ordering_fields = ['id', 'nom', 'email', 'telephone', 'code_new', 'type_client', 'nature_client_id', 'nombre_abo']
+#     # ordering = ['id']
+#     permit_list_expands = [
+#         'type_client',
+#         'nature_client_id',
+#         'referral_source_id',
+#     ]
+    
+#     def get_serializer_class(self):
+#         """
+#         Retourne le serializer approprié selon l'action
+#         """
+#         if self.action in ['list', 'retrieve']:
+#             return StarlinkClientReadSerializer  # Inclut code_new dans les réponses GET
+#         elif self.action in ['create', 'update', 'partial_update']:
+#             return I_StarlinkClientSerializer    # Exclut code_new des payloads POST/PUT/PATCH
+#         return super().get_serializer_class()
+    
+    
+
+#     def get_queryset(self):
+#         return StarlinkClient.objects.select_related(
+#             'type_client',
+#             'nature_client_id'
+#         ).annotate(
+#             nombre_abo=Count('abonnements__service_line', distinct=True)
+#         ).order_by('-nombre_abo')
+    
+#     def perform_create(self, serializer):
+#         """
+#         Actions à effectuer lors de la création
+#         Le code_new sera généré automatiquement par le trigger PostgreSQL
+#         """
+#         with transaction.atomic():
+#             #nif doit etre unique, on verifie si le nif existe deja
+            
+#             instance = serializer.save()
+#             create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
+#             # Recharger l'instance pour récupérer le code_new généré par le trigger
+#             instance.refresh_from_db()
+#             return instance
+ 
 class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = StarlinkClient.objects.all()
     serializer_class_read = StarlinkClientReadSerializer  # Utilise le serializer qui inclut code_new
@@ -84,8 +170,19 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     permit_list_expands = [
         'type_client',
         'nature_client_id',
+        'referral_source_id',
+        'province_id',
+        'commune_id',
+        'commune_id.PROVINCE_ID',
+        'zone_id',
+        'zone_id.COMMUNE_ID',
+        'zone_id.COMMUNE_ID.PROVINCE_ID',
+        'colline_id',
+        'colline_id.ZONE_ID',
+        'colline_id.ZONE_ID.COMMUNE_ID',
+        'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
     ]
-    
+
     def get_serializer_class(self):
         """
         Retourne le serializer approprié selon l'action
@@ -95,8 +192,6 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         elif self.action in ['create', 'update', 'partial_update']:
             return I_StarlinkClientSerializer    # Exclut code_new des payloads POST/PUT/PATCH
         return super().get_serializer_class()
-    
-    
 
     def get_queryset(self):
         return StarlinkClient.objects.select_related(
@@ -105,17 +200,89 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         ).annotate(
             nombre_abo=Count('abonnements__service_line', distinct=True)
         ).order_by('-nombre_abo')
-    
+
+    def _get_creer_par(self):
+        """
+        Récupère l'admin_user à associer au champ 'creer_par'.
+
+        ⚠️ À ADAPTER : la relation exacte entre request.user (utilisateur authentifié)
+        et admin_user_new dépend de votre système d'authentification.
+        Décommentez / adaptez l'une des options ci-dessous.
+        """
+        user = getattr(self.request, 'user', None)
+
+        if not user or not getattr(user, 'is_authenticated', False):
+            return None
+
+        # OPTION A : request.user EST déjà une instance de admin_user_new
+        if isinstance(user, admin_user_new):
+            return user
+
+        # OPTION B : request.user est un User Django lié à admin_user_new via un FK "user"
+        # return admin_user_new.objects.filter(user=user).first()
+
+        # OPTION C : le lien se fait par email
+        # return admin_user_new.objects.filter(email_pro=user.email).first()
+
+        return None
+
     def perform_create(self, serializer):
         """
-        Actions à effectuer lors de la création
-        Le code_new sera généré automatiquement par le trigger PostgreSQL
+        Actions à effectuer lors de la création.
+        Le code_new sera généré automatiquement par le trigger PostgreSQL.
+        Le téléphone (si 'non_communique') est généré après le save(),
+        une fois l'ID de l'instance connu.
         """
-        instance = serializer.save()
-        # Recharger l'instance pour récupérer le code_new généré par le trigger
-        instance.refresh_from_db()
-        return instance
-    
+        with transaction.atomic():
+            instance = serializer.save(creer_par=self._get_creer_par())
+
+            # Génère le téléphone à partir de l'ID une fois l'instance créée
+            if instance.telephone_non_communique == 1 or not instance.telephone:
+                instance.telephone = f"+257{str(instance.id).zfill(8)}"
+                instance.save(update_fields=['telephone'])
+
+            create_users_from_clients_call(instance)  # Crée l'utilisateur associé au client
+
+            # Recharger l'instance pour récupérer le code_new généré par le trigger
+            instance.refresh_from_db()
+            return instance
+
+    def perform_update(self, serializer):
+        """
+        Mise à jour : nif et telephone sont neutralisés côté serializer (validate()),
+        donc ils resteront inchangés quel que soit le contenu du payload.
+        """
+        with transaction.atomic():
+            instance = serializer.save()
+            instance.refresh_from_db()
+            return instance
+ 
+ 
+def create_users_from_clients_call(data):
+    # Import tardif
+
+    user_exists = admin_user_new.objects.filter(
+        log_in=data.email
+    ).exists() or admin_user_new.objects.filter(
+        email_pro=data.email
+    ).exists()
+
+    if not user_exists:
+        user = admin_user_new.objects.create(
+            nom=data.nom,
+            prenom=None,
+            log_in=data.email,
+            email_pro=data.email,
+            telephone=data.telephone,
+            password=make_password("12345"),
+            profil_id_id=15,
+            fonction_id_id=14,
+            code_societe='UID22010016',
+            color='#0F056B',
+            client_id_id=data.id
+        )
+        return user
+    return None  
 
 @api_view(['GET'])
 def create_users_from_clients(request):
@@ -156,6 +323,8 @@ def create_users_from_clients(request):
         },
         status=status.HTTP_201_CREATED
     )
+
+
 
 
 class StarlinkAbonnementsStatAPIView(APIView):
@@ -266,7 +435,21 @@ class StarlinkClientDetailsAPIView(APIView):
                     'id': client.nature_client_id.id,
                     'description': client.nature_client_id.description,
                 } if client.nature_client_id else None,
+                # --- nouveaux champs ---
+                'province_id': client.province_id,
+                'commune_id': client.commune_id,
+                'zone_id': client.zone_id,
+                'colline_id': client.colline_id,
+                'sens_id': client.sens_id,
+                'canal_id': client.canal_id,
+                'telephone_non_communique': client.telephone_non_communique,
+                'email_non_communique': client.email_non_communique,
+                'nif_non_communique': client.nif_non_communique,
+                'reference_nom': client.reference_nom,
+                'reference_email': client.reference_email,
+                'reference_telephone': client.reference_telephone,
                 'kits_abonnements': []
+
             }
             
             # Ajouter les kits et abonnements

@@ -2,10 +2,15 @@ from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
+from django_filters.filters import BaseInFilter, NumberFilter  # Ajoutez cette ligne
 from django.db.models import Q, Count
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
 from ..starlink_client.models import StarlinkClient
+
+class NumberInFilter(BaseInFilter, NumberFilter):
+    """Filtre personnalisé pour accepter une liste de nombres"""
+    pass
 
 class StarlinkDeclarationFilter(filters.FilterSet):
     # Filtres de recherche
@@ -17,6 +22,10 @@ class StarlinkDeclarationFilter(filters.FilterSet):
 
     # Filtres sur kit
     kit_id = filters.NumberFilter(help_text="Filtrer par ID du kit")
+    service_id = filters.NumberFilter(
+        field_name='service_id',
+        help_text="Filtrer par ID du service"
+    )
     kit_code_client = filters.CharFilter(
         field_name='kit_id__code_client',
         lookup_expr='icontains',
@@ -32,7 +41,25 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         lookup_expr='icontains',
         help_text="Recherche par service line du kit"
     )
-
+    
+    kit_id_code_client = filters.CharFilter(
+        field_name='kit_id__code_client',
+        lookup_expr='icontains',
+        help_text="Recherche par service line du kit"
+    )
+    kit_id_client_id_code_new = filters.CharFilter(
+        field_name='kit_id__client_id__code_new',
+        lookup_expr='icontains',
+        help_text="Recherche par code new du client du kit"
+    )
+    kit_id_client_id_code = filters.CharFilter(
+        field_name='kit_id__client_id__code',
+        lookup_expr='icontains',
+        help_text="Recherche par code du client du kit"
+    )
+    
+    sens_id = filters.NumberFilter(help_text="Filtrer par ID de sens")
+    canal_id = filters.NumberFilter(help_text="Filtrer par ID de canal")
     # Filtres exacts
     declaration_type_id = filters.NumberFilter(help_text="Filtrer par ID du type de déclaration")
     declaration_type_description = filters.CharFilter(
@@ -41,11 +68,19 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         help_text="Recherche par description du type"
     )
 
-    declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
+    # declaration_statut_id = filters.NumberFilter(help_text="Filtrer par ID du statut")
     declaration_statut_description = filters.CharFilter(
         field_name='declaration_statut_id__description',
         lookup_expr='icontains',
         help_text="Recherche par description du statut"
+    )
+    
+    declaration_statut_id = NumberInFilter(
+        field_name='declaration_statut_id',
+        help_text="Filtrer par ID du statut (ex: ?declaration_statut_id=1,2)"
+    )
+    en_interne = filters.NumberFilter(
+        help_text="Filtrer par interne (0 = externe, 1 = interne)"
     )
 
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
@@ -121,13 +156,17 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         model = StarlinkDeclaration
         fields = [
             'sujet', 'commentaire', 'code_declaration', 'code_declaration_exact', 'docu_path',
-            'kit_id', 'kit_code_client', 'kit_site', 'kit_service_line',
+            'kit_id', 'service_id', 'kit_code_client', 'kit_site', 'kit_service_line',
             'declaration_type_id', 'declaration_type_description',
             'declaration_statut_id', 'declaration_statut_description',
+            'en_interne',
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
             'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
-            'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search'
+            'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search',
+            'kit_id_code_client',
+            'kit_id_client_id_code_new',
+            'kit_id_client_id_code',
         ]
 
 from other_modules.email_config import *
@@ -146,7 +185,8 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__prenom',
         'user_id__email_pro',
         'user_id__log_in',
-        'user_id__telephone'
+        'user_id__telephone',
+        'service_id__description'
     ]
     ordering_fields = ['id', 'sujet', 'date_creation', 'code_declaration', 'declaration_type_id', 'declaration_statut_id', 'user_id']
     ordering = ['-date_creation']
@@ -157,6 +197,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__client_id', 
         'created_by',
         'kit_id',
+        'service_id',
     ]
 
 
@@ -218,7 +259,65 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
+from starlink_app.modules.starlink_declaration_reponse.models import StarlinkDeclarationReponse
 
+@api_view(['GET'])
+def all_document_starlink_client(request):
+    #si on ne filtre pas par client, on retourne tous les documents
+    client_id = request.query_params.get('client_id', None)
+    data={
+        "proformat":[],
+        "contrat":[],
+        "factures":[],
+    }
+    
+    
+    if client_id:
+        #===================factures======================
+        factures = StarlinkDeclaration.objects.filter(user_id__client_id=client_id,declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture.id,
+                "client_name": facture.user_id.client_id.nom if facture.user_id.client_id else None,
+                "docu_path": facture.docu_path.url if facture.docu_path else None,
+                "date_creation": facture.date_creation,
+            }
+            for facture in factures
+        ]
+        factures_reponse = StarlinkDeclarationReponse.objects.filter(client_id=client_id,declaration_id__declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture_reponse.id,
+                "client_name": StarlinkClient.objects.get(id=facture_reponse.client_id).nom if facture_reponse.client_id else None,
+                "docu_path": facture_reponse.docu_path.url if facture_reponse.docu_path else None,
+                "date_creation": facture_reponse.date_reponse,
+            }
+            for facture_reponse in factures_reponse
+        ]
+    else:
+        #===================factures======================
+        factures = StarlinkDeclaration.objects.filter(declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture.id,
+                "client_name": facture.user_id.client_id.nom if facture.user_id.client_id else None,
+                "docu_path": facture.docu_path.url if facture.docu_path else None,
+                "date_creation": facture.date_creation,
+            }
+            for facture in factures
+        ]
+        factures_reponse = StarlinkDeclarationReponse.objects.filter(declaration_id__declaration_type_id=6)
+        data["factures"] = [
+            {
+                "id": facture_reponse.id,
+                "client_name": StarlinkClient.objects.get(id=facture_reponse.client_id).nom if facture_reponse.client_id else None,
+                "docu_path": facture_reponse.docu_path.url if facture_reponse.docu_path else None,
+                "date_creation": facture_reponse.date_reponse,
+            }
+            for facture_reponse in factures_reponse
+        ]  
+        
+    return Response(data)      
 
 # Vue API corrigée
 @api_view(['GET'])  # Correction: parenthèses et liste
@@ -260,3 +359,203 @@ def test_email_template(request):
             'status': 'error',
             'message': f'Erreur inattendue : {str(e)}'
         }, status=500)
+        
+ 
+#  @api_view(['POST'])   
+#  def insert_declaration_tickets(request):
+#      """
+#      avant dinser on recuperer le statut dans la tb starlink_declaration, (c la id de la tabl et le statut, on ajoute dans la tb starlink_declaration_historique, puis on retourne dans la tb starlink_declaration, on met a jour la colonne statut)
+     
+#      a chak fois quon chance le statut on envois un email saut pour le statut 7
+     
+#      NB: on peut uploader de document, si on les envois on inser dans  starlink_declaration_images
+     
+#      insertion dans declaration_historique, puis on change le statut (
+#         dans la tb declaration je change le statut a 2 
+#      )
+#      """
+
+from rest_framework.decorators import api_view, parser_classes
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.response import Response
+from rest_framework import status
+from django.utils import timezone
+from django.shortcuts import get_object_or_404
+
+from .models import StarlinkDeclaration
+from ..starlink_declaration_historique.models import StarlinkDeclarationHistorique
+from ..starlink_declaration_images.models import StarlinkDeclarationImages
+from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
+from other_modules.email_config import *
+
+# ID du statut qui déclenche l'envoi d'email (Réassigné, selon votre code précédent)
+STATUT_ID_EMAIL_TRIGGER = 7
+
+
+# @api_view(['POST'])
+# @parser_classes([MultiPartParser, FormParser, JSONParser])
+# def insert_declaration_tickets(request):
+#     """
+#     Workflow de traitement d'un ticket (déclaration) :
+
+#     1. Récupère la déclaration concernée (declaration_id).
+#     2. Insère une entrée dans starlink_declaration_historique
+#        (statut_id, user_id, commentaire, date_insertion auto).
+#     3. Met à jour le statut de la déclaration dans starlink_declaration
+#        (declaration_statut_id), ainsi que date_cloture (si clôture) et
+#        service_id (si réassignation).
+#     4. Si des fichiers sont envoyés, les insère dans starlink_declaration_images.
+#     5. Envoie un email uniquement si le nouveau statut == 7 (Réassigné).
+
+#     Payload attendu (multipart/form-data OU JSON) :
+#         declaration_id      (int, requis)
+#         statut_id           (int, requis)          -> nouveau statut
+#         user_id             (int, requis)          -> qui traite
+#         commentaire         (str, optionnel/obligatoire selon statut)
+#         date_cloture        (str ISO, optionnel)    -> si clôture
+#         service_id          (int, optionnel)        -> si réassignation
+#         image               (file, optionnel, multiple: image_0, image_1... 
+#                               ou plusieurs champs 'image' dans FormData)
+#     """
+
+#     data = request.data
+
+#     # ── 1. Validation des champs obligatoires ──────────────────────────────
+#     declaration_id = data.get('declaration_id')
+#     statut_id = data.get('statut_id')
+#     user_id = data.get('user_id')
+
+#     if not declaration_id:
+#         return Response(
+#             {"error": "declaration_id est requis"},
+#             status=status.HTTP_400_BAD_REQUEST
+#         )
+#     if not statut_id:
+#         return Response(
+#             {"error": "statut_id est requis"},
+#             status=status.HTTP_400_BAD_REQUEST
+#         )
+
+#     # ── 2. Récupération de la déclaration ───────────────────────────────────
+#     declaration = get_object_or_404(StarlinkDeclaration, pk=declaration_id)
+
+#     # ── 3. Récupération du statut (validation qu'il existe) ────────────────
+#     statut = get_object_or_404(StarlinkDeclarationStatut, pk=statut_id)
+
+#     # ── 4. Récupération de l'utilisateur (optionnel mais recommandé) ───────
+#     user_instance = None
+#     if user_id:
+#         try:
+#             user_instance = admin_user_new.objects.get(pk=user_id)
+#         except admin_user_new.DoesNotExist:
+#             user_instance = None
+
+#     commentaire = data.get('commentaire')
+
+#     # ── 5. Insertion dans l'historique ──────────────────────────────────────
+#     try:
+#         historique = StarlinkDeclarationHistorique.objects.create(
+#             declaration_id=declaration,
+#             statut_id=statut,
+#             user_id=user_instance,
+#             commentaire=commentaire,
+#         )
+#         print(f"✅ Historique créé : {historique.id}")
+#     except Exception as e:
+#         return Response(
+#             {"error": f"Erreur lors de la création de l'historique : {e}"},
+#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#         )
+
+#     # ── 6. Mise à jour du statut de la déclaration ──────────────────────────
+#     declaration.declaration_statut_id = statut
+
+#     date_cloture = data.get('date_cloture')
+#     if date_cloture:
+#         declaration.date_cloture = date_cloture
+
+#     service_id = data.get('service_id')
+#     if service_id:
+#         try:
+#             declaration.service_id_id = int(service_id)
+#         except (TypeError, ValueError):
+#             pass
+
+#     declaration.save()
+#     print(f"✅ Déclaration {declaration.id} mise à jour -> statut {statut_id}")
+
+#     # ── 7. Traitement des fichiers joints (optionnel) ──────────────────────
+#     uploaded_images = request.FILES.getlist('image')
+#     images_created = []
+#     if uploaded_images:
+#         for image_file in uploaded_images:
+#             try:
+#                 img = StarlinkDeclarationImages.objects.create(
+#                     declaration_id=declaration,
+#                     image=image_file,
+#                 )
+#                 images_created.append(img.id)
+#                 print(f"✅ Image {image_file.name} ajoutée")
+#             except Exception as e:
+#                 print(f"❌ Erreur image {image_file.name}: {e}")
+
+#     # ── 8. Envoi d'email uniquement si statut == 7 (Réassigné) ─────────────
+#     email_sent = False
+#     if int(statut_id) == STATUT_ID_EMAIL_TRIGGER:
+#         try:
+#             emailClient = declaration.user_id
+#             clientEmail = emailClient.email_pro if emailClient else None
+#             clientNom = emailClient.nom if emailClient else None
+
+#             NUMERO_TICKET = f"#{declaration.id:04d}"
+#             code_declaration = declaration.code_declaration
+#             type_demande = (
+#                 declaration.declaration_type_id.description
+#                 if declaration.declaration_type_id else None
+#             )
+#             object_email = type_demande or f"Ticket {NUMERO_TICKET}"
+
+#             tous_emails = [
+#                 'christa@mediabox.bi',
+#             ]
+
+#             for email in tous_emails:
+#                 context = {
+#                     'SUBJECT': f"Réassignation - {object_email}",
+#                     'EMAIL': email,
+#                     'SUJET_TICKET': object_email,
+#                     'CODE_DECLARATION': code_declaration,
+#                     'CC': [],
+#                     'CONTACT': "(+257) 76 126 000",
+#                     'STATUS': statut.description,
+#                     'PRENOM_CLIENT': clientNom,
+#                     'TYPE_DEMANDE': type_demande,
+#                     'EMAIL_CLIENT': clientEmail,
+#                     'DATE_CREATION': declaration.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+#                     'NUMERO_TICKET': NUMERO_TICKET,
+#                     'DESCRIPTION': declaration.commentaire,
+#                     'SOLUTION': commentaire,
+#                     'TEMPLATE': "starlink_declaration_reponse_reassignation_ticket.html",
+#                     'YEAR': timezone.now().year,
+#                 }
+#                 try:
+#                     send_email_auto(context)
+#                     email_sent = True
+#                 except Exception as e:
+#                     print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+#         except Exception as e:
+#             print(f"[ERREUR PREPARATION EMAIL] {e}")
+
+#     # ── 9. Réponse ────────────────────────────────────────────────────────
+#     return Response(
+#         {
+#             "success": True,
+#             "declaration_id": declaration.id,
+#             "nouveau_statut": statut.description,
+#             "historique_id": historique.id,
+#             "images_ajoutees": images_created,
+#             "email_envoye": email_sent,
+#         },
+#         status=status.HTTP_200_OK
+#     )

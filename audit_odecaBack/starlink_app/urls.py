@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
+from starlink_app.modules.starlink_contact_sens.views import StarlinkContactSensAPIView
 from starlink_app.modules.starlink_installation_equipement_kit.views import starlink_installation_equipement_kitAPIView
 from starlink_app.modules.starlink_installation_raison_instalation_partielle.views import starlink_installation_raison_instalation_partielleAPIView
 from starlink_app.modules.starlink_installation_raisons_insta_partielle.views import StarlinkInstallationRaisonsInstaPartielleAPIView
@@ -82,6 +83,10 @@ from .modules.starlink_declaration_categorie.views import StarlinkDeclarationCat
 from .modules.starlink_declaration_statut.views import StarlinkDeclarationStatutAPIView
 from .modules.starlink_declaration.views import *
 from .modules.starlink_declaration_reponse.views import StarlinkDeclarationReponseAPIView
+from .modules.starlink_declaration_service.views import StarlinkDeclarationServiceAPIView
+from .modules.starlink_declaration_images.views import StarlinkDeclarationImagesAPIView
+from .modules.starlink_declaration_sites.views import StarlinkDeclarationSitesAPIView
+from .modules.starlink_declaration_historique.views import StarlinkDeclarationHistoriqueAPIView
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
@@ -112,6 +117,7 @@ from starlink_app.modules.starlink_faq_infos.views import StarlinkFaqInfosAPIVie
 from starlink_app.modules.starlink_contrat_documents.views import *
 from starlink_app.modules.starlink_contrat_kits.views import starlink_contrat_kitsAPIView
 from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
+from starlink_app.modules.starlink_type_canal.views import *
 
 from starlink_app.modules.starlink.starlink_api import *
 
@@ -153,6 +159,7 @@ router.register("starlink_facture_type", starlink_facture_typeAPIView)
 router.register("starlink_facture_statut", starlink_facture_statutAPIView)
 router.register("starlink_facture", starlink_factureAPIView)
 
+router.register("starlink_type_canal", starlink_type_canalAPIView)
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)
 router.register("starlink_kit_contenu_box", starlink_kit_contenu_boxAPIView)
@@ -210,6 +217,10 @@ router.register("starlink_declaration_categorie", StarlinkDeclarationCategorieAP
 router.register("starlink_declaration_statut", StarlinkDeclarationStatutAPIView)
 router.register("starlink_declaration", StarlinkDeclarationAPIView)
 router.register("starlink_declaration_reponse", StarlinkDeclarationReponseAPIView)
+router.register("starlink_declaration_service", StarlinkDeclarationServiceAPIView)
+router.register("starlink_declaration_images", StarlinkDeclarationImagesAPIView)
+router.register("starlink_declaration_sites", StarlinkDeclarationSitesAPIView)
+router.register("starlink_declaration_historique", StarlinkDeclarationHistoriqueAPIView)
 router.register("starlink_installation_image_kit", starlink_installation_image_kitAPIView)
 router.register("starlink_installation_technicien", starlink_installation_technicienAPIView)
 router.register("starlink_installation_validation_kit", starlink_installation_validation_kitAPIView)
@@ -221,8 +232,11 @@ router.register("starlink_audit_log", AuditLogViewSet, basename="starlink_audit_
 router.register("starlink_faq_type_question", StarlinkFaqTypeQuestionAPIView, basename="starlink_faq_type_question")
 router.register("starlink_faq_infos", StarlinkFaqInfosAPIView, basename="starlink_faq_infos")
 
+router.register("starlink_contact_sens", StarlinkContactSensAPIView, basename="starlink_contact_sens")
+
 
 urlpatterns = [
+    path('all-document-starlink-client/',all_document_starlink_client, name='all_document_starlink_client'),
     # path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
