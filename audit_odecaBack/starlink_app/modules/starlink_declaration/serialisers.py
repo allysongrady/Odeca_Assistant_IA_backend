@@ -755,7 +755,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 try:
                     StarlinkDeclarationSites.objects.create(
                         declaration_id=reponse,
-                        site_id=int(site_id)
+                        site_id_id=int(site_id)
                     )
                     print(f"✅ Site {site_id} ajouté")
                 except Exception as e:
