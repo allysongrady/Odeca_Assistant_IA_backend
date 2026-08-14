@@ -171,6 +171,16 @@ class StarlinkClientAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'type_client',
         'nature_client_id',
         'referral_source_id',
+        'province_id',
+        'commune_id',
+        'commune_id.PROVINCE_ID',
+        'zone_id',
+        'zone_id.COMMUNE_ID',
+        'zone_id.COMMUNE_ID.PROVINCE_ID',
+        'colline_id',
+        'colline_id.ZONE_ID',
+        'colline_id.ZONE_ID.COMMUNE_ID',
+        'colline_id.ZONE_ID.COMMUNE_ID.PROVINCE_ID',
     ]
 
     def get_serializer_class(self):

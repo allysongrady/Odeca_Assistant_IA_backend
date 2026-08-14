@@ -364,14 +364,198 @@ def test_email_template(request):
 #  @api_view(['POST'])   
 #  def insert_declaration_tickets(request):
 #      """
-#      avant dinser on recuperer le statut dans la tb declaration, (c la id de la tabl et le statut, on ajoute dans la tb historique, puis on retourne dans la tb declaration, on met a jour la colonne statut)
+#      avant dinser on recuperer le statut dans la tb starlink_declaration, (c la id de la tabl et le statut, on ajoute dans la tb starlink_declaration_historique, puis on retourne dans la tb starlink_declaration, on met a jour la colonne statut)
      
 #      a chak fois quon chance le statut on envois un email saut pour le statut 7
      
-#      NB: on peut uploader de document, si on les envois on inser dans s. declaration image
+#      NB: on peut uploader de document, si on les envois on inser dans  starlink_declaration_images
      
 #      insertion dans declaration_historique, puis on change le statut (
 #         dans la tb declaration je change le statut a 2 
 #      )
 #      """
-    
+
+from rest_framework.decorators import api_view, parser_classes
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.response import Response
+from rest_framework import status
+from django.utils import timezone
+from django.shortcuts import get_object_or_404
+
+from .models import StarlinkDeclaration
+from ..starlink_declaration_historique.models import StarlinkDeclarationHistorique
+from ..starlink_declaration_images.models import StarlinkDeclarationImages
+from ..starlink_declaration_statut.models import StarlinkDeclarationStatut
+from gestionUtilisateur.modules.admin_user.models import admin_user_new
+from other_modules.email_config import *
+
+# ID du statut qui déclenche l'envoi d'email (Réassigné, selon votre code précédent)
+STATUT_ID_EMAIL_TRIGGER = 7
+
+
+# @api_view(['POST'])
+# @parser_classes([MultiPartParser, FormParser, JSONParser])
+# def insert_declaration_tickets(request):
+#     """
+#     Workflow de traitement d'un ticket (déclaration) :
+
+#     1. Récupère la déclaration concernée (declaration_id).
+#     2. Insère une entrée dans starlink_declaration_historique
+#        (statut_id, user_id, commentaire, date_insertion auto).
+#     3. Met à jour le statut de la déclaration dans starlink_declaration
+#        (declaration_statut_id), ainsi que date_cloture (si clôture) et
+#        service_id (si réassignation).
+#     4. Si des fichiers sont envoyés, les insère dans starlink_declaration_images.
+#     5. Envoie un email uniquement si le nouveau statut == 7 (Réassigné).
+
+#     Payload attendu (multipart/form-data OU JSON) :
+#         declaration_id      (int, requis)
+#         statut_id           (int, requis)          -> nouveau statut
+#         user_id             (int, requis)          -> qui traite
+#         commentaire         (str, optionnel/obligatoire selon statut)
+#         date_cloture        (str ISO, optionnel)    -> si clôture
+#         service_id          (int, optionnel)        -> si réassignation
+#         image               (file, optionnel, multiple: image_0, image_1... 
+#                               ou plusieurs champs 'image' dans FormData)
+#     """
+
+#     data = request.data
+
+#     # ── 1. Validation des champs obligatoires ──────────────────────────────
+#     declaration_id = data.get('declaration_id')
+#     statut_id = data.get('statut_id')
+#     user_id = data.get('user_id')
+
+#     if not declaration_id:
+#         return Response(
+#             {"error": "declaration_id est requis"},
+#             status=status.HTTP_400_BAD_REQUEST
+#         )
+#     if not statut_id:
+#         return Response(
+#             {"error": "statut_id est requis"},
+#             status=status.HTTP_400_BAD_REQUEST
+#         )
+
+#     # ── 2. Récupération de la déclaration ───────────────────────────────────
+#     declaration = get_object_or_404(StarlinkDeclaration, pk=declaration_id)
+
+#     # ── 3. Récupération du statut (validation qu'il existe) ────────────────
+#     statut = get_object_or_404(StarlinkDeclarationStatut, pk=statut_id)
+
+#     # ── 4. Récupération de l'utilisateur (optionnel mais recommandé) ───────
+#     user_instance = None
+#     if user_id:
+#         try:
+#             user_instance = admin_user_new.objects.get(pk=user_id)
+#         except admin_user_new.DoesNotExist:
+#             user_instance = None
+
+#     commentaire = data.get('commentaire')
+
+#     # ── 5. Insertion dans l'historique ──────────────────────────────────────
+#     try:
+#         historique = StarlinkDeclarationHistorique.objects.create(
+#             declaration_id=declaration,
+#             statut_id=statut,
+#             user_id=user_instance,
+#             commentaire=commentaire,
+#         )
+#         print(f"✅ Historique créé : {historique.id}")
+#     except Exception as e:
+#         return Response(
+#             {"error": f"Erreur lors de la création de l'historique : {e}"},
+#             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#         )
+
+#     # ── 6. Mise à jour du statut de la déclaration ──────────────────────────
+#     declaration.declaration_statut_id = statut
+
+#     date_cloture = data.get('date_cloture')
+#     if date_cloture:
+#         declaration.date_cloture = date_cloture
+
+#     service_id = data.get('service_id')
+#     if service_id:
+#         try:
+#             declaration.service_id_id = int(service_id)
+#         except (TypeError, ValueError):
+#             pass
+
+#     declaration.save()
+#     print(f"✅ Déclaration {declaration.id} mise à jour -> statut {statut_id}")
+
+#     # ── 7. Traitement des fichiers joints (optionnel) ──────────────────────
+#     uploaded_images = request.FILES.getlist('image')
+#     images_created = []
+#     if uploaded_images:
+#         for image_file in uploaded_images:
+#             try:
+#                 img = StarlinkDeclarationImages.objects.create(
+#                     declaration_id=declaration,
+#                     image=image_file,
+#                 )
+#                 images_created.append(img.id)
+#                 print(f"✅ Image {image_file.name} ajoutée")
+#             except Exception as e:
+#                 print(f"❌ Erreur image {image_file.name}: {e}")
+
+#     # ── 8. Envoi d'email uniquement si statut == 7 (Réassigné) ─────────────
+#     email_sent = False
+#     if int(statut_id) == STATUT_ID_EMAIL_TRIGGER:
+#         try:
+#             emailClient = declaration.user_id
+#             clientEmail = emailClient.email_pro if emailClient else None
+#             clientNom = emailClient.nom if emailClient else None
+
+#             NUMERO_TICKET = f"#{declaration.id:04d}"
+#             code_declaration = declaration.code_declaration
+#             type_demande = (
+#                 declaration.declaration_type_id.description
+#                 if declaration.declaration_type_id else None
+#             )
+#             object_email = type_demande or f"Ticket {NUMERO_TICKET}"
+
+#             tous_emails = [
+#                 'christa@mediabox.bi',
+#             ]
+
+#             for email in tous_emails:
+#                 context = {
+#                     'SUBJECT': f"Réassignation - {object_email}",
+#                     'EMAIL': email,
+#                     'SUJET_TICKET': object_email,
+#                     'CODE_DECLARATION': code_declaration,
+#                     'CC': [],
+#                     'CONTACT': "(+257) 76 126 000",
+#                     'STATUS': statut.description,
+#                     'PRENOM_CLIENT': clientNom,
+#                     'TYPE_DEMANDE': type_demande,
+#                     'EMAIL_CLIENT': clientEmail,
+#                     'DATE_CREATION': declaration.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+#                     'NUMERO_TICKET': NUMERO_TICKET,
+#                     'DESCRIPTION': declaration.commentaire,
+#                     'SOLUTION': commentaire,
+#                     'TEMPLATE': "starlink_declaration_reponse_reassignation_ticket.html",
+#                     'YEAR': timezone.now().year,
+#                 }
+#                 try:
+#                     send_email_auto(context)
+#                     email_sent = True
+#                 except Exception as e:
+#                     print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+#         except Exception as e:
+#             print(f"[ERREUR PREPARATION EMAIL] {e}")
+
+#     # ── 9. Réponse ────────────────────────────────────────────────────────
+#     return Response(
+#         {
+#             "success": True,
+#             "declaration_id": declaration.id,
+#             "nouveau_statut": statut.description,
+#             "historique_id": historique.id,
+#             "images_ajoutees": images_created,
+#             "email_envoye": email_sent,
+#         },
+#         status=status.HTTP_200_OK
+#     )
