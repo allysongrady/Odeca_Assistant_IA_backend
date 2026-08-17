@@ -398,6 +398,15 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         offset = (page_number - 1) * page_size
         page_items = list(queryset[offset:offset + page_size])
 
+        _debug = {
+            'count': count,
+            'page_size': page_size,
+            'page_number': page_number,
+            'offset': offset,
+            'page_items_count': len(page_items),
+            'queryset_sql': str(queryset.query),
+        }
+
         try:
             serializer = StarlinkDeclarationListSerializer(
                 page_items,
@@ -405,11 +414,16 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 context=self.get_serializer_context(),
             )
             results = serializer.data
+            _debug['serializer_error'] = None
         except Exception as e:
             import traceback
             tb = traceback.format_exc()
             logger.error(f"[starlink_declaration] Serialization error: {e}", exc_info=True)
-            results = [{'_debug_error': str(e), '_debug_traceback': tb, '_debug_page_items_count': len(page_items)}]
+            results = []
+            _debug['serializer_error'] = str(e)
+            _debug['serializer_traceback'] = tb
+
+        _debug['results_count'] = len(results)
 
         def build_page_url(target_page):
             query_params = request.query_params.copy()
@@ -420,12 +434,14 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         next_url = build_page_url(page_number + 1) if offset + page_size < count else None
         previous_url = build_page_url(page_number - 1) if page_number > 1 else None
 
-        return Response({
+        response_data = {
             'count': count,
             'next': next_url,
             'previous': previous_url,
             'results': results,
-        })
+            '_debug': _debug,
+        }
+        return Response(response_data)
 
     def get_queryset(self):
         queryset = super().get_queryset()
