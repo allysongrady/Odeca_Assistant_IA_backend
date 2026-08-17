@@ -409,9 +409,9 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
     commune_id = communesSerializers(read_only=True)
     zone_id = zonesSerializers(read_only=True)
     colline_id = collinesSerializers(read_only=True)
-    sens_id = J_StarlinkContactSensSerializer(read_only=True)
-    canal_id = I_StarlinkCanauxSerializer(read_only=True)
     referral_source_id = I_StarlinkCanauxSerializer(read_only=True)
+    sens_id = serializers.SerializerMethodField()
+    canal_id = serializers.SerializerMethodField()
 
     class Meta:
         model = StarlinkClient
@@ -424,10 +424,28 @@ class J_StarlinkClientSerializer(FlexFieldsModelSerializer):
             'commune_id': communesSerializers,
             'zone_id': zonesSerializers,
             'colline_id': collinesSerializers,
-            'sens_id': J_StarlinkContactSensSerializer,
-            'canal_id': I_StarlinkCanauxSerializer,
             'referral_source_id': I_StarlinkCanauxSerializer,
         }
+
+    def get_sens_id(self, obj):
+        if not obj.sens_id:
+            return None
+        try:
+            from starlink_app.modules.starlink_contact_sens.models import starlink_contact_sens
+            instance = starlink_contact_sens.objects.get(pk=obj.sens_id)
+            return J_StarlinkContactSensSerializer(instance).data
+        except Exception:
+            return None
+
+    def get_canal_id(self, obj):
+        if not obj.canal_id:
+            return None
+        try:
+            from starlink_app.modules.starlink_canaux.models import StarlinkCanaux
+            instance = StarlinkCanaux.objects.get(pk=obj.canal_id)
+            return I_StarlinkCanauxSerializer(instance).data
+        except Exception:
+            return None
 
 
 def _generate_unique_nif():
@@ -479,7 +497,12 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         ]
         extra_kwargs = {
             'id': {'read_only': True},
-            'nif': {'required': False, 'allow_null': True, 'allow_blank': True},
+            'nif': {
+                'required': False,
+                'allow_null': True,
+                'allow_blank': True,
+                'validators': [],
+            },
             'telephone': {'required': False, 'allow_null': True, 'allow_blank': True},
             'email': {'required': False, 'allow_null': True, 'allow_blank': True},
             'creer_par': {'required': False, 'allow_null': True},

@@ -90,6 +90,24 @@ def save_declaration_file(uploaded_file, code_declaration):
     }
 
 
+def validate_ticket_attachment(uploaded_file):
+    allowed_extensions = {
+        '.pdf',
+        '.jpg',
+        '.jpeg',
+        '.png',
+        '.gif',
+        '.webp',
+        '.bmp',
+    }
+    ext = os.path.splitext(uploaded_file.name)[1].lower()
+    if ext not in allowed_extensions:
+        raise serializers.ValidationError(
+            "Format non autorise. Envoyez un PDF ou une image."
+        )
+    return uploaded_file
+
+
 class AdminUserSimpleSerializer(serializers.ModelSerializer):
     """Serializer complet pour afficher toutes les infos de l'utilisateur"""
     class Meta:
@@ -164,6 +182,42 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
         images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
         return I_StarlinkDeclarationImagesSerializer(images, many=True).data
            
+
+
+class StarlinkDeclarationListSerializer(serializers.ModelSerializer):
+    declaration_type_id = J_StarlinkDeclarationTypeSerializer(read_only=True)
+    declaration_statut_id = J_StarlinkDeclarationStatutSerializer(read_only=True)
+    user_id = J_AdminUserSerializer2(read_only=True)
+    created_by = AdminUserSimpleSerializer(read_only=True)
+    kit_id = KitWithClientSerializer(read_only=True)
+    service_id = J_StarlinkDeclarationServiceSerializer(read_only=True)
+    nombre_reponses = serializers.SerializerMethodField()
+    declaration_images = serializers.SerializerMethodField()
+    declaration_sites = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StarlinkDeclaration
+        fields = '__all__'
+
+    def get_nombre_reponses(self, obj):
+        return obj.reponses.count()
+
+    def get_declaration_sites(self, obj):
+        sites = StarlinkDeclarationSites.objects.filter(declaration_id=obj.id)
+        return [
+            {
+                'id': item.id,
+                'declaration_id': item.declaration_id_id,
+                'site_id': item.site_id_id if getattr(item, 'site_id_id', None) is not None else None,
+            }
+            for item in sites
+        ]
+
+    def get_declaration_images(self, obj):
+        from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
+
+        images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
+        return I_StarlinkDeclarationImagesSerializer(images, many=True).data
 
 
 # class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
@@ -689,7 +743,12 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
 class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""
     # Champ virtuel pour recevoir le fichier uploadé (non stocké en DB)
-    docu_file = serializers.FileField(write_only=True, required=False, allow_null=True)
+    docu_file = serializers.FileField(
+        write_only=True,
+        required=False,
+        allow_null=True,
+        validators=[validate_ticket_attachment],
+    )
 
     # ✅ Champs virtuels pour les sites et images (many=True car FormData envoie plusieurs valeurs)
     declaration_site = serializers.ListField(
@@ -698,7 +757,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         required=False,
     )
     declaration_image = serializers.ListField(
-        child=serializers.ImageField(),
+        child=serializers.FileField(validators=[validate_ticket_attachment]),
         write_only=True,
         required=False,
     )
@@ -873,5 +932,6 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             code = instance.code_declaration or generate_code_declaration(
                 instance.declaration_type_id.pk
             )
-            validated_data['docu_path'] = save_declaration_file(uploaded_file, code)
+            attachment_data = save_declaration_file(uploaded_file, code)
+            validated_data['docu_path'] = attachment_data["relative_path"]
         return super().update(instance, validated_data)
