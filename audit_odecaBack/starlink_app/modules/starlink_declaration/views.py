@@ -368,6 +368,9 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return self.serializer_class_write
 
     def list(self, request, *args, **kwargs):
+        import logging
+        logger = logging.getLogger(__name__)
+
         queryset = self.filter_queryset(self.get_queryset())
 
         no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
@@ -395,11 +398,16 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         offset = (page_number - 1) * page_size
         page_items = list(queryset[offset:offset + page_size])
 
-        serializer = StarlinkDeclarationListSerializer(
-            page_items,
-            many=True,
-            context=self.get_serializer_context(),
-        )
+        try:
+            serializer = StarlinkDeclarationListSerializer(
+                page_items,
+                many=True,
+                context=self.get_serializer_context(),
+            )
+            results = serializer.data
+        except Exception as e:
+            logger.error(f"[starlink_declaration] Serialization error: {e}", exc_info=True)
+            results = []
 
         def build_page_url(target_page):
             query_params = request.query_params.copy()
@@ -414,7 +422,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             'count': count,
             'next': next_url,
             'previous': previous_url,
-            'results': serializer.data,
+            'results': results,
         })
 
     def get_queryset(self):
