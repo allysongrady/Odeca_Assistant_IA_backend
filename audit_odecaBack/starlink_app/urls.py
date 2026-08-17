@@ -118,6 +118,8 @@ from starlink_app.modules.starlink_contrat_documents.views import *
 from starlink_app.modules.starlink_contrat_kits.views import starlink_contrat_kitsAPIView
 from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
 from starlink_app.modules.starlink_type_canal.views import *
+from starlink_app.modules.starlink_type_recouvrement.views import StarlinkTypeRecouvrementAPIView
+from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvrementAPIView
 
 from starlink_app.modules.starlink.starlink_api import *
 
@@ -231,6 +233,8 @@ router.register("starlink_ancien_client_spidernet_frauduleux", StarlinkAncienCli
 router.register("starlink_audit_log", AuditLogViewSet, basename="starlink_audit_log")
 router.register("starlink_faq_type_question", StarlinkFaqTypeQuestionAPIView, basename="starlink_faq_type_question")
 router.register("starlink_faq_infos", StarlinkFaqInfosAPIView, basename="starlink_faq_infos")
+router.register("starlink_type_recouvrement", StarlinkTypeRecouvrementAPIView, basename="starlink_type_recouvrement")
+router.register("starlink_recouvrement", StarlinkRecouvrementAPIView, basename="starlink_recouvrement")
 
 router.register("starlink_contact_sens", StarlinkContactSensAPIView, basename="starlink_contact_sens")
 
