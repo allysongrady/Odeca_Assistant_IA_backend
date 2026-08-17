@@ -406,8 +406,10 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
             results = serializer.data
         except Exception as e:
+            import traceback
+            tb = traceback.format_exc()
             logger.error(f"[starlink_declaration] Serialization error: {e}", exc_info=True)
-            results = []
+            results = [{'_debug_error': str(e), '_debug_traceback': tb, '_debug_page_items_count': len(page_items)}]
 
         def build_page_url(target_page):
             query_params = request.query_params.copy()
