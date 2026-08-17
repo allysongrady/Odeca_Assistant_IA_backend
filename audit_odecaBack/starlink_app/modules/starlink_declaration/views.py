@@ -368,10 +368,6 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return self.serializer_class_write
 
     def list(self, request, *args, **kwargs):
-        import logging
-        from django.db import connection
-        logger = logging.getLogger(__name__)
-
         queryset = self.filter_queryset(self.get_queryset())
 
         no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
@@ -395,55 +391,16 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         page_size = max(page_size, 1)
         page_number = max(page_number, 1)
-        offset = (page_number - 1) * page_size
-
-        _debug = {}
-
         count = queryset.count()
-        _debug['count'] = count
-
-        qs_sql = str(queryset.query)
-        _debug['queryset_sql'] = qs_sql
-
+        offset = (page_number - 1) * page_size
         page_items = list(queryset[offset:offset + page_size])
-        _debug['page_items_count'] = len(page_items)
 
-        if len(page_items) == 0 and count > 0:
-            raw_qs = list(queryset[:page_size])
-            _debug['raw_qs_count'] = len(raw_qs)
-
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute(qs_sql + ' LIMIT %s OFFSET %s', [page_size, offset])
-                    cols = [col[0] for col in cursor.description]
-                    rows = cursor.fetchall()
-                    _debug['raw_sql_count'] = len(rows)
-                    _debug['raw_sql_cols'] = cols[:5]
-            except Exception as ex:
-                _debug['raw_sql_error'] = str(ex)
-
-            _debug['qs_clone_sql'] = str(queryset.model.objects.all().query)
-
-        try:
-            serializer = StarlinkDeclarationListSerializer(
-                page_items,
-                many=True,
-                context=self.get_serializer_context(),
-            )
-            results = serializer.data
-            _debug['serializer_error'] = None
-        except Exception as e:
-            import traceback
-            tb = traceback.format_exc()
-            logger.error(f"[starlink_declaration] Serialization error: {e}", exc_info=True)
-            results = []
-            _debug['serializer_error'] = str(e)
-            _debug['serializer_traceback'] = tb
-
-        _debug['results_count'] = len(results)
-        _debug['page_size'] = page_size
-        _debug['page_number'] = page_number
-        _debug['offset'] = offset
+        serializer = StarlinkDeclarationListSerializer(
+            page_items,
+            many=True,
+            context=self.get_serializer_context(),
+        )
+        results = serializer.data
 
         def build_page_url(target_page):
             query_params = request.query_params.copy()
@@ -454,14 +411,12 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         next_url = build_page_url(page_number + 1) if offset + page_size < count else None
         previous_url = build_page_url(page_number - 1) if page_number > 1 else None
 
-        response_data = {
+        return Response({
             'count': count,
             'next': next_url,
             'previous': previous_url,
             'results': results,
-            '_debug': _debug,
-        }
-        return Response(response_data)
+        })
 
     def get_queryset(self):
         queryset = super().get_queryset()

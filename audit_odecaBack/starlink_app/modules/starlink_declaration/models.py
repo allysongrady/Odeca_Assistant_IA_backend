@@ -10,21 +10,24 @@ class StarlinkDeclaration(models.Model):
     declaration_type_id = models.ForeignKey(
         StarlinkDeclarationType,
         on_delete=models.DO_NOTHING,
-        null=False,
+        null=True,
+        blank=True,
         db_column='declaration_type_id',
         related_name='declarations'
     )
     service_id = models.ForeignKey(
         StarlinkDeclarationService,
         on_delete=models.DO_NOTHING,
-        null=False,
+        null=True,
+        blank=True,
         db_column='service_id',
     )
     sujet = models.TextField(null=False)
     declaration_statut_id = models.ForeignKey(
         StarlinkDeclarationStatut,
         on_delete=models.DO_NOTHING,
-        null=False,
+        null=True,
+        blank=True,
         db_column='declaration_statut_id',
         related_name='declarations'
     )
