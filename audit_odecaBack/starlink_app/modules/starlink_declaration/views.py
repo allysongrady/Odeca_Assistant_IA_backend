@@ -6,6 +6,7 @@ from django_filters.filters import BaseInFilter, NumberFilter  # Ajoutez cette l
 from django.db.models import Q, Count
 from rest_framework.filters import OrderingFilter
 from django.utils.dateparse import parse_date
+from rest_framework.response import Response
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
 from ..starlink_client.models import StarlinkClient
@@ -77,9 +78,8 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         help_text="Recherche par description du statut"
     )
     
-    declaration_statut_id = NumberInFilter(
-        field_name='declaration_statut_id',
-        lookup_expr='in',
+    declaration_statut_id = filters.CharFilter(
+        method='filter_declaration_statut_id',
         help_text="Filtrer par ID du statut (ex: ?declaration_statut_id=1,2)"
     )
     en_interne = filters.NumberFilter(
@@ -225,6 +225,25 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             return queryset.filter(query).distinct()
         return queryset
 
+    def filter_declaration_statut_id(self, queryset, name, value):
+        if not value:
+            return queryset
+
+        statut_ids = []
+        for item in str(value).split(','):
+            item = item.strip()
+            if not item:
+                continue
+            try:
+                statut_ids.append(int(item))
+            except ValueError:
+                return queryset.none()
+
+        if not statut_ids:
+            return queryset
+
+        return queryset.filter(declaration_statut_id_id__in=statut_ids)
+
     class Meta:
         model = StarlinkDeclaration
         fields = [
@@ -343,6 +362,48 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         if self.action in ['list', 'retrieve']:
             return self.serializer_class_read
         return self.serializer_class_write
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+
+        no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
+        if no_pagination:
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+
+        try:
+            page_size = int(request.query_params.get('page_size', 5))
+        except (TypeError, ValueError):
+            page_size = 5
+
+        try:
+            page_number = int(request.query_params.get('page', 1))
+        except (TypeError, ValueError):
+            page_number = 1
+
+        page_size = max(page_size, 1)
+        page_number = max(page_number, 1)
+        count = queryset.count()
+        offset = (page_number - 1) * page_size
+        page_items = list(queryset[offset:offset + page_size])
+
+        serializer = self.get_serializer(page_items, many=True)
+
+        def build_page_url(target_page):
+            query_params = request.query_params.copy()
+            query_params['page'] = target_page
+            query_params['page_size'] = page_size
+            return request.build_absolute_uri(f"{request.path}?{query_params.urlencode()}")
+
+        next_url = build_page_url(page_number + 1) if offset + page_size < count else None
+        previous_url = build_page_url(page_number - 1) if page_number > 1 else None
+
+        return Response({
+            'count': count,
+            'next': next_url,
+            'previous': previous_url,
+            'results': serializer.data,
+        })
 
     def get_queryset(self):
         queryset = super().get_queryset()
