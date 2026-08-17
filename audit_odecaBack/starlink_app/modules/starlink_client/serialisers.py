@@ -479,7 +479,12 @@ class I_StarlinkClientSerializer(serializers.ModelSerializer):
         ]
         extra_kwargs = {
             'id': {'read_only': True},
-            'nif': {'required': False, 'allow_null': True, 'allow_blank': True},
+            'nif': {
+                'required': False,
+                'allow_null': True,
+                'allow_blank': True,
+                'validators': [],
+            },
             'telephone': {'required': False, 'allow_null': True, 'allow_blank': True},
             'email': {'required': False, 'allow_null': True, 'allow_blank': True},
             'creer_par': {'required': False, 'allow_null': True},

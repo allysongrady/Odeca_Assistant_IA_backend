@@ -79,6 +79,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
     
     declaration_statut_id = NumberInFilter(
         field_name='declaration_statut_id',
+        lookup_expr='in',
         help_text="Filtrer par ID du statut (ex: ?declaration_statut_id=1,2)"
     )
     en_interne = filters.NumberFilter(
