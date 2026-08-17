@@ -184,6 +184,42 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
            
 
 
+class StarlinkDeclarationListSerializer(serializers.ModelSerializer):
+    declaration_type_id = J_StarlinkDeclarationTypeSerializer(read_only=True)
+    declaration_statut_id = J_StarlinkDeclarationStatutSerializer(read_only=True)
+    user_id = J_AdminUserSerializer2(read_only=True)
+    created_by = AdminUserSimpleSerializer(read_only=True)
+    kit_id = KitWithClientSerializer(read_only=True)
+    service_id = J_StarlinkDeclarationServiceSerializer(read_only=True)
+    nombre_reponses = serializers.SerializerMethodField()
+    declaration_images = serializers.SerializerMethodField()
+    declaration_sites = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StarlinkDeclaration
+        fields = '__all__'
+
+    def get_nombre_reponses(self, obj):
+        return obj.reponses.count()
+
+    def get_declaration_sites(self, obj):
+        sites = StarlinkDeclarationSites.objects.filter(declaration_id=obj.id)
+        return [
+            {
+                'id': item.id,
+                'declaration_id': item.declaration_id_id,
+                'site_id': item.site_id_id if getattr(item, 'site_id_id', None) is not None else None,
+            }
+            for item in sites
+        ]
+
+    def get_declaration_images(self, obj):
+        from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
+
+        images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
+        return I_StarlinkDeclarationImagesSerializer(images, many=True).data
+
+
 # class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 #     """Serializer pour la création/modification"""
 #     # Champ virtuel pour recevoir le fichier uploadé (non stocké en DB)

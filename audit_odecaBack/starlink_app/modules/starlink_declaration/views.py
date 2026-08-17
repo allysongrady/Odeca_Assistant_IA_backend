@@ -8,7 +8,11 @@ from rest_framework.filters import OrderingFilter
 from django.utils.dateparse import parse_date
 from rest_framework.response import Response
 from .models import StarlinkDeclaration
-from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
+from .serialisers import (
+    J_StarlinkDeclarationSerializer,
+    I_StarlinkDeclarationSerializer,
+    StarlinkDeclarationListSerializer,
+)
 from ..starlink_client.models import StarlinkClient
 
 class NumberInFilter(BaseInFilter, NumberFilter):
@@ -368,7 +372,11 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         no_pagination = request.query_params.get('no_pagination', 'false').lower() == 'true'
         if no_pagination:
-            serializer = self.get_serializer(queryset, many=True)
+            serializer = StarlinkDeclarationListSerializer(
+                queryset,
+                many=True,
+                context=self.get_serializer_context(),
+            )
             return Response(serializer.data)
 
         try:
@@ -387,7 +395,11 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         offset = (page_number - 1) * page_size
         page_items = list(queryset[offset:offset + page_size])
 
-        serializer = self.get_serializer(page_items, many=True)
+        serializer = StarlinkDeclarationListSerializer(
+            page_items,
+            many=True,
+            context=self.get_serializer_context(),
+        )
 
         def build_page_url(target_page):
             query_params = request.query_params.copy()
