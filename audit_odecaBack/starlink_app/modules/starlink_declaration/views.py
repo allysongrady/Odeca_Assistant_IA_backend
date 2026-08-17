@@ -369,6 +369,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     def list(self, request, *args, **kwargs):
         import logging
+        from django.db import connection
         logger = logging.getLogger(__name__)
 
         queryset = self.filter_queryset(self.get_queryset())
@@ -394,18 +395,34 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         page_size = max(page_size, 1)
         page_number = max(page_number, 1)
-        count = queryset.count()
         offset = (page_number - 1) * page_size
-        page_items = list(queryset[offset:offset + page_size])
 
-        _debug = {
-            'count': count,
-            'page_size': page_size,
-            'page_number': page_number,
-            'offset': offset,
-            'page_items_count': len(page_items),
-            'queryset_sql': str(queryset.query),
-        }
+        _debug = {}
+
+        count = queryset.count()
+        _debug['count'] = count
+
+        qs_sql = str(queryset.query)
+        _debug['queryset_sql'] = qs_sql
+
+        page_items = list(queryset[offset:offset + page_size])
+        _debug['page_items_count'] = len(page_items)
+
+        if len(page_items) == 0 and count > 0:
+            raw_qs = list(queryset[:page_size])
+            _debug['raw_qs_count'] = len(raw_qs)
+
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(qs_sql + ' LIMIT %s OFFSET %s', [page_size, offset])
+                    cols = [col[0] for col in cursor.description]
+                    rows = cursor.fetchall()
+                    _debug['raw_sql_count'] = len(rows)
+                    _debug['raw_sql_cols'] = cols[:5]
+            except Exception as ex:
+                _debug['raw_sql_error'] = str(ex)
+
+            _debug['qs_clone_sql'] = str(queryset.model.objects.all().query)
 
         try:
             serializer = StarlinkDeclarationListSerializer(
@@ -424,6 +441,9 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             _debug['serializer_traceback'] = tb
 
         _debug['results_count'] = len(results)
+        _debug['page_size'] = page_size
+        _debug['page_number'] = page_number
+        _debug['offset'] = offset
 
         def build_page_url(target_page):
             query_params = request.query_params.copy()
