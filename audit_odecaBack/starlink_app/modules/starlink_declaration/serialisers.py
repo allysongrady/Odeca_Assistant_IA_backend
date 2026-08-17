@@ -90,6 +90,24 @@ def save_declaration_file(uploaded_file, code_declaration):
     }
 
 
+def validate_ticket_attachment(uploaded_file):
+    allowed_extensions = {
+        '.pdf',
+        '.jpg',
+        '.jpeg',
+        '.png',
+        '.gif',
+        '.webp',
+        '.bmp',
+    }
+    ext = os.path.splitext(uploaded_file.name)[1].lower()
+    if ext not in allowed_extensions:
+        raise serializers.ValidationError(
+            "Format non autorise. Envoyez un PDF ou une image."
+        )
+    return uploaded_file
+
+
 class AdminUserSimpleSerializer(serializers.ModelSerializer):
     """Serializer complet pour afficher toutes les infos de l'utilisateur"""
     class Meta:
@@ -689,7 +707,12 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
 class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
     """Serializer pour la création/modification"""
     # Champ virtuel pour recevoir le fichier uploadé (non stocké en DB)
-    docu_file = serializers.FileField(write_only=True, required=False, allow_null=True)
+    docu_file = serializers.FileField(
+        write_only=True,
+        required=False,
+        allow_null=True,
+        validators=[validate_ticket_attachment],
+    )
 
     # ✅ Champs virtuels pour les sites et images (many=True car FormData envoie plusieurs valeurs)
     declaration_site = serializers.ListField(
@@ -698,7 +721,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
         required=False,
     )
     declaration_image = serializers.ListField(
-        child=serializers.ImageField(),
+        child=serializers.FileField(validators=[validate_ticket_attachment]),
         write_only=True,
         required=False,
     )
@@ -873,5 +896,6 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             code = instance.code_declaration or generate_code_declaration(
                 instance.declaration_type_id.pk
             )
-            validated_data['docu_path'] = save_declaration_file(uploaded_file, code)
+            attachment_data = save_declaration_file(uploaded_file, code)
+            validated_data['docu_path'] = attachment_data["relative_path"]
         return super().update(instance, validated_data)

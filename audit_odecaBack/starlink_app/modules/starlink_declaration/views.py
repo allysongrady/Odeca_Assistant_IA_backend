@@ -4,6 +4,8 @@ from gestionUtilisateur.utils import DynamicExpandMixin
 from django_filters import rest_framework as filters
 from django_filters.filters import BaseInFilter, NumberFilter  # Ajoutez cette ligne
 from django.db.models import Q, Count
+from rest_framework.filters import OrderingFilter
+from django.utils.dateparse import parse_date
 from .models import StarlinkDeclaration
 from .serialisers import J_StarlinkDeclarationSerializer, I_StarlinkDeclarationSerializer
 from ..starlink_client.models import StarlinkClient
@@ -84,6 +86,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
     )
 
     user_id = filters.NumberFilter(help_text="Filtrer par ID de l'utilisateur")
+    created_by = filters.NumberFilter(help_text="Filtrer par ID du createur")
     nom = filters.CharFilter(
         field_name='user_id__nom',
         lookup_expr='icontains',
@@ -121,6 +124,26 @@ class StarlinkDeclarationFilter(filters.FilterSet):
         field_name='user_id__fonction_id',
         help_text="Filtrer par fonction_id de l'utilisateur"
     )
+    created_by_nom = filters.CharFilter(
+        field_name='created_by__nom',
+        lookup_expr='icontains',
+        help_text="Recherche par nom du createur"
+    )
+    created_by_prenom = filters.CharFilter(
+        field_name='created_by__prenom',
+        lookup_expr='icontains',
+        help_text="Recherche par prenom du createur"
+    )
+    created_by_email_pro = filters.CharFilter(
+        field_name='created_by__email_pro',
+        lookup_expr='icontains',
+        help_text="Recherche par email du createur"
+    )
+    created_by_telephone = filters.CharFilter(
+        field_name='created_by__telephone',
+        lookup_expr='icontains',
+        help_text="Recherche par telephone du createur"
+    )
 
     # Filtres de plage
     id_min = filters.NumberFilter(field_name='id', lookup_expr='gte', help_text="ID minimum")
@@ -134,7 +157,7 @@ class StarlinkDeclarationFilter(filters.FilterSet):
 
     def filter_search(self, queryset, name, value):
         if value:
-            return queryset.filter(
+            query = (
                 Q(sujet__icontains=value) |
                 Q(commentaire__icontains=value) |
                 Q(code_declaration__icontains=value) |
@@ -142,14 +165,63 @@ class StarlinkDeclarationFilter(filters.FilterSet):
                 Q(kit_id__code_client__icontains=value) |
                 Q(kit_id__site__icontains=value) |
                 Q(kit_id__service_line__icontains=value) |
+                Q(kit_id__kit_number__icontains=value) |
+                Q(kit_id__device_id__icontains=value) |
+                Q(kit_id__client_id__nom__icontains=value) |
+                Q(kit_id__client_id__telephone__icontains=value) |
+                Q(kit_id__client_id__email__icontains=value) |
+                Q(kit_id__client_id__code__icontains=value) |
+                Q(kit_id__client_id__code_new__icontains=value) |
+                Q(kit_id__client_id__personne_contact__icontains=value) |
+                Q(kit_id__client_id__nif__icontains=value) |
+                Q(kit_id__client_id__adresse__icontains=value) |
                 Q(declaration_type_id__description__icontains=value) |
                 Q(declaration_statut_id__description__icontains=value) |
+                Q(service_id__description__icontains=value) |
                 Q(user_id__nom__icontains=value) |
                 Q(user_id__prenom__icontains=value) |
                 Q(user_id__email_pro__icontains=value) |
                 Q(user_id__log_in__icontains=value) |
-                Q(user_id__telephone__icontains=value)
+                Q(user_id__telephone__icontains=value) |
+                Q(user_id__code_societe__icontains=value) |
+                Q(user_id__client_id__nom__icontains=value) |
+                Q(user_id__client_id__telephone__icontains=value) |
+                Q(user_id__client_id__email__icontains=value) |
+                Q(user_id__client_id__code__icontains=value) |
+                Q(user_id__client_id__code_new__icontains=value) |
+                Q(user_id__client_id__personne_contact__icontains=value) |
+                Q(user_id__client_id__nif__icontains=value) |
+                Q(user_id__client_id__adresse__icontains=value) |
+                Q(created_by__nom__icontains=value) |
+                Q(created_by__prenom__icontains=value) |
+                Q(created_by__email_pro__icontains=value) |
+                Q(created_by__log_in__icontains=value) |
+                Q(created_by__telephone__icontains=value) |
+                Q(created_by__code_societe__icontains=value)
             )
+            if value.isdigit():
+                numeric_value = int(value)
+                query |= (
+                    Q(id=numeric_value) |
+                    Q(declaration_type_id=numeric_value) |
+                    Q(declaration_statut_id=numeric_value) |
+                    Q(service_id=numeric_value) |
+                    Q(user_id=numeric_value) |
+                    Q(created_by=numeric_value) |
+                    Q(kit_id=numeric_value) |
+                    Q(sens_id=numeric_value) |
+                    Q(canal_id=numeric_value) |
+                    Q(en_interne=numeric_value) |
+                    Q(user_id__client_id=numeric_value) |
+                    Q(kit_id__client_id=numeric_value)
+                )
+            date_value = parse_date(value)
+            if date_value:
+                query |= (
+                    Q(date_creation__date=date_value) |
+                    Q(date_ticket=date_value)
+                )
+            return queryset.filter(query).distinct()
         return queryset
 
     class Meta:
@@ -163,6 +235,8 @@ class StarlinkDeclarationFilter(filters.FilterSet):
             'user_id', 'nom', 'prenom', 'email_pro', 'log_in',
             'telephone', 'client_id','created_by',
             'profil_id', 'fonction_id',
+            'created_by_nom', 'created_by_prenom',
+            'created_by_email_pro', 'created_by_telephone',
             'id_min', 'id_max', 'date_creation_min', 'date_creation_max', 'search',
             'kit_id_code_client',
             'kit_id_client_id_code_new',
@@ -177,6 +251,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_read = J_StarlinkDeclarationSerializer
     serializer_class_write = I_StarlinkDeclarationSerializer
     filterset_class = StarlinkDeclarationFilter
+    filter_backends = [filters.DjangoFilterBackend, OrderingFilter]
     search_fields = [
         'sujet', 'commentaire', 'code_declaration', 'docu_path',
         'declaration_type_id__description',
@@ -186,7 +261,27 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'user_id__email_pro',
         'user_id__log_in',
         'user_id__telephone',
-        'service_id__description'
+        'service_id__description',
+        'created_by__nom',
+        'created_by__prenom',
+        'created_by__email_pro',
+        'created_by__log_in',
+        'created_by__telephone',
+        'kit_id__code_client',
+        'kit_id__site',
+        'kit_id__service_line',
+        'kit_id__kit_number',
+        'kit_id__device_id',
+        'kit_id__client_id__nom',
+        'kit_id__client_id__telephone',
+        'kit_id__client_id__email',
+        'kit_id__client_id__code',
+        'kit_id__client_id__code_new',
+        'user_id__client_id__nom',
+        'user_id__client_id__telephone',
+        'user_id__client_id__email',
+        'user_id__client_id__code',
+        'user_id__client_id__code_new',
     ]
     ordering_fields = ['id', 'sujet', 'date_creation', 'code_declaration', 'declaration_type_id', 'declaration_statut_id', 'user_id']
     ordering = ['-date_creation']
@@ -250,7 +345,19 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        return queryset.select_related('declaration_type_id', 'declaration_statut_id', 'user_id', 'kit_id')
+        return queryset.select_related(
+            'declaration_type_id',
+            'declaration_statut_id',
+            'service_id',
+            'user_id',
+            'user_id__client_id',
+            'created_by',
+            'kit_id',
+            'kit_id__client_id',
+            'kit_id__type_kit',
+            'kit_id__type_abonnement',
+            'kit_id__gestionnaire_id',
+        )
 
 
 
