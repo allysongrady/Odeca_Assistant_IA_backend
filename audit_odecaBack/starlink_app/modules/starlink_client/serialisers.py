@@ -653,42 +653,42 @@ class StarlinkClientReadSerializer(FlexFieldsModelSerializer):
                     'zone_id': zones_oldSerializers,
                 }
 
-    # def get_province_id(self, obj):
-    #     if not obj.province_id:
-    #         return None
-    #     try:
-    #         instance = syst_provinces.objects.get(pk=obj.province_id)
-    #         return provincesSerializers(instance).data
-    #     except syst_provinces.DoesNotExist:
-    #         return None
+    def get_province_id(self, obj):
+        if not obj.province_id:
+            return None
+        try:
+            instance = syst_provinces.objects.get(pk=obj.province_id)
+            return provinces_oldSerializers(instance).data
+        except Exception:
+            return None
 
-    # def get_commune_id(self, obj):
-    #     if not obj.commune_id:
-    #         return None
-    #     try:
-    #         instance = syst_communes.objects.get(pk=obj.commune_id)
-    #         return communesSerializers(instance).data
-    #     except syst_communes.DoesNotExist:
-    #         return None
+    def get_commune_id(self, obj):
+        if not obj.commune_id:
+            return None
+        try:
+            instance = syst_communes.objects.get(pk=obj.commune_id)
+            return exclure_communes_oldSerializers(instance).data
+        except Exception:
+            return None
 
-    # def get_zone_id(self, obj):
-    #     if not obj.zone_id:
-    #         return None
-    #     try:
-    #         instance = syst_zones.objects.get(pk=obj.zone_id)
-    #         return zonesSerializers(instance).data
-    #     except syst_zones.DoesNotExist:
-    #         return None
+    def get_zone_id(self, obj):
+        if not obj.zone_id:
+            return None
+        try:
+            instance = syst_zones.objects.get(pk=obj.zone_id)
+            return zones_oldSerializers(instance).data
+        except Exception:
+            return None
 
-    # def get_colline_id(self, obj):
-    #     if not obj.colline_id:
-    #         return None
-    #     try:
-    #         from localisation_app.modules.collines.models import syst_collines
-    #         instance = syst_collines.objects.get(pk=obj.colline_id)
-    #         return collinesSerializers(instance).data
-    #     except Exception:
-    #         return None
+    def get_colline_id(self, obj):
+        if not obj.colline_id:
+            return None
+        try:
+            from localisation_app.modules.collines.models import syst_collines
+            instance = syst_collines.objects.get(pk=obj.colline_id)
+            return collines_oldSerializers(instance).data
+        except Exception:
+            return None
 
 
 
