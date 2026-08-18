@@ -19,9 +19,10 @@ jobs:
           key: ${{ secrets.KEY }}
           port: ${{ secrets.PORT }}
           script: |
-            cd ${{ secrets.REMOTE_PATH }}/audit_odecaBack &&
+            cd ${{ secrets.REMOTE_PATH }} &&
             git pull origin main &&
-            source venv/bin/activate &&
+            source myenv/bin/activate &&
+            cd audit_odecaBack &&
             if [ -f requirements.txt ]; then 
               pip install -r requirements.txt; 
             else 
