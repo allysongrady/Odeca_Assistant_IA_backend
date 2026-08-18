@@ -1,4 +1,4 @@
-name: Deploy Backend
+name: audit_odeca_backend
 
 on:
   push:
@@ -8,6 +8,8 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
     steps:
       - name: Executing remote SSH commands
         uses: appleboy/ssh-action@v1.0.3
