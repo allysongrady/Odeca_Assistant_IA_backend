@@ -1,4 +1,5 @@
 name: audit_odeca_backend
+
 on:
   push:
     branches:
@@ -20,8 +21,8 @@ jobs:
           script: |
             cd ${{ secrets.REMOTE_PATH }} &&
             git pull origin main &&
-            source myenv/bin/activate &&
             cd audit_odecaBack &&
+            source ${{ secrets.REMOTE_PATH }}/myenv/bin/activate &&
             if [ -f requirements.txt ]; then 
               pip install -r requirements.txt; 
             else 
