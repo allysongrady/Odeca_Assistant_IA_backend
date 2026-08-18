@@ -29,7 +29,7 @@ class StarlinkDeclaration(models.Model):
         null=True,
         blank=True,
         db_column='declaration_statut_id',
-        related_name='declarations'
+        related_name='declaration_statut_id'
     )
     commentaire = models.TextField(null=True, blank=True)
     user_id = models.ForeignKey(
