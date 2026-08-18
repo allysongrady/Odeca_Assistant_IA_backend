@@ -22,7 +22,7 @@ jobs:
             cd ${{ secrets.REMOTE_PATH }} &&
             git pull origin main &&
             cd audit_odecaBack &&
-            source ${{ secrets.REMOTE_PATH }}/myenv/bin/activate &&
+            source ../myenv/bin/activate &&
             if [ -f requirements.txt ]; then 
               pip install -r requirements.txt; 
             else 
