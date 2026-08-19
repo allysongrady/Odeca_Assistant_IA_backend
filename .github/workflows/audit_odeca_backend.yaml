@@ -22,13 +22,4 @@ jobs:
             cd ${{ secrets.REMOTE_PATH }} &&
             git pull origin main &&
             cd audit_odecaBack &&
-            source ../myenv/bin/activate &&
-            if [ -f requirements.txt ]; then 
-              pip install -r requirements.txt; 
-            else 
-              echo "requirements.txt introuvable, étape ignorée"; 
-            fi &&
-            (python manage.py migrate --fake-initial || echo "Migration ignorée temporairement") &&
-            (python manage.py collectstatic --noinput || echo "Collectstatic ignoré temporairement") &&
-            (nohup pkill -HUP -f gunicorn > /dev/null 2>&1 &) &&
-            sleep 2
+           
