@@ -99,11 +99,13 @@ def validate_ticket_attachment(uploaded_file):
         '.gif',
         '.webp',
         '.bmp',
+        '.doc',
+        '.docx',
     }
     ext = os.path.splitext(uploaded_file.name)[1].lower()
     if ext not in allowed_extensions:
         raise serializers.ValidationError(
-            "Format non autorise. Envoyez un PDF ou une image."
+            "Format non autorisé. Envoyez un PDF, un document Word ou une image."
         )
     return uploaded_file
 
