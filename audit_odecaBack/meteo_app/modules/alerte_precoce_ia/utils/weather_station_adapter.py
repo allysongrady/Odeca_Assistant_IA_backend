@@ -380,7 +380,9 @@ def fetch_and_analyze_mediabox_data(api_url: str = None) -> Dict[str, Any]:
         api_url = "https://apps.mediabox.bi:8030/meteo/meteo_weather_observation/?format=json"
     
     # Fetch weather data
-    response = requests.get(api_url, verify=False)  # Note: verify=False for self-signed certs
+    response = requests.get(
+    api_url, verify=False, timeout=10
+)  # Note: verify=False for self-signed certs
     weather_data = response.json()
     
     # Transform data
