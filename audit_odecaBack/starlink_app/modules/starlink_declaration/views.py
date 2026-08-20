@@ -317,7 +317,7 @@ class StarlinkDeclarationAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'created_by',
         'kit_id',
         'service_id',
-        'declaration_images[]',
+        'declaration_images',
     ]
 
 
