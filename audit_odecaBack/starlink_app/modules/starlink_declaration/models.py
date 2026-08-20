@@ -62,7 +62,7 @@ class StarlinkDeclaration(models.Model):
     )
     sens_id = models.IntegerField(null=True, blank=True)
     canal_id = models.IntegerField(null=True, blank=True)
-    date_ticket=models.DateField(null=True, blank=True)
+    date_ticket=models.DateTimeField(null=True, blank=True)
     en_interne=models.SmallIntegerField(null=True, blank=True,default=0)
 
     class Meta:

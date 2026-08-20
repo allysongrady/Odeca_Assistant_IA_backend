@@ -13,6 +13,7 @@ from datetime import date
 import os
 from django.conf import settings
 from other_modules.email_config import *
+from rest_flex_fields.utils import is_expanded  # ✅ import ajouté
 
 
 # def generate_code_declaration(declaration_type_id):
@@ -99,11 +100,13 @@ def validate_ticket_attachment(uploaded_file):
         '.gif',
         '.webp',
         '.bmp',
+        '.doc',
+        '.docx',
     }
     ext = os.path.splitext(uploaded_file.name)[1].lower()
     if ext not in allowed_extensions:
         raise serializers.ValidationError(
-            "Format non autorise. Envoyez un PDF ou une image."
+            "Format non autorisé. Envoyez un PDF, un document Word ou une image."
         )
     return uploaded_file
 
@@ -175,13 +178,16 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             })
         return data
 
+
     def get_declaration_images(self, obj):
+        # ✅ CORRECTION : on passe la request (via context), pas le serializer lui-même
+        request = self.context.get('request')
+        if request is not None and not is_expanded(request, 'declaration_images'):
+            return None
+
         from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
-        
-        # ⚠️ related_name inconnu -> requête directe pour être sûr que ça fonctionne
         images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
-        return I_StarlinkDeclarationImagesSerializer(images, many=True).data
-           
+        return I_StarlinkDeclarationImagesSerializer(images, many=True).data      
 
 
 class StarlinkDeclarationListSerializer(serializers.ModelSerializer):
