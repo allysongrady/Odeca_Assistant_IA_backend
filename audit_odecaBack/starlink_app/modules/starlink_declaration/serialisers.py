@@ -13,6 +13,7 @@ from datetime import date
 import os
 from django.conf import settings
 from other_modules.email_config import *
+from rest_flex_fields.utils import is_expanded  # ✅ import ajouté
 
 
 # def generate_code_declaration(declaration_type_id):
@@ -178,6 +179,12 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
         return data
 
     def get_declaration_images(self, obj):
+
+        # ✅ AJOUTÉ : si le front n'a pas mis ?expand=declaration_images,
+        # on ne fait pas la requête DB inutilement, on renvoie juste None
+        if not is_expanded(self, 'declaration_images'):
+            return None
+    
         from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
         
         # ⚠️ related_name inconnu -> requête directe pour être sûr que ça fonctionne
