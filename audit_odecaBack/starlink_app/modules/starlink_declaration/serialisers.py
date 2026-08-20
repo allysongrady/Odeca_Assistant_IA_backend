@@ -178,19 +178,16 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
             })
         return data
 
-    def get_declaration_images(self, obj):
 
-        # ✅ AJOUTÉ : si le front n'a pas mis ?expand=declaration_images,
-        # on ne fait pas la requête DB inutilement, on renvoie juste None
-        if not is_expanded(self, 'declaration_images'):
+    def get_declaration_images(self, obj):
+        # ✅ CORRECTION : on passe la request (via context), pas le serializer lui-même
+        request = self.context.get('request')
+        if request is not None and not is_expanded(request, 'declaration_images'):
             return None
-    
+
         from ..starlink_declaration_images.serialisers import I_StarlinkDeclarationImagesSerializer
-        
-        # ⚠️ related_name inconnu -> requête directe pour être sûr que ça fonctionne
         images = StarlinkDeclarationImages.objects.filter(declaration_id=obj.id)
-        return I_StarlinkDeclarationImagesSerializer(images, many=True).data
-           
+        return I_StarlinkDeclarationImagesSerializer(images, many=True).data      
 
 
 class StarlinkDeclarationListSerializer(serializers.ModelSerializer):
