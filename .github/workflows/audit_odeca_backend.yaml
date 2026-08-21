@@ -43,8 +43,8 @@ jobs:
           script: |
             cd ${{ secrets.REMOTE_PATH_DEV }} &&
             git pull origin develop &&
-            cd audit_odecaBack &&
             source venv/bin/activate &&
+            cd audit_odecaBack &&
             python manage.py migrate
 
   deploy_sync_develop:
