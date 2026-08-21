@@ -114,7 +114,7 @@ class EBMSClient:
 
 def build_invoice_identifier(facture):
     invoice_number = facture.num_facture or f"STAR-{facture.id}"
-    configured_system_id = settings.EBMS_SYSTEM_IDENTIFICATION or "400063150901368"
+    configured_system_id = settings.EBMS_SYSTEM_IDENTIFICATION or "ws400063150901368"
     date_value = timezone.localtime().strftime("%Y%m%d%H%M%S")
     return f"{settings.EBMS_TAXPAYER_TIN}/{configured_system_id}/{date_value}/{invoice_number}"
 
@@ -205,7 +205,7 @@ def build_stock_movement_payload(
 
     now = timezone.localtime() if settings.USE_TZ else datetime.now()
     item_code = type_equipement.code or f"EQUIP-{type_equipement.id}"
-    system_or_device_id = settings.EBMS_SYSTEM_IDENTIFICATION or "400063150901368"
+    system_or_device_id = settings.EBMS_SYSTEM_IDENTIFICATION or "ws400063150901368"
 
     return {
         "system_or_device_id": system_or_device_id,
