@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 
 from django.db import transaction
@@ -8,10 +9,12 @@ from rest_framework.response import Response
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from cafe_app.utils import CustomPagination
+from django.conf import settings
 from gestionUtilisateur.utils import DynamicExpandMixin
 from nyakiriza_app.models import StatutEquipement, TypeEquipement, TypeMouvement
 from nyakiriza_app.modules.equipements.models import equipements
 from nyakiriza_app.modules.stock.models import Stock
+from starlink_app.services.ebms_client import EBMSError, send_stock_movement_to_ebms
 
 from .models import MouvementStock
 from .serialisers import (
@@ -22,6 +25,24 @@ from .serialisers import (
 
 from .filters import MouvementStockFilter
 
+
+def get_ebms_stock_movement_type(type_mouvement):
+    if type_mouvement.code == "ENTREE":
+        return settings.EBMS_STOCK_ENTRY_MOVEMENT_TYPE
+    if type_mouvement.code == "SORTIE":
+        return settings.EBMS_STOCK_EXIT_MOVEMENT_TYPE
+    return type_mouvement.code
+
+
+def get_ebms_payload_override(request):
+    ebms_payload = request.data.get("ebms_payload")
+    if isinstance(ebms_payload, str):
+        try:
+            return json.loads(ebms_payload)
+        except json.JSONDecodeError:
+            raise serializers.ValidationError({"ebms_payload": "Format JSON invalide."})
+    return ebms_payload
+
 class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     queryset = MouvementStock.objects.select_related(
         "type_equipement_id", "commande_id",
@@ -31,6 +52,25 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     serializer_class_write = I_MouvementStockSerializer
     pagination_class = CustomPagination
     filterset_class = MouvementStockFilter
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            mouvement = self.perform_create(serializer)
+        except EBMSError as exc:
+            return Response(
+                {
+                    "error": "La communication eBMS stock a echoue",
+                    "details": str(exc),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        headers = self.get_success_headers(serializer.data)
+        data = J_MouvementStockSerializer(mouvement).data
+        data["ebms"] = getattr(mouvement, "_ebms_result", None)
+        return Response(data, status=status.HTTP_201_CREATED, headers=headers)
     
     
    
@@ -67,11 +107,23 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         stock.quantite = stock_apres
         stock.save(update_fields=["quantite"])
 
-        return serializer.save(
+        mouvement = serializer.save(
             stock_avant=stock_avant,
             quantite_ajoute=quantite_mouvement,
             stock_apres=stock_apres,
         )
+
+        ebms_payload = get_ebms_payload_override(self.request) if hasattr(self, "request") else None
+        ebms_result = send_stock_movement_to_ebms(
+            type_equipement=type_equipement,
+            quantity=quantite,
+            movement_type=get_ebms_stock_movement_type(type_mouvement),
+            description=mouvement.observation or "",
+            invoice_ref=str(mouvement.commande_id_id or ""),
+            payload_override=ebms_payload,
+        )
+        mouvement._ebms_result = ebms_result
+        return mouvement
    
 
     permit_list_expands = [
@@ -184,7 +236,17 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         mouvement_serializer = I_MouvementStockSerializer(data=mouvement_data)
         mouvement_serializer.is_valid(raise_exception=True)
-        mouvement = self.perform_create(mouvement_serializer)
+        try:
+            mouvement = self.perform_create(mouvement_serializer)
+        except EBMSError as exc:
+            transaction.set_rollback(True)
+            return Response(
+                {
+                    "error": "La communication eBMS stock a echoue",
+                    "details": str(exc),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         stock = Stock.objects.get(type_equipement_id=type_equipement)
 
@@ -202,7 +264,8 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 "date_modification": equipement.date_modification,
             },
             "mouvement": J_MouvementStockSerializer(mouvement).data,
-            "stock_actuel": stock.quantite
+            "stock_actuel": stock.quantite,
+            "ebms": getattr(mouvement, "_ebms_result", None),
         }, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=['post'], url_path='sortie-stock')
@@ -300,6 +363,29 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         stock.save(update_fields=["quantite"])
 
         kit_numbers = [e.numero_kit or str(e.id) for e in equipements_list]
+        movement_observation = (
+            f"Affectation equipements ID {list_equipement}"
+            f" ({', '.join(kit_numbers)}). {observation}"
+        )
+        try:
+            ebms_result = send_stock_movement_to_ebms(
+                type_equipement=type_equipement,
+                quantity=quantite_totale,
+                movement_type=get_ebms_stock_movement_type(type_mouvement),
+                description=movement_observation,
+                invoice_ref="",
+                payload_override=get_ebms_payload_override(request),
+            )
+        except EBMSError as exc:
+            transaction.set_rollback(True)
+            return Response(
+                {
+                    "error": "La communication eBMS stock a echoue",
+                    "details": str(exc),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
         mouvement = MouvementStock.objects.create(
             type_equipement_id=type_equipement,
             type_mouvement_id=type_mouvement,
@@ -318,4 +404,5 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             "mouvement": J_MouvementStockSerializer(mouvement).data,
             "stock_actuel": stock.quantite,
             "equipements_modifies": list_equipement,
+            "ebms": ebms_result,
         }, status=status.HTTP_201_CREATED)

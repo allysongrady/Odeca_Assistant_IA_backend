@@ -187,3 +187,53 @@ def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None)
     logger.info("Sending facture %s to eBMS", facture.id)
     response = EBMSClient().add_invoice_confirm(payload)
     return {"payload": payload, "response": response}
+
+
+def build_stock_movement_payload(
+    type_equipement,
+    quantity,
+    movement_type,
+    description="",
+    invoice_ref="",
+    payload_override=None,
+):
+    if payload_override:
+        return payload_override
+
+    now = timezone.localtime() if settings.USE_TZ else datetime.now()
+    item_code = type_equipement.code or f"EQUIP-{type_equipement.id}"
+
+    return {
+        "system_or_device_id": settings.EBMS_SYSTEM_IDENTIFICATION,
+        "item_code": item_code,
+        "item_designation": type_equipement.description or item_code,
+        "item_quantity": abs(float(quantity or 0)),
+        "item_measurement_unit": settings.EBMS_STOCK_MEASUREMENT_UNIT,
+        "item_cost_price": abs(float(settings.EBMS_STOCK_COST_PRICE or 0)),
+        "item_cost_price_currency": settings.EBMS_DEFAULT_CURRENCY,
+        "item_movement_type": movement_type,
+        "item_movement_invoice_ref": invoice_ref or "",
+        "item_movement_description": description or "",
+        "item_movement_date": now.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+def send_stock_movement_to_ebms(
+    type_equipement,
+    quantity,
+    movement_type,
+    description="",
+    invoice_ref="",
+    payload_override=None,
+):
+    payload = build_stock_movement_payload(
+        type_equipement=type_equipement,
+        quantity=quantity,
+        movement_type=movement_type,
+        description=description,
+        invoice_ref=invoice_ref,
+        payload_override=payload_override,
+    )
+    logger.info("Sending stock movement %s to eBMS", payload.get("item_code"))
+    response = EBMSClient().add_stock_movement(payload)
+    return {"payload": payload, "response": response}
