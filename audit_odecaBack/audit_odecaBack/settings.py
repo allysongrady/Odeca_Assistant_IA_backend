@@ -311,8 +311,8 @@ STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
 
 # ************************* CONFIGURATION OBR EBMS *********************************
 EBMS_API_BASE_URL = os.getenv("EBMS_API_BASE_URL", "https://ebms.obr.gov.bi:9443/ebms_api")
-EBMS_USERNAME = os.getenv("EBMS_USERNAME", "")
-EBMS_PASSWORD = os.getenv("EBMS_PASSWORD", "")
+EBMS_USERNAME = os.getenv("EBMS_USERNAME", "ws400063150901368")
+EBMS_PASSWORD = os.getenv("EBMS_PASSWORD", "Z0VD9>#n")
 EBMS_TIMEOUT = int(os.getenv("EBMS_TIMEOUT", "30"))
 EBMS_VERIFY_SSL = os.getenv("EBMS_VERIFY_SSL", "true").lower() in ("1", "true", "yes", "on")
 
