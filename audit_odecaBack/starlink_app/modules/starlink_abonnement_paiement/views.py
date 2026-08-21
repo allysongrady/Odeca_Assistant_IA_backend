@@ -34,6 +34,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 import re
+from starlink_app.services.ebms_client import EBMSError, send_starlink_invoice_to_ebms
 
 
 @api_view(['POST'])
@@ -508,10 +509,36 @@ def traiter_paiement(request):
                 return Response({"error": "Facture introuvable"}, status=status.HTTP_404_NOT_FOUND)
 
             # --- Traitement selon l'action ---
+            ebms_result = None
             if action == 'valider':
                 paiement.statut_validation_paiement_id_id = 1
                 facture.statut_id_id = 3
                 message = "Paiement validé avec succès"
+
+                ebms_payload = request.data.get("ebms_payload")
+                if isinstance(ebms_payload, str):
+                    try:
+                        ebms_payload = json.loads(ebms_payload)
+                    except json.JSONDecodeError:
+                        return Response(
+                            {"error": "Format ebms_payload invalide"},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                try:
+                    ebms_result = send_starlink_invoice_to_ebms(
+                        facture=facture,
+                        paiement=paiement,
+                        payload_override=ebms_payload,
+                    )
+                except EBMSError as exc:
+                    return Response(
+                        {
+                            "error": "La validation eBMS a échoué",
+                            "details": str(exc),
+                        },
+                        status=status.HTTP_502_BAD_GATEWAY
+                    )
             else:
                 paiement.statut_validation_paiement_id_id = 3
                 facture.statut_id_id = 5
@@ -526,7 +553,7 @@ def traiter_paiement(request):
             # ↑ Le signal post_save sur paiement insère automatiquement l'historique
 
             return Response(
-                {"message": message, "action": action},
+                {"message": message, "action": action, "ebms": ebms_result},
                 status=status.HTTP_200_OK
             )
 
