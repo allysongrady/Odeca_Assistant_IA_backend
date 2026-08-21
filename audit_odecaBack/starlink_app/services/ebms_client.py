@@ -49,7 +49,10 @@ class EBMSClient:
 
         response_data = self._response_data(response)
         if response.status_code not in (200, 201):
-            raise EBMSError(f"Erreur eBMS HTTP {response.status_code}: {response_data}")
+            raise EBMSError(
+                f"Erreur eBMS HTTP {response.status_code}: {response_data}. "
+                f"Payload envoye: {payload}"
+            )
 
         return response_data
 
@@ -111,7 +114,7 @@ class EBMSClient:
 
 def build_invoice_identifier(facture):
     invoice_number = facture.num_facture or f"STAR-{facture.id}"
-    configured_system_id = settings.EBMS_SYSTEM_IDENTIFICATION or "SYSTEM"
+    configured_system_id = settings.EBMS_SYSTEM_IDENTIFICATION or "01368"
     date_value = timezone.localtime().strftime("%Y%m%d%H%M%S")
     return f"{settings.EBMS_TAXPAYER_TIN}/{configured_system_id}/{date_value}/{invoice_number}"
 
@@ -202,9 +205,10 @@ def build_stock_movement_payload(
 
     now = timezone.localtime() if settings.USE_TZ else datetime.now()
     item_code = type_equipement.code or f"EQUIP-{type_equipement.id}"
+    system_or_device_id = settings.EBMS_SYSTEM_IDENTIFICATION or "01368"
 
     return {
-        "system_or_device_id": settings.EBMS_SYSTEM_IDENTIFICATION,
+        "system_or_device_id": system_or_device_id,
         "item_code": item_code,
         "item_designation": type_equipement.description or item_code,
         "item_quantity": abs(float(quantity or 0)),
