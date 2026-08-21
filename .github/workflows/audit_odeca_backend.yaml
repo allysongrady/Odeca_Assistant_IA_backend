@@ -45,7 +45,6 @@ jobs:
             git pull origin develop &&
             cd audit_odecaBack &&
             source venv/bin/activate &&
-            pip install -r requirements.txt &&
             python manage.py migrate
 
   deploy_sync_develop:
