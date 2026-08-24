@@ -44,6 +44,7 @@ class starlink_facture(models.Model):
     echeance_id = models.ForeignKey(StarlinkEcheance,on_delete=models.CASCADE,null=True,blank=True,db_column="echeance_id")
     montant = models.FloatField(null=True,blank=True,db_column="montant")
     montant_payer = models.FloatField(null=True,blank=True,db_column="montant_payer")
+    is_integre_obr = models.BooleanField(default=False, db_column="is_integre_obr")
   
     class Meta:
         db_table = "starlink_facture"

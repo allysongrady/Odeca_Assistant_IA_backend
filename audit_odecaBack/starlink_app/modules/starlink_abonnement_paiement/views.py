@@ -69,6 +69,16 @@ def insert_abonnement_paiement_starlink(request):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
+            ebms_payload = dataAll.get("ebms_payload")
+            if isinstance(ebms_payload, str):
+                try:
+                    ebms_payload = json.loads(ebms_payload)
+                except json.JSONDecodeError:
+                    return Response(
+                        {"error": "Format ebms_payload invalide"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
             # =========================
             # PARSE KITS (SUPPORT 2 CAS)
             # =========================
@@ -109,6 +119,7 @@ def insert_abonnement_paiement_starlink(request):
             # =========================
             # INSERT PAIEMENTS
             # =========================
+            paiement_for_ebms = None
             for item in kits:
                 try:
                     kit_id = int(item.get("kit_id"))
@@ -144,7 +155,9 @@ def insert_abonnement_paiement_starlink(request):
 
                 serializer_ = SimpleStarlinkAbonnementPaiementSerializer(data=data)
                 serializer_.is_valid(raise_exception=True)
-                serializer_.save()
+                paiement = serializer_.save()
+                if paiement_for_ebms is None:
+                    paiement_for_ebms = paiement
 
             # =========================
             # UPDATE FACTURE
@@ -170,10 +183,31 @@ def insert_abonnement_paiement_starlink(request):
                 partial=True
             )
             serializer_facture.is_valid(raise_exception=True)
-            serializer_facture.save()
+            facture = serializer_facture.save()
+
+            # En cas d'echec eBMS, le paiement local reste enregistre et la
+            # facture reste eligible a un nouvel envoi (is_integre_obr=False).
+            ebms_result = None
+            ebms_error = None
+            if not facture.is_integre_obr:
+                try:
+                    ebms_result = send_starlink_invoice_to_ebms(
+                        facture=facture,
+                        paiement=paiement_for_ebms,
+                        payload_override=ebms_payload,
+                    )
+                    facture.is_integre_obr = True
+                    facture.save(update_fields=["is_integre_obr"])
+                except EBMSError as exc:
+                    ebms_error = str(exc)
 
             return Response(
-                {"message": "Paiement enregistré avec succès"},
+                {
+                    "message": "Paiement enregistré avec succès",
+                    "is_integre_obr": facture.is_integre_obr,
+                    "ebms": ebms_result,
+                    "ebms_error": ebms_error,
+                },
                 status=status.HTTP_201_CREATED
             )
 
@@ -525,20 +559,22 @@ def traiter_paiement(request):
                             status=status.HTTP_400_BAD_REQUEST
                         )
 
-                try:
-                    ebms_result = send_starlink_invoice_to_ebms(
-                        facture=facture,
-                        paiement=paiement,
-                        payload_override=ebms_payload,
-                    )
-                except EBMSError as exc:
-                    return Response(
-                        {
-                            "error": "La validation eBMS a échoué",
-                            "details": str(exc),
-                        },
-                        status=status.HTTP_502_BAD_GATEWAY
-                    )
+                if not facture.is_integre_obr:
+                    try:
+                        ebms_result = send_starlink_invoice_to_ebms(
+                            facture=facture,
+                            paiement=paiement,
+                            payload_override=ebms_payload,
+                        )
+                        facture.is_integre_obr = True
+                    except EBMSError as exc:
+                        return Response(
+                            {
+                                "error": "La validation eBMS a échoué",
+                                "details": str(exc),
+                            },
+                            status=status.HTTP_502_BAD_GATEWAY
+                        )
             else:
                 paiement.statut_validation_paiement_id_id = 3
                 facture.statut_id_id = 5
@@ -549,7 +585,10 @@ def traiter_paiement(request):
             paiement._user_action = request.user if request.user.is_authenticated else None
 
             paiement.save(update_fields=["statut_validation_paiement_id"])
-            facture.save(update_fields=["statut_id"])
+            facture_update_fields = ["statut_id"]
+            if action == "valider" and facture.is_integre_obr:
+                facture_update_fields.append("is_integre_obr")
+            facture.save(update_fields=facture_update_fields)
             # ↑ Le signal post_save sur paiement insère automatiquement l'historique
 
             return Response(

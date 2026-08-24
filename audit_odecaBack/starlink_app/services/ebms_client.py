@@ -112,11 +112,76 @@ class EBMSClient:
         return self._post("stock_movement", payload, headers=self.headers())
 
 
-def build_invoice_identifier(facture):
-    invoice_number = facture.num_facture or f"STAR-{facture.id}"
+def build_invoice_identifier(facture, invoice_datetime=None):
+    invoice_number = str(facture.num_facture or f"STAR-{facture.id}")
     configured_system_id = settings.EBMS_SYSTEM_IDENTIFICATION or "ws400063150901368"
-    date_value = timezone.localtime().strftime("%Y%m%d%H%M%S")
+    invoice_datetime = invoice_datetime or facture.date_insertion or datetime.now()
+    if timezone.is_aware(invoice_datetime):
+        invoice_datetime = timezone.localtime(invoice_datetime)
+    date_value = invoice_datetime.strftime("%Y%m%d%H%M%S")
     return f"{settings.EBMS_TAXPAYER_TIN}/{configured_system_id}/{date_value}/{invoice_number}"
+
+
+def validate_starlink_invoice_payload(payload):
+    required_fields = (
+        "invoice_number", "invoice_date", "invoice_type", "tp_type", "tp_name",
+        "tp_TIN", "tp_trade_number", "tp_phone_number", "tp_address_commune",
+        "tp_address_quartier", "vat_taxpayer", "ct_taxpayer", "tl_taxpayer",
+        "tp_fiscal_center", "tp_activity_sector", "tp_legal_form", "payment_type",
+        "customer_name", "invoice_identifier", "invoice_items",
+    )
+    missing = [field for field in required_fields if payload.get(field) in (None, "", [])]
+    if missing:
+        raise EBMSError(f"Champs obligatoires eBMS manquants: {', '.join(missing)}")
+
+    length_limits = {
+        "invoice_number": 30,
+        "tp_name": 100,
+        "tp_TIN": 15,
+        "tp_trade_number": 30,
+        "tp_postal_number": 20,
+        "tp_phone_number": 20,
+        "tp_address_province": 50,
+        "tp_address_commune": 50,
+        "tp_address_quartier": 50,
+        "tp_address_avenue": 50,
+        "tp_address_rue": 50,
+        "tp_address_number": 10,
+        "tp_fiscal_center": 20,
+        "tp_activity_sector": 20,
+        "tp_legal_form": 50,
+        "customer_name": 100,
+        "invoice_identifier": 90,
+    }
+    too_long = [
+        f"{field} (max {limit})"
+        for field, limit in length_limits.items()
+        if payload.get(field) is not None and len(str(payload.get(field))) > limit
+    ]
+    if too_long:
+        raise EBMSError(f"Champs eBMS trop longs: {', '.join(too_long)}")
+
+    if str(payload.get("tp_type")) not in ("1", "2"):
+        raise EBMSError("tp_type doit valoir '1' ou '2'.")
+    for field in ("vat_taxpayer", "ct_taxpayer", "tl_taxpayer"):
+        if str(payload.get(field)) not in ("0", "1"):
+            raise EBMSError(f"{field} doit valoir '0' ou '1'.")
+    if str(payload.get("payment_type")) not in ("1", "2", "3", "4"):
+        raise EBMSError("payment_type doit être compris entre '1' et '4'.")
+
+    required_item_fields = (
+        "item_designation", "item_quantity", "item_price", "item_ct", "item_tl",
+        "item_ott_tax", "item_tsce_tax", "item_price_nvat", "vat",
+        "item_price_wvat", "item_total_amount",
+    )
+    for index, item in enumerate(payload["invoice_items"], start=1):
+        item_missing = [field for field in required_item_fields if item.get(field) in (None, "")]
+        if item_missing:
+            raise EBMSError(
+                f"Champs eBMS manquants sur la ligne {index}: {', '.join(item_missing)}"
+            )
+        if len(str(item["item_designation"])) > 500:
+            raise EBMSError(f"item_designation dépasse 500 caractères sur la ligne {index}.")
 
 
 def build_starlink_invoice_payload(facture, paiement=None, payload_override=None):
@@ -125,11 +190,13 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
 
     client = facture.client_id
     amount = float(facture.montant or facture.montant_payer or 0)
-    paid_amount = float(facture.montant_payer or amount or 0)
     vat_rate = float(settings.EBMS_DEFAULT_VAT_RATE or 0)
     amount_nvat = round(amount / (1 + vat_rate), 2) if vat_rate else amount
     vat_amount = round(amount - amount_nvat, 2)
-    now = timezone.localtime() if settings.USE_TZ else datetime.now()
+    invoice_datetime = facture.date_insertion or datetime.now()
+    if timezone.is_aware(invoice_datetime):
+        invoice_datetime = timezone.localtime(invoice_datetime)
+    invoice_number = str(facture.num_facture or f"STAR-{facture.id}")
 
     item_designation = "Service Starlink"
     if paiement and paiement.type_abonnement_id:
@@ -137,11 +204,11 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
     elif facture.abonnement_id and facture.abonnement_id.type_abonnement:
         item_designation = facture.abonnement_id.type_abonnement.description or item_designation
 
-    return {
-        "invoice_number": facture.num_facture or f"STAR-{facture.id}",
-        "invoice_date": now.strftime("%Y-%m-%d %H:%M:%S"),
+    payload = {
+        "invoice_number": invoice_number,
+        "invoice_date": invoice_datetime.strftime("%Y-%m-%d %H:%M:%S"),
         "invoice_type": "FN",
-        "tp_type": settings.EBMS_TAXPAYER_TYPE,
+        "tp_type": str(settings.EBMS_TAXPAYER_TYPE),
         "tp_name": settings.EBMS_TAXPAYER_NAME,
         "tp_TIN": settings.EBMS_TAXPAYER_TIN,
         "tp_address_province": settings.EBMS_TAXPAYER_PROVINCE,
@@ -151,44 +218,62 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
         "tp_address_rue": settings.EBMS_TAXPAYER_RUE,
         "tp_address_number": settings.EBMS_TAXPAYER_ADDRESS_NUMBER,
         "tp_trade_number": settings.EBMS_TAXPAYER_TRADE_NUMBER,
+        "tp_postal_number": settings.EBMS_TAXPAYER_POSTAL_NUMBER,
         "tp_phone_number": settings.EBMS_TAXPAYER_PHONE,
         "tp_email": settings.EBMS_TAXPAYER_EMAIL,
-        "vat_taxpayer": settings.EBMS_VAT_TAXPAYER,
-        "ct_taxpayer": settings.EBMS_CT_TAXPAYER,
-        "tl_taxpayer": settings.EBMS_TL_TAXPAYER,
+        "vat_taxpayer": str(settings.EBMS_VAT_TAXPAYER),
+        "ct_taxpayer": str(settings.EBMS_CT_TAXPAYER),
+        "tl_taxpayer": str(settings.EBMS_TL_TAXPAYER),
         "tp_fiscal_center": settings.EBMS_TAXPAYER_FISCAL_CENTER,
         "tp_activity_sector": settings.EBMS_TAXPAYER_ACTIVITY_SECTOR,
         "tp_legal_form": settings.EBMS_TAXPAYER_LEGAL_FORM,
-        "payment_type": settings.EBMS_DEFAULT_PAYMENT_TYPE,
+        "payment_type": str(settings.EBMS_DEFAULT_PAYMENT_TYPE),
         "invoice_currency": settings.EBMS_DEFAULT_CURRENCY,
         "customer_name": client.nom if client else "",
         "customer_TIN": client.nif if client and client.nif else "",
         "customer_address": client.adresse if client and client.adresse else "",
-        "vat_customer_payer": 1 if client and client.nif else 0,
+        "vat_customer_payer": str(settings.EBMS_DEFAULT_CUSTOMER_VAT_PAYER),
+        "cancelled_invoice_ref": "",
         "invoice_ref": "",
         "cn_motif": "",
-        "invoice_identifier": build_invoice_identifier(facture),
+        "invoice_identifier": build_invoice_identifier(facture, invoice_datetime),
         "invoice_items": [
             {
-                "item_code": f"STAR-{facture.id}",
                 "item_designation": item_designation,
                 "item_quantity": 1,
-                "item_price": paid_amount,
-                "item_total_amount": paid_amount,
-                "vat": vat_amount,
+                "item_price": amount_nvat,
                 "item_ct": "0",
                 "item_tl": "0",
+                "item_ott_tax": "0",
+                "item_tsce_tax": "0",
                 "item_price_nvat": amount_nvat,
+                "vat": vat_amount,
                 "item_price_wvat": amount,
+                "item_total_amount": amount,
             }
         ],
     }
+    validate_starlink_invoice_payload(payload)
+    return payload
 
 
 def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None):
     payload = build_starlink_invoice_payload(facture, paiement, payload_override)
+    validate_starlink_invoice_payload(payload)
     logger.info("Sending facture %s to eBMS", facture.id)
     response = EBMSClient().add_invoice_confirm(payload)
+
+    # L'OBR ne considere la facture recue qu'avec un accuse complet.
+    result = response.get("result") if isinstance(response, dict) else None
+    has_receipt = (
+        isinstance(result, dict)
+        and bool(result.get("invoice_registered_number"))
+        and bool(result.get("invoice_registered_date"))
+        and bool(response.get("electronic_signature"))
+    )
+    if not isinstance(response, dict) or response.get("success") is not True or not has_receipt:
+        raise EBMSError(f"Accuse de reception eBMS invalide ou incomplet: {response}")
+
     return {"payload": payload, "response": response}
 
 
