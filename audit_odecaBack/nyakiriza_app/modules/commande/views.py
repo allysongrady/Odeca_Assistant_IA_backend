@@ -55,6 +55,7 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "type_equipement_id",
         "fournisseur_id.pays_id",
         "fournisseur_id.devise_id",
+        "utilisateur_id"
     ]
 
     search_fields = [
@@ -63,7 +64,8 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'fournisseur_id__raison_sociale',
         'fournisseur_id__nom_commercial',
         'fournisseur_id__telephone',
-        'fournisseur_id__email'
+        'fournisseur_id__email',
+        'utilisateur_id__nom',
     ]
 
     ordering_fields = [
@@ -76,4 +78,5 @@ class CommandeAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "statut_commande_id",
         "created_at",
         "updated_at",
+        "utilisateur_id",
     ]

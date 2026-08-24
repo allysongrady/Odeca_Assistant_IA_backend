@@ -1,5 +1,6 @@
 from django.db import models
 
+from gestionUtilisateur.models import admin_user
 from nyakiriza_app.modules.fournisseur.models import fournisseur
 from nyakiriza_app.modules.statut_commande.models import StatutCommande
 from nyakiriza_app.models import TypeEquipement
@@ -39,6 +40,7 @@ class Commande(models.Model):
     observation = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    utilisateur_id = models.ForeignKey(admin_user, on_delete=models.SET_NULL, null=True, blank=True, db_column="utilisateur_id", related_name="user")
 
     class Meta:
         db_table = '"nyakiriza"."commande"'
