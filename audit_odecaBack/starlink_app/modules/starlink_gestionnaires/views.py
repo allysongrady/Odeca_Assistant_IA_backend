@@ -16,7 +16,7 @@ class StarlinkGestionnairesAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     filterset_fields = [
       'user_id',
       'user_id__profil_id',
-      'user_id__fonction_id',
+    #   'user_id__fonction_id',
     ]
 
     permit_list_expands = [
