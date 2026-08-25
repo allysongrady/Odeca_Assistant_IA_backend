@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
+
+from starlink_app.modules.starlink_recouvrement.serialisers import StarlinkRecouvrementSerializer
 from .models import starlink_abonnement_paiement
 from ..starlink_statut_validation_paiement.serialisers import StarlinkStatutValidationPaiementSerializer
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
@@ -20,6 +22,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
     statut_validation_paiement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     facture_id = serializers.PrimaryKeyRelatedField(read_only=True)
     type_abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    recouvrement_id = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = starlink_abonnement_paiement
@@ -32,6 +35,7 @@ class StarlinkAbonnementPaiementSerializer(FlexFieldsModelSerializer):
             'statut_validation_paiement_id': StarlinkStatutValidationPaiementSerializer,
             'facture_id': J_starlink_factureSerializer,
             'type_abonnement_id': StarlinkTypeAbonnementSerializer,
+            'recouvrement_id': StarlinkRecouvrementSerializer,
         }
 
 
@@ -60,6 +64,7 @@ class CreateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'source',
             'num_facture',
             'facture_id',
+            'recouvrement_id',
         ]
 
     def create(self, validated_data):
@@ -93,6 +98,7 @@ class UpdateStarlinkAbonnementPaiementSerializer(serializers.ModelSerializer):
             'source',
             'num_facture',
             'facture_id',
+            'recouvrement_id',
         ]
 
     def update(self, instance, validated_data):
