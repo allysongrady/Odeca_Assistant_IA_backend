@@ -1,4 +1,4 @@
-from django.db import migrations, models
+from django.db import migrations
 
 
 class Migration(migrations.Migration):
@@ -18,12 +18,9 @@ class Migration(migrations.Migration):
                     reverse_sql=migrations.RunSQL.noop,
                 ),
             ],
-            state_operations=[
-                migrations.AddField(
-                    model_name="starlink_facture",
-                    name="is_integre_obr",
-                    field=models.BooleanField(db_column="is_integre_obr", default=False),
-                ),
-            ],
+            # The legacy starlink_facture table is not tracked in the Django migration state,
+            # so we intentionally do not add a state field here. This migration only applies
+            # the database schema change needed for the existing table.
+            state_operations=[],
         ),
     ]
