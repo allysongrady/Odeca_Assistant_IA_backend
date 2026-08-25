@@ -8,7 +8,10 @@ from .serialisers import InsertStarlinkRecouvrementSerializer, StarlinkRecouvrem
 from gestionUtilisateur.utils import DynamicExpandMixin
 from rest_framework.response import Response
 from rest_framework import status
-from starlink_abonnement_paiement.serialisers import CreateStarlinkAbonnementPaiementSerializer
+# from starlink_abonnement_paiement.serialisers import CreateStarlinkAbonnementPaiementSerializer
+from starlink_app.modules.starlink_abonnement_paiement.serialisers import (
+    CreateStarlinkAbonnementPaiementSerializer
+)
 from django.shortcuts import get_object_or_404
 
 class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
