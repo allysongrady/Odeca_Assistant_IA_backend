@@ -28,11 +28,12 @@ from .filters import MouvementStockFilter
 
 
 def get_ebms_stock_movement_type(type_mouvement):
-    if type_mouvement.code == "ENTREE":
+    code = (type_mouvement.code or "").strip().upper()
+    if code == "ENTREE":
         return settings.EBMS_STOCK_ENTRY_MOVEMENT_TYPE
-    if type_mouvement.code == "SORTIE":
+    if code == "SORTIE":
         return settings.EBMS_STOCK_EXIT_MOVEMENT_TYPE
-    return type_mouvement.code
+    return code
 
 
 def get_ebms_payload_override(request):
@@ -79,6 +80,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def perform_create(self, serializer):
         type_equipement = serializer.validated_data["type_equipement_id"]
         type_mouvement = serializer.validated_data["type_mouvement_id"]
+        type_mouvement_code = (type_mouvement.code or "").strip().upper()
         quantite = Decimal(serializer.validated_data["quantite_ajoute"])
 
         stock, created = Stock.objects.get_or_create(
@@ -88,11 +90,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         stock_avant = stock.quantite
 
-        if type_mouvement.code == "ENTREE":
+        if type_mouvement_code == "ENTREE":
             stock_apres = stock_avant + quantite
             quantite_mouvement = quantite
 
-        elif type_mouvement.code == "SORTIE":
+        elif type_mouvement_code == "SORTIE":
             if stock_avant < quantite:
                 raise serializers.ValidationError({
                     "quantite_ajoute": "Stock insuffisant."
@@ -102,7 +104,10 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         else:
             raise serializers.ValidationError({
-                "type_mouvement_id": "Type de mouvement inconnu."
+                "type_mouvement_id": (
+                    "Code de mouvement invalide. Utilisez un type dont le code "
+                    "est ENTREE ou SORTIE."
+                )
             })
 
         stock.quantite = stock_apres
@@ -339,7 +344,9 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         stock_avant = stock.quantite
 
-        if type_mouvement.code == "SORTIE":
+        type_mouvement_code = (type_mouvement.code or "").strip().upper()
+
+        if type_mouvement_code == "SORTIE":
             if stock_avant < quantite_totale:
                 return Response(
                     {"error": f"Stock insuffisant. Disponible : {stock_avant}, demandé : {quantite_totale}"},
@@ -347,7 +354,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 )
             stock_apres = stock_avant - quantite_totale
             quantite_mouvement = -quantite_totale
-        elif type_mouvement.code == "ENTREE":
+        elif type_mouvement_code == "ENTREE":
             stock_apres = stock_avant + quantite_totale
             quantite_mouvement = quantite_totale
         else:
