@@ -278,6 +278,11 @@ def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None)
     if not isinstance(response, dict) or response.get("success") is not True or not has_receipt:
         raise EBMSError(f"Accuse de reception eBMS invalide ou incomplet: {response}")
 
+    invoice_identifier = payload.get("invoice_identifier")
+    if invoice_identifier:
+        facture.invoice_identifier = invoice_identifier
+        facture.save(update_fields=["invoice_identifier"])
+
     return {"payload": payload, "response": response}
 
 
