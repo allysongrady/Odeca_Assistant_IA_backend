@@ -256,20 +256,15 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             return Response(
                 {
                     "error": f"Le statut d'équipement {statut_id} n'existe pas",
-                    "details": "Utilisez un id retourné par GET /nyakiriza/statut_equipement/.",
                 },
                 status=status.HTTP_404_NOT_FOUND
             )
 
         try:
-            type_mouvement = starlink_type_mouvement.objects.filter(
-                code__in=["SN", "SORTIE"]
-            ).order_by("code").first()
-            if type_mouvement is None:
-                raise starlink_type_mouvement.DoesNotExist
+            type_mouvement = starlink_type_mouvement.objects.get(id=type_mouvement_id)
         except starlink_type_mouvement.DoesNotExist:
             return Response(
-                {"error": "Type de mouvement de sortie normale ('SN') introuvable"},
+                {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
