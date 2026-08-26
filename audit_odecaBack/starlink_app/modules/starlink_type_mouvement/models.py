@@ -8,7 +8,7 @@ class starlink_type_mouvement(models.Model):
     label = models.CharField(max_length=255, null=True, blank=True)
 
     class Meta:
-        db_table = 'starlink_type_mouvement'
+        db_table = '"starlink"."starlink_type_mouvement"'
         managed = False
         ordering = ['id']
 

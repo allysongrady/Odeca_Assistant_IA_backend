@@ -11,7 +11,8 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from cafe_app.utils import CustomPagination
 from django.conf import settings
 from gestionUtilisateur.utils import DynamicExpandMixin
-from nyakiriza_app.models import StatutEquipement, TypeEquipement, TypeMouvement
+from nyakiriza_app.models import StatutEquipement, TypeEquipement
+from starlink_app.modules.starlink_type_mouvement.models import starlink_type_mouvement
 from nyakiriza_app.modules.equipements.models import equipements
 from nyakiriza_app.modules.stock.models import Stock
 from starlink_app.services.ebms_client import EBMSError, send_stock_movement_to_ebms
@@ -209,8 +210,8 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         try:
-            type_mouvement = TypeMouvement.objects.get(code="SORTIE")
-        except TypeMouvement.DoesNotExist:
+            type_mouvement = starlink_type_mouvement.objects.get(code="SORTIE")
+        except starlink_type_mouvement.DoesNotExist:
             return Response(
                 {"error": "Type de mouvement 'SORTIE' introuvable"},
                 status=status.HTTP_404_NOT_FOUND
@@ -293,8 +294,8 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         try:
-            type_mouvement = TypeMouvement.objects.get(id=type_mouvement_id)
-        except TypeMouvement.DoesNotExist:
+            type_mouvement = starlink_type_mouvement.objects.get(id=type_mouvement_id)
+        except starlink_type_mouvement.DoesNotExist:
             return Response(
                 {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
                 status=status.HTTP_404_NOT_FOUND
