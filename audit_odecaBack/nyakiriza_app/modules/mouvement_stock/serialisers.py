@@ -44,6 +44,7 @@ class SortieStockAvecEquipementSerializer(serializers.Serializer):
     """Serializer pour la sortie avec affectation d'équipement"""
     equipement_id = serializers.IntegerField(required=True)
     statut_id = serializers.IntegerField(required=True)
+    type_mouvement_id = serializers.IntegerField(required=True)
     observation = serializers.CharField(required=False, allow_blank=True)
 
 
