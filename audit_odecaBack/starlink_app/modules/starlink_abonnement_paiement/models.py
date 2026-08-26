@@ -1,5 +1,7 @@
 from django.db import models
 from django.conf import settings
+
+from starlink_app.modules.starlink_recouvrement.models import StarlinkRecouvrement
 from ..starlink_client.models import StarlinkClient
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from ..starlink_echeance.models import StarlinkEcheance
@@ -61,6 +63,15 @@ class starlink_abonnement_paiement(models.Model):
         db_column='facture_id',
         related_name='paiements'
     )
+    recouvrement_id = models.ForeignKey(
+        StarlinkRecouvrement,
+        on_delete=models.DO_NOTHING,
+        blank=True,
+        null=True,
+        db_column='recouvrement_id',
+        related_name='recouvrement_paiements'
+    )
+
 
     class Meta:
         db_table = 'starlink_abonnement_paiement'

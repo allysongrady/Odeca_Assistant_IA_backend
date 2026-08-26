@@ -204,6 +204,10 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
     elif facture.abonnement_id and facture.abonnement_id.type_abonnement:
         item_designation = facture.abonnement_id.type_abonnement.description or item_designation
 
+    customer_tin = getattr(client, "nif", "") if client else ""
+    if str(customer_tin).strip().upper() in {"N/A", "NA", "NONE", "NULL"}:
+        customer_tin = ""
+
     payload = {
         "invoice_number": invoice_number,
         "invoice_date": invoice_datetime.strftime("%Y-%m-%d %H:%M:%S"),
@@ -230,7 +234,7 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
         "payment_type": str(settings.EBMS_DEFAULT_PAYMENT_TYPE),
         "invoice_currency": settings.EBMS_DEFAULT_CURRENCY,
         "customer_name": client.nom if client else "",
-        "customer_TIN": client.nif if client and client.nif else "",
+        "customer_TIN": customer_tin,
         "customer_address": client.adresse if client and client.adresse else "",
         "vat_customer_payer": str(settings.EBMS_DEFAULT_CUSTOMER_VAT_PAYER),
         "cancelled_invoice_ref": "",
