@@ -67,5 +67,4 @@ jobs:
             git reset --hard origin/replic &&
             cd audit_odecaBack &&
             source venv/bin/activate &&
-            python manage.py migrate &&
             gunicorn -c server.py audit_odeca_back.wsgi
