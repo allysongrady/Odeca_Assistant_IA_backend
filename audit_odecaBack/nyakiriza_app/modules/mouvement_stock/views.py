@@ -172,10 +172,13 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             - utilisateur_id (required)
             - observation (optional)
         """
-        equipement_id = request.query_params.get('equipement_id')
-        statut_id = request.query_params.get('statut_id')
-        utilisateur_id = request.query_params.get('utilisateur_id')
-        observation = request.query_params.get('observation', '')
+        equipement_id = request.data.get('equipement_id', request.query_params.get('equipement_id'))
+        statut_id = request.data.get('statut_id', request.query_params.get('statut_id'))
+        utilisateur_id = request.data.get('utilisateur_id', request.query_params.get('utilisateur_id'))
+        type_mouvement_id = request.data.get(
+            'type_mouvement_id', request.query_params.get('type_mouvement_id')
+        )
+        observation = request.data.get('observation', request.query_params.get('observation', ''))
 
         if not equipement_id:
             return Response(
@@ -195,10 +198,17 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        if not type_mouvement_id:
+            return Response(
+                {"error": "Le paramètre 'type_mouvement_id' est requis"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         try:
             equipement_id = int(equipement_id)
             statut_id = int(statut_id)
             utilisateur_id = int(utilisateur_id)
+            type_mouvement_id = int(type_mouvement_id)
         except (ValueError, TypeError):
             return Response(
                 {"error": "Paramètres invalides"},
@@ -224,21 +234,25 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         try:
-            type_mouvement = starlink_type_mouvement.objects.filter(
-                code__in=["SN", "SORTIE"]
-            ).order_by("code").first()
-            if type_mouvement is None:
-                raise starlink_type_mouvement.DoesNotExist
+            type_mouvement = starlink_type_mouvement.objects.get(id=type_mouvement_id)
         except starlink_type_mouvement.DoesNotExist:
             return Response(
-                {"error": "Type de mouvement de sortie normale ('SN') introuvable"},
+                {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        if get_stock_movement_direction(type_mouvement) != "SORTIE":
+            return Response(
+                {"error": f"Le type de mouvement {type_mouvement_id} n'est pas une sortie"},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         equipement.statut_id = statut
         equipement.save()
 
-        date_modification = request.query_params.get('date_modification')
+        date_modification = request.data.get(
+            'date_modification', request.query_params.get('date_modification')
+        )
         if date_modification:
             equipements.objects.filter(id=equipement.id).update(date_modification=date_modification)
 
