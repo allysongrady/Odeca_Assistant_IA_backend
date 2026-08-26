@@ -67,4 +67,4 @@ jobs:
             git reset --hard origin/replic &&
             cd audit_odecaBack &&
             source venv/bin/activate &&
-            gunicorn -c server.py audit_odeca_back.wsgi
+            sudo systemctl restart odeca-audit-replic.service
