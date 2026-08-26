@@ -4,12 +4,21 @@ from django.shortcuts import render
 from cafe_app.utils import CustomPagination
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
-from .models import Equipement, StatutEquipement, TypeEquipement
+from .models import Equipement, StatutEquipement, TypeEquipement, TypeMouvement
 from .serialisers import (
     EquipementSerializer,
     StatutEquipementSerializer,
     TypeEquipementSerializer,
+    TypeMouvementSerializer,
 )
+
+
+class TypeMouvementAPIView(FlexFieldsModelViewSet):
+    queryset = TypeMouvement.objects.all().order_by("id")
+    serializer_class = TypeMouvementSerializer
+    pagination_class = CustomPagination
+    search_fields = ("code", "libelle", "description")
+    ordering_fields = ("id", "code", "libelle")
 
 
 class TypeEquipementAPIView(FlexFieldsModelViewSet):
