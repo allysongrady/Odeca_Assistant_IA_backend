@@ -268,7 +268,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        if get_stock_movement_direction(type_mouvement) != "SORTIE":
+        if get_movement_direction(type_mouvement) != "SORTIE":
             return Response(
                 {"error": f"Le type de mouvement {type_mouvement_id} n'est pas une sortie"},
                 status=status.HTTP_400_BAD_REQUEST
