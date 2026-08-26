@@ -1,3 +1,5 @@
+import logging
+
 from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -11,6 +13,8 @@ from starlink_app.modules.starlink_notification_request.serialisers import I_sta
 from other_modules.email_config import *
 from .invoice_generator import generate_proforma_invoice_django
 from starlink_app.services.ebms_client import EBMSError, send_starlink_invoice_to_ebms
+
+logger = logging.getLogger(__name__)
 
 #=========================================================================
 class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -1523,6 +1527,7 @@ def cron_job_notification_client_auto(request):
                 "mails_envoyes": 0,
                 "factures_envoyees_obr": 0,
                 "erreurs_obr": 0,
+                "erreurs_obr_details": [],
                 "clients_sans_email": 0,
                 "clients_deja_factures": 0,
                 "clients_sans_articles": 0
@@ -1660,7 +1665,14 @@ def cron_job_notification_client_auto(request):
                         stats["factures_envoyees_obr"] += 1
                     except EBMSError as exc:
                         stats["erreurs_obr"] += 1
-                        print(f"Erreur OBR pour la facture {facture.id}: {exc}")
+                        error_details = {
+                            "facture_id": facture.id,
+                            "message": str(exc),
+                        }
+                        stats["erreurs_obr_details"].append(error_details)
+                        logger.exception(
+                            "Erreur OBR pour la facture %s", facture.id
+                        )
                         continue
 
                 # Envoi des emails
