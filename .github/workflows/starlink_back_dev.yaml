@@ -6,29 +6,23 @@ on:
       - develop
 
 jobs:
-  deploy:
+  deploy_dev:
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
 
     steps:
-      - name: Executing remote SSH commands
+      - name: Deploy Development Backend
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.HOST_DEV }}
           username: ${{ secrets.USERNAME_DEV }}
           key: ${{ secrets.KEY_DEV }}
-          port: 22
+          port: ${{ secrets.PORT_DEVEL }}
           script: |
-            cd ${{ secrets.REMOTE_PATH_DEV }}
-            git fetch origin develop
-            git reset --hard origin/develop
-            
-            source venv/bin/activate
-            
-            if [ -f requirements.txt ]; then
-              pip install -r requirements.txt
-            else
-              echo "requirements.txt introuvable, étape ignorée"
-            fi
-            
-            cd audit_odecaBack
-            python manage.py migrate --fake-initial || echo "Attention : Échec ou conflit de migration, ignoré temporairement"
+            cd ${{ secrets.REMOTE_PATH_DEV }} &&
+            git pull origin develop &&
+            cd audit_odecaBack &&
+            source venv/bin/activate &&
+            pip install -r requirements.txt &&
+            python manage.py migrate &&
+            sudo systemctl restart audit_odeca_dev.service
