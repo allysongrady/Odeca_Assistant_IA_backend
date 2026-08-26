@@ -44,9 +44,11 @@ jobs:
           script: |
             cd ${{ secrets.REMOTE_PATH_DEV }} &&
             git pull origin develop &&
-            source venv/bin/activate &&
             cd audit_odecaBack &&
-            python manage.py migrate
+            source venv/bin/activate &&
+            pip install -r requirements.txt &&
+            python manage.py migrate &&
+            sudo systemctl restart audit_odeca_dev.service
 
   deploy_sync_replic:
     runs-on: ubuntu-latest
