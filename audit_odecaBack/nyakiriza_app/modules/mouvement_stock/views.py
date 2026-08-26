@@ -1,4 +1,4 @@
-
+ 
 import json
 from decimal import Decimal
 
@@ -254,7 +254,10 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             statut = StatutEquipement.objects.get(id=statut_id)
         except StatutEquipement.DoesNotExist:
             return Response(
-                {"error": f"Statut {statut_id} inexistant"},
+                {
+                    "error": f"Le statut d'équipement {statut_id} n'existe pas",
+                    "details": "Utilisez un id retourné par GET /nyakiriza/statut_equipement/.",
+                },
                 status=status.HTTP_404_NOT_FOUND
             )
 
