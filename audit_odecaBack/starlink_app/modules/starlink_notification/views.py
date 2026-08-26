@@ -1465,26 +1465,16 @@ def get_echeance_id():
 
 
 from datetime import datetime
-from django.db.models import Max
+from secrets import token_hex
 
 def generate_num_facture():
-
     today = datetime.now().strftime("%Y%m%d")
+    for _ in range(10):
+        num_facture = f"FAC-{today}-{token_hex(4).upper()}"
+        if not starlink_facture.objects.filter(num_facture=num_facture).exists():
+            return num_facture
 
-    last_facture = starlink_facture.objects.filter(
-        num_facture__startswith=f"FAC-{today}"
-    ).aggregate(Max('num_facture'))
-
-    last_num = last_facture['num_facture__max']
-
-    if last_num:
-        last_index = int(last_num.split('-')[-1])
-        new_index = last_index + 1
-    else:
-        new_index = 1
-
-    num_facture = f"FAC-{today}-{new_index:03d}"
-    return num_facture
+    raise RuntimeError("Impossible de générer un numéro de facture unique.")
 
 
 @api_view(['GET'])

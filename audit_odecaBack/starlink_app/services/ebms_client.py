@@ -265,7 +265,15 @@ def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None)
     payload = build_starlink_invoice_payload(facture, paiement, payload_override)
     validate_starlink_invoice_payload(payload)
     logger.info("Sending facture %s to eBMS", facture.id)
-    response = EBMSClient().add_invoice_confirm(payload)
+    client = EBMSClient()
+    try:
+        response = client.add_invoice_confirm(payload)
+    except EBMSError as exc:
+        # Une facture peut avoir ete acceptee par OBR avant une coupure reseau;
+        # dans ce cas, le nouvel envoi renvoie 409 pour numero deja existant.
+        if "HTTP 409" not in str(exc) or "même numéro existe déjà" not in str(exc):
+            raise
+        response = client.get_invoice(payload["invoice_identifier"])
 
     # L'OBR ne considere la facture recue qu'avec un accuse complet.
     result = response.get("result") if isinstance(response, dict) else None
