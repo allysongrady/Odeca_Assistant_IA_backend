@@ -1,3 +1,4 @@
+
 import json
 from decimal import Decimal
 
@@ -27,22 +28,49 @@ from .serialisers import (
 from .filters import MouvementStockFilter
 
 
-def get_ebms_stock_movement_type(type_mouvement):
-    code = (type_mouvement.code or "").strip().upper()
-    if code == "ENTREE":
-        return settings.EBMS_STOCK_ENTRY_MOVEMENT_TYPE
-    if code == "SORTIE":
-        return settings.EBMS_STOCK_EXIT_MOVEMENT_TYPE
-    return code
-
-
-def get_stock_movement_direction(type_mouvement):
+# --- Direction d'un mouvement de stock (ENTREE / SORTIE) ---
+#
+# Le referentiel starlink_type_mouvement melange :
+#   - des lignes generiques (id 1 = "Entree", id 2 = "Sortie") dont le champ
+#     `code` est NULL,
+#   - des lignes specifiques avec des codes courts ("EN", "ER", "EI", "EAJ",
+#     "ET", "EAU" pour les entrees ; "SN", "SP", "SV", "SD", "SC", "SAJ",
+#     "ST", "SAU" pour les sorties).
+#
+# Aucune ligne n'a jamais eu le code litteral "ENTREE" ou "SORTIE" : comparer
+# `type_mouvement.code == "ENTREE"` ne matche donc jamais et provoque
+# l'erreur "Type de mouvement inconnu." meme pour des mouvements valides.
+# On deduit plutot la direction a partir du prefixe du code (E.../S...),
+# avec un repli sur la description quand le code est vide.
+def get_movement_direction(type_mouvement):
     code = (type_mouvement.code or "").strip().upper()
     if code.startswith("E"):
         return "ENTREE"
     if code.startswith("S"):
         return "SORTIE"
+
+    description = (type_mouvement.description or "").strip().lower()
+    if description.startswith("entr"):
+        return "ENTREE"
+    if description.startswith("sort"):
+        return "SORTIE"
+
     return None
+
+
+def get_ebms_stock_movement_type(type_mouvement):
+    # Les codes specifiques (EN, SN, ER, SP, ...) sont deja les codes attendus
+    # par eBMS : on les transmet tels quels. Seules les entrees generiques
+    # (code NULL, id 1/2) sont traduites via les constantes de settings.
+    if type_mouvement.code:
+        return type_mouvement.code
+
+    direction = get_movement_direction(type_mouvement)
+    if direction == "ENTREE":
+        return settings.EBMS_STOCK_ENTRY_MOVEMENT_TYPE
+    if direction == "SORTIE":
+        return settings.EBMS_STOCK_EXIT_MOVEMENT_TYPE
+    return type_mouvement.code
 
 
 def get_ebms_payload_override(request):
@@ -89,7 +117,6 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def perform_create(self, serializer):
         type_equipement = serializer.validated_data["type_equipement_id"]
         type_mouvement = serializer.validated_data["type_mouvement_id"]
-        type_mouvement_direction = get_stock_movement_direction(type_mouvement)
         quantite = Decimal(serializer.validated_data["quantite_ajoute"])
 
         stock, created = Stock.objects.get_or_create(
@@ -98,12 +125,13 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         )
 
         stock_avant = stock.quantite
+        direction = get_movement_direction(type_mouvement)
 
-        if type_mouvement_direction == "ENTREE":
+        if direction == "ENTREE":
             stock_apres = stock_avant + quantite
             quantite_mouvement = quantite
 
-        elif type_mouvement_direction == "SORTIE":
+        elif direction == "SORTIE":
             if stock_avant < quantite:
                 raise serializers.ValidationError({
                     "quantite_ajoute": "Stock insuffisant."
@@ -113,10 +141,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         else:
             raise serializers.ValidationError({
-                "type_mouvement_id": (
-                    "Code de mouvement invalide. Utilisez un type dont le code "
-                    "commence par E (entrée) ou S (sortie)."
-                )
+                "type_mouvement_id": "Type de mouvement inconnu."
             })
 
         stock.quantite = stock_apres
@@ -234,10 +259,14 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         try:
-            type_mouvement = starlink_type_mouvement.objects.get(id=type_mouvement_id)
+            type_mouvement = starlink_type_mouvement.objects.filter(
+                code__in=["SN", "SORTIE"]
+            ).order_by("code").first()
+            if type_mouvement is None:
+                raise starlink_type_mouvement.DoesNotExist
         except starlink_type_mouvement.DoesNotExist:
             return Response(
-                {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
+                {"error": "Type de mouvement de sortie normale ('SN') introuvable"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
@@ -370,10 +399,9 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         )
 
         stock_avant = stock.quantite
+        direction = get_movement_direction(type_mouvement)
 
-        type_mouvement_direction = get_stock_movement_direction(type_mouvement)
-
-        if type_mouvement_direction == "SORTIE":
+        if direction == "SORTIE":
             if stock_avant < quantite_totale:
                 return Response(
                     {"error": f"Stock insuffisant. Disponible : {stock_avant}, demandé : {quantite_totale}"},
@@ -381,12 +409,12 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 )
             stock_apres = stock_avant - quantite_totale
             quantite_mouvement = -quantite_totale
-        elif type_mouvement_direction == "ENTREE":
+        elif direction == "ENTREE":
             stock_apres = stock_avant + quantite_totale
             quantite_mouvement = quantite_totale
         else:
             return Response(
-                {"error": "Code de mouvement invalide. Il doit commencer par E ou S."},
+                {"error": "Type de mouvement inconnu"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
