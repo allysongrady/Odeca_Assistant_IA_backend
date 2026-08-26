@@ -46,8 +46,6 @@ jobs:
             git pull origin develop &&
             cd audit_odecaBack &&
             source venv/bin/activate &&
-            pip install -r requirements.txt &&
-            python manage.py migrate &&
             sudo systemctl restart audit_odeca_dev.service
 
   deploy_sync_replic:
