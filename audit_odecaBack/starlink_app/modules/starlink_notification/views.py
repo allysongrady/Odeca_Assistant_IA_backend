@@ -10,6 +10,7 @@ from starlink_app.modules.starlink_notification_request.models import starlink_n
 from starlink_app.modules.starlink_notification_request.serialisers import I_starlink_notification_requestSerializer
 from other_modules.email_config import *
 from .invoice_generator import generate_proforma_invoice_django
+from starlink_app.services.ebms_client import EBMSError, send_starlink_invoice_to_ebms
 
 #=========================================================================
 class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -1488,11 +1489,6 @@ def cron_job_notification_client_auto(request):
         with transaction.atomic():
             # Configuration
             type_notification = 1
-            getAllEmail = [
-                'christa@mediabox.bi',
-                'mushota09@gmail.com',
-            ]
-
             # Configuration de la notification
             if type_notification == 1:
                 template = "starlink_notification_10_jr_avant.html"
@@ -1525,6 +1521,9 @@ def cron_job_notification_client_auto(request):
                 "clients_traites": 0,
                 "factures_crees": 0,
                 "mails_envoyes": 0,
+                "factures_envoyees_obr": 0,
+                "erreurs_obr": 0,
+                "clients_sans_email": 0,
                 "clients_deja_factures": 0,
                 "clients_sans_articles": 0
             }
@@ -1653,11 +1652,25 @@ def cron_job_notification_client_auto(request):
                 )
                 stats["factures_crees"] += 1
 
+                if not facture.is_integre_obr:
+                    try:
+                        send_starlink_invoice_to_ebms(facture=facture)
+                        facture.is_integre_obr = True
+                        facture.save(update_fields=["is_integre_obr"])
+                        stats["factures_envoyees_obr"] += 1
+                    except EBMSError as exc:
+                        stats["erreurs_obr"] += 1
+                        print(f"Erreur OBR pour la facture {facture.id}: {exc}")
+                        continue
+
                 # Envoi des emails
                 mail_sent = False
-                for item in getAllEmail:
+                client_email = item_email.get('email')
+                if not client_email:
+                    stats["clients_sans_email"] += 1
+                else:
                     context = {
-                        "EMAIL": item,
+                        "EMAIL": client_email,
                         "TEMPLATE": template,
                         "SUBJECT": subject,
                         "DATE_ECHEANCE": date_ech,
@@ -1666,6 +1679,7 @@ def cron_job_notification_client_auto(request):
                         "PORTAIL_CLIENT": "https://starlink.mediabox.bi",
                         "CONTACT": "info@mediabox.bi",
                         "YEAR": timezone.now().year,
+                        "ATTACHMENT": pdf_file,
                     }
 
                     send = send_email_auto(context)
