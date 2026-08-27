@@ -1,8 +1,13 @@
+from datetime import timezone
+
 from rest_framework.decorators import action
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import OrderingFilter, SearchFilter
+
+from audit_odecaBack.other_modules.email_config import send_email_auto
+from starlink_app.modules.starlink.starlink_sdk.client import StarlinkClient
 from .models import StarlinkRecouvrement
 from .serialisers import InsertStarlinkRecouvrementSerializer, StarlinkRecouvrementSerializer
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -260,4 +265,141 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             },
 
             status=status.HTTP_201_CREATED
+        )
+
+    @action(
+        detail=False,
+        methods=['post'],
+        url_path='envoyer_mail'
+    )
+    def envoyer_mail(self, request):
+
+        # =========================================================
+        # 1. RÉCUPÉRER LES DONNÉES DU FRONT
+        # =========================================================
+
+        client_id = request.data.get("client_id")
+        objet = request.data.get("objet")
+        contenu = request.data.get("contenu")
+
+        # =========================================================
+        # 2. VALIDATION
+        # =========================================================
+
+        if not client_id:
+            return Response(
+                {
+                    "success": False,
+                    "error": "client_id est obligatoire."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not objet:
+            return Response(
+                {
+                    "success": False,
+                    "error": "L'objet du mail est obligatoire."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not contenu:
+            return Response(
+                {
+                    "success": False,
+                    "error": "Le contenu du mail est obligatoire."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # =========================================================
+        # 3. RÉCUPÉRER LE CLIENT
+        # =========================================================
+
+        client = get_object_or_404(
+            StarlinkClient,
+            pk=client_id
+        )
+
+        # =========================================================
+        # 4. RÉCUPÉRER L'EMAIL DU CLIENT
+        # =========================================================
+
+        # client_email = client.email
+        client_email = "christa@mediabox.bi"
+
+        if not client_email:
+            return Response(
+                {
+                    "success": False,
+                    "error": "Aucune adresse email n'est renseignée pour ce client."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # =========================================================
+        # 5. EMAILS EN COPIE
+        # =========================================================
+
+        email_copie = [
+            "starlink_client_support@mediabox.bi",
+            "alexis@mediabox.bi",
+        ]
+
+        # =========================================================
+        # 6. PRÉPARER LE CONTEXTE
+        # =========================================================
+
+        context = {
+            "SUBJECT": objet,
+            "EMAIL": client_email,
+            "CC": email_copie,
+            "CONTENU": contenu,
+            "PRENOM_CLIENT": client.nom if client.nom else "Client",
+            "EMAIL_CLIENT": "",
+            "TEMPLATE": "starlink_recouvrement_notifier_client.html",
+            "YEAR": timezone.now().year,
+        }
+
+        # =========================================================
+        # 7. ENVOYER LE MAIL
+        # =========================================================
+
+        try:
+
+            success, result = send_email_auto(context)
+
+            if not success:
+                return Response(
+                    {
+                        "success": False,
+                        "error": f"Erreur lors de l'envoi du mail : {result}"
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+
+        except Exception as e:
+
+            return Response(
+                {
+                    "success": False,
+                    "error": f"Erreur lors de l'envoi du mail : {str(e)}"
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        # =========================================================
+        # 8. RÉPONSE
+        # =========================================================
+
+        return Response(
+            {
+                "success": True,
+                "message": "Mail envoyé avec succès.",
+                "client_id": client.id,
+                "email": client_email,
+                "cc": email_copie,
+            },
+            status=status.HTTP_200_OK
         )
