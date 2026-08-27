@@ -45,6 +45,12 @@ class starlink_facture(models.Model):
     montant = models.FloatField(null=True,blank=True,db_column="montant")
     montant_payer = models.FloatField(null=True,blank=True,db_column="montant_payer")
     is_integre_obr = models.BooleanField(default=False, db_column="is_integre_obr")
+    invoice_identifier = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True,
+        db_column="invoice_identifier",
+    )
   
     class Meta:
         db_table = "starlink_facture"

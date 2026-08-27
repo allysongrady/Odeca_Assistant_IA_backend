@@ -204,6 +204,10 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
     elif facture.abonnement_id and facture.abonnement_id.type_abonnement:
         item_designation = facture.abonnement_id.type_abonnement.description or item_designation
 
+    customer_tin = getattr(client, "nif", "") if client else ""
+    if str(customer_tin).strip().upper() in {"N/A", "NA", "NONE", "NULL"}:
+        customer_tin = ""
+
     payload = {
         "invoice_number": invoice_number,
         "invoice_date": invoice_datetime.strftime("%Y-%m-%d %H:%M:%S"),
@@ -230,7 +234,7 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
         "payment_type": str(settings.EBMS_DEFAULT_PAYMENT_TYPE),
         "invoice_currency": settings.EBMS_DEFAULT_CURRENCY,
         "customer_name": client.nom if client else "",
-        "customer_TIN": client.nif if client and client.nif else "",
+        "customer_TIN": customer_tin,
         "customer_address": client.adresse if client and client.adresse else "",
         "vat_customer_payer": str(settings.EBMS_DEFAULT_CUSTOMER_VAT_PAYER),
         "cancelled_invoice_ref": "",
@@ -261,7 +265,15 @@ def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None)
     payload = build_starlink_invoice_payload(facture, paiement, payload_override)
     validate_starlink_invoice_payload(payload)
     logger.info("Sending facture %s to eBMS", facture.id)
-    response = EBMSClient().add_invoice_confirm(payload)
+    client = EBMSClient()
+    try:
+        response = client.add_invoice_confirm(payload)
+    except EBMSError as exc:
+        # Une facture peut avoir ete acceptee par OBR avant une coupure reseau;
+        # dans ce cas, le nouvel envoi renvoie 409 pour numero deja existant.
+        if "HTTP 409" not in str(exc) or "même numéro existe déjà" not in str(exc):
+            raise
+        response = client.get_invoice(payload["invoice_identifier"])
 
     # L'OBR ne considere la facture recue qu'avec un accuse complet.
     result = response.get("result") if isinstance(response, dict) else None
@@ -273,6 +285,11 @@ def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None)
     )
     if not isinstance(response, dict) or response.get("success") is not True or not has_receipt:
         raise EBMSError(f"Accuse de reception eBMS invalide ou incomplet: {response}")
+
+    invoice_identifier = payload.get("invoice_identifier")
+    if invoice_identifier:
+        facture.invoice_identifier = invoice_identifier
+        facture.save(update_fields=["invoice_identifier"])
 
     return {"payload": payload, "response": response}
 

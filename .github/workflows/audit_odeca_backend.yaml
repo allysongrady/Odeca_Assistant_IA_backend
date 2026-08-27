@@ -46,24 +46,3 @@ jobs:
             source venv/bin/activate &&
             cd audit_odecaBack &&
             python manage.py migrate
-
-  deploy_sync_develop:
-    runs-on: ubuntu-latest
-    # S'exécute sur un push sur 'main' pour mettre aussi à jour le serveur/dossier de develop
-    if: github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Sync Main to Develop Server (Backend)
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST_DEV }}
-          username: ${{ secrets.USERNAME_DEV }}
-          key: ${{ secrets.KEY_DEV }}
-          port: ${{ secrets.PORT_DEVEL }}
-          script: |
-            cd ${{ secrets.REMOTE_PATH_DEV }} || exit 1
-            git fetch origin &&
-            git reset --hard origin/develop &&
-            cd audit_odecaBack &&
-            source venv/bin/activate &&
-            python manage.py migrate

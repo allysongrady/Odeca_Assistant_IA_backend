@@ -44,7 +44,6 @@ for prefix, viewset, basename in nyakiriza_app_router.registry:
     router.register(f'nyakiriza/{prefix}', viewset, basename=basename)
 
 
-
 urlpatterns = [
     # ── ViewSets : router central UNIQUEMENT ───────────────────────────────────
     path('', include(router.urls)),

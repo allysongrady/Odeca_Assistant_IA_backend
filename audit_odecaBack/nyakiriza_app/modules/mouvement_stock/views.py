@@ -1,7 +1,9 @@
+ 
 import json
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.decorators import action
@@ -11,7 +13,9 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from cafe_app.utils import CustomPagination
 from django.conf import settings
 from gestionUtilisateur.utils import DynamicExpandMixin
-from nyakiriza_app.models import StatutEquipement, TypeEquipement, TypeMouvement
+from nyakiriza_app.models import StatutEquipement, TypeEquipement
+from nyakiriza_app.modules.commande.models import Commande
+from starlink_app.modules.starlink_type_mouvement.models import starlink_type_mouvement
 from nyakiriza_app.modules.equipements.models import equipements
 from nyakiriza_app.modules.stock.models import Stock
 from starlink_app.services.ebms_client import EBMSError, send_stock_movement_to_ebms
@@ -26,10 +30,47 @@ from .serialisers import (
 from .filters import MouvementStockFilter
 
 
+# --- Direction d'un mouvement de stock (ENTREE / SORTIE) ---
+#
+# Le referentiel starlink_type_mouvement melange :
+#   - des lignes generiques (id 1 = "Entree", id 2 = "Sortie") dont le champ
+#     `code` est NULL,
+#   - des lignes specifiques avec des codes courts ("EN", "ER", "EI", "EAJ",
+#     "ET", "EAU" pour les entrees ; "SN", "SP", "SV", "SD", "SC", "SAJ",
+#     "ST", "SAU" pour les sorties).
+#
+# Aucune ligne n'a jamais eu le code litteral "ENTREE" ou "SORTIE" : comparer
+# `type_mouvement.code == "ENTREE"` ne matche donc jamais et provoque
+# l'erreur "Type de mouvement inconnu." meme pour des mouvements valides.
+# On deduit plutot la direction a partir du prefixe du code (E.../S...),
+# avec un repli sur la description quand le code est vide.
+def get_movement_direction(type_mouvement):
+    code = (type_mouvement.code or "").strip().upper()
+    if code.startswith("E"):
+        return "ENTREE"
+    if code.startswith("S"):
+        return "SORTIE"
+
+    description = (type_mouvement.description or "").strip().lower()
+    if description.startswith("entr"):
+        return "ENTREE"
+    if description.startswith("sort"):
+        return "SORTIE"
+
+    return None
+
+
 def get_ebms_stock_movement_type(type_mouvement):
-    if type_mouvement.code == "ENTREE":
+    # Les codes specifiques (EN, SN, ER, SP, ...) sont deja les codes attendus
+    # par eBMS : on les transmet tels quels. Seules les entrees generiques
+    # (code NULL, id 1/2) sont traduites via les constantes de settings.
+    if type_mouvement.code:
+        return type_mouvement.code
+
+    direction = get_movement_direction(type_mouvement)
+    if direction == "ENTREE":
         return settings.EBMS_STOCK_ENTRY_MOVEMENT_TYPE
-    if type_mouvement.code == "SORTIE":
+    if direction == "SORTIE":
         return settings.EBMS_STOCK_EXIT_MOVEMENT_TYPE
     return type_mouvement.code
 
@@ -79,6 +120,17 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         type_equipement = serializer.validated_data["type_equipement_id"]
         type_mouvement = serializer.validated_data["type_mouvement_id"]
         quantite = Decimal(serializer.validated_data["quantite_ajoute"])
+        commande = serializer.validated_data.get("commande_id")
+
+        if quantite <= 0:
+            raise serializers.ValidationError({
+                "quantite_ajoute": "La quantité doit être supérieure à zéro."
+            })
+
+        if commande is not None:
+            commande = Commande.objects.select_for_update().get(
+                pk=commande.commande_id
+            )
 
         stock, created = Stock.objects.get_or_create(
             type_equipement_id=type_equipement,
@@ -86,12 +138,26 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         )
 
         stock_avant = stock.quantite
+        direction = get_movement_direction(type_mouvement)
 
-        if type_mouvement.code == "ENTREE":
+        if direction == "ENTREE":
+            if commande is not None:
+                quantite_commandee = commande.quantite or 0
+                quantite_deja_recue = MouvementStock.objects.filter(
+                    commande_id=commande,
+                    quantite_ajoute__gt=0,
+                ).aggregate(total=Sum("quantite_ajoute"))["total"] or 0
+                quantite_recue_apres = quantite_deja_recue + quantite
+
+                if quantite_recue_apres > quantite_commandee:
+                    raise serializers.ValidationError({
+                        "La quantité reçue dépasse la quantité commandée. "
+                    })
+
             stock_apres = stock_avant + quantite
             quantite_mouvement = quantite
 
-        elif type_mouvement.code == "SORTIE":
+        elif direction == "SORTIE":
             if stock_avant < quantite:
                 raise serializers.ValidationError({
                     "quantite_ajoute": "Stock insuffisant."
@@ -112,6 +178,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             quantite_ajoute=quantite_mouvement,
             stock_apres=stock_apres,
         )
+
+        if commande is not None and direction == "ENTREE":
+            statut_id = 3 if quantite_recue_apres == quantite_commandee else 2
+            commande.statut_commande_id_id = statut_id
+            commande.save(update_fields=["statut_commande_id"])
 
         ebms_payload = get_ebms_payload_override(self.request) if hasattr(self, "request") else None
         ebms_result = send_stock_movement_to_ebms(
@@ -157,10 +228,13 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             - utilisateur_id (required)
             - observation (optional)
         """
-        equipement_id = request.query_params.get('equipement_id')
-        statut_id = request.query_params.get('statut_id')
-        utilisateur_id = request.query_params.get('utilisateur_id')
-        observation = request.query_params.get('observation', '')
+        equipement_id = request.data.get('equipement_id', request.query_params.get('equipement_id'))
+        statut_id = request.data.get('statut_id', request.query_params.get('statut_id'))
+        utilisateur_id = request.data.get('utilisateur_id', request.query_params.get('utilisateur_id'))
+        type_mouvement_id = request.data.get(
+            'type_mouvement_id', request.query_params.get('type_mouvement_id')
+        )
+        observation = request.data.get('observation', request.query_params.get('observation', ''))
 
         if not equipement_id:
             return Response(
@@ -180,10 +254,17 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        if not type_mouvement_id:
+            return Response(
+                {"error": "Le paramètre 'type_mouvement_id' est requis"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         try:
             equipement_id = int(equipement_id)
             statut_id = int(statut_id)
             utilisateur_id = int(utilisateur_id)
+            type_mouvement_id = int(type_mouvement_id)
         except (ValueError, TypeError):
             return Response(
                 {"error": "Paramètres invalides"},
@@ -204,22 +285,32 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             statut = StatutEquipement.objects.get(id=statut_id)
         except StatutEquipement.DoesNotExist:
             return Response(
-                {"error": f"Statut {statut_id} inexistant"},
+                {
+                    "error": f"Le statut d'équipement {statut_id} n'existe pas",
+                },
                 status=status.HTTP_404_NOT_FOUND
             )
 
         try:
-            type_mouvement = TypeMouvement.objects.get(code="SORTIE")
-        except TypeMouvement.DoesNotExist:
+            type_mouvement = starlink_type_mouvement.objects.get(id=type_mouvement_id)
+        except starlink_type_mouvement.DoesNotExist:
             return Response(
-                {"error": "Type de mouvement 'SORTIE' introuvable"},
+                {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        if get_movement_direction(type_mouvement) != "SORTIE":
+            return Response(
+                {"error": f"Le type de mouvement {type_mouvement_id} n'est pas une sortie"},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         equipement.statut_id = statut
         equipement.save()
 
-        date_modification = request.query_params.get('date_modification')
+        date_modification = request.data.get(
+            'date_modification', request.query_params.get('date_modification')
+        )
         if date_modification:
             equipements.objects.filter(id=equipement.id).update(date_modification=date_modification)
 
@@ -293,8 +384,8 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             )
 
         try:
-            type_mouvement = TypeMouvement.objects.get(id=type_mouvement_id)
-        except TypeMouvement.DoesNotExist:
+            type_mouvement = starlink_type_mouvement.objects.get(id=type_mouvement_id)
+        except starlink_type_mouvement.DoesNotExist:
             return Response(
                 {"error": f"Type de mouvement {type_mouvement_id} introuvable"},
                 status=status.HTTP_404_NOT_FOUND
@@ -337,8 +428,9 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         )
 
         stock_avant = stock.quantite
+        direction = get_movement_direction(type_mouvement)
 
-        if type_mouvement.code == "SORTIE":
+        if direction == "SORTIE":
             if stock_avant < quantite_totale:
                 return Response(
                     {"error": f"Stock insuffisant. Disponible : {stock_avant}, demandé : {quantite_totale}"},
@@ -346,7 +438,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 )
             stock_apres = stock_avant - quantite_totale
             quantite_mouvement = -quantite_totale
-        elif type_mouvement.code == "ENTREE":
+        elif direction == "ENTREE":
             stock_apres = stock_avant + quantite_totale
             quantite_mouvement = quantite_totale
         else:

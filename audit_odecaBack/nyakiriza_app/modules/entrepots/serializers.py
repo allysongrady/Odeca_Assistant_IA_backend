@@ -10,11 +10,6 @@ from .models import entrepots
 
 
 class EntrepotSerializer(FlexFieldsModelSerializer):
-    province_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    commune_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    zone_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    colline_id = serializers.PrimaryKeyRelatedField(read_only=True)
-
     class Meta:
         model = entrepots
         fields = "__all__"

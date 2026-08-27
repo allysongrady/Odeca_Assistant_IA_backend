@@ -1,3 +1,5 @@
+import logging
+
 from rest_framework import viewsets
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from gestionUtilisateur.utils import DynamicExpandMixin
@@ -10,6 +12,9 @@ from starlink_app.modules.starlink_notification_request.models import starlink_n
 from starlink_app.modules.starlink_notification_request.serialisers import I_starlink_notification_requestSerializer
 from other_modules.email_config import *
 from .invoice_generator import generate_proforma_invoice_django
+from starlink_app.services.ebms_client import EBMSError, send_starlink_invoice_to_ebms
+
+logger = logging.getLogger(__name__)
 
 #=========================================================================
 class starlink_notification_10_jr_avantAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -1460,26 +1465,16 @@ def get_echeance_id():
 
 
 from datetime import datetime
-from django.db.models import Max
+from secrets import token_hex
 
 def generate_num_facture():
-
     today = datetime.now().strftime("%Y%m%d")
+    for _ in range(10):
+        num_facture = f"FAC-{today}-{token_hex(4).upper()}"
+        if not starlink_facture.objects.filter(num_facture=num_facture).exists():
+            return num_facture
 
-    last_facture = starlink_facture.objects.filter(
-        num_facture__startswith=f"FAC-{today}"
-    ).aggregate(Max('num_facture'))
-
-    last_num = last_facture['num_facture__max']
-
-    if last_num:
-        last_index = int(last_num.split('-')[-1])
-        new_index = last_index + 1
-    else:
-        new_index = 1
-
-    num_facture = f"FAC-{today}-{new_index:03d}"
-    return num_facture
+    raise RuntimeError("Impossible de générer un numéro de facture unique.")
 
 
 @api_view(['GET'])
@@ -1488,11 +1483,6 @@ def cron_job_notification_client_auto(request):
         with transaction.atomic():
             # Configuration
             type_notification = 1
-            getAllEmail = [
-                'christa@mediabox.bi',
-                'mushota09@gmail.com',
-            ]
-
             # Configuration de la notification
             if type_notification == 1:
                 template = "starlink_notification_10_jr_avant.html"
@@ -1525,6 +1515,10 @@ def cron_job_notification_client_auto(request):
                 "clients_traites": 0,
                 "factures_crees": 0,
                 "mails_envoyes": 0,
+                "factures_envoyees_obr": 0,
+                "erreurs_obr": 0,
+                "erreurs_obr_details": [],
+                "clients_sans_email": 0,
                 "clients_deja_factures": 0,
                 "clients_sans_articles": 0
             }
@@ -1653,11 +1647,32 @@ def cron_job_notification_client_auto(request):
                 )
                 stats["factures_crees"] += 1
 
+                if not facture.is_integre_obr:
+                    try:
+                        send_starlink_invoice_to_ebms(facture=facture)
+                        facture.is_integre_obr = True
+                        facture.save(update_fields=["is_integre_obr"])
+                        stats["factures_envoyees_obr"] += 1
+                    except EBMSError as exc:
+                        stats["erreurs_obr"] += 1
+                        error_details = {
+                            "facture_id": facture.id,
+                            "message": str(exc),
+                        }
+                        stats["erreurs_obr_details"].append(error_details)
+                        logger.exception(
+                            "Erreur OBR pour la facture %s", facture.id
+                        )
+                        continue
+
                 # Envoi des emails
                 mail_sent = False
-                for item in getAllEmail:
+                client_email = item_email.get('email')
+                if not client_email:
+                    stats["clients_sans_email"] += 1
+                else:
                     context = {
-                        "EMAIL": item,
+                        "EMAIL": client_email,
                         "TEMPLATE": template,
                         "SUBJECT": subject,
                         "DATE_ECHEANCE": date_ech,
@@ -1666,6 +1681,7 @@ def cron_job_notification_client_auto(request):
                         "PORTAIL_CLIENT": "https://starlink.mediabox.bi",
                         "CONTACT": "info@mediabox.bi",
                         "YEAR": timezone.now().year,
+                        "ATTACHMENT": pdf_file,
                     }
 
                     send = send_email_auto(context)

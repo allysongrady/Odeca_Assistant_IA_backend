@@ -4,7 +4,7 @@ from rest_framework import routers
 from nyakiriza_app.modules.logistique_chauffeur.views import LogistiqueChauffeurAPIView
 from nyakiriza_app.modules.fournisseur.views import fournisseurAPIView
 from nyakiriza_app.modules.devises.views import DeviseAPIView
-from .views import StatutEquipementAPIView, TypeEquipementAPIView
+from .views import StatutEquipementAPIView, TypeEquipementAPIView, TypeMouvementAPIView
 from nyakiriza_app.modules.site_status.views import site_statusAPIView
 from nyakiriza_app.modules.statut_projet.views import statut_projetAPIView
 from nyakiriza_app.modules.type_bailleur.views import type_bailleurAPIView
@@ -32,6 +32,7 @@ router.register("project", projectAPIView)
 router.register("site_type", site_typeAPIView)
 router.register("source_energie", source_energieAPIView)
 router.register("type_equipement", TypeEquipementAPIView, basename="type_equipement")
+router.register("type_mouvement", TypeMouvementAPIView, basename="type_mouvement")
 router.register("statut_equipement", StatutEquipementAPIView, basename="statut_equipement")
 router.register("statut_commande", StatutCommandeAPIView, basename="statut_commande")
 router.register("commande", CommandeAPIView, basename="commande")
