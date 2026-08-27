@@ -468,8 +468,9 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 f" ({', '.join(kit_numbers)}). {observation}"
             )
         else:
+            movement_description = observation or "Sortie/entrée de stock sans affectation d'équipement précis"
             movement_observation = (
-                f"{observation or 'Sortie/entrée de stock sans affectation d\'équipement précis'}"
+                f"{movement_description}"
                 f" (quantité: {quantite_totale})."
             )
         try:
