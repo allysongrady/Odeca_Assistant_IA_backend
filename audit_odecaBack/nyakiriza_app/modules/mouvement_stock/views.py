@@ -363,7 +363,18 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     @transaction.atomic
     def sortie_stock_bulk(self, request):
         serializer = SortieStockBulkSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            errors = serializer.errors
+            if 'list_equipement' in errors and not request.data.get('list_equipement'):
+                errors['list_equipement'] = [
+                    "Champ requis. Sortie en masse : envoyez une liste d'IDs d'équipements, "
+                    "ex: \"list_equipement\": [1, 2, 3]. Pour un seul équipement, utilisez "
+                    "list_equipement: [id] ou l'endpoint /sortie-equipement."
+                ]
+            return Response(
+                {"error": "Données de sortie invalides.", "details": errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         data = serializer.validated_data
 
         type_equipement_id = data["type_equipement_id"]
