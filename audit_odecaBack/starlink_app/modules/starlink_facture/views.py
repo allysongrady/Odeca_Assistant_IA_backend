@@ -32,7 +32,7 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     ]
     search_fields = ["num_facture"]
 
-    @action(detail=False, methods=["post"], url_path="verifier-obr")
+    @action(detail=False, methods=["get", "post"], url_path="verifier-obr")
     def verifier_facture_obr(self, request):
         invoice_identifier = request.data.get(
             "invoice_identifier",
