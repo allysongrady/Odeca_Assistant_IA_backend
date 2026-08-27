@@ -148,12 +148,15 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         # =========================================================
         # 8. PRÉPARER LES DONNÉES DU PAIEMENT
         # =========================================================
+        client = recouvrement.client_id
 
         data_paiement = {
 
             "recouvrement_id": recouvrement.id,
             "client_id": recouvrement.client_id_id,
-            "code_client": recouvrement.client_id_id.code_client,
+            # "code_client": recouvrement.client_id_id.code_client,
+            # Récupéré directement dans starlink_client
+            "code_client": client.code_client,
             "montant": montant,
             "commentaire": request.data.get(
                 "commentaire"
