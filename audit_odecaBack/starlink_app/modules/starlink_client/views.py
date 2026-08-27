@@ -326,6 +326,118 @@ def create_users_from_clients(request):
 
 
 
+# ===================================================================================
+# ===================================================================================
+# views.py
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.db.models import Q
+
+from .models import StarlinkClient
+from ..starlink_declaration.models import StarlinkDeclaration
+from ..starlink_recouvrement.models import StarlinkRecouvrement
+
+
+class StarlinkClientRechercheView(APIView):
+    """
+    GET /api/starlink/clients/recherche/?q=<nom_ou_code>
+
+    Recherche un ou plusieurs clients par nom (LIKE) ou code,
+    et renvoie toutes les infos liées : déclarations + recouvrements.
+    """
+
+    def get(self, request):
+        q = request.query_params.get('q', '').strip()
+
+        if not q:
+            return Response(
+                {"detail": "Le paramètre 'q' (nom ou code) est requis."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        clients = StarlinkClient.objects.filter(
+            Q(nom__icontains=q) |
+            Q(code_new__icontains=q)
+        ).distinct()
+
+        if not clients.exists():
+            return Response(
+                {"detail": "Aucun client trouvé."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        resultats = []
+
+        for client in clients:
+            declarations = StarlinkDeclaration.objects.filter(
+                kit_id__client_id=client.id
+            ).select_related(
+                'declaration_type_id',
+                'declaration_statut_id',
+                'service_id',
+                'kit_id'
+            )
+
+            recouvrements = StarlinkRecouvrement.objects.filter(
+                client_id=client.id
+            ).select_related('type_recouvrement_id')
+
+            resultats.append({
+                "client": {
+                    "id": client.id,
+                    "nom": client.nom,
+                    "code": client.code,
+                    "code_new": client.code_new,
+                    "telephone": client.telephone,
+                    "email": client.email,
+                    "adresse": client.adresse,
+                    "is_active": client.is_active,
+                },
+                "declarations": [
+                    {
+                        "id": d.id,
+                        "code_declaration": d.code_declaration,
+                        "sujet": d.sujet,
+                        "statut": str(d.declaration_statut_id) if d.declaration_statut_id else None,
+                        "type": str(d.declaration_type_id) if d.declaration_type_id else None,
+                        "service": str(d.service_id) if d.service_id else None,
+                        "date_creation": d.date_creation,
+                        "date_ticket": d.date_ticket,
+                        "commentaire": d.commentaire,
+                        "kit": {
+                            "id": d.kit_id.id,
+                            "code_client": d.kit_id.code_client,
+                            "site": d.kit_id.site,
+                            "kit_number": d.kit_id.kit_number,
+                        } if d.kit_id else None,
+                    }
+                    for d in declarations
+                ],
+                "recouvrements": [
+                    {
+                        "id": r.id,
+                        "code": r.code,
+                        "nom": r.nom,
+                        "mois": r.mois,
+                        "periode": r.periode,
+                        "type_recouvrement": str(r.type_recouvrement_id) if r.type_recouvrement_id else None,
+                        "montant_du": r.montant_du,
+                        "montant_paye": r.montant_paye,
+                        "date_paiement": r.date_paiement,
+                        "montant_rembourse": r.montant_rembourse,
+                        "date_remboursement": r.date_remboursement,
+                    }
+                    for r in recouvrements
+                ],
+            })
+
+        return Response(resultats, status=status.HTTP_200_OK)
+# ===================================================================================
+# ===================================================================================
+
+
+
 
 class StarlinkAbonnementsStatAPIView(APIView):
     def get(self, request):
