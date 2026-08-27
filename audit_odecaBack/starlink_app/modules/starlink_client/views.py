@@ -337,14 +337,16 @@ from django.db.models import Q
 from .models import StarlinkClient
 from ..starlink_declaration.models import StarlinkDeclaration
 from ..starlink_recouvrement.models import StarlinkRecouvrement
+from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 
 
 class StarlinkClientRechercheView(APIView):
     """
-    GET /api/starlink/clients/recherche/?q=<nom_ou_code>
+    GET /api/starlink/clients/trombinoscope/?q=<nom_ou_code>
 
     Recherche un ou plusieurs clients par nom (LIKE) ou code,
-    et renvoie toutes les infos liées : déclarations + recouvrements.
+    et renvoie toutes les infos liées : abonnements/kits (sites),
+    déclarations et recouvrements.
     """
 
     def get(self, request):
@@ -370,6 +372,10 @@ class StarlinkClientRechercheView(APIView):
         resultats = []
 
         for client in clients:
+            abonnements = StarlinkClientKitAbonnement.objects.filter(
+                client_id=client.id
+            ).select_related('type_kit', 'type_abonnement', 'gestionnaire_id')
+
             declarations = StarlinkDeclaration.objects.filter(
                 kit_id__client_id=client.id
             ).select_related(
@@ -394,6 +400,22 @@ class StarlinkClientRechercheView(APIView):
                     "adresse": client.adresse,
                     "is_active": client.is_active,
                 },
+                "abonnements": [
+                    {
+                        "id": a.id,
+                        "code_client": a.code_client,
+                        "site": a.site,
+                        "service_line": a.service_line,
+                        "type_kit": str(a.type_kit) if a.type_kit else None,
+                        "type_abonnement": str(a.type_abonnement) if a.type_abonnement else None,
+                        "gestionnaire": str(a.gestionnaire_id) if a.gestionnaire_id else None,
+                        "kit_number": a.kit_number,
+                        "device_id": a.device_id,
+                        "statut": a.statut,
+                        "date_insertion": a.date_insertion,
+                    }
+                    for a in abonnements
+                ],
                 "declarations": [
                     {
                         "id": d.id,
