@@ -41,7 +41,6 @@ class Commande(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     utilisateur_id = models.ForeignKey(admin_user, on_delete=models.SET_NULL, null=True, blank=True, db_column="utilisateur_id", related_name="user")
-
     class Meta:
         db_table = '"nyakiriza"."commande"'
         managed = False
