@@ -11,6 +11,7 @@ class equipementsAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         'statut_id',
         'entrepot_id',
         'projet_id',
+        'categorie_id',
     ).all().order_by('-date_creation')
     serializer_class_read = J_equipementsSerializer
     serializer_class_write = I_equipementsSerializer
@@ -32,6 +33,7 @@ class equipementsAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "statut_id",
         "entrepot_id",
         "projet_id",
+        "categorie_id",
         "entrepot_id.province_id",
         "entrepot_id.commune_id",
         "projet_id.client_id",
