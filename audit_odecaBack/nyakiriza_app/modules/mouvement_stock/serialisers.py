@@ -55,28 +55,14 @@ class SortieStockBulkSerializer(serializers.Serializer):
         child=serializers.IntegerField(),
         required=False,
         allow_empty=False,
-        min_length=1,
         error_messages={
-            'min_length': 'La liste list_equipement doit contenir au moins 1 équipement.',
             'empty': 'La liste list_equipement ne doit pas être vide. Envoyez les IDs des équipements, ex: "list_equipement": [1, 2, 3].',
             'not_a_list': 'list_equipement doit être une liste d\'IDs d\'équipements. Ex: "list_equipement": [1, 2, 3].',
         },
     )
-    equipement_id = serializers.IntegerField(required=False, write_only=True)
     type_mouvement_id = serializers.IntegerField(required=True)
     quantite_ajoute = serializers.IntegerField(required=True)
     date_modification = serializers.DateField(required=False, allow_null=True)
     utilisateur_id = serializers.IntegerField(required=True)
     observation = serializers.CharField(required=False, allow_blank=True, default='')
     statut_id = serializers.IntegerField(required=False, default=2)
-
-    def validate(self, attrs):
-        list_equipement = attrs.get('list_equipement')
-        equipement_id = attrs.get('equipement_id')
-        if (not list_equipement) and equipement_id is not None:
-            attrs['list_equipement'] = [equipement_id]
-        if not attrs.get('list_equipement'):
-            raise serializers.ValidationError({
-                'list_equipement': 'list_equipement est requis. Envoyez une liste d\'IDs d\'équipements, ex: "list_equipement": [1, 2, 3].'
-            })
-        return attrs

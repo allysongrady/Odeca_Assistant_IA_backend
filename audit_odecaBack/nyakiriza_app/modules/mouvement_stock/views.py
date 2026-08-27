@@ -364,21 +364,14 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
     def sortie_stock_bulk(self, request):
         serializer = SortieStockBulkSerializer(data=request.data)
         if not serializer.is_valid():
-            errors = serializer.errors
-            if 'list_equipement' in errors and not request.data.get('list_equipement'):
-                errors['list_equipement'] = [
-                    "Champ requis. Sortie en masse : envoyez une liste d'IDs d'équipements, "
-                    "ex: \"list_equipement\": [1, 2, 3]. Pour un seul équipement, utilisez "
-                    "list_equipement: [id] ou l'endpoint /sortie-equipement."
-                ]
             return Response(
-                {"error": "Données de sortie invalides.", "details": errors},
+                {"error": "Données de sortie invalides.", "details": serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         data = serializer.validated_data
 
         type_equipement_id = data["type_equipement_id"]
-        list_equipement = data["list_equipement"]
+        list_equipement = data.get("list_equipement", [])
         type_mouvement_id = data["type_mouvement_id"]
         quantite_totale = abs(data["quantite_ajoute"])
         utilisateur_id = data["utilisateur_id"]
@@ -410,28 +403,30 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        equipements_list = list(equipements.objects.filter(id__in=list_equipement))
+        equipements_list = []
+        if list_equipement:
+            equipements_list = list(equipements.objects.filter(id__in=list_equipement))
 
-        found_ids = {e.id for e in equipements_list}
-        missing_ids = [eid for eid in list_equipement if eid not in found_ids]
-        if missing_ids:
-            return Response(
-                {"error": f"Équipements introuvables : {missing_ids}"},
-                status=status.HTTP_404_NOT_FOUND
-            )
+            found_ids = {e.id for e in equipements_list}
+            missing_ids = [eid for eid in list_equipement if eid not in found_ids]
+            if missing_ids:
+                return Response(
+                    {"error": f"Équipements introuvables : {missing_ids}"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
 
-        wrong_type_list = [e.id for e in equipements_list if e.type_equipement_id_id != type_equipement_id]
-        if wrong_type_list:
-            return Response(
-                {"error": f"Ces équipements n'appartiennent pas au type {type_equipement_id} : {wrong_type_list}"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            wrong_type_list = [e.id for e in equipements_list if e.type_equipement_id_id != type_equipement_id]
+            if wrong_type_list:
+                return Response(
+                    {"error": f"Ces équipements n'appartiennent pas au type {type_equipement_id} : {wrong_type_list}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        if len(list_equipement) != quantite_totale:
-            return Response(
-                {"error": f"La quantité ({quantite_totale}) ne correspond pas au nombre d'équipements ({len(list_equipement)})"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            if len(list_equipement) != quantite_totale:
+                return Response(
+                    {"error": f"La quantité ({quantite_totale}) ne correspond pas au nombre d'équipements ({len(list_equipement)})"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
         stock, created = Stock.objects.get_or_create(
             type_equipement_id=type_equipement,
@@ -458,18 +453,25 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        equipements.objects.filter(id__in=list_equipement).update(statut_id=statut)
-        if date_modification:
-            equipements.objects.filter(id__in=list_equipement).update(date_modification=date_modification)
+        if list_equipement:
+            equipements.objects.filter(id__in=list_equipement).update(statut_id=statut)
+            if date_modification:
+                equipements.objects.filter(id__in=list_equipement).update(date_modification=date_modification)
 
         stock.quantite = stock_apres
         stock.save(update_fields=["quantite"])
 
         kit_numbers = [e.numero_kit or str(e.id) for e in equipements_list]
-        movement_observation = (
-            f"Affectation equipements ID {list_equipement}"
-            f" ({', '.join(kit_numbers)}). {observation}"
-        )
+        if list_equipement:
+            movement_observation = (
+                f"Affectation equipements ID {list_equipement}"
+                f" ({', '.join(kit_numbers)}). {observation}"
+            )
+        else:
+            movement_observation = (
+                f"{observation or 'Sortie/entrée de stock sans affectation d\'équipement précis'}"
+                f" (quantité: {quantite_totale})."
+            )
         try:
             ebms_result = send_stock_movement_to_ebms(
                 type_equipement=type_equipement,
@@ -496,14 +498,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             quantite_ajoute=quantite_mouvement,
             stock_apres=stock_apres,
             utilisateur_id_id=utilisateur_id,
-            observation=(
-                f"Affectation équipements ID {list_equipement}"
-                f" ({', '.join(kit_numbers)}). {observation}"
-            ),
+            observation=movement_observation,
         )
 
         return Response({
-            "message": f"Sortie de {len(list_equipement)} équipement(s) enregistrée avec succès",
+            "message": f"Mouvement de stock enregistré. Quantité : {quantite_totale}" if not list_equipement else f"Sortie de {len(list_equipement)} équipement(s) enregistrée avec succès",
             "mouvement": J_MouvementStockSerializer(mouvement).data,
             "stock_actuel": stock.quantite,
             "equipements_modifies": list_equipement,
