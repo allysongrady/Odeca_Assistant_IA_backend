@@ -5,7 +5,6 @@ from nyakiriza_app.models import TypeEquipement
 from starlink_app.modules.starlink_type_mouvement.models import starlink_type_mouvement
 from nyakiriza_app.modules.commande.models import Commande
 
-
 class MouvementStock(models.Model):
     mouvement_stock_id = models.AutoField(primary_key=True)
     type_equipement_id = models.ForeignKey(
