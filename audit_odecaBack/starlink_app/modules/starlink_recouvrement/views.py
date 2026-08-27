@@ -148,7 +148,7 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
             "recouvrement_id": recouvrement.id,
             "client_id": recouvrement.client_id_id,
-            "code_client": recouvrement.code_client,
+            "code_client": recouvrement.client_id.code_client,
             "montant": montant,
             "commentaire": request.data.get(
                 "commentaire"
@@ -160,9 +160,9 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             "source": 2,
             "num_facture": request.data.get("num_facture"),
             "facture_id": request.data.get("facture_id"),
-            "type_abonnement_id": request.data.get("type_abonnement_id"),
-            "client_kit_abonnement_id": request.data.get("client_kit_abonnement_id"),
-            "echeance_id": request.data.get("echeance_id"),
+            # "type_abonnement_id": request.data.get("type_abonnement_id"),
+            # "client_kit_abonnement_id": request.data.get("client_kit_abonnement_id"),
+            "echeance_id": request.data.get("cycle"),
             "path": request.data.get("path"),
         }
 
