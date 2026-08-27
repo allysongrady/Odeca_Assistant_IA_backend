@@ -54,9 +54,8 @@ class SortieStockBulkSerializer(serializers.Serializer):
     list_equipement = serializers.ListField(
         child=serializers.IntegerField(),
         required=False,
-        allow_empty=False,
+        allow_empty=True,
         error_messages={
-            'empty': 'La liste list_equipement ne doit pas être vide. Envoyez les IDs des équipements, ex: "list_equipement": [1, 2, 3].',
             'not_a_list': 'list_equipement doit être une liste d\'IDs d\'équipements. Ex: "list_equipement": [1, 2, 3].',
         },
     )
@@ -66,3 +65,18 @@ class SortieStockBulkSerializer(serializers.Serializer):
     utilisateur_id = serializers.IntegerField(required=True)
     observation = serializers.CharField(required=False, allow_blank=True, default='')
     statut_id = serializers.IntegerField(required=False, default=2)
+
+    def validate(self, attrs):
+        quantite = attrs.get("quantite_ajoute")
+        if quantite == 0:
+            raise serializers.ValidationError({
+                "quantite_ajoute": "La quantité doit être différente de zéro."
+            })
+
+        list_equipement = attrs.get("list_equipement", [])
+        if len(list_equipement) != len(set(list_equipement)):
+            raise serializers.ValidationError({
+                "list_equipement": "La liste des équipements ne doit pas contenir de doublons."
+            })
+
+        return attrs

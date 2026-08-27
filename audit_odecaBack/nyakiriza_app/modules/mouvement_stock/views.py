@@ -380,6 +380,14 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         date_modification = data.get("date_modification")
 
         try:
+            ebms_payload = get_ebms_payload_override(request)
+        except serializers.ValidationError as exc:
+            return Response(
+                {"error": "Payload eBMS invalide.", "details": exc.detail},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
             type_equipement = TypeEquipement.objects.get(id=type_equipement_id)
         except TypeEquipement.DoesNotExist:
             return Response(
@@ -480,7 +488,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
                 movement_type=get_ebms_stock_movement_type(type_mouvement),
                 description=movement_observation,
                 invoice_ref="",
-                payload_override=get_ebms_payload_override(request),
+                payload_override=ebms_payload,
             )
         except EBMSError as exc:
             transaction.set_rollback(True)
