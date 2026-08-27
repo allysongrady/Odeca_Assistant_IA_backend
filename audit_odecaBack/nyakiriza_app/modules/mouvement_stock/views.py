@@ -151,10 +151,7 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
                 if quantite_recue_apres > quantite_commandee:
                     raise serializers.ValidationError({
-                        "quantite_ajoute": (
-                            "La quantité reçue dépasse la quantité commandée. "
-                            f"Reste à recevoir : {quantite_commandee - quantite_deja_recue}."
-                        )
+                        "La quantité reçue dépasse la quantité commandée. "
                     })
 
             stock_apres = stock_avant + quantite
