@@ -3,6 +3,7 @@ import json
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.decorators import action
@@ -13,6 +14,7 @@ from cafe_app.utils import CustomPagination
 from django.conf import settings
 from gestionUtilisateur.utils import DynamicExpandMixin
 from nyakiriza_app.models import StatutEquipement, TypeEquipement
+from nyakiriza_app.modules.commande.models import Commande
 from starlink_app.modules.starlink_type_mouvement.models import starlink_type_mouvement
 from nyakiriza_app.modules.equipements.models import equipements
 from nyakiriza_app.modules.stock.models import Stock
@@ -118,6 +120,17 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         type_equipement = serializer.validated_data["type_equipement_id"]
         type_mouvement = serializer.validated_data["type_mouvement_id"]
         quantite = Decimal(serializer.validated_data["quantite_ajoute"])
+        commande = serializer.validated_data.get("commande_id")
+
+        if quantite <= 0:
+            raise serializers.ValidationError({
+                "quantite_ajoute": "La quantité doit être supérieure à zéro."
+            })
+
+        if commande is not None:
+            commande = Commande.objects.select_for_update().get(
+                pk=commande.commande_id
+            )
 
         stock, created = Stock.objects.get_or_create(
             type_equipement_id=type_equipement,
@@ -128,6 +141,22 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         direction = get_movement_direction(type_mouvement)
 
         if direction == "ENTREE":
+            if commande is not None:
+                quantite_commandee = commande.quantite or 0
+                quantite_deja_recue = MouvementStock.objects.filter(
+                    commande_id=commande,
+                    quantite_ajoute__gt=0,
+                ).aggregate(total=Sum("quantite_ajoute"))["total"] or 0
+                quantite_recue_apres = quantite_deja_recue + quantite
+
+                if quantite_recue_apres > quantite_commandee:
+                    raise serializers.ValidationError({
+                        "quantite_ajoute": (
+                            "La quantité reçue dépasse la quantité commandée. "
+                            f"Reste à recevoir : {quantite_commandee - quantite_deja_recue}."
+                        )
+                    })
+
             stock_apres = stock_avant + quantite
             quantite_mouvement = quantite
 
@@ -152,6 +181,11 @@ class MouvementStockAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             quantite_ajoute=quantite_mouvement,
             stock_apres=stock_apres,
         )
+
+        if commande is not None and direction == "ENTREE":
+            statut_id = 3 if quantite_recue_apres == quantite_commandee else 2
+            commande.statut_commande_id_id = statut_id
+            commande.save(update_fields=["statut_commande_id"])
 
         ebms_payload = get_ebms_payload_override(self.request) if hasattr(self, "request") else None
         ebms_result = send_stock_movement_to_ebms(
