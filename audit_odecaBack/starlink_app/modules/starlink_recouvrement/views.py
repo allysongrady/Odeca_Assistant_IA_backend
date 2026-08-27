@@ -6,7 +6,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import OrderingFilter, SearchFilter
 
-from audit_odecaBack.other_modules.email_config import send_email_auto
+from other_modules.email_config import send_email_auto
 from starlink_app.modules.starlink.starlink_sdk.client import StarlinkClient
 from .models import StarlinkRecouvrement
 from .serialisers import InsertStarlinkRecouvrementSerializer, StarlinkRecouvrementSerializer
