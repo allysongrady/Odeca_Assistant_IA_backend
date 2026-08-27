@@ -62,6 +62,11 @@ class equipements(models.Model):
         null=True,
         blank=True
     )
+    categorie_kit_id = models.IntegerField(
+        db_column="categorie_kit_id",
+        null=True,
+        blank=True
+    )
     projet_id = models.ForeignKey(
         project,
         on_delete=models.SET_NULL,
