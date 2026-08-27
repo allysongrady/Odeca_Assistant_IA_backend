@@ -153,7 +153,7 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         data_paiement = {
 
             "recouvrement_id": recouvrement.id,
-            "client_id": client.id,
+            "client_id": recouvrement.client_id_id,
             # "code_client": recouvrement.client_id_id.code_client,
             # Récupéré directement dans starlink_client
             "code_client": client.code_new,
