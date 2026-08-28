@@ -346,8 +346,9 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         # =========================================================
 
         email_copie = [
-            "starlink_client_support@mediabox.bi",
-            "alexis@mediabox.bi",
+            # "starlink_client_support@mediabox.bi",
+            # "alexis@mediabox.bi",
+            "christahatungimana21@gmail.com"
         ]
 
         # =========================================================
