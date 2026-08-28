@@ -11,10 +11,14 @@ from starlink_app.modules.starlink_echeance.serialisers import I_StarlinkEcheanc
 class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
     client_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    site = serializers.SerializerMethodField()
     type_facture_id = serializers.PrimaryKeyRelatedField(read_only=True)
     statut_id = serializers.PrimaryKeyRelatedField(read_only=True)
     abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
+
+    def get_site(self, obj):
+        return obj.abonnement_id.site if obj.abonnement_id else None
 
 
     class Meta:

@@ -1637,6 +1637,7 @@ def cron_job_notification_client_auto(request):
                 facture = starlink_facture.objects.create(
                     date_notification=timezone.now(),
                     client_id_id=item_email['id'],
+                    abonnement_id_id=item_email['abonnement_id'],
                     date_echeance=date_ech_new,
                     num_facture=invoice_number,
                     path_facture=pdf_file,
