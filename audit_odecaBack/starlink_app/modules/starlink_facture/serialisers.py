@@ -103,6 +103,12 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     statut_id = serializers.IntegerField(required=False, write_only=True)
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    montant = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+    )
     
     # Données imbriquées
     kits = serializers.JSONField(required=False, write_only=True)
@@ -233,7 +239,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         validated_data['client_id'] = client
         validated_data['type_facture_id_id'] = type_facture_id
         validated_data['statut_id_id'] = statut_id
-        if validated_data.get('montant') is None:
+        if 'montant' not in validated_data or validated_data['montant'] is None:
             validated_data['montant'] = 0
         if abonnement_id:
             validated_data['abonnement_id_id'] = abonnement_id
