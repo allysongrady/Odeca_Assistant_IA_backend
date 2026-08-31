@@ -20,7 +20,7 @@ def upload_path_facture(instance, filename):
 
 class starlink_facture(models.Model):
     id = models.AutoField(primary_key=True)
-    num_facture=models.CharField(max_length=50,db_column="num_facture",null=True,blank=True)
+    num_facture=models.CharField(max_length=50,db_column="num_facture",unique=True)
     preuve_paiement = models.FileField(
         upload_to=upload_preuve_paiement,
         null=True,
@@ -37,12 +37,12 @@ class starlink_facture(models.Model):
     date_paiement = models.DateTimeField(null=True, blank=True,db_column="date_paiement")
     date_notification = models.DateTimeField(null=True, blank=True,db_column="date_notification")
     date_echeance = models.DateField(null=True, blank=True,db_column="date_echeance")
-    client_id = models.ForeignKey(StarlinkClient,on_delete=models.CASCADE,null=True,blank=True,db_column="client_id")
-    type_facture_id = models.ForeignKey(starlink_facture_type,on_delete=models.CASCADE,null=True,blank=True,db_column="type_facture_id")
-    statut_id = models.ForeignKey(starlink_facture_statut,on_delete=models.CASCADE,null=True,blank=True,db_column="statut_id")
+    client_id = models.ForeignKey(StarlinkClient,on_delete=models.CASCADE,db_column="client_id")
+    type_facture_id = models.ForeignKey(starlink_facture_type,on_delete=models.CASCADE,db_column="type_facture_id")
+    statut_id = models.ForeignKey(starlink_facture_statut,on_delete=models.CASCADE,db_column="statut_id")
     abonnement_id = models.ForeignKey(StarlinkClientKitAbonnement,on_delete=models.CASCADE,null=True,blank=True,db_column="abonnement_id")
     echeance_id = models.ForeignKey(StarlinkEcheance,on_delete=models.CASCADE,null=True,blank=True,db_column="echeance_id")
-    montant = models.FloatField(null=True,blank=True,db_column="montant")
+    montant = models.DecimalField(max_digits=12, decimal_places=2, db_column="montant")
     montant_payer = models.FloatField(null=True,blank=True,db_column="montant_payer")
     is_integre_obr = models.BooleanField(default=False, db_column="is_integre_obr")
     invoice_identifier = models.CharField(
@@ -53,4 +53,5 @@ class starlink_facture(models.Model):
     )
   
     class Meta:
-        db_table = "starlink_facture"
+        db_table = '"starlink"."starlink_facture"'
+        managed = False

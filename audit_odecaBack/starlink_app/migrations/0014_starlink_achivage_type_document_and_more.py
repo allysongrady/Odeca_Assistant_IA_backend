@@ -10,7 +10,6 @@ class Migration(migrations.Migration):
     dependencies = [
         ("localisation_app", "0001_observation_station_fk"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ("gestionUtilisateur", "0002_alter_passwordresetotp_expires_at"),
         ("starlink_app", "0013_starlink_messagerie_tables"),
     ]
 
