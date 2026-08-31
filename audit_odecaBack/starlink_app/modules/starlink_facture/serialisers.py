@@ -1,12 +1,29 @@
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
+from django.db import transaction
+import json
+from datetime import datetime
+
 from .models import starlink_facture
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
-
+from ..starlink_client.models import StarlinkClient
 from ..starlink_facture_type.serialisers import starlink_facture_typeSerializer
 from ..starlink_facture_statut.serialisers import starlink_facture_statutSerializer
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from starlink_app.modules.starlink_echeance.serialisers import I_StarlinkEcheanceSerializer
+
+# Import des modèles facture liés
+from ..starlink_facture_kit.models import starlink_facture_kit
+from ..starlink_facture_kit.serialisers import J_starlink_facture_kitSerializer
+from ..starlink_facture_extension.models import starlink_facture_extension
+from ..starlink_facture_extension.serialisers import J_starlink_facture_extensionSerializer
+from ..starlink_facture_autre_frais.models import starlink_facture_autre_frais
+from ..starlink_facture_autre_frais.serialisers import J_starlink_facture_autre_fraisSerializer
+from ..starlink_facture_accessoire.models import starlink_facture_accessoire
+from ..starlink_facture_accessoire.serialisers import J_starlink_facture_accessoireSerializer
+from ..starlink_facture_abonnement.models import starlink_facture_abonnement
+from ..starlink_facture_abonnement.serialisers import J_starlink_facture_abonnementSerializer
+
 
 class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
@@ -16,10 +33,41 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
     statut_id = serializers.PrimaryKeyRelatedField(read_only=True)
     abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    
+    # Champs pour retourner les données des tables liées
+    kits = serializers.SerializerMethodField()
+    extensions = serializers.SerializerMethodField()
+    accessoires = serializers.SerializerMethodField()
+    autres_frais = serializers.SerializerMethodField()
+    abonnements = serializers.SerializerMethodField()
 
     def get_site(self, obj):
         return obj.abonnement_id.site if obj.abonnement_id else None
-
+    
+    def get_kits(self, obj):
+        """Retourner tous les kits liés à cette facture"""
+        kits = starlink_facture_kit.objects.filter(facture_id=obj.id)
+        return J_starlink_facture_kitSerializer(kits, many=True).data
+    
+    def get_extensions(self, obj):
+        """Retourner toutes les extensions liées à cette facture"""
+        extensions = starlink_facture_extension.objects.filter(facture_id=obj.id)
+        return J_starlink_facture_extensionSerializer(extensions, many=True).data
+    
+    def get_accessoires(self, obj):
+        """Retourner tous les accessoires liés à cette facture"""
+        accessoires = starlink_facture_accessoire.objects.filter(facture_id=obj.id)
+        return J_starlink_facture_accessoireSerializer(accessoires, many=True).data
+    
+    def get_autres_frais(self, obj):
+        """Retourner tous les autres frais liés à cette facture"""
+        autres_frais = starlink_facture_autre_frais.objects.filter(facture_id=obj.id)
+        return J_starlink_facture_autre_fraisSerializer(autres_frais, many=True).data
+    
+    def get_abonnements(self, obj):
+        """Retourner tous les abonnements liés à cette facture"""
+        abonnements = starlink_facture_abonnement.objects.filter(facture_id=obj.id)
+        return J_starlink_facture_abonnementSerializer(abonnements, many=True).data
 
     class Meta:
         model = starlink_facture
@@ -30,10 +78,218 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'statut_id': starlink_facture_statutSerializer,
             'type_facture_id': starlink_facture_typeSerializer,
             'echeance_id': I_StarlinkEcheanceSerializer,
-           
+            'kits': J_starlink_facture_kitSerializer,
+            'extensions': J_starlink_facture_extensionSerializer,
+            'accessoires': J_starlink_facture_accessoireSerializer,
+            'autres_frais': J_starlink_facture_autre_fraisSerializer,
+            'abonnements': J_starlink_facture_abonnementSerializer,
         }
 
 class I_starlink_factureSerializer(serializers.ModelSerializer):
     class Meta:
         model = starlink_facture
         fields = '__all__'
+
+
+class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
+    """
+    Serializer complète pour la création de factures avec insertion dans les tables liées
+    Logique similaire à StarlinkProformaClientCreateSerializer
+    """
+    client_id = serializers.IntegerField(write_only=True)
+    type_facture_id = serializers.IntegerField(write_only=True)
+    statut_id = serializers.IntegerField(required=False, write_only=True)
+    abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    
+    # Données imbriquées
+    kits = serializers.JSONField(required=False, write_only=True)
+    abonnements = serializers.JSONField(required=False, write_only=True)
+    accessoires = serializers.JSONField(required=False, write_only=True)
+    autres_frais = serializers.JSONField(required=False, write_only=True)
+    extensions = serializers.JSONField(required=False, write_only=True)
+    document = serializers.FileField(required=False, write_only=True, allow_null=True)
+
+    class Meta:
+        model = starlink_facture
+        fields = [
+            'id', 'num_facture', 'client_id', 'type_facture_id', 'statut_id',
+            'abonnement_id', 'echeance_id', 'montant', 'montant_payer',
+            'date_paiement', 'date_echeance', 'date_notification',
+            'kits', 'abonnements', 'accessoires', 'autres_frais', 'extensions',
+            'document', 'path_facture', 'preuve_paiement', 'is_integre_obr'
+        ]
+        read_only_fields = ['id', 'num_facture', 'date_insertion']
+
+    def validate_kits(self, value):
+        """Valider et normaliser les kits"""
+        if not value:
+            return []
+        
+        if isinstance(value, str):
+            value = json.loads(value)
+        
+        normalized = []
+        for kit in value:
+            normalized.append({
+                'kit_id': kit.get('KIT_ID') or kit.get('kit_id'),
+                'quantite': kit.get('QUANTITE') or kit.get('quantite', 1)
+            })
+        return normalized
+
+    def validate_abonnements(self, value):
+        """Valider et normaliser les abonnements"""
+        if not value:
+            return []
+        
+        if isinstance(value, str):
+            value = json.loads(value)
+        
+        return value
+
+    def validate_accessoires(self, value):
+        """Valider et normaliser les accessoires"""
+        if not value:
+            return []
+        
+        if isinstance(value, str):
+            value = json.loads(value)
+        
+        normalized = []
+        for acc in value:
+            normalized.append({
+                'accessoire_id': acc.get('ACCESSOIRE_ID') or acc.get('accessoire_id'),
+                'quantite': acc.get('QUANTITE') or acc.get('quantite', 1)
+            })
+        return normalized
+
+    def validate_autres_frais(self, value):
+        """Valider et normaliser les autres frais"""
+        if not value:
+            return []
+        
+        if isinstance(value, str):
+            value = json.loads(value)
+        
+        return value
+
+    def validate_extensions(self, value):
+        """Valider et normaliser les extensions"""
+        if not value:
+            return []
+        
+        if isinstance(value, str):
+            value = json.loads(value)
+        
+        return value
+
+    @transaction.atomic
+    def create(self, validated_data):
+        # Extraire les données imbriquées
+        client_id = validated_data.pop('client_id')
+        type_facture_id = validated_data.pop('type_facture_id')
+        statut_id = validated_data.pop('statut_id', 1)  # Défaut: statut 1
+        abonnement_id = validated_data.pop('abonnement_id', None)
+        echeance_id = validated_data.pop('echeance_id', None)
+        
+        kits_data = validated_data.pop('kits', [])
+        abonnements_data = validated_data.pop('abonnements', [])
+        accessoires_data = validated_data.pop('accessoires', [])
+        autres_frais_data = validated_data.pop('autres_frais', [])
+        extensions_data = validated_data.pop('extensions', [])
+        document = validated_data.pop('document', None)
+
+        # Valider les IDs de clés étrangères
+        try:
+            client = StarlinkClient.objects.get(id=client_id)
+        except StarlinkClient.DoesNotExist:
+            raise serializers.ValidationError({"client_id": "Client non trouvé"})
+
+        # Générer le numéro de facture
+        import datetime as dt
+        today = dt.date.today()
+        
+        # Format: FAC-YYYYMMDD-HHMMSS
+        timestamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S')
+        validated_data['num_facture'] = f"FAC-{timestamp}"
+
+        # Gérer l'upload du document
+        if document:
+            try:
+                import os
+                from django.conf import settings
+                
+                upload_dir = os.path.join(settings.MEDIA_ROOT, 'factures')
+                os.makedirs(upload_dir, exist_ok=True)
+                
+                file_extension = os.path.splitext(document.name)[1]
+                file_name = f"facture_{validated_data['num_facture']}{file_extension}"
+                file_path = os.path.join(upload_dir, file_name)
+                
+                with open(file_path, 'wb+') as destination:
+                    for chunk in document.chunks():
+                        destination.write(chunk)
+                
+                validated_data['path_facture'] = f"media/factures/{file_name}"
+            except Exception as e:
+                raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
+
+        # Assigner les ForeignKeys
+        validated_data['client_id'] = client
+        validated_data['type_facture_id_id'] = type_facture_id
+        validated_data['statut_id_id'] = statut_id
+        if abonnement_id:
+            validated_data['abonnement_id_id'] = abonnement_id
+        if echeance_id:
+            validated_data['echeance_id_id'] = echeance_id
+
+        # Créer la facture
+        facture = starlink_facture.objects.create(**validated_data)
+
+        # ===== INSÉRER DANS LES TABLES LIÉES =====
+
+        # 1. Kits
+        for kit_data in kits_data:
+            starlink_facture_kit.objects.create(
+                facture_id=facture,
+                kit_id=kit_data.get('kit_id'),
+                quantite=kit_data.get('quantite', 1)
+            )
+
+        # 2. Abonnements
+        for abonnement_data in abonnements_data:
+            starlink_facture_abonnement.objects.create(
+                facture_id=facture,
+                abonnement_id=abonnement_data.get('abonnement_id'),
+                quantite=abonnement_data.get('quantite'),
+                date_debut=abonnement_data.get('date_debut'),
+                date_fin=abonnement_data.get('date_fin'),
+                periode=abonnement_data.get('periode')
+            )
+
+        # 3. Accessoires
+        for accessoire_data in accessoires_data:
+            starlink_facture_accessoire.objects.create(
+                facture_id=facture,
+                accessoire_id=accessoire_data.get('accessoire_id'),
+                quantite=accessoire_data.get('quantite', 1)
+            )
+
+        # 4. Autres frais
+        for autre_frais_data in autres_frais_data:
+            starlink_facture_autre_frais.objects.create(
+                facture_id=facture,
+                autre_frais_id=autre_frais_data.get('autre_frais_id'),
+                montant=autre_frais_data.get('montant', 0)
+            )
+
+        # 5. Extensions
+        for extension_data in extensions_data:
+            starlink_facture_extension.objects.create(
+                facture_id=facture,
+                materiel_id=extension_data.get('materiel_id'),
+                montant=extension_data.get('montant', 0),
+                quantite=extension_data.get('quantite', 1)
+            )
+
+        return facture

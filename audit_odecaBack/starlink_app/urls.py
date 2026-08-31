@@ -109,6 +109,11 @@ from .modules.starlink_ticket_type_demande_package.views import starlink_ticket_
 from .modules.starlink_facture_type.views import *
 from .modules.starlink_facture_statut.views import *
 from .modules.starlink_facture.views import *
+from .modules.starlink_facture_kit.views import starlink_facture_kitAPIView
+from .modules.starlink_facture_extension.views import starlink_facture_extensionAPIView
+from .modules.starlink_facture_autre_frais.views import starlink_facture_autre_fraisAPIView
+from .modules.starlink_facture_accessoire.views import starlink_facture_accessoireAPIView
+from .modules.starlink_facture_abonnement.views import starlink_facture_abonnementAPIView
 from .modules.historique_consommation.views import *
 from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
 from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
@@ -161,6 +166,11 @@ router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_a
 router.register("starlink_facture_type", starlink_facture_typeAPIView)
 router.register("starlink_facture_statut", starlink_facture_statutAPIView)
 router.register("starlink_facture", starlink_factureAPIView)
+router.register("starlink_facture_kit", starlink_facture_kitAPIView)
+router.register("starlink_facture_extension", starlink_facture_extensionAPIView)
+router.register("starlink_facture_autre_frais", starlink_facture_autre_fraisAPIView)
+router.register("starlink_facture_accessoire", starlink_facture_accessoireAPIView)
+router.register("starlink_facture_abonnement", starlink_facture_abonnementAPIView)
 
 router.register("starlink_type_canal", starlink_type_canalAPIView)
 router.register("starlink_type_mouvement", starlink_type_mouvementAPIView)
