@@ -7,7 +7,8 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework.filters import OrderingFilter, SearchFilter
 
 from other_modules.email_config import send_email_auto
-from starlink_app.modules.starlink.starlink_sdk.client import StarlinkClient
+# from starlink_app.modules.starlink.starlink_sdk.client import StarlinkClient
+from starlink_app.modules.starlink_client.models import StarlinkClient
 from .models import StarlinkRecouvrement
 from .serialisers import InsertStarlinkRecouvrementSerializer, StarlinkRecouvrementSerializer
 from gestionUtilisateur.utils import DynamicExpandMixin
