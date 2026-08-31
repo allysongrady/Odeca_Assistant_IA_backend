@@ -12,18 +12,36 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.SeparateDatabaseAndState(
+            state_operations=[
+                migrations.CreateModel(
+                    name="starlink_facture",
+                    fields=[
+                        (
+                            "id",
+                            models.AutoField(primary_key=True, serialize=False),
+                        ),
+                    ],
+                    options={
+                        "db_table": "starlink_facture",
+                        "managed": False,
+                    },
+                ),
+            ],
+            database_operations=[],
+        ),
         # starlink_facture_kit
         migrations.CreateModel(
             name="starlink_facture_kit",
             fields=[
                 ("id_facture_kit", models.AutoField(db_column="id_facture_kit", primary_key=True, serialize=False)),
-                ("kit_id", models.IntegerField()),
-                ("quantite", models.IntegerField()),
+                ("kit_id", models.IntegerField(blank=True, null=True)),
+                ("quantite", models.IntegerField(default=1)),
                 ("date_insertion", models.DateTimeField(auto_now_add=True, null=True)),
-                ("facture_id", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
+                ("facture_id", models.ForeignKey(blank=True, db_column="facture_id", null=True, on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
             ],
             options={
-                "db_table": "starlink_facture_kit",
+                "db_table": '"starlink"."starlink_facture_kit"',
             },
         ),
         
@@ -33,12 +51,12 @@ class Migration(migrations.Migration):
             fields=[
                 ("id", models.AutoField(primary_key=True, serialize=False)),
                 ("materiel_id", models.IntegerField()),
-                ("montant", models.CharField(max_length=255)),
-                ("quantite", models.IntegerField()),
-                ("facture_id", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
+                ("montant", models.CharField(blank=True, max_length=255, null=True)),
+                ("quantite", models.IntegerField(blank=True, null=True)),
+                ("facture_id", models.ForeignKey(db_column="facture_id", on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
             ],
             options={
-                "db_table": "starlink_facture_extension",
+                "db_table": '"starlink"."starlink_facture_extension"',
             },
         ),
         
@@ -49,10 +67,10 @@ class Migration(migrations.Migration):
                 ("id", models.AutoField(primary_key=True, serialize=False)),
                 ("autre_frais_id", models.IntegerField()),
                 ("montant", models.CharField(max_length=255)),
-                ("facture_id", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
+                ("facture_id", models.ForeignKey(db_column="facture_id", on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
             ],
             options={
-                "db_table": "starlink_facture_autre_frais",
+                "db_table": '"starlink"."starlink_facture_autre_frais"',
             },
         ),
         
@@ -61,13 +79,13 @@ class Migration(migrations.Migration):
             name="starlink_facture_accessoire",
             fields=[
                 ("id_facture_accessoire", models.AutoField(db_column="id_facture_accessoire", primary_key=True, serialize=False)),
-                ("accessoire_id", models.IntegerField()),
-                ("quantite", models.IntegerField()),
+                ("accessoire_id", models.IntegerField(blank=True, null=True)),
+                ("quantite", models.IntegerField(blank=True, null=True)),
                 ("date_insertion", models.DateTimeField(auto_now_add=True, null=True)),
-                ("facture_id", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
+                ("facture_id", models.ForeignKey(blank=True, db_column="facture_id", null=True, on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
             ],
             options={
-                "db_table": "starlink_facture_accessoire",
+                "db_table": '"starlink"."starlink_facture_accessoire"',
             },
         ),
         
@@ -76,16 +94,16 @@ class Migration(migrations.Migration):
             name="starlink_facture_abonnement",
             fields=[
                 ("id_facture_abonnement", models.AutoField(db_column="id_facture_abonnement", primary_key=True, serialize=False)),
-                ("abonnement_id", models.IntegerField()),
-                ("quantite", models.IntegerField()),
-                ("periode", models.IntegerField()),
+                ("abonnement_id", models.IntegerField(blank=True, null=True)),
+                ("quantite", models.IntegerField(blank=True, null=True)),
+                ("periode", models.IntegerField(blank=True, null=True)),
                 ("date_debut", models.DateTimeField(blank=True, null=True)),
                 ("date_fin", models.DateTimeField(blank=True, null=True)),
                 ("date_insertion", models.DateTimeField(auto_now_add=True, null=True)),
-                ("facture_id", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
+                ("facture_id", models.ForeignKey(blank=True, db_column="facture_id", null=True, on_delete=django.db.models.deletion.CASCADE, to="starlink_app.starlink_facture")),
             ],
             options={
-                "db_table": "starlink_facture_abonnement",
+                "db_table": '"starlink"."starlink_facture_abonnement"',
             },
         ),
     ]
