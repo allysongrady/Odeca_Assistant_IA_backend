@@ -837,6 +837,7 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "historique_consommation",
                 "ordering": ["-id"],
+                "managed": False,
             },
         ),
         migrations.CreateModel(
