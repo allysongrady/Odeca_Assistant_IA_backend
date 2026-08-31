@@ -233,6 +233,8 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         validated_data['client_id'] = client
         validated_data['type_facture_id_id'] = type_facture_id
         validated_data['statut_id_id'] = statut_id
+        if validated_data.get('montant') is None:
+            validated_data['montant'] = 0
         if abonnement_id:
             validated_data['abonnement_id_id'] = abonnement_id
         if echeance_id:
