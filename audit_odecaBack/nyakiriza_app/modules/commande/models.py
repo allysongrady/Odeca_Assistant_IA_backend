@@ -31,7 +31,6 @@ class Commande(models.Model):
         null=True,
         blank=True,
     )
-
     quantite = models.IntegerField(null=True, blank=True, default=0)
     
     piece_jointe = models.FileField(
