@@ -4,22 +4,48 @@ on:
   push:
     branches:
       - main
+      - develop
+      - replic
 
 jobs:
-  deploy:
+  deploy_prod:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
 
     steps:
-      - name: Executing remote SSH commands
+      - name: Deploy Production Backend
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.KEY }}
-          port: ${{ secrets.PORT }}
+          host: ${{ secrets.HOSTs }}
+          username: ${{ secrets.USERNAMEs }}
+          key: ${{ secrets.KEYs }}
+          port: ${{ secrets.PORTs }}
           script: |
-            cd ${{ secrets.REMOTE_PATH }} &&
+            cd ${{ secrets.REMOTE_PATHs }} &&
             git pull origin main &&
             cd audit_odecaBack &&
-           
+            source venv/bin/activate &&
+            pip install -r requirements.txt &&
+            python manage.py migrate &&
+            sudo systemctl restart odeca-audit.service
+
+  deploy_sync_replic:
+    runs-on: ubuntu-latest
+    # S'exécute sur un push sur 'main' pour mettre aussi à jour le serveur de réplique
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Sync Main to Replica Server (Backend)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST_replic }}
+          username: ${{ secrets.USERNAME_replic }}
+          key: ${{ secrets.KEY_replic }}
+          port: ${{ secrets.PORT_replic }}
+          script: |
+            cd ${{ secrets.REMOTE_PATH_replic }} &&
+            git fetch origin &&
+            git reset --hard origin/replic &&
+            cd audit_odecaBack &&
+            source venv/bin/activate &&
+            sudo systemctl restart audit_odeca_dev.service
