@@ -8,6 +8,7 @@ from .models import starlink_facture
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from ..starlink_client.models import StarlinkClient
 from ..starlink_facture_type.serialisers import starlink_facture_typeSerializer
+from ..starlink_facture_type.models import starlink_facture_type
 from ..starlink_facture_statut.serialisers import starlink_facture_statutSerializer
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
 from starlink_app.modules.starlink_echeance.serialisers import I_StarlinkEcheanceSerializer
@@ -97,7 +98,8 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     Logique similaire à StarlinkProformaClientCreateSerializer
     """
     client_id = serializers.IntegerField(write_only=True)
-    type_facture_id = serializers.IntegerField(write_only=True)
+    type_facture_id = serializers.IntegerField(required=False, write_only=True)
+    type_facture = serializers.CharField(required=False, write_only=True)
     statut_id = serializers.IntegerField(required=False, write_only=True)
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
@@ -113,7 +115,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = starlink_facture
         fields = [
-            'id', 'num_facture', 'client_id', 'type_facture_id', 'statut_id',
+            'id', 'num_facture', 'client_id', 'type_facture_id', 'type_facture', 'statut_id',
             'abonnement_id', 'echeance_id', 'montant', 'montant_payer',
             'date_paiement', 'date_echeance', 'date_notification',
             'kits', 'abonnements', 'accessoires', 'autres_frais', 'extensions',
@@ -187,7 +189,8 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         # Extraire les données imbriquées
         client_id = validated_data.pop('client_id')
-        type_facture_id = validated_data.pop('type_facture_id')
+        type_facture_id = validated_data.pop('type_facture_id', None)
+        type_facture = validated_data.pop('type_facture', None)
         statut_id = validated_data.pop('statut_id', 1)  # Défaut: statut 1
         abonnement_id = validated_data.pop('abonnement_id', None)
         echeance_id = validated_data.pop('echeance_id', None)
@@ -198,6 +201,21 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         autres_frais_data = validated_data.pop('autres_frais', [])
         extensions_data = validated_data.pop('extensions', [])
         document = validated_data.pop('document', None)
+
+        if type_facture_id is None and type_facture:
+            try:
+                type_facture_id = starlink_facture_type.objects.get(
+                    description__iexact=type_facture.strip()
+                ).pk
+            except starlink_facture_type.DoesNotExist:
+                raise serializers.ValidationError({
+                    'type_facture': 'Type de facture non trouvé'
+                })
+
+        if type_facture_id is None:
+            raise serializers.ValidationError({
+                'type_facture_id': 'Ce champ est obligatoire.'
+            })
 
         # Valider les IDs de clés étrangères
         try:
@@ -213,12 +231,12 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         # Assigner les données à validated_data
         validated_data['num_facture'] = num_facture
         validated_data['client_id'] = client
-        validated_data['type_facture_id'] = type_facture_id
-        validated_data['statut_id'] = statut_id
+        validated_data['type_facture_id_id'] = type_facture_id
+        validated_data['statut_id_id'] = statut_id
         if abonnement_id:
-            validated_data['abonnement_id'] = abonnement_id
+            validated_data['abonnement_id_id'] = abonnement_id
         if echeance_id:
-            validated_data['echeance_id'] = echeance_id
+            validated_data['echeance_id_id'] = echeance_id
 
         # Gérer l'upload du document
         if document:

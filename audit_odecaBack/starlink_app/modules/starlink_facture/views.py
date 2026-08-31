@@ -37,6 +37,8 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         if self.action == 'create_complete':
             return StarlinkFactureCreateSerializer
         elif self.action in ['create', 'update', 'partial_update']:
+            if self.action == 'create':
+                return StarlinkFactureCreateSerializer
             return I_starlink_factureSerializer
         else:
             return J_starlink_factureSerializer
