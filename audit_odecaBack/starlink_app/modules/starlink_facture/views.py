@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from .filters import starlink_factureFilter
 from gestionUtilisateur.utils import DynamicExpandMixin
 from starlink_app.services.ebms_client import EBMSClient, EBMSError
+from starlink_app.services.ebms_client import send_starlink_invoice_to_ebms
 
 
 class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -43,6 +44,21 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         else:
             return J_starlink_factureSerializer
 
+    def _send_to_obr(self, facture):
+        if facture.is_integre_obr:
+            return
+        try:
+            send_starlink_invoice_to_ebms(facture)
+            facture.is_integre_obr = True
+            facture.save(update_fields=["is_integre_obr"])
+        except EBMSError:
+            # La facture reste disponible pour une nouvelle tentative OBR.
+            return
+
+    def perform_create(self, serializer):
+        facture = serializer.save()
+        self._send_to_obr(facture)
+
     @action(detail=False, methods=["post"], url_path="create-complete")
     def create_complete(self, request):
         """
@@ -52,6 +68,7 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         facture = serializer.save()
+        self._send_to_obr(facture)
         
         # Retourner les données complètes de la facture créée
         return Response(
