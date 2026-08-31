@@ -205,13 +205,20 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         except StarlinkClient.DoesNotExist:
             raise serializers.ValidationError({"client_id": "Client non trouvé"})
 
-        # Générer le numéro de facture
+        # Générer le numéro de facture AVANT la création
         import datetime as dt
-        today = dt.date.today()
-        
-        # Format: FAC-YYYYMMDD-HHMMSS
         timestamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S')
-        validated_data['num_facture'] = f"FAC-{timestamp}"
+        num_facture = f"FAC-{timestamp}"
+
+        # Assigner les données à validated_data
+        validated_data['num_facture'] = num_facture
+        validated_data['client_id'] = client
+        validated_data['type_facture_id'] = type_facture_id
+        validated_data['statut_id'] = statut_id
+        if abonnement_id:
+            validated_data['abonnement_id'] = abonnement_id
+        if echeance_id:
+            validated_data['echeance_id'] = echeance_id
 
         # Gérer l'upload du document
         if document:
@@ -223,7 +230,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 os.makedirs(upload_dir, exist_ok=True)
                 
                 file_extension = os.path.splitext(document.name)[1]
-                file_name = f"facture_{validated_data['num_facture']}{file_extension}"
+                file_name = f"facture_{num_facture}{file_extension}"
                 file_path = os.path.join(upload_dir, file_name)
                 
                 with open(file_path, 'wb+') as destination:
@@ -233,15 +240,6 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 validated_data['path_facture'] = f"media/factures/{file_name}"
             except Exception as e:
                 raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
-
-        # Assigner les ForeignKeys
-        validated_data['client_id'] = client
-        validated_data['type_facture_id_id'] = type_facture_id
-        validated_data['statut_id_id'] = statut_id
-        if abonnement_id:
-            validated_data['abonnement_id_id'] = abonnement_id
-        if echeance_id:
-            validated_data['echeance_id_id'] = echeance_id
 
         # Créer la facture
         facture = starlink_facture.objects.create(**validated_data)
