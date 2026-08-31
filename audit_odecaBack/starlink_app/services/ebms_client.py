@@ -121,7 +121,6 @@ def build_invoice_identifier(facture, invoice_datetime=None):
     date_value = invoice_datetime.strftime("%Y%m%d%H%M%S")
     return f"{settings.EBMS_TAXPAYER_TIN}/{configured_system_id}/{date_value}/{invoice_number}"
 
-
 def validate_starlink_invoice_payload(payload):
     required_fields = (
         "invoice_number", "invoice_date", "invoice_type", "tp_type", "tp_name",
