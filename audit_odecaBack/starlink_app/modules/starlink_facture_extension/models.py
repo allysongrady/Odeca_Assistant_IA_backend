@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.db import models
 from ..starlink_facture.models import starlink_facture
 
@@ -20,3 +21,9 @@ class starlink_facture_extension(models.Model):
 
     def __str__(self):
         return f"Facture {self.facture_id} - Extension {self.materiel_id}"
+
+    @property
+    def materiel_instance(self):
+        return apps.get_model(
+            "starlink_app", "StarlinkExtensionMateriels"
+        ).objects.filter(materiel_id=self.materiel_id).first()

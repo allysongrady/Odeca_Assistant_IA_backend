@@ -17,16 +17,14 @@ class J_starlink_facture_extensionSerializer(FlexFieldsModelSerializer):
         model = starlink_facture_extension
         fields = ['id', 'materiel_id', 'facture_id', 'montant', 'quantite', 'materiel']
         expandable_fields = {
-            'materiel': (I_StarlinkExtensionMaterielsSerializer, {'source': 'materiel_id'})
+            'materiel': (I_StarlinkExtensionMaterielsSerializer, {'source': 'materiel_instance'})
         }
 
     def get_materiel(self, obj):
         """Récupère les détails du matériel si expand=materiel est demandé"""
         if 'materiel' in self.expanded_fields:
-            from ..starlink_extension_materiels.models import StarlinkExtensionMateriels
-            try:
-                materiel = StarlinkExtensionMateriels.objects.get(materiel_id=obj.materiel_id)
+            materiel = obj.materiel_instance
+            if materiel is not None:
                 return I_StarlinkExtensionMaterielsSerializer(materiel).data
-            except StarlinkExtensionMateriels.DoesNotExist:
-                return None
+            return None
         return None

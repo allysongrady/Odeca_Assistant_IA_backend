@@ -17,16 +17,14 @@ class J_starlink_facture_kitSerializer(FlexFieldsModelSerializer):
         model = starlink_facture_kit
         fields = ['id_facture_kit', 'facture_id', 'kit_id', 'quantite', 'date_insertion', 'kit']
         expandable_fields = {
-            'kit': (StarlinkTypeKitSerializer, {'source': 'kit_id'})
+            'kit': (StarlinkTypeKitSerializer, {'source': 'kit_instance'})
         }
 
     def get_kit(self, obj):
         """Récupère les détails du kit si expand=kit est demandé"""
         if 'kit' in self.expanded_fields:
-            from ..starlink_type_kit.models import StarlinkTypeKit
-            try:
-                kit = StarlinkTypeKit.objects.get(id=obj.kit_id)
+            kit = obj.kit_instance
+            if kit is not None:
                 return StarlinkTypeKitSerializer(kit).data
-            except StarlinkTypeKit.DoesNotExist:
-                return None
+            return None
         return None

@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.db import models
 from ..starlink_facture.models import starlink_facture
 
@@ -30,3 +31,9 @@ class starlink_facture_abonnement(models.Model):
 
     def __str__(self):
         return f"Facture {self.facture_id} - Abonnement {self.abonnement_id}"
+
+    @property
+    def abonnement_instance(self):
+        return apps.get_model(
+            "starlink_app", "StarlinkTypeAbonnement"
+        ).objects.filter(pk=self.abonnement_id).first()

@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.db import models
 from ..starlink_facture.models import starlink_facture
 
@@ -27,3 +28,9 @@ class starlink_facture_kit(models.Model):
 
     def __str__(self):
         return f"Facture {self.facture_id} - Kit {self.kit_id} (Qty: {self.quantite})"
+
+    @property
+    def kit_instance(self):
+        return apps.get_model(
+            "starlink_app", "StarlinkTypeKit"
+        ).objects.filter(pk=self.kit_id).first()

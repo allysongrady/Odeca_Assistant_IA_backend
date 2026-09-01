@@ -17,16 +17,14 @@ class J_starlink_facture_autre_fraisSerializer(FlexFieldsModelSerializer):
         model = starlink_facture_autre_frais
         fields = ['id', 'autre_frais_id', 'facture_id', 'montant', 'autre_frais']
         expandable_fields = {
-            'autre_frais': (I_StarlinkAutreFraisSerializer, {'source': 'autre_frais_id'})
+            'autre_frais': (I_StarlinkAutreFraisSerializer, {'source': 'autre_frais_instance'})
         }
 
     def get_autre_frais(self, obj):
         """Récupère les détails des autres frais si expand=autre_frais est demandé"""
         if 'autre_frais' in self.expanded_fields:
-            from ..starlink_autre_frais.models import StarlinkAutreFrais
-            try:
-                frais = StarlinkAutreFrais.objects.get(autre_frais_id=obj.autre_frais_id)
+            frais = obj.autre_frais_instance
+            if frais is not None:
                 return I_StarlinkAutreFraisSerializer(frais).data
-            except StarlinkAutreFrais.DoesNotExist:
-                return None
+            return None
         return None
