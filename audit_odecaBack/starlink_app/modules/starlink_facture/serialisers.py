@@ -46,29 +46,85 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
         return obj.abonnement_id.site if obj.abonnement_id else None
     
     def get_kits(self, obj):
-        """Retourner tous les kits liés à cette facture"""
+        """Retourner tous les kits liés à cette facture, avec support expand"""
         kits = starlink_facture_kit.objects.filter(facture_id=obj.id)
-        return J_starlink_facture_kitSerializer(kits, many=True).data
+        # Passer le contexte expand pour permettre l'expansion imbriquée
+        expand_kits = self._get_nested_expand_param('kits')
+        return J_starlink_facture_kitSerializer(
+            kits, 
+            many=True,
+            expand=expand_kits,
+            context=self.context
+        ).data
     
     def get_extensions(self, obj):
-        """Retourner toutes les extensions liées à cette facture"""
+        """Retourner toutes les extensions liées à cette facture, avec support expand"""
         extensions = starlink_facture_extension.objects.filter(facture_id=obj.id)
-        return J_starlink_facture_extensionSerializer(extensions, many=True).data
+        expand_extensions = self._get_nested_expand_param('extensions')
+        return J_starlink_facture_extensionSerializer(
+            extensions, 
+            many=True,
+            expand=expand_extensions,
+            context=self.context
+        ).data
     
     def get_accessoires(self, obj):
-        """Retourner tous les accessoires liés à cette facture"""
+        """Retourner tous les accessoires liés à cette facture, avec support expand"""
         accessoires = starlink_facture_accessoire.objects.filter(facture_id=obj.id)
-        return J_starlink_facture_accessoireSerializer(accessoires, many=True).data
+        expand_accessoires = self._get_nested_expand_param('accessoires')
+        return J_starlink_facture_accessoireSerializer(
+            accessoires, 
+            many=True,
+            expand=expand_accessoires,
+            context=self.context
+        ).data
     
     def get_autres_frais(self, obj):
-        """Retourner tous les autres frais liés à cette facture"""
+        """Retourner tous les autres frais liés à cette facture, avec support expand"""
         autres_frais = starlink_facture_autre_frais.objects.filter(facture_id=obj.id)
-        return J_starlink_facture_autre_fraisSerializer(autres_frais, many=True).data
+        expand_autres_frais = self._get_nested_expand_param('autres_frais')
+        return J_starlink_facture_autre_fraisSerializer(
+            autres_frais, 
+            many=True,
+            expand=expand_autres_frais,
+            context=self.context
+        ).data
     
     def get_abonnements(self, obj):
-        """Retourner tous les abonnements liés à cette facture"""
+        """Retourner tous les abonnements liés à cette facture, avec support expand"""
         abonnements = starlink_facture_abonnement.objects.filter(facture_id=obj.id)
-        return J_starlink_facture_abonnementSerializer(abonnements, many=True).data
+        expand_abonnements = self._get_nested_expand_param('abonnements')
+        return J_starlink_facture_abonnementSerializer(
+            abonnements, 
+            many=True,
+            expand=expand_abonnements,
+            context=self.context
+        ).data
+
+    def _get_nested_expand_param(self, field_name):
+        """
+        Extrait les paramètres expand pour un champ imbriqué.
+        Par exemple, si 'expand=kits.kit' est demandé, retourne ['kit']
+        """
+        from rest_flex_fields import EXPAND_PARAM
+        
+        request = self.context.get('request')
+        if not request:
+            return []
+        
+        expand_param = request.query_params.get(EXPAND_PARAM, '')
+        if not expand_param:
+            return []
+        
+        nested_expands = []
+        for item in expand_param.split(','):
+            item = item.strip()
+            if item.startswith(f"{field_name}."):
+                # Extraire la partie après le point
+                nested = item.replace(f"{field_name}.", '')
+                nested_expands.append(nested)
+        
+        return nested_expands
 
     class Meta:
         model = starlink_facture
