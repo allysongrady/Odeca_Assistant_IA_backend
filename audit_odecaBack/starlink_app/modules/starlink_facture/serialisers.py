@@ -148,11 +148,11 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'statut_id': starlink_facture_statutSerializer,
             'type_facture_id': starlink_facture_typeSerializer,
             'echeance_id': I_StarlinkEcheanceSerializer,
-            'kits': J_starlink_facture_kitSerializer,
-            'extensions': J_starlink_facture_extensionSerializer,
-            'accessoires': J_starlink_facture_accessoireSerializer,
-            'autres_frais': J_starlink_facture_autre_fraisSerializer,
-            'abonnements': J_starlink_facture_abonnementSerializer,
+            'kits': (J_starlink_facture_kitSerializer, {'many': True}),
+            'extensions': (J_starlink_facture_extensionSerializer, {'many': True}),
+            'accessoires': (J_starlink_facture_accessoireSerializer, {'many': True}),
+            'autres_frais': (J_starlink_facture_autre_fraisSerializer, {'many': True}),
+            'abonnements': (J_starlink_facture_abonnementSerializer, {'many': True}),
         }
 
 class I_starlink_factureSerializer(serializers.ModelSerializer):
