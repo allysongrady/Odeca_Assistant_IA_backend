@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.db import models
 from ..starlink_facture_type.models import starlink_facture_type
 from ..starlink_facture_statut.models import starlink_facture_statut
@@ -51,6 +52,36 @@ class starlink_facture(models.Model):
         blank=True,
         db_column="invoice_identifier",
     )
+
+    @property
+    def kits(self):
+        return apps.get_model(
+            "starlink_app", "starlink_facture_kit"
+        ).objects.filter(facture_id=self.pk)
+
+    @property
+    def extensions(self):
+        return apps.get_model(
+            "starlink_app", "starlink_facture_extension"
+        ).objects.filter(facture_id=self.pk)
+
+    @property
+    def accessoires(self):
+        return apps.get_model(
+            "starlink_app", "starlink_facture_accessoire"
+        ).objects.filter(facture_id=self.pk)
+
+    @property
+    def autres_frais(self):
+        return apps.get_model(
+            "starlink_app", "starlink_facture_autre_frais"
+        ).objects.filter(facture_id=self.pk)
+
+    @property
+    def abonnements(self):
+        return apps.get_model(
+            "starlink_app", "starlink_facture_abonnement"
+        ).objects.filter(facture_id=self.pk)
   
     class Meta:
         db_table = '"starlink"."starlink_facture"'
