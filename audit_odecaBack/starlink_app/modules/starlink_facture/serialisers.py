@@ -128,7 +128,13 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
     class Meta:
         model = starlink_facture
-        fields = '__all__'
+        fields = [
+            'id', 'num_facture', 'preuve_paiement', 'path_facture', 
+            'date_insertion', 'date_paiement', 'date_notification', 'date_echeance',
+            'client_id', 'type_facture_id', 'statut_id', 'abonnement_id', 'echeance_id',
+            'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier',
+            'site', 'kits', 'extensions', 'accessoires', 'autres_frais', 'abonnements'
+        ]
         expandable_fields = {
             'client_id': J_StarlinkClientSerializer,
             'abonnement_id': StarlinkClientKitAbonnementSerializer,
