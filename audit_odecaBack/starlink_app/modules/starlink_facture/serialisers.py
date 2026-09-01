@@ -29,18 +29,26 @@ from ..starlink_facture_abonnement.serialisers import J_starlink_facture_abonnem
 class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
     client_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    site = serializers.SerializerMethodField()
     type_facture_id = serializers.PrimaryKeyRelatedField(read_only=True)
     statut_id = serializers.PrimaryKeyRelatedField(read_only=True)
     abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    
-    # Champs pour retourner les données des tables liées
-    kits = serializers.SerializerMethodField()
-    extensions = serializers.SerializerMethodField()
-    accessoires = serializers.SerializerMethodField()
-    autres_frais = serializers.SerializerMethodField()
-    abonnements = serializers.SerializerMethodField()
+
+    def to_representation(self, instance):
+        """Ajouter les champs calculés à la représentation"""
+        ret = super().to_representation(instance)
+        
+        # Ajouter le site
+        ret['site'] = instance.abonnement_id.site if instance.abonnement_id else None
+        
+        # Ajouter les collections imbriquées avec support expand
+        ret['kits'] = self.get_kits(instance)
+        ret['extensions'] = self.get_extensions(instance)
+        ret['accessoires'] = self.get_accessoires(instance)
+        ret['autres_frais'] = self.get_autres_frais(instance)
+        ret['abonnements'] = self.get_abonnements(instance)
+        
+        return ret
 
     def get_site(self, obj):
         return obj.abonnement_id.site if obj.abonnement_id else None
@@ -132,8 +140,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'id', 'num_facture', 'preuve_paiement', 'path_facture', 
             'date_insertion', 'date_paiement', 'date_notification', 'date_echeance',
             'client_id', 'type_facture_id', 'statut_id', 'abonnement_id', 'echeance_id',
-            'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier',
-            'site', 'kits', 'extensions', 'accessoires', 'autres_frais', 'abonnements'
+            'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier'
         ]
         expandable_fields = {
             'client_id': J_StarlinkClientSerializer,
