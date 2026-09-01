@@ -39,7 +39,6 @@ class I_MouvementStockSerializer(FlexFieldsModelSerializer):
         model = MouvementStock
         fields = "__all__"
 
-
 class SortieStockAvecEquipementSerializer(serializers.Serializer):
     """Serializer pour la sortie avec affectation d'équipement"""
     equipement_id = serializers.IntegerField(required=True)
