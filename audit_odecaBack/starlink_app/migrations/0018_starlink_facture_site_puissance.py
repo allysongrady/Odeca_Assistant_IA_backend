@@ -17,6 +17,22 @@ class Migration(migrations.Migration):
                 ALTER TABLE starlink.starlink_facture_extension
                     ADD COLUMN IF NOT EXISTS puissance numeric(12, 2);
 
+                ALTER TABLE starlink.starlink_facture
+                    ADD COLUMN IF NOT EXISTS code_client character varying(255),
+                    ADD COLUMN IF NOT EXISTS nom_client character varying(255),
+                    ADD COLUMN IF NOT EXISTS person_contact character varying(255),
+                    ADD COLUMN IF NOT EXISTS adresse character varying(255),
+                    ADD COLUMN IF NOT EXISTS nif character varying(50),
+                    ADD COLUMN IF NOT EXISTS telephone_client character varying(30),
+                    ADD COLUMN IF NOT EXISTS email_client character varying(255),
+                    ADD COLUMN IF NOT EXISTS is_survey smallint DEFAULT 0,
+                    ADD COLUMN IF NOT EXISTS is_installation smallint,
+                    ADD COLUMN IF NOT EXISTS is_support smallint,
+                    ADD COLUMN IF NOT EXISTS is_ott smallint,
+                    ADD COLUMN IF NOT EXISTS is_support_original double precision,
+                    ADD COLUMN IF NOT EXISTS has_remise boolean DEFAULT false,
+                    ADD COLUMN IF NOT EXISTS remise double precision;
+
                 UPDATE starlink.starlink_facture facture
                 SET site_id = abonnement.site
                 FROM starlink.starlink_client_kit_abonnement abonnement
@@ -41,6 +57,76 @@ class Migration(migrations.Migration):
                     model_name="starlink_facture_extension",
                     name="puissance",
                     field=models.DecimalField(blank=True, decimal_places=2, max_digits=12, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="code_client",
+                    field=models.CharField(blank=True, max_length=255, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="nom_client",
+                    field=models.CharField(blank=True, max_length=255, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="person_contact",
+                    field=models.CharField(blank=True, max_length=255, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="adresse",
+                    field=models.CharField(blank=True, max_length=255, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="nif",
+                    field=models.CharField(blank=True, max_length=50, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="telephone_client",
+                    field=models.CharField(blank=True, max_length=30, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="email_client",
+                    field=models.CharField(blank=True, max_length=255, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="is_survey",
+                    field=models.SmallIntegerField(default=0),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="is_installation",
+                    field=models.SmallIntegerField(blank=True, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="is_support",
+                    field=models.SmallIntegerField(blank=True, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="is_ott",
+                    field=models.SmallIntegerField(blank=True, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="is_support_original",
+                    field=models.FloatField(blank=True, null=True),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="has_remise",
+                    field=models.BooleanField(default=False),
+                ),
+                migrations.AddField(
+                    model_name="starlink_facture",
+                    name="remise",
+                    field=models.FloatField(blank=True, null=True),
                 ),
             ],
         ),

@@ -175,6 +175,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     site_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    is_survey = serializers.BooleanField(required=False, default=False)
+    is_installation = serializers.BooleanField(required=False, allow_null=True)
+    is_support = serializers.BooleanField(required=False, allow_null=True)
+    is_ott = serializers.BooleanField(required=False, allow_null=True)
     montant = serializers.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -196,6 +200,9 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             'id', 'num_facture', 'client_id', 'type_facture_id', 'type_facture', 'statut_id',
             'abonnement_id', 'echeance_id', 'montant', 'montant_payer',
             'site_id',
+            'code_client', 'nom_client', 'person_contact', 'adresse', 'nif',
+            'telephone_client', 'email_client', 'is_survey', 'is_installation',
+            'is_support', 'is_ott', 'is_support_original', 'has_remise', 'remise',
             'date_paiement', 'date_echeance', 'date_notification',
             'kits', 'abonnements', 'accessoires', 'autres_frais', 'extensions',
             'document', 'path_facture', 'preuve_paiement', 'is_integre_obr'
@@ -226,7 +233,16 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         if isinstance(value, str):
             value = json.loads(value)
         
-        return value
+        return [
+            {
+                'abonnement_id': item.get('abonnement_id') or item.get('ABONNEMENT_ID'),
+                'quantite': item.get('quantite') or item.get('QUANTITE', 1),
+                'date_debut': item.get('date_debut') or item.get('DATE_DEBUT'),
+                'date_fin': item.get('date_fin') or item.get('DATE_FIN'),
+                'periode': item.get('periode') or item.get('PERIODE'),
+            }
+            for item in value
+        ]
 
     def validate_accessoires(self, value):
         """Valider et normaliser les accessoires"""
@@ -252,7 +268,13 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         if isinstance(value, str):
             value = json.loads(value)
         
-        return value
+        return [
+            {
+                'autre_frais_id': item.get('autre_frais_id') or item.get('AUTRE_FRAIS_ID'),
+                'montant': item.get('montant', item.get('prix', 0)),
+            }
+            for item in value
+        ]
 
     def validate_extensions(self, value):
         """Valider et normaliser les extensions"""
@@ -262,7 +284,18 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         if isinstance(value, str):
             value = json.loads(value)
         
-        return value
+        return [
+            {
+                'materiel_id': item.get('materiel_id') or item.get('MATERIEL_ID'),
+                'montant': item.get('montant', item.get('prix', 0)),
+                'quantite': item.get('quantite', item.get('QUANTITE', 1)),
+                'puissance': item.get('puissance', item.get('PUISSANCE', 0)),
+            }
+            for item in value
+        ]
+
+    def _to_smallint(self, value):
+        return 1 if value else 0
 
     @transaction.atomic
     def create(self, validated_data):
@@ -301,6 +334,19 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             client = StarlinkClient.objects.get(id=client_id)
         except StarlinkClient.DoesNotExist:
             raise serializers.ValidationError({"client_id": "Client non trouvé"})
+
+        # Copier les informations du client dans la facture, comme pour une proforma.
+        validated_data['code_client'] = validated_data.get('code_client') or client.code or client.code_new or ''
+        validated_data['nom_client'] = client.nom or ''
+        validated_data['person_contact'] = client.personne_contact or ''
+        validated_data['telephone_client'] = client.telephone or ''
+        validated_data['email_client'] = client.email or ''
+        validated_data['nif'] = client.nif or ''
+        validated_data['adresse'] = validated_data.get('adresse') or client.adresse or ''
+        validated_data['is_survey'] = self._to_smallint(validated_data.get('is_survey'))
+        for field_name in ('is_installation', 'is_support', 'is_ott'):
+            if field_name in validated_data and validated_data[field_name] is not None:
+                validated_data[field_name] = self._to_smallint(validated_data[field_name])
 
         # Générer le numéro de facture AVANT la création
         import datetime as dt
