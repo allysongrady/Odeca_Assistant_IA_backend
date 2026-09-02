@@ -13,6 +13,7 @@ class starlink_facture_extension(models.Model):
     )
     montant = models.CharField(max_length=255, null=True, blank=True, db_column="montant")
     quantite = models.IntegerField(null=True, blank=True, db_column="quantite")
+    puissance = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, db_column="puissance")
 
     class Meta:
         db_table = '"starlink"."starlink_facture_extension"'

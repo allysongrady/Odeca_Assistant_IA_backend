@@ -43,6 +43,7 @@ class starlink_facture(models.Model):
     statut_id = models.ForeignKey(starlink_facture_statut,on_delete=models.CASCADE,db_column="statut_id")
     abonnement_id = models.ForeignKey(StarlinkClientKitAbonnement,on_delete=models.CASCADE,null=True,blank=True,db_column="abonnement_id")
     echeance_id = models.ForeignKey(StarlinkEcheance,on_delete=models.CASCADE,null=True,blank=True,db_column="echeance_id")
+    site_id = models.CharField(max_length=255, null=True, blank=True, db_column="site_id")
     montant = models.DecimalField(max_digits=12, decimal_places=2, db_column="montant")
     montant_payer = models.FloatField(null=True,blank=True,db_column="montant_payer")
     is_integre_obr = models.BooleanField(default=False, db_column="is_integre_obr")

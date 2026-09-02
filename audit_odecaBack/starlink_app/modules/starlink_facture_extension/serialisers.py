@@ -15,7 +15,7 @@ class J_starlink_facture_extensionSerializer(FlexFieldsModelSerializer):
 
     class Meta:
         model = starlink_facture_extension
-        fields = ['id', 'materiel_id', 'facture_id', 'montant', 'quantite', 'materiel']
+        fields = ['id', 'materiel_id', 'facture_id', 'montant', 'quantite', 'puissance', 'materiel']
         expandable_fields = {
             'materiel': (I_StarlinkExtensionMaterielsSerializer, {'source': 'materiel_instance'})
         }

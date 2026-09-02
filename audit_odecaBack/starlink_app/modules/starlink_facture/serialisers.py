@@ -11,6 +11,7 @@ from ..starlink_facture_type.serialisers import starlink_facture_typeSerializer
 from ..starlink_facture_type.models import starlink_facture_type
 from ..starlink_facture_statut.serialisers import starlink_facture_statutSerializer
 from starlink_app.modules.starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
+from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_echeance.serialisers import I_StarlinkEcheanceSerializer
 
 # Import des modèles facture liés
@@ -33,13 +34,14 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
     statut_id = serializers.PrimaryKeyRelatedField(read_only=True)
     abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
+    site_id = serializers.CharField(read_only=True)
 
     def to_representation(self, instance):
         """Ajouter les champs calculés à la représentation"""
         ret = super().to_representation(instance)
         
         # Ajouter le site
-        ret['site'] = instance.abonnement_id.site if instance.abonnement_id else None
+        ret['site'] = instance.site_id
         
         # Ajouter les collections imbriquées avec support expand
         ret['kits'] = self.get_kits(instance)
@@ -51,7 +53,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
         return ret
 
     def get_site(self, obj):
-        return obj.abonnement_id.site if obj.abonnement_id else None
+        return obj.site_id
     
     def get_kits(self, obj):
         """Retourner tous les kits liés à cette facture, avec support expand"""
@@ -140,7 +142,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'id', 'num_facture', 'preuve_paiement', 'path_facture', 
             'date_insertion', 'date_paiement', 'date_notification', 'date_echeance',
             'client_id', 'type_facture_id', 'statut_id', 'abonnement_id', 'echeance_id',
-            'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier'
+            'site_id', 'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier'
         ]
         expandable_fields = {
             'client_id': J_StarlinkClientSerializer,
@@ -172,6 +174,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     statut_id = serializers.IntegerField(required=False, write_only=True)
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    site_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     montant = serializers.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -192,6 +195,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'num_facture', 'client_id', 'type_facture_id', 'type_facture', 'statut_id',
             'abonnement_id', 'echeance_id', 'montant', 'montant_payer',
+            'site_id',
             'date_paiement', 'date_echeance', 'date_notification',
             'kits', 'abonnements', 'accessoires', 'autres_frais', 'extensions',
             'document', 'path_facture', 'preuve_paiement', 'is_integre_obr'
@@ -312,6 +316,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             validated_data['montant'] = 0
         if abonnement_id:
             validated_data['abonnement_id_id'] = abonnement_id
+            if not validated_data.get('site_id'):
+                abonnement = StarlinkClientKitAbonnement.objects.filter(id=abonnement_id).first()
+                if abonnement:
+                    validated_data['site_id'] = abonnement.site
         if echeance_id:
             validated_data['echeance_id_id'] = echeance_id
 
@@ -382,7 +390,8 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 facture_id=facture,
                 materiel_id=extension_data.get('materiel_id'),
                 montant=extension_data.get('montant', 0),
-                quantite=extension_data.get('quantite', 1)
+                quantite=extension_data.get('quantite', 1),
+                puissance=extension_data.get('puissance', 0)
             )
 
         return facture
