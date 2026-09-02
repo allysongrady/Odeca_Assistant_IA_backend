@@ -40,7 +40,6 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'log_in'
 
     objects = AdminUserManager()
-
     class Meta:
         db_table = 'admin_user'
 
