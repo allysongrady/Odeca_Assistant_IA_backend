@@ -3,6 +3,7 @@ from .models import historique_consommation
 from rest_flex_fields.serializers import FlexFieldsModelSerializer
 from ..starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from ..starlink_client_kit_abonnement.serialisers import StarlinkClientKitAbonnementSerializer
+from ..starlink_client.serialisers import J_StarlinkClientSerializer
 
 class J_historique_consommationSerializer(FlexFieldsModelSerializer):
     sl = serializers.SerializerMethodField()
@@ -25,7 +26,21 @@ class J_historique_consommationSerializer(FlexFieldsModelSerializer):
             .order_by('-statut', '-id')
             .first()
         )
-        return StarlinkClientKitAbonnementSerializer(abonnement, context=self.context).data if abonnement else None
+        if not abonnement:
+            return None
+
+        data = StarlinkClientKitAbonnementSerializer(
+            abonnement,
+            context=self.context,
+        ).data
+
+        if {'sl.client_id', 'sl.client'} & expands and abonnement.client_id:
+            data['client_id'] = J_StarlinkClientSerializer(
+                abonnement.client_id,
+                context=self.context,
+            ).data
+
+        return data
         
 
 class I_historique_consommationSerializer(FlexFieldsModelSerializer):
