@@ -10,9 +10,6 @@ class J_historique_consommationSerializer(FlexFieldsModelSerializer):
     class Meta:
         model = historique_consommation
         fields = '__all__'
-        expandable_fields = {
-            'sl': StarlinkClientKitAbonnementSerializer,
-        }
 
     def get_sl(self, obj):
         request = self.context.get('request')
