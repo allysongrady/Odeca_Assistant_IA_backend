@@ -21,7 +21,6 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         "statut_id",
         "type_facture_id",
         "echeance_id",
-        "site_id",
         # Expands pour les champs imbriqués
         "kits",
         "kits.kit",
