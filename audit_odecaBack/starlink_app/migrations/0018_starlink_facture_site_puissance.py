@@ -9,44 +9,69 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.SeparateDatabaseAndState(
-            database_operations=[migrations.RunSQL(
-            sql="""
-                ALTER TABLE starlink.starlink_facture
-                    ADD COLUMN IF NOT EXISTS site_id character varying(255);
-
-                ALTER TABLE starlink.starlink_facture_extension
-                    ADD COLUMN IF NOT EXISTS puissance numeric(12, 2);
-
-                ALTER TABLE starlink.starlink_facture
-                    ADD COLUMN IF NOT EXISTS code_client character varying(255),
-                    ADD COLUMN IF NOT EXISTS nom_client character varying(255),
-                    ADD COLUMN IF NOT EXISTS person_contact character varying(255),
-                    ADD COLUMN IF NOT EXISTS adresse character varying(255),
-                    ADD COLUMN IF NOT EXISTS nif character varying(50),
-                    ADD COLUMN IF NOT EXISTS telephone_client character varying(30),
-                    ADD COLUMN IF NOT EXISTS email_client character varying(255),
-                    ADD COLUMN IF NOT EXISTS is_survey smallint DEFAULT 0,
-                    ADD COLUMN IF NOT EXISTS is_installation smallint,
-                    ADD COLUMN IF NOT EXISTS is_support smallint,
-                    ADD COLUMN IF NOT EXISTS is_ott smallint,
-                    ADD COLUMN IF NOT EXISTS is_support_original double precision,
-                    ADD COLUMN IF NOT EXISTS has_remise boolean DEFAULT false,
-                    ADD COLUMN IF NOT EXISTS remise double precision;
-
-                UPDATE starlink.starlink_facture facture
-                SET site_id = abonnement.site
-                FROM starlink.starlink_client_kit_abonnement abonnement
-                WHERE facture.abonnement_id = abonnement.id
-                  AND facture.site_id IS NULL;
-            """,
-            reverse_sql="""
-                ALTER TABLE starlink.starlink_facture
-                    DROP COLUMN IF EXISTS site_id;
-
-                ALTER TABLE starlink.starlink_facture_extension
-                    DROP COLUMN IF EXISTS puissance;
-            """,
-            )],
+            database_operations=[
+                migrations.RunSQL(
+                    sql="""
+                    BEGIN;
+                    
+                    -- Add all missing columns to starlink_facture
+                    ALTER TABLE starlink.starlink_facture
+                        ADD COLUMN IF NOT EXISTS site_id character varying(255),
+                        ADD COLUMN IF NOT EXISTS code_client character varying(255),
+                        ADD COLUMN IF NOT EXISTS nom_client character varying(255),
+                        ADD COLUMN IF NOT EXISTS person_contact character varying(255),
+                        ADD COLUMN IF NOT EXISTS adresse character varying(255),
+                        ADD COLUMN IF NOT EXISTS nif character varying(50),
+                        ADD COLUMN IF NOT EXISTS telephone_client character varying(30),
+                        ADD COLUMN IF NOT EXISTS email_client character varying(255),
+                        ADD COLUMN IF NOT EXISTS is_survey smallint DEFAULT 0,
+                        ADD COLUMN IF NOT EXISTS is_installation smallint,
+                        ADD COLUMN IF NOT EXISTS is_support smallint,
+                        ADD COLUMN IF NOT EXISTS is_ott smallint,
+                        ADD COLUMN IF NOT EXISTS is_support_original double precision,
+                        ADD COLUMN IF NOT EXISTS has_remise boolean DEFAULT false,
+                        ADD COLUMN IF NOT EXISTS remise double precision;
+                    
+                    -- Add missing column to starlink_facture_extension
+                    ALTER TABLE starlink.starlink_facture_extension
+                        ADD COLUMN IF NOT EXISTS puissance numeric(12, 2);
+                    
+                    -- Populate site_id from abonnement
+                    UPDATE starlink.starlink_facture facture
+                    SET site_id = abonnement.site
+                    FROM starlink.starlink_client_kit_abonnement abonnement
+                    WHERE facture.abonnement_id = abonnement.id
+                      AND facture.site_id IS NULL;
+                    
+                    COMMIT;
+                    """,
+                    reverse_sql="""
+                    BEGIN;
+                    
+                    ALTER TABLE starlink.starlink_facture
+                        DROP COLUMN IF EXISTS site_id,
+                        DROP COLUMN IF EXISTS code_client,
+                        DROP COLUMN IF EXISTS nom_client,
+                        DROP COLUMN IF EXISTS person_contact,
+                        DROP COLUMN IF EXISTS adresse,
+                        DROP COLUMN IF EXISTS nif,
+                        DROP COLUMN IF EXISTS telephone_client,
+                        DROP COLUMN IF EXISTS email_client,
+                        DROP COLUMN IF EXISTS is_survey,
+                        DROP COLUMN IF EXISTS is_installation,
+                        DROP COLUMN IF EXISTS is_support,
+                        DROP COLUMN IF EXISTS is_ott,
+                        DROP COLUMN IF EXISTS is_support_original,
+                        DROP COLUMN IF EXISTS has_remise,
+                        DROP COLUMN IF EXISTS remise;
+                    
+                    ALTER TABLE starlink.starlink_facture_extension
+                        DROP COLUMN IF EXISTS puissance;
+                    
+                    COMMIT;
+                    """,
+                )
+            ],
             state_operations=[
                 migrations.AddField(
                     model_name="starlink_facture",
