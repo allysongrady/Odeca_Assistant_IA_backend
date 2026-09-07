@@ -125,7 +125,7 @@ from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
 from starlink_app.modules.starlink_type_canal.views import *
 from starlink_app.modules.starlink_type_mouvement.views import starlink_type_mouvementAPIView
 from starlink_app.modules.starlink_type_recouvrement.views import StarlinkTypeRecouvrementAPIView
-from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvrementAPIView
+from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvrementAPIView,cron_fonction_recouvrement,get_starlink_recouvrement_historique
 
 from starlink_app.modules.starlink.starlink_api import *
 
@@ -266,6 +266,8 @@ urlpatterns = [
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
     path('create_users_from_clients/', create_users_from_clients, name='create_users_from_clients'),
     path('test/', ultra_minimal_view, name='starlink-test'),
+    path('cron_fonction_recouvrement/', cron_fonction_recouvrement, name='cron_fonction_recouvrement'),
+    path('get_starlink_recouvrement_historique/', get_starlink_recouvrement_historique, name='get_starlink_recouvrement_historique'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
     path('send_payment_reminder_to_client/', send_payment_reminder_to_client, name='send_payment_reminder_to_client'),
     path('cron_job_notification_client_auto/', cron_job_notification_client_auto, name='cron_job_notification_client_auto'),
