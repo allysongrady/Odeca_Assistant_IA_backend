@@ -39,73 +39,73 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
     def to_representation(self, instance):
         """Ajouter les champs calculés à la représentation"""
         ret = super().to_representation(instance)
-        
+
         # Ajouter le site
         ret['site'] = instance.site_id
-        
+
         # Ajouter les collections imbriquées avec support expand
         ret['kits'] = self.get_kits(instance)
         ret['extensions'] = self.get_extensions(instance)
         ret['accessoires'] = self.get_accessoires(instance)
         ret['autres_frais'] = self.get_autres_frais(instance)
         ret['abonnements'] = self.get_abonnements(instance)
-        
+
         return ret
 
     def get_site(self, obj):
         return obj.site_id
-    
+
     def get_kits(self, obj):
         """Retourner tous les kits liés à cette facture, avec support expand"""
         kits = starlink_facture_kit.objects.filter(facture_id=obj.id)
         # Passer le contexte expand pour permettre l'expansion imbriquée
         expand_kits = self._get_nested_expand_param('kits')
         return J_starlink_facture_kitSerializer(
-            kits, 
+            kits,
             many=True,
             expand=expand_kits,
             context=self.context
         ).data
-    
+
     def get_extensions(self, obj):
         """Retourner toutes les extensions liées à cette facture, avec support expand"""
         extensions = starlink_facture_extension.objects.filter(facture_id=obj.id)
         expand_extensions = self._get_nested_expand_param('extensions')
         return J_starlink_facture_extensionSerializer(
-            extensions, 
+            extensions,
             many=True,
             expand=expand_extensions,
             context=self.context
         ).data
-    
+
     def get_accessoires(self, obj):
         """Retourner tous les accessoires liés à cette facture, avec support expand"""
         accessoires = starlink_facture_accessoire.objects.filter(facture_id=obj.id)
         expand_accessoires = self._get_nested_expand_param('accessoires')
         return J_starlink_facture_accessoireSerializer(
-            accessoires, 
+            accessoires,
             many=True,
             expand=expand_accessoires,
             context=self.context
         ).data
-    
+
     def get_autres_frais(self, obj):
         """Retourner tous les autres frais liés à cette facture, avec support expand"""
         autres_frais = starlink_facture_autre_frais.objects.filter(facture_id=obj.id)
         expand_autres_frais = self._get_nested_expand_param('autres_frais')
         return J_starlink_facture_autre_fraisSerializer(
-            autres_frais, 
+            autres_frais,
             many=True,
             expand=expand_autres_frais,
             context=self.context
         ).data
-    
+
     def get_abonnements(self, obj):
         """Retourner tous les abonnements liés à cette facture, avec support expand"""
         abonnements = starlink_facture_abonnement.objects.filter(facture_id=obj.id)
         expand_abonnements = self._get_nested_expand_param('abonnements')
         return J_starlink_facture_abonnementSerializer(
-            abonnements, 
+            abonnements,
             many=True,
             expand=expand_abonnements,
             context=self.context
@@ -117,15 +117,15 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
         Par exemple, si 'expand=kits.kit' est demandé, retourne ['kit']
         """
         from rest_flex_fields import EXPAND_PARAM
-        
+
         request = self.context.get('request')
         if not request:
             return []
-        
+
         expand_param = request.query_params.get(EXPAND_PARAM, '')
         if not expand_param:
             return []
-        
+
         nested_expands = []
         for item in expand_param.split(','):
             item = item.strip()
@@ -133,16 +133,21 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
                 # Extraire la partie après le point
                 nested = item.replace(f"{field_name}.", '')
                 nested_expands.append(nested)
-        
+
         return nested_expands
 
     class Meta:
         model = starlink_facture
         fields = [
-            'id', 'num_facture', 'preuve_paiement', 'path_facture', 
+            'id', 'num_facture', 'preuve_paiement', 'path_facture',
             'date_insertion', 'date_paiement', 'date_notification', 'date_echeance',
             'client_id', 'type_facture_id', 'statut_id', 'abonnement_id', 'echeance_id',
-            'site_id', 'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier'
+            'site_id', 'montant', 'montant_payer', 'is_integre_obr', 'invoice_identifier',
+            # Champs copiés depuis le client au moment de la création
+            # (auparavant absents => invisibles dans le GET malgré leur présence en base)
+            'code_client', 'nom_client', 'person_contact', 'adresse', 'nif',
+            'telephone_client', 'email_client', 'is_survey', 'is_installation',
+            'is_support', 'is_ott', 'is_support_original', 'has_remise', 'remise',
         ]
         expandable_fields = {
             'client_id': J_StarlinkClientSerializer,
@@ -156,6 +161,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'autres_frais': (J_starlink_facture_autre_fraisSerializer, {'many': True}),
             'abonnements': (J_starlink_facture_abonnementSerializer, {'many': True}),
         }
+
 
 class I_starlink_factureSerializer(serializers.ModelSerializer):
     class Meta:
@@ -185,7 +191,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
-    
+
     # Données imbriquées
     kits = serializers.JSONField(required=False, write_only=True)
     abonnements = serializers.JSONField(required=False, write_only=True)
@@ -213,10 +219,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         """Valider et normaliser les kits"""
         if not value:
             return []
-        
+
         if isinstance(value, str):
             value = json.loads(value)
-        
+
         normalized = []
         for kit in value:
             normalized.append({
@@ -229,10 +235,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         """Valider et normaliser les abonnements"""
         if not value:
             return []
-        
+
         if isinstance(value, str):
             value = json.loads(value)
-        
+
         return [
             {
                 'abonnement_id': item.get('abonnement_id') or item.get('ABONNEMENT_ID'),
@@ -248,10 +254,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         """Valider et normaliser les accessoires"""
         if not value:
             return []
-        
+
         if isinstance(value, str):
             value = json.loads(value)
-        
+
         normalized = []
         for acc in value:
             normalized.append({
@@ -264,10 +270,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         """Valider et normaliser les autres frais"""
         if not value:
             return []
-        
+
         if isinstance(value, str):
             value = json.loads(value)
-        
+
         return [
             {
                 'autre_frais_id': item.get('autre_frais_id') or item.get('AUTRE_FRAIS_ID'),
@@ -280,10 +286,10 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         """Valider et normaliser les extensions"""
         if not value:
             return []
-        
+
         if isinstance(value, str):
             value = json.loads(value)
-        
+
         return [
             {
                 'materiel_id': item.get('materiel_id') or item.get('MATERIEL_ID'),
@@ -306,7 +312,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         statut_id = validated_data.pop('statut_id', 1)  # Défaut: statut 1
         abonnement_id = validated_data.pop('abonnement_id', None)
         echeance_id = validated_data.pop('echeance_id', None)
-        
+
         kits_data = validated_data.pop('kits', [])
         abonnements_data = validated_data.pop('abonnements', [])
         accessoires_data = validated_data.pop('accessoires', [])
@@ -374,18 +380,18 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             try:
                 import os
                 from django.conf import settings
-                
+
                 upload_dir = os.path.join(settings.MEDIA_ROOT, 'factures')
                 os.makedirs(upload_dir, exist_ok=True)
-                
+
                 file_extension = os.path.splitext(document.name)[1]
                 file_name = f"facture_{num_facture}{file_extension}"
                 file_path = os.path.join(upload_dir, file_name)
-                
+
                 with open(file_path, 'wb+') as destination:
                     for chunk in document.chunks():
                         destination.write(chunk)
-                
+
                 validated_data['path_facture'] = f"media/factures/{file_name}"
             except Exception as e:
                 raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
