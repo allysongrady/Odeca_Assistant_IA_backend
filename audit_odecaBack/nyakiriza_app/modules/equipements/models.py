@@ -3,6 +3,7 @@ from nyakiriza_app.models import TypeEquipement, StatutEquipement
 from nyakiriza_app.modules.entrepots.models import entrepots
 from nyakiriza_app.modules.project.models import project
 from nyakiriza_app.modules.devises.models import devises
+from starlink_app.modules.starlink_type_kit.models import StarlinkTypeKit
 
 
 class equipements(models.Model):
@@ -61,6 +62,14 @@ class equipements(models.Model):
         db_column="entrepot_id",
         null=True,
         blank=True
+    )
+    categorie_id = models.ForeignKey(
+        StarlinkTypeKit,
+        on_delete=models.SET_NULL,
+        db_column="categorie_kit_id",
+        null=True,
+        blank=True,
+        related_name="equipements",
     )
     projet_id = models.ForeignKey(
         project,

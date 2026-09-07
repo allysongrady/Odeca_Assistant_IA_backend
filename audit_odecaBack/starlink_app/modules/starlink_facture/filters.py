@@ -43,6 +43,11 @@ class starlink_factureFilter(django_filters.FilterSet):
         field_name="date_echeance", lookup_expr="lte"
     )
 
+    # Filter for code_client field
+    code_client = django_filters.CharFilter(
+        field_name="code_client", lookup_expr="icontains"
+    )
+
     class Meta:
         model = starlink_facture
-        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id","echeance_id","num_facture"]
+        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id","echeance_id","num_facture", "code_client"]

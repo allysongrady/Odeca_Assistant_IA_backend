@@ -109,6 +109,11 @@ from .modules.starlink_ticket_type_demande_package.views import starlink_ticket_
 from .modules.starlink_facture_type.views import *
 from .modules.starlink_facture_statut.views import *
 from .modules.starlink_facture.views import *
+from .modules.starlink_facture_kit.views import starlink_facture_kitAPIView
+from .modules.starlink_facture_extension.views import starlink_facture_extensionAPIView
+from .modules.starlink_facture_autre_frais.views import starlink_facture_autre_fraisAPIView
+from .modules.starlink_facture_accessoire.views import starlink_facture_accessoireAPIView
+from .modules.starlink_facture_abonnement.views import starlink_facture_abonnementAPIView
 from .modules.historique_consommation.views import *
 from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
 from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
@@ -118,6 +123,7 @@ from starlink_app.modules.starlink_contrat_documents.views import *
 from starlink_app.modules.starlink_contrat_kits.views import starlink_contrat_kitsAPIView
 from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
 from starlink_app.modules.starlink_type_canal.views import *
+from starlink_app.modules.starlink_type_mouvement.views import starlink_type_mouvementAPIView
 from starlink_app.modules.starlink_type_recouvrement.views import StarlinkTypeRecouvrementAPIView
 from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvrementAPIView
 
@@ -160,8 +166,14 @@ router.register("starlink_notification_5_jr_avant", starlink_notification_5_jr_a
 router.register("starlink_facture_type", starlink_facture_typeAPIView)
 router.register("starlink_facture_statut", starlink_facture_statutAPIView)
 router.register("starlink_facture", starlink_factureAPIView)
+router.register("starlink_facture_kit", starlink_facture_kitAPIView)
+router.register("starlink_facture_extension", starlink_facture_extensionAPIView)
+router.register("starlink_facture_autre_frais", starlink_facture_autre_fraisAPIView)
+router.register("starlink_facture_accessoire", starlink_facture_accessoireAPIView)
+router.register("starlink_facture_abonnement", starlink_facture_abonnementAPIView)
 
 router.register("starlink_type_canal", starlink_type_canalAPIView)
+router.register("starlink_type_mouvement", starlink_type_mouvementAPIView)
 router.register("type_client", TypeClientAPIView)
 router.register("starlink_contrat", starlink_contratAPIView)
 router.register("starlink_kit_contenu_box", starlink_kit_contenu_boxAPIView)
@@ -241,7 +253,7 @@ router.register("starlink_contact_sens", StarlinkContactSensAPIView, basename="s
 
 urlpatterns = [
     path('all-document-starlink-client/',all_document_starlink_client, name='all_document_starlink_client'),
-    # path('', include(router.urls)),
+    path('clients/trombinoscope/', StarlinkClientRechercheView.as_view(), name='starlink-client-trombinoscope'),    # path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
     path('api-index/', APIIndexView.as_view(), name='starlink-api-index'),
     path("dashboard/starlink-stats/", StarlinkDashboardStatAPIView.as_view()),

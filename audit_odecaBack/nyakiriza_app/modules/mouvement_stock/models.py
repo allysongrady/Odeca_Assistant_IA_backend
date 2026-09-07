@@ -1,9 +1,9 @@
 from django.db import models
 
 from gestionUtilisateur.models import admin_user
-from nyakiriza_app.models import TypeMouvement, TypeEquipement
+from nyakiriza_app.models import TypeEquipement
+from starlink_app.modules.starlink_type_mouvement.models import starlink_type_mouvement
 from nyakiriza_app.modules.commande.models import Commande
-
 
 class MouvementStock(models.Model):
     mouvement_stock_id = models.AutoField(primary_key=True)
@@ -22,7 +22,7 @@ class MouvementStock(models.Model):
         related_name="mouvements_stock",
     )
     type_mouvement_id = models.ForeignKey(
-        TypeMouvement,
+        starlink_type_mouvement,
         on_delete=models.PROTECT,
         db_column="type_mouvement_id",
         related_name="mouvements_stock",

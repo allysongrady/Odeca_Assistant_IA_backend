@@ -5,11 +5,23 @@ from cafe_app.utils import CustomPagination
 from rest_flex_fields.views import FlexFieldsModelViewSet
 
 from .models import Equipement, StatutEquipement, TypeEquipement
+from starlink_app.modules.starlink_type_mouvement.models import starlink_type_mouvement
+from starlink_app.modules.starlink_type_mouvement.serialisers import (
+    I_starlink_type_mouvementSerializer,
+)
 from .serialisers import (
     EquipementSerializer,
     StatutEquipementSerializer,
     TypeEquipementSerializer,
 )
+
+
+class TypeMouvementAPIView(FlexFieldsModelViewSet):
+    queryset = starlink_type_mouvement.objects.all().order_by("id")
+    serializer_class = I_starlink_type_mouvementSerializer
+    pagination_class = CustomPagination
+    search_fields = ("code", "label", "description")
+    ordering_fields = ("id", "code", "label")
 
 
 class TypeEquipementAPIView(FlexFieldsModelViewSet):

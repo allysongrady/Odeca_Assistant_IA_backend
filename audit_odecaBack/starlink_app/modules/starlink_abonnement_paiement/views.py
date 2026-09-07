@@ -108,6 +108,7 @@ def insert_abonnement_paiement_starlink(request):
             # =========================
             # INSERT PAIEMENTS
             # =========================
+            paiement_for_ebms = None
             for item in kits:
                 try:
                     kit_id = int(item.get("kit_id"))
@@ -143,7 +144,9 @@ def insert_abonnement_paiement_starlink(request):
 
                 serializer_ = SimpleStarlinkAbonnementPaiementSerializer(data=data)
                 serializer_.is_valid(raise_exception=True)
-                serializer_.save()
+                paiement = serializer_.save()
+                if paiement_for_ebms is None:
+                    paiement_for_ebms = paiement
 
             # =========================
             # UPDATE FACTURE
@@ -169,10 +172,13 @@ def insert_abonnement_paiement_starlink(request):
                 partial=True
             )
             serializer_facture.is_valid(raise_exception=True)
-            serializer_facture.save()
+            facture = serializer_facture.save()
 
             return Response(
-                {"message": "Paiement enregistré avec succès"},
+                {
+                    "message": "Paiement enregistré avec succès",
+                    "is_integre_obr": facture.is_integre_obr,
+                },
                 status=status.HTTP_201_CREATED
             )
 

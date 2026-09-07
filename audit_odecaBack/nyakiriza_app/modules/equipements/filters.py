@@ -15,6 +15,7 @@ class equipementsFilter(django_filters.FilterSet):
         model = equipements
         fields = [
                 "device_id",
+                "type_equipement_id",
                 "statut_id",
                 "numero_kit",
                 "numero_serie",

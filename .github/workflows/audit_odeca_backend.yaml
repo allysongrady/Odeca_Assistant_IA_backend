@@ -5,7 +5,10 @@ on:
     branches:
       - main
       - develop
+<<<<<<< HEAD
       - replic
+=======
+>>>>>>> develop
 
 jobs:
   deploy_prod:
@@ -29,6 +32,7 @@ jobs:
             python manage.py migrate &&
             sudo systemctl restart odeca-audit.service
 
+<<<<<<< HEAD
   deploy_sync_replic:
     runs-on: ubuntu-latest
     # S'exécute sur un push sur 'main' pour mettre aussi à jour le serveur de réplique
@@ -49,3 +53,23 @@ jobs:
             cd audit_odecaBack &&
             source venv/bin/activate &&
             sudo systemctl restart audit_odeca_dev.service
+=======
+  deploy_dev:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+
+    steps:
+      - name: Deploy Development Backend
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST_DEV }}
+          username: ${{ secrets.USERNAME_DEV }}
+          key: ${{ secrets.KEY_DEV }}
+          port: ${{ secrets.PORT_DEVEL }}
+          script: |
+            cd ${{ secrets.REMOTE_PATH_DEV }} &&
+            git pull origin develop &&
+            source venv/bin/activate &&
+            cd audit_odecaBack &&
+            python manage.py migrate
+>>>>>>> develop

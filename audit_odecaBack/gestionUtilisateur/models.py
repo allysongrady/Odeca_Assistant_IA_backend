@@ -32,7 +32,6 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     piece_justificatif = models.FileField(null=True, db_column='piece_justificatif')
     client_id = models.ForeignKey(StarlinkClient, null=True, on_delete=models.SET_NULL, db_column='client_id', related_name='admin_users')
 
-
     is_staff = None
     last_login = None
     groups=None
@@ -41,7 +40,6 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'log_in'
 
     objects = AdminUserManager()
-
     class Meta:
         db_table = 'admin_user'
 
