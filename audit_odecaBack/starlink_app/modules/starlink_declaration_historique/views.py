@@ -62,35 +62,101 @@ class StarlinkDeclarationHistoriqueAPIView(DynamicExpandMixin, FlexFieldsModelVi
         return super().get_queryset().select_related('statut_id', 'declaration_id', 'user_id')
 
 
-@api_view(['GET'])
-def rapport_declarations_cloturees_par_jour_agent(request):
-    """
-    Rapport des déclarations clôturées par jour et par agent.
+# ─────────────────────────────────────────────────────────────────────────────
+# Helpers
+# ─────────────────────────────────────────────────────────────────────────────
 
-    Query params :
-        statut_id       (int, requis)   - ID du statut "clôturé" (ex: ?statut_id=3)
-        date_min        (date, optionnel) - ex: ?date_min=2026-01-01
-        date_max        (date, optionnel) - ex: ?date_max=2026-09-09
-        user_id         (int, optionnel)  - filtrer par agent spécifique
-        expand          (str, optionnel)  - ?expand=declaration_id pour les détails complets
-    """
-    from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
-
-    # ── Paramètres ────────────────────────────────────────────────────────────
-    statut_id        = request.query_params.get('statut_id')
-    date_min         = request.query_params.get('date_min')
-    date_max         = request.query_params.get('date_max')
-    user_id          = request.query_params.get('user_id')
-    expand_fields    = request.query_params.get('expand', '')
-    expand_declaration = 'declaration_id' in expand_fields
-
-    if not statut_id:
-        return Response(
-            {"error": "Le paramètre statut_id est requis (ex: ?statut_id=3)"},
+def _parse_int_param(value, name):
+    """Retourne (int_value, error_response_or_None)."""
+    if value is None:
+        return None, None
+    try:
+        return int(value), None
+    except (ValueError, TypeError):
+        return None, Response(
+            {"error": f"Paramètre '{name}' invalide : '{value}' n'est pas un entier."},
             status=400
         )
 
-    # ── Queryset de base ───────────────────────────────────────────────────────
+
+def _parse_date_param(value, name):
+    """Retourne (date_str, error_response_or_None). Valide le format YYYY-MM-DD."""
+    if value is None:
+        return None, None
+    from django.utils.dateparse import parse_date
+    if parse_date(value) is None:
+        return None, Response(
+            {"error": f"Paramètre '{name}' invalide : '{value}'. Format attendu : YYYY-MM-DD."},
+            status=400
+        )
+    return value, None
+
+
+def _build_agent_info(user):
+    """Construit le bloc agent à partir d'un objet admin_user_new."""
+    if user is None:
+        return None
+    nom       = user.nom    or ""
+    prenom    = user.prenom or ""
+    nom_complet = f"{nom} {prenom}".strip() if prenom else nom.strip()
+    return {
+        "id":          user.pk,
+        "nom_complet": nom_complet,
+        "email":       user.email_pro,
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Endpoint rapport
+# ─────────────────────────────────────────────────────────────────────────────
+
+@api_view(['GET'])
+def rapport_declarations_cloturees_par_jour_agent(request):
+    """
+    Rapport de performance des agents ayant clôturé des déclarations.
+
+    Paramètres :
+        statut_id  (int,  requis)   - ID du statut "clôturé"
+        date_min   (date, optionnel)- YYYY-MM-DD  date de clôture minimale
+        date_max   (date, optionnel)- YYYY-MM-DD  date de clôture maximale
+        user_id    (int,  optionnel)- filtrer par agent
+        expand     (str,  optionnel)- ?expand=declarations  pour les détails
+    """
+    from ..starlink_declaration.serialisers import J_StarlinkDeclarationSerializer
+
+    # ── Validation des paramètres ─────────────────────────────────────────────
+    statut_id_raw = request.query_params.get('statut_id')
+    if not statut_id_raw:
+        return Response(
+            {"error": "Le paramètre 'statut_id' est requis (ex: ?statut_id=3)"},
+            status=400
+        )
+
+    statut_id, err = _parse_int_param(statut_id_raw, 'statut_id')
+    if err:
+        return err
+
+    user_id_filter, err = _parse_int_param(request.query_params.get('user_id'), 'user_id')
+    if err:
+        return err
+
+    date_min, err = _parse_date_param(request.query_params.get('date_min'), 'date_min')
+    if err:
+        return err
+
+    date_max, err = _parse_date_param(request.query_params.get('date_max'), 'date_max')
+    if err:
+        return err
+
+    if date_min and date_max and date_min > date_max:
+        return Response(
+            {"error": "date_min ne peut pas être supérieure à date_max."},
+            status=400
+        )
+
+    expand_declarations = 'declarations' in request.query_params.get('expand', '')
+
+    # ── Queryset filtré ───────────────────────────────────────────────────────
     qs = StarlinkDeclarationHistorique.objects.filter(
         statut_id=statut_id
     ).select_related(
@@ -109,46 +175,46 @@ def rapport_declarations_cloturees_par_jour_agent(request):
         qs = qs.filter(date_insertion__date__gte=date_min)
     if date_max:
         qs = qs.filter(date_insertion__date__lte=date_max)
-    if user_id:
-        qs = qs.filter(user_id=user_id)
+    if user_id_filter:
+        qs = qs.filter(user_id=user_id_filter)
 
-    # ── Groupement par (date, agent) ──────────────────────────────────────────
-    grouped = {}
+    items = list(qs.order_by('-date_insertion'))
 
-    for item in qs.order_by('date_insertion'):
+    # ── Résultat vide ─────────────────────────────────────────────────────────
+    if not items:
+        return Response({
+            "statut_id":     statut_id,
+            "total_clotures": 0,
+            "total_agents":   0,
+            "date_min":       date_min,
+            "date_max":       date_max,
+            "agents":         [],
+            "rapport":        [],
+        })
+
+    # ── Construction des structures en une seule passe ────────────────────────
+    # agents_map  : { user_pk -> { agent_info, jours: {date: count}, declarations: [] } }
+    # rapport_map : { date   -> { agents_map: { user_pk -> { agent_info, declarations: [] } } } }
+
+    agents_map  = {}
+    rapport_map = {}
+
+    for item in items:
         date_key  = item.date_insertion.date().isoformat()
         agent     = item.user_id
-        agent_key = agent.pk if agent else None
+        agent_key = agent.pk if agent else 0  # 0 = inconnu
 
-        key = (date_key, agent_key)
-
-        if key not in grouped:
-            grouped[key] = {
-                "date": date_key,
-                "agent": {
-                    "id":     agent.pk       if agent else None,
-                    "nom":    agent.nom       if agent else None,
-                    "prenom": agent.prenom    if agent else None,
-                    "email":  agent.email_pro if agent else None,
-                } if agent else None,
-                "nombre_declarations": 0,
-                "declarations": [],
-            }
-
-        grouped[key]["nombre_declarations"] += 1
-
-        # ── Données de la déclaration ──────────────────────────────────────
+        # ── Détail de la déclaration ──────────────────────────────────────
         decl = item.declaration_id
 
-        if expand_declaration and decl:
+        if expand_declarations and decl:
             declaration_id_value = J_StarlinkDeclarationSerializer(
-                decl,
-                context={'request': request}
+                decl, context={'request': request}
             ).data
         else:
             declaration_id_value = decl.id if decl else None
 
-        grouped[key]["declarations"].append({
+        decl_entry = {
             "historique_id":    item.id,
             "declaration_id":   declaration_id_value,
             "code_declaration": decl.code_declaration if decl else None,
@@ -161,15 +227,96 @@ def rapport_declarations_cloturees_par_jour_agent(request):
                 decl.kit_id.client_id.nom
                 if decl and decl.kit_id and decl.kit_id.client_id else None
             ),
-            "commentaire":   item.commentaire,
-            "date_cloture":  item.date_insertion.isoformat(),
+            "commentaire":  item.commentaire,
+            "date_cloture": item.date_insertion.isoformat(),
+        }
+
+        agent_info = _build_agent_info(agent)
+
+        # ── agents_map ────────────────────────────────────────────────────
+        if agent_key not in agents_map:
+            agents_map[agent_key] = {
+                "agent_id":      agent_info["id"]          if agent_info else None,
+                "nom_complet":   agent_info["nom_complet"] if agent_info else "Inconnu",
+                "email":         agent_info["email"]       if agent_info else None,
+                "total_clotures": 0,
+                "jours":         {},   # { date: count }
+                "declarations":  [],
+            }
+
+        agents_map[agent_key]["total_clotures"] += 1
+        agents_map[agent_key]["jours"][date_key] = (
+            agents_map[agent_key]["jours"].get(date_key, 0) + 1
+        )
+        if expand_declarations:
+            agents_map[agent_key]["declarations"].append(decl_entry)
+
+        # ── rapport_map ───────────────────────────────────────────────────
+        if date_key not in rapport_map:
+            rapport_map[date_key] = {}
+
+        if agent_key not in rapport_map[date_key]:
+            rapport_map[date_key][agent_key] = {
+                "agent_id":             agent_info["id"]          if agent_info else None,
+                "nom_complet":          agent_info["nom_complet"] if agent_info else "Inconnu",
+                "email":                agent_info["email"]       if agent_info else None,
+                "nombre_declarations":  0,
+                "declarations":         [],
+            }
+
+        rapport_map[date_key][agent_key]["nombre_declarations"] += 1
+        if expand_declarations:
+            rapport_map[date_key][agent_key]["declarations"].append(decl_entry)
+
+    # ── Sérialisation finale : agents ─────────────────────────────────────────
+    agents_result = []
+    for agent_data in sorted(
+        agents_map.values(),
+        key=lambda x: x["total_clotures"],
+        reverse=True
+    ):
+        agent_out = {
+            "agent_id":      agent_data["agent_id"],
+            "nom_complet":   agent_data["nom_complet"],
+            "email":         agent_data["email"],
+            "total_clotures": agent_data["total_clotures"],
+            "jours_actifs":  len(agent_data["jours"]),
+            "details": sorted(
+                [{"date": d, "nombre": n} for d, n in agent_data["jours"].items()],
+                key=lambda x: x["date"],
+                reverse=True,
+            ),
+        }
+        if expand_declarations:
+            agent_out["declarations"] = agent_data["declarations"]
+        agents_result.append(agent_out)
+
+    # ── Sérialisation finale : rapport par jour ───────────────────────────────
+    rapport_result = []
+    for date_key in sorted(rapport_map.keys(), reverse=True):
+        agents_du_jour = []
+        for agent_data in rapport_map[date_key].values():
+            entry = {
+                "agent_id":            agent_data["agent_id"],
+                "nom_complet":         agent_data["nom_complet"],
+                "email":               agent_data["email"],
+                "nombre_declarations": agent_data["nombre_declarations"],
+            }
+            if expand_declarations:
+                entry["declarations"] = agent_data["declarations"]
+            agents_du_jour.append(entry)
+
+        rapport_result.append({
+            "date":   date_key,
+            "agents": agents_du_jour,
         })
 
-    # ── Réponse triée par date desc ───────────────────────────────────────────
-    result = sorted(grouped.values(), key=lambda x: x["date"], reverse=True)
-
     return Response({
-        "statut_id":      int(statut_id),
-        "total_clotures": sum(r["nombre_declarations"] for r in result),
-        "rapport":        result,
+        "statut_id":      statut_id,
+        "total_clotures": len(items),
+        "total_agents":   len(agents_map),
+        "date_min":       date_min,
+        "date_max":       date_max,
+        "agents":         agents_result,
+        "rapport":        rapport_result,
     })
