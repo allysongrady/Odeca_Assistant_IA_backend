@@ -86,7 +86,7 @@ from .modules.starlink_declaration_reponse.views import StarlinkDeclarationRepon
 from .modules.starlink_declaration_service.views import StarlinkDeclarationServiceAPIView
 from .modules.starlink_declaration_images.views import StarlinkDeclarationImagesAPIView
 from .modules.starlink_declaration_sites.views import StarlinkDeclarationSitesAPIView
-from .modules.starlink_declaration_historique.views import StarlinkDeclarationHistoriqueAPIView
+from .modules.starlink_declaration_historique.views import StarlinkDeclarationHistoriqueAPIView, rapport_declarations_cloturees_par_jour_agent
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
@@ -308,6 +308,7 @@ urlpatterns = [
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
     path("traiter_paiement/", traiter_paiement, name="traiter_paiement"),
     path("test_email_template/", test_email_template, name="test_email_template"),
+    path("rapport_declarations_cloturees/", rapport_declarations_cloturees_par_jour_agent, name="rapport_declarations_cloturees"),
     path("factures_paiement_partiel/", FacturesPaiementPartielAPIView.as_view(), name="factures_paiement_partiel"),
 
     #==========================================================================================
