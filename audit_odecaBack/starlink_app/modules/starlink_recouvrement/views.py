@@ -408,3 +408,260 @@ class StarlinkRecouvrementAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             },
             status=status.HTTP_200_OK
         )
+        
+
+from decimal import Decimal
+
+from django.db.models import F, Q
+from django.utils import timezone
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from .models import StarlinkRecouvrement,StarlinkRecouvrementHistorique  
+
+
+# @api_view(['GET'])
+# def cron_fonction_recouvrement(request):
+#     """
+#     Relance par email les clients ayant des impayés (montant_du > montant_paye)
+#     dans starlink_recouvrement, en utilisant le template
+#     'notification_starlink_recouvrement.html' via send_email_auto.
+
+#     A appeler via un cron HTTP (ex: curl, cron-job.org, etc.).
+#     """
+
+#     impayes = (
+#         StarlinkRecouvrement.objects
+#         .select_related('client_id', 'type_recouvrement_id')
+#         .filter(montant_du__isnull=False)
+#         .filter(Q(montant_paye__isnull=True) | Q(montant_paye__lt=F('montant_du')))
+#         .exclude(client_id__isnull=True)
+#     )
+
+#     total_envoyes = 0
+#     total_erreurs = 0
+#     total_ignores = 0
+
+#     for reponse in impayes:
+#         client = reponse.client_id
+
+#         email = getattr(client, 'email', None)  # ADAPTER si le champ s'appelle autrement
+#         nom_client = getattr(client, 'nom', None)
+#         code_client = getattr(client, 'code_new', None)   # ADAPTER
+
+#         if not email:
+#             total_ignores += 1
+#             continue
+
+#         montant_du = reponse.montant_du or Decimal('0')
+#         montant_paye = reponse.montant_paye or Decimal('0')
+#         reste = montant_du - montant_paye
+
+#         type_libelle = (
+#             reponse.type_recouvrement_id.libelle
+#             if getattr(reponse.type_recouvrement_id, 'libelle', None)
+#             else (str(reponse.type_recouvrement_id) if reponse.type_recouvrement_id else 'N/A')
+#         )
+
+#         object_email = f"{code_client} - Relance de paiement"
+
+#         context = {
+#             'SUBJECT': object_email,
+#             'EMAIL': email,
+#             'CC': [],
+#             'CONTACT': "(+257) 76 126 000",
+#             'CODE_CLIENT': code_client,
+#             'NOM_CLIENT': nom_client,
+#             'PERIODE': reponse.periode or 'N/A',
+#             'TYPE_RECOUVREMENT': type_libelle,
+#             'MONTANT_DU': montant_du,
+#             'MONTANT_PAYE': montant_paye,
+#             'MONTANT': reste,
+#             'TEMPLATE': 'notification_starlink_recouvrement.html',
+#             'ATTACHMENT': None,
+#             'YEAR': timezone.now().year,
+#         }
+
+#         try:
+#             send_email_auto(context)
+#             total_envoyes += 1
+#         except Exception as e:
+#             total_erreurs += 1
+#             print(f"[ERREUR EMAIL] {code_client} : {e}")
+
+#     return Response({
+#         "clients_notifies": total_envoyes,
+#         "erreurs": total_erreurs,
+#         "clients_sans_email": total_ignores,
+#     })
+    
+
+
+@api_view(['GET'])
+def cron_fonction_recouvrement(request):
+    """
+    Relance par email les clients ayant des impayés (montant_du > montant_paye)
+    dans starlink_recouvrement, en utilisant le template
+    'notification_starlink_recouvrement.html' via send_email_auto.
+    Enregistre également un historique de chaque relance envoyée.
+
+    A appeler via un cron HTTP (ex: curl, cron-job.org, etc.).
+    """
+
+    impayes = (
+        StarlinkRecouvrement.objects
+        .select_related('client_id', 'type_recouvrement_id')
+        .filter(montant_du__isnull=False)
+        .filter(Q(montant_paye__isnull=True) | Q(montant_paye__lt=F('montant_du')))
+        .exclude(client_id__isnull=True)
+    )
+
+    total_envoyes = 0
+    total_erreurs = 0
+    total_ignores = 0
+
+    for reponse in impayes:
+        client = reponse.client_id
+
+        email = getattr(client, 'email', None)  # ADAPTER si le champ s'appelle autrement
+        nom_client = getattr(client, 'nom', None)
+        code_client = getattr(client, 'code_new', None)   # ADAPTER
+
+        if not email:
+            total_ignores += 1
+            continue
+
+        montant_du = reponse.montant_du or Decimal('0')
+        montant_paye = reponse.montant_paye or Decimal('0')
+        reste = montant_du - montant_paye
+
+        type_libelle = (
+            reponse.type_recouvrement_id.libelle
+            if getattr(reponse.type_recouvrement_id, 'libelle', None)
+            else (str(reponse.type_recouvrement_id) if reponse.type_recouvrement_id else 'N/A')
+        )
+
+        object_email = f"{code_client} - Relance de paiement"
+
+        contenu = (
+            f"Bonjour {nom_client},\n"
+            f"Nous vous informons que le montant de {reste} FBU relatif à la période "
+            f"{reponse.periode or 'N/A'} n'a pas encore été réglé à ce jour.\n"
+            f"Nous vous prions de bien vouloir procéder au paiement dans les meilleurs délais.\n"
+            f"Nous restons à votre disposition pour toute information complémentaire.\n"
+            f"Cordialement,"
+        )
+
+        context = {
+            'SUBJECT': object_email,
+            'EMAIL': email,
+            'CC': [],
+            'CONTACT': "(+257) 76 126 000",
+            'CODE_CLIENT': code_client,
+            'NOM_CLIENT': nom_client,
+            'PERIODE': reponse.periode or 'N/A',
+            'TYPE_RECOUVREMENT': type_libelle,
+            'MONTANT_DU': montant_du,
+            'MONTANT_PAYE': montant_paye,
+            'MONTANT': reste,
+            'TEMPLATE': 'notification_starlink_recouvrement.html',
+            'ATTACHMENT': None,
+            'YEAR': timezone.now().year,
+        }
+
+        try:
+            send_email_auto(context)
+            total_envoyes += 1
+
+            StarlinkRecouvrementHistorique.objects.create(
+                id_recouvrement=reponse,
+                contenu=contenu,
+                montant_restant=reste,
+            )
+        except Exception as e:
+            total_erreurs += 1
+            print(f"[ERREUR EMAIL] {code_client} : {e}")
+
+    return Response({
+        "clients_notifies": total_envoyes,
+        "erreurs": total_erreurs,
+        "clients_sans_email": total_ignores,
+    })       
+
+from django.db.models import Q
+from rest_framework import serializers
+from rest_framework.pagination import PageNumberPagination
+
+
+
+class CustomPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+
+
+class StarlinkRecouvrementHistoriqueSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StarlinkRecouvrementHistorique
+        fields = ['id', 'id_recouvrement', 'contenu', 'montant_restant', 'date_insertion']
+
+
+@api_view(['GET'])
+def get_starlink_recouvrement_historique(request):
+    """
+    Liste l'historique des recouvrements avec filtres, recherche et pagination.
+
+    Query params supportés :
+        - search           : recherche texte dans 'contenu'
+        - id_recouvrement  : filtre exact sur l'id du recouvrement
+        - montant_min      : montant_restant >= valeur
+        - montant_max      : montant_restant <= valeur
+        - date_debut       : date_insertion >= valeur (format YYYY-MM-DD)
+        - date_fin         : date_insertion <= valeur (format YYYY-MM-DD)
+        - ordering         : champ de tri (ex: 'date_insertion' ou '-date_insertion')
+        - page             : numéro de page
+        - page_size        : taille de page (défaut 10)
+    """
+
+    queryset = StarlinkRecouvrementHistorique.objects.all()
+
+    # --- Recherche texte ---
+    search = request.query_params.get('search')
+    if search:
+        queryset = queryset.filter(contenu__icontains=search)
+
+    # --- Filtre par id_recouvrement ---
+    id_recouvrement = request.query_params.get('id_recouvrement')
+    if id_recouvrement:
+        queryset = queryset.filter(id_recouvrement=id_recouvrement)
+
+    # --- Filtre par montant_restant (min / max) ---
+    montant_min = request.query_params.get('montant_min')
+    if montant_min:
+        queryset = queryset.filter(montant_restant__gte=montant_min)
+
+    montant_max = request.query_params.get('montant_max')
+    if montant_max:
+        queryset = queryset.filter(montant_restant__lte=montant_max)
+
+    # --- Filtre par date_insertion (plage) ---
+    date_debut = request.query_params.get('date_debut')
+    if date_debut:
+        queryset = queryset.filter(date_insertion__date__gte=date_debut)
+
+    date_fin = request.query_params.get('date_fin')
+    if date_fin:
+        queryset = queryset.filter(date_insertion__date__lte=date_fin)
+
+    # --- Tri ---
+    ordering = request.query_params.get('ordering', '-date_insertion')
+    champs_autorises = ['date_insertion', '-date_insertion', 'montant_restant', '-montant_restant', 'id', '-id']
+    if ordering in champs_autorises:
+        queryset = queryset.order_by(ordering)
+    else:
+        queryset = queryset.order_by('-date_insertion')
+
+    # --- Pagination ---
+    paginator = CustomPagination()
+    page = paginator.paginate_queryset(queryset, request)
+    serializer = StarlinkRecouvrementHistoriqueSerializer(page, many=True)
+
+    return paginator.get_paginated_response(serializer.data)
