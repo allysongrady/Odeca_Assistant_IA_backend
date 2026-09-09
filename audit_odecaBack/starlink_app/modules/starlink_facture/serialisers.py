@@ -1,3 +1,4 @@
+import re
 from rest_framework import serializers
 from rest_flex_fields import FlexFieldsModelSerializer
 from django.db import transaction
@@ -25,6 +26,43 @@ from ..starlink_facture_accessoire.models import starlink_facture_accessoire
 from ..starlink_facture_accessoire.serialisers import J_starlink_facture_accessoireSerializer
 from ..starlink_facture_abonnement.models import starlink_facture_abonnement
 from ..starlink_facture_abonnement.serialisers import J_starlink_facture_abonnementSerializer
+
+
+def _generate_client_acronym(nom_client: str) -> str:
+    """
+    Génère un acronyme à partir du nom du client.
+    'Guest House Nganji' -> 'GHN'
+    Ignore les mots vides courants (de, la, le, du, et...) et la ponctuation.
+    Si un seul mot utile est trouvé, retourne ses 3 premières lettres.
+    """
+    if not nom_client:
+        return "CLI"
+
+    stopwords = {"de", "du", "des", "la", "le", "les", "et", "and", "of", "the"}
+    mots = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]+", nom_client)
+    mots_utiles = [m for m in mots if m.lower() not in stopwords]
+
+    if not mots_utiles:
+        mots_utiles = mots
+
+    if not mots_utiles:
+        return "CLI"
+
+    if len(mots_utiles) == 1:
+        return mots_utiles[0][:3].upper()
+
+    return "".join(m[0].upper() for m in mots_utiles)
+
+
+def _generate_num_facture(facture_id: int, nom_client: str, annee: int = None) -> str:
+    """
+    Génère le numéro de facture au format: FN{id sur 4 chiffres}-{année}-{acronyme client}
+    Exemple: FN0893-2026-GHN
+    """
+    if annee is None:
+        annee = datetime.now().year
+    acronyme = _generate_client_acronym(nom_client)
+    return f"FN{facture_id:04d}-{annee}-{acronyme}"
 
 
 class J_starlink_factureSerializer(FlexFieldsModelSerializer):
@@ -354,13 +392,11 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             if field_name in validated_data and validated_data[field_name] is not None:
                 validated_data[field_name] = self._to_smallint(validated_data[field_name])
 
-        # Générer le numéro de facture AVANT la création
-        import datetime as dt
-        timestamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S')
-        num_facture = f"FAC-{timestamp}"
-
-        # Assigner les données à validated_data
-        validated_data['num_facture'] = num_facture
+        # Le numéro de facture définitif dépend de l'id auto-généré (FN{id}-{année}-{acronyme}),
+        # on ne peut donc le calculer qu'APRES l'insertion. On utilise un placeholder unique
+        # temporaire pour ne pas violer une éventuelle contrainte unique/NOT NULL en base.
+        import uuid
+        validated_data['num_facture'] = f"TEMP-{uuid.uuid4().hex[:12]}"
         validated_data['client_id'] = client
         validated_data['type_facture_id_id'] = type_facture_id
         validated_data['statut_id_id'] = statut_id
@@ -375,7 +411,8 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         if echeance_id:
             validated_data['echeance_id_id'] = echeance_id
 
-        # Gérer l'upload du document
+        # Gérer l'upload du document (utilise le placeholder pour le nommage,
+        # renommé plus bas n'est pas nécessaire car seul num_facture en base change)
         if document:
             try:
                 import os
@@ -385,7 +422,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 os.makedirs(upload_dir, exist_ok=True)
 
                 file_extension = os.path.splitext(document.name)[1]
-                file_name = f"facture_{num_facture}{file_extension}"
+                file_name = f"facture_{validated_data['num_facture']}{file_extension}"
                 file_path = os.path.join(upload_dir, file_name)
 
                 with open(file_path, 'wb+') as destination:
@@ -396,8 +433,12 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             except Exception as e:
                 raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
 
-        # Créer la facture
+        # Créer la facture (num_facture = placeholder temporaire pour l'instant)
         facture = starlink_facture.objects.create(**validated_data)
+
+        # Générer le numéro définitif maintenant qu'on a l'id auto-incrémenté
+        facture.num_facture = _generate_num_facture(facture.id, client.nom)
+        facture.save(update_fields=['num_facture'])
 
         # ===== INSÉRER DANS LES TABLES LIÉES =====
 
