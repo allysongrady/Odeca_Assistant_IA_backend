@@ -4,10 +4,19 @@ from rest_flex_fields.views import FlexFieldsModelViewSet
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.exceptions import APIException
+from django.db import transaction
 from .filters import starlink_factureFilter
 from gestionUtilisateur.utils import DynamicExpandMixin
 from starlink_app.services.ebms_client import EBMSClient, EBMSError
 from starlink_app.services.ebms_client import send_starlink_invoice_to_ebms
+
+
+class OBRIntegrationError(APIException):
+    """Levée quand l'intégration OBR échoue à la création d'une facture."""
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "L'intégration de la facture auprès de l'OBR a échoué. La facture n'a pas été créée."
+    default_code = "obr_integration_failed"
 
 
 class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
@@ -55,31 +64,60 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             return J_starlink_factureSerializer
 
     def _send_to_obr(self, facture):
+        """
+        Envoie la facture à l'OBR. Ne catch plus EBMSError : l'appelant est
+        responsable de faire rollback (via transaction.atomic) et de retourner
+        une erreur au client si l'intégration échoue.
+        """
         if facture.is_integre_obr:
             return
-        try:
-            send_starlink_invoice_to_ebms(facture)
-            facture.is_integre_obr = True
-            facture.save(update_fields=["is_integre_obr"])
-        except EBMSError:
-            # La facture reste disponible pour une nouvelle tentative OBR.
-            return
 
+        try:
+            reponse_obr = send_starlink_invoice_to_ebms(facture)
+        except EBMSError as exc:
+            # On laisse remonter : le bloc atomic() englobant annule la création
+            # de la facture (et des kits/abonnements/etc. liés).
+            raise OBRIntegrationError(detail=str(exc)) from exc
+
+        facture.is_integre_obr = True
+
+        # Si send_starlink_invoice_to_ebms renvoie l'identifiant attribué par
+        # l'OBR, on le persiste. Adapter selon la forme réelle du retour
+        # (dict, objet, etc.) une fois ebms_client.py sous les yeux.
+        invoice_identifier = None
+        if isinstance(reponse_obr, dict):
+            invoice_identifier = reponse_obr.get("invoice_identifier") or reponse_obr.get("identifier")
+        elif reponse_obr is not None:
+            invoice_identifier = getattr(reponse_obr, "invoice_identifier", None)
+
+        update_fields = ["is_integre_obr"]
+        if invoice_identifier:
+            facture.invoice_identifier = invoice_identifier
+            update_fields.append("invoice_identifier")
+
+        facture.save(update_fields=update_fields)
+
+    @transaction.atomic
     def perform_create(self, serializer):
         facture = serializer.save()
+        # Si _send_to_obr lève OBRIntegrationError, @transaction.atomic annule
+        # tout (facture + lignes liées créées dans le serializer).
         self._send_to_obr(facture)
 
     @action(detail=False, methods=["post"], url_path="create-complete")
+    @transaction.atomic
     def create_complete(self, request):
         """
         Créer une facture complète avec insertion automatique dans les tables liées
-        (kits, abonnements, accessoires, autres_frais, extensions)
+        (kits, abonnements, accessoires, autres_frais, extensions).
+        Si l'intégration OBR échoue, toute la transaction est annulée et une
+        erreur 502 est retournée : aucune facture partielle ne reste en base.
         """
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         facture = serializer.save()
         self._send_to_obr(facture)
-        
+
         # Retourner les données complètes de la facture créée
         return Response(
             J_starlink_factureSerializer(facture).data,
