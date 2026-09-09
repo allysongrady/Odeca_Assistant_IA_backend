@@ -103,6 +103,7 @@ def _build_agent_info(user):
         "id":          user.pk,
         "nom_complet": nom_complet,
         "email":       user.email_pro,
+        "fonction_id": user.fonction_id_id,
     }
 
 
@@ -139,6 +140,17 @@ def rapport_declarations_cloturees_par_jour_agent(request):
     user_id_filter, err = _parse_int_param(request.query_params.get('user_id'), 'user_id')
     if err:
         return err
+
+    # fonction_id accepte une valeur unique ou une liste : ?fonction_id=3,4,5,6
+    fonction_id_raw = request.query_params.get('fonction_id')
+    fonction_ids = []
+    if fonction_id_raw:
+        for part in fonction_id_raw.split(','):
+            val, err = _parse_int_param(part.strip(), 'fonction_id')
+            if err:
+                return err
+            if val is not None:
+                fonction_ids.append(val)
 
     date_min, err = _parse_date_param(request.query_params.get('date_min'), 'date_min')
     if err:
@@ -177,6 +189,8 @@ def rapport_declarations_cloturees_par_jour_agent(request):
         qs = qs.filter(date_insertion__date__lte=date_max)
     if user_id_filter:
         qs = qs.filter(user_id=user_id_filter)
+    if fonction_ids:
+        qs = qs.filter(user_id__fonction_id__in=fonction_ids)
 
     items = list(qs.order_by('-date_insertion'))
 
@@ -236,12 +250,13 @@ def rapport_declarations_cloturees_par_jour_agent(request):
         # ── agents_map ────────────────────────────────────────────────────
         if agent_key not in agents_map:
             agents_map[agent_key] = {
-                "agent_id":      agent_info["id"]          if agent_info else None,
-                "nom_complet":   agent_info["nom_complet"] if agent_info else "Inconnu",
-                "email":         agent_info["email"]       if agent_info else None,
+                "agent_id":       agent_info["id"]          if agent_info else None,
+                "nom_complet":    agent_info["nom_complet"] if agent_info else "Inconnu",
+                "email":          agent_info["email"]       if agent_info else None,
+                "fonction_id":    agent_info["fonction_id"] if agent_info else None,
                 "total_clotures": 0,
-                "jours":         {},   # { date: count }
-                "declarations":  [],
+                "jours":          {},
+                "declarations":   [],
             }
 
         agents_map[agent_key]["total_clotures"] += 1
@@ -257,11 +272,12 @@ def rapport_declarations_cloturees_par_jour_agent(request):
 
         if agent_key not in rapport_map[date_key]:
             rapport_map[date_key][agent_key] = {
-                "agent_id":             agent_info["id"]          if agent_info else None,
-                "nom_complet":          agent_info["nom_complet"] if agent_info else "Inconnu",
-                "email":                agent_info["email"]       if agent_info else None,
-                "nombre_declarations":  0,
-                "declarations":         [],
+                "agent_id":            agent_info["id"]          if agent_info else None,
+                "nom_complet":         agent_info["nom_complet"] if agent_info else "Inconnu",
+                "email":               agent_info["email"]       if agent_info else None,
+                "fonction_id":         agent_info["fonction_id"] if agent_info else None,
+                "nombre_declarations": 0,
+                "declarations":        [],
             }
 
         rapport_map[date_key][agent_key]["nombre_declarations"] += 1
@@ -276,11 +292,12 @@ def rapport_declarations_cloturees_par_jour_agent(request):
         reverse=True
     ):
         agent_out = {
-            "agent_id":      agent_data["agent_id"],
-            "nom_complet":   agent_data["nom_complet"],
-            "email":         agent_data["email"],
+            "agent_id":       agent_data["agent_id"],
+            "nom_complet":    agent_data["nom_complet"],
+            "email":          agent_data["email"],
+            "fonction_id":    agent_data["fonction_id"],
             "total_clotures": agent_data["total_clotures"],
-            "jours_actifs":  len(agent_data["jours"]),
+            "jours_actifs":   len(agent_data["jours"]),
             "details": sorted(
                 [{"date": d, "nombre": n} for d, n in agent_data["jours"].items()],
                 key=lambda x: x["date"],
@@ -300,6 +317,7 @@ def rapport_declarations_cloturees_par_jour_agent(request):
                 "agent_id":            agent_data["agent_id"],
                 "nom_complet":         agent_data["nom_complet"],
                 "email":               agent_data["email"],
+                "fonction_id":         agent_data["fonction_id"],
                 "nombre_declarations": agent_data["nombre_declarations"],
             }
             if expand_declarations:
