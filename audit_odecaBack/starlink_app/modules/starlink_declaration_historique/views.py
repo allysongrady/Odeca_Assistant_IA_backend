@@ -160,6 +160,41 @@ def rapport_declarations_cloturees_par_jour_agent(request):
     if err:
         return err
 
+    # ── Filtre par mois : ?mois=8&annee=2026 ─────────────────────────────────
+    mois_raw  = request.query_params.get('mois')
+    annee_raw = request.query_params.get('annee')
+
+    if mois_raw or annee_raw:
+        import calendar
+        from datetime import date as _date
+
+        mois, err = _parse_int_param(mois_raw, 'mois')
+        if err:
+            return err
+        annee, err = _parse_int_param(annee_raw, 'annee')
+        if err:
+            return err
+
+        # Si un seul des deux est fourni, utiliser l'année/mois courant pour l'autre
+        today = _date.today()
+        if mois is None:
+            mois = today.month
+        if annee is None:
+            annee = today.year
+
+        if not (1 <= mois <= 12):
+            return Response(
+                {"error": f"Paramètre 'mois' invalide : '{mois}'. Valeur attendue entre 1 et 12."},
+                status=400
+            )
+
+        dernier_jour = calendar.monthrange(annee, mois)[1]
+        # Priorité : date_min/date_max explicites écrasent le filtre mois
+        if date_min is None:
+            date_min = f"{annee}-{mois:02d}-01"
+        if date_max is None:
+            date_max = f"{annee}-{mois:02d}-{dernier_jour}"
+
     if date_min and date_max and date_min > date_max:
         return Response(
             {"error": "date_min ne peut pas être supérieure à date_max."},
