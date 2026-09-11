@@ -32,7 +32,7 @@ from django.db import IntegrityError, transaction
 
 def generate_code_declaration(declaration_type_id):
     today = date.today().strftime('%Y%m%d')
-    prefix = f"DECL-{today}-"
+    prefix = f"TK-{today}-"
 
     for i in range(1, 1000):
         code = f"{prefix}{str(i).zfill(3)}"
