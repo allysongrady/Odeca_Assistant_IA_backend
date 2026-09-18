@@ -48,6 +48,9 @@ from nyakiriza_app.modules.signature_acceptation.view import SignatureAcceptatio
 from nyakiriza_app.modules.synchronisation_odk.view import SynchronisationOdkAPIView
 from nyakiriza_app.modules.journal_audit.view import JournalAuditAPIView
 
+from nyakiriza_app.modules.v_completude_fiche.view import VCompletudeFicheAPIView
+from nyakiriza_app.modules.v_fiche_resume.view import VFicheResumeAPIView
+
 
 router = routers.DefaultRouter()
 router.register("site_status", site_statusAPIView)
@@ -98,6 +101,13 @@ router.register("signature_catalogue", SignatureCatalogueAPIView, basename="sign
 router.register("signature_acceptations", SignatureAcceptationAPIView, basename="signature_acceptations")
 router.register("synchronisations_odk", SynchronisationOdkAPIView, basename="synchronisations_odk")
 router.register("journal_audits", JournalAuditAPIView, basename="journal_audits")
+
+router.register("v_fiche_resume", VFicheResumeAPIView, basename="v_fiche_resume")
+router.register(
+    "v_completude_fiche",
+    VCompletudeFicheAPIView,
+    basename="v_completude_fiche",
+)
 
 
 urlpatterns = [
