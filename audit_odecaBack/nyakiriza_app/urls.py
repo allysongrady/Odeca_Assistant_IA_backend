@@ -33,6 +33,7 @@ from nyakiriza_app.modules.sites_nyakiriza.view import SiteAPIView
 from nyakiriza_app.modules.site_reference.view import SiteReferenceAPIView
 from nyakiriza_app.modules.installation.view import InstallationAPIView
 from nyakiriza_app.modules.fiche_acceptation.view import FicheAcceptationAPIView
+from nyakiriza_app.modules.installateur.view import InstallateurAPIView
 
 
 router = routers.DefaultRouter()
@@ -70,7 +71,7 @@ router.register("sites_nyakiriza", SiteAPIView, basename="sites_nyakiriza")
 router.register("site_references", SiteReferenceAPIView, basename="site_references")
 router.register("installations", InstallationAPIView, basename="installations")
 router.register("fiches_acceptation", FicheAcceptationAPIView, basename="fiches_acceptation")
-
+router.register("installateurs", InstallateurAPIView, basename="installateurs")
 
 urlpatterns = [
     # Kobo webhook
