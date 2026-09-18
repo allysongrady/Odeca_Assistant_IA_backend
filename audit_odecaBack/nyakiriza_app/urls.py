@@ -35,6 +35,19 @@ from nyakiriza_app.modules.installation.view import InstallationAPIView
 from nyakiriza_app.modules.fiche_acceptation.view import FicheAcceptationAPIView
 from nyakiriza_app.modules.installateur.view import InstallateurAPIView
 
+from nyakiriza_app.modules.ref_conformite.view import RefConformiteAPIView
+from nyakiriza_app.modules.ref_decision_acceptation.view import RefDecisionAcceptationAPIView
+from nyakiriza_app.modules.mesure_fonctionnement.view import MesureFonctionnementAPIView
+from nyakiriza_app.modules.fiche_installateur.view import FicheInstallateurAPIView
+from nyakiriza_app.modules.controle_catalogue.view import ControleCatalogueAPIView
+from nyakiriza_app.modules.controle_reponse.view import ControleReponseAPIView
+from nyakiriza_app.modules.photo_catalogue.view import PhotoCatalogueAPIView
+from nyakiriza_app.modules.photo_acceptation.view import PhotoAcceptationAPIView
+from nyakiriza_app.modules.signature_catalogue.view import SignatureCatalogueAPIView
+from nyakiriza_app.modules.signature_acceptation.view import SignatureAcceptationAPIView
+from nyakiriza_app.modules.synchronisation_odk.view import SynchronisationOdkAPIView
+from nyakiriza_app.modules.journal_audit.view import JournalAuditAPIView
+
 
 router = routers.DefaultRouter()
 router.register("site_status", site_statusAPIView)
@@ -72,6 +85,20 @@ router.register("site_references", SiteReferenceAPIView, basename="site_referenc
 router.register("installations", InstallationAPIView, basename="installations")
 router.register("fiches_acceptation", FicheAcceptationAPIView, basename="fiches_acceptation")
 router.register("installateurs", InstallateurAPIView, basename="installateurs")
+
+router.register("ref_conformite", RefConformiteAPIView, basename="ref_conformite")
+router.register("ref_decision_acceptation", RefDecisionAcceptationAPIView, basename="ref_decision_acceptation")
+router.register("mesure_fonctionnement", MesureFonctionnementAPIView, basename="mesure_fonctionnement")
+router.register("fiche_installateurs", FicheInstallateurAPIView, basename="fiche_installateurs")
+router.register("controle_catalogue", ControleCatalogueAPIView, basename="controle_catalogue")
+router.register("controle_reponses", ControleReponseAPIView, basename="controle_reponses")
+router.register("photo_catalogue", PhotoCatalogueAPIView, basename="photo_catalogue")
+router.register("photo_acceptations", PhotoAcceptationAPIView, basename="photo_acceptations")
+router.register("signature_catalogue", SignatureCatalogueAPIView, basename="signature_catalogue")
+router.register("signature_acceptations", SignatureAcceptationAPIView, basename="signature_acceptations")
+router.register("synchronisations_odk", SynchronisationOdkAPIView, basename="synchronisations_odk")
+router.register("journal_audits", JournalAuditAPIView, basename="journal_audits")
+
 
 urlpatterns = [
     # Kobo webhook
