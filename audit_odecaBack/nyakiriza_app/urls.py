@@ -22,10 +22,22 @@ from nyakiriza_app.modules.sites.views import sitesAPIView
 from nyakiriza_app.modules.mission_logistique.views import MissionLogistiqueAPIView
 from nyakiriza_app.modules.mission_equipements_transportes.views import MissionEquipementsTransportesAPIView
 from nyakiriza_app.modules.logistique_vehicule.views import LogistiqueVehiculeAPIView
-from nyakiriza_app.modules.installation_kit_starlink_json.views import installation_kit_starlink_json_insert
+from nyakiriza_app.modules.installation_kit_starlink_json.views import InsattationKitStarlinkJsonAPIView,installation_kit_starlink_json_insert
+
+
+# Nouveaux modules NYAKIRIZA
+from nyakiriza_app.modules.province.view import ProvinceAPIView
+from nyakiriza_app.modules.district.view import DistrictAPIView
+from nyakiriza_app.modules.commune.view import CommuneAPIView
+from nyakiriza_app.modules.sites_nyakiriza.view import SiteAPIView
+from nyakiriza_app.modules.site_reference.view import SiteReferenceAPIView
+from nyakiriza_app.modules.installation.view import InstallationAPIView
+from nyakiriza_app.modules.fiche_acceptation.view import FicheAcceptationAPIView
+
 
 router = routers.DefaultRouter()
 router.register("site_status", site_statusAPIView)
+router.register("installation_kit_starlink_json", InsattationKitStarlinkJsonAPIView)
 router.register("statut_projet", statut_projetAPIView)
 router.register("type_bailleur", type_bailleurAPIView)
 router.register("bailleur", bailleurAPIView)
@@ -48,6 +60,16 @@ router.register("sites", sitesAPIView)
 router.register("mission_logistique", MissionLogistiqueAPIView)
 router.register("logistique_vehicule", LogistiqueVehiculeAPIView)
 router.register("mission_equipements_transportes", MissionEquipementsTransportesAPIView)
+
+
+# Enregistrement des nouveaux routers
+router.register("provinces", ProvinceAPIView, basename="provinces")
+router.register("districts", DistrictAPIView, basename="districts")
+router.register("communes", CommuneAPIView, basename="communes")
+router.register("sites_nyakiriza", SiteAPIView, basename="sites_nyakiriza")
+router.register("site_references", SiteReferenceAPIView, basename="site_references")
+router.register("installations", InstallationAPIView, basename="installations")
+router.register("fiches_acceptation", FicheAcceptationAPIView, basename="fiches_acceptation")
 
 
 urlpatterns = [

@@ -152,7 +152,8 @@ WSGI_APPLICATION = 'audit_odecaBack.wsgi.application'
 # }
 
 # Database configuration - Using remote server
-DATABASES = {
+if DB_NAME:
+    DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': DB_NAME,
@@ -170,9 +171,15 @@ DATABASES = {
         },
         'CONN_MAX_AGE': 0,  # Désactiver le pooling pour tester
         'CONN_HEALTH_CHECKS': True,
+        }
     }
-}
-
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.getenv("DB_NAME", BASE_DIR / 'db.sqlite3'),
+        }
+    }
 
 # DATABASES = {
 #     "default": {
