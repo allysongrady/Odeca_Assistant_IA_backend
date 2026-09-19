@@ -22,7 +22,7 @@ from nyakiriza_app.modules.sites.views import sitesAPIView
 from nyakiriza_app.modules.mission_logistique.views import MissionLogistiqueAPIView
 from nyakiriza_app.modules.mission_equipements_transportes.views import MissionEquipementsTransportesAPIView
 from nyakiriza_app.modules.logistique_vehicule.views import LogistiqueVehiculeAPIView
-from nyakiriza_app.modules.installation_kit_starlink_json.views import InsattationKitStarlinkJsonAPIView,installation_kit_starlink_json_insert
+from nyakiriza_app.modules.installation_kit_starlink_json.views import InsattationKitStarlinkJsonAPIView,installation_kit_starlink_json_insert,traitement_fiche_acceptation_auto
 
 
 # Nouveaux modules NYAKIRIZA
@@ -112,5 +112,6 @@ router.register(
 
 urlpatterns = [
     # Kobo webhook
-    path("kobo/installation_kit_starlink_json_insert/", installation_kit_starlink_json_insert, name="installation_kit_starlink_json"),
+        path("cron/traitement_fiche_acceptation_auto/", traitement_fiche_acceptation_auto, name="traitement_fiche_acceptation_auto"),
+        path("kobo/installation_kit_starlink_json_insert/", installation_kit_starlink_json_insert, name="installation_kit_starlink_json"),
 ]
