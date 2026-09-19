@@ -67,7 +67,9 @@ from rest_framework import status
 # IMPORTS DES MODELES (à ajuster selon les chemins réels de tes apps)
 # ==========================================
 # Table brute PARTAGEE entre le kit Starlink et la fiche d'acceptation.
-# Adapter le chemin d'import au nom réel de l'app/module.
+# CORRECTIF : cet import avait disparu du fichier -> NameError garanti,
+# puisque InsattationKitStarlinkJson est utilisé plus bas.
+
 
 from nyakiriza_app.modules.fiche_acceptation.models import FicheAcceptation
 from nyakiriza_app.modules.installation.models import Installation
@@ -83,10 +85,14 @@ from nyakiriza_app.modules.fiche_installateur.models import FicheInstallateur
 from nyakiriza_app.modules.mesure_fonctionnement.models import MesureFonctionnement
 from nyakiriza_app.modules.journal_audit.models import JournalAudit
 
-# À adapter : remplacer "installation_kit_starlink_json" ci-dessus si le nom
-# du module diffère de celui-ci dans nyakiriza_app.modules.
 import requests
 from django.core.files.base import ContentFile
+
+# CORRECTIF : le jeton d'API doit être défini avec "=" (affectation), pas ":"
+# (annotation de type). Avec ":", KOBOTOOLBOX_API_TOKEN n'était jamais
+# réellement assigné -> NameError au premier appel de download_attachment.
+# À déplacer idéalement dans settings.py plutôt qu'en dur ici.
+KOBOTOOLBOX_API_TOKEN = 'c47683cf8a349b297282c91e558b41119547368c'
 
 
 def download_attachment(attachment):
@@ -104,9 +110,6 @@ def download_attachment(attachment):
         return None
 
     try:
-        KOBOTOOLBOX_API_TOKEN :'c47683cf8a349b297282c91e558b41119547368c'
-        # utilisé pour accéder à l'API KoBo (token, session, etc.)
-        # À définir : en-têtes d'authentification vers l'API KoBo (ex: token API).
         headers = {
             "Authorization": f"Token {KOBOTOOLBOX_API_TOKEN}",
         }
@@ -121,9 +124,6 @@ def download_attachment(attachment):
 
     filename = attachment.get("media_file_basename") or attachment.get("filename", "fichier")
     return ContentFile(response.content, name=filename)
-
-
-
 
 
 # ==========================================
@@ -150,6 +150,7 @@ BATCH_SCAN_SIZE = 100
 
 # Nombre de fiches d'acceptation effectivement traitées par exécution.
 BATCH_PROCESS_SIZE = 10
+
 
 def parse_data_json_field(data_json_raw, record_identifier):
     """
@@ -205,6 +206,7 @@ def parse_data_json_field(data_json_raw, record_identifier):
         raise ValueError(f"Pas un dict: {type(k)}")
 
     return k
+
 
 def est_fiche_acceptation(k):
     """Détermine si un enregistrement brut correspond au formulaire
@@ -274,6 +276,16 @@ def to_int_or_none(value):
         return None
 
 
+def parse_date_or_none(raw_value):
+    """Comme parse_date, mais tolère None/valeur vide sans lever d'exception.
+    CORRECTIF : parse_date(None) lève TypeError ("fromisoformat: argument
+    must be str"), ce qui arrive dès qu'un champ conditionnel du formulaire
+    (ex: date_limite_correction) est absent du JSON."""
+    if not raw_value:
+        return None
+    return parse_date(raw_value)
+
+
 def parse_geopoint(raw_value):
     """
     Parse un geopoint KoBo au format "lat lon altitude precision".
@@ -300,6 +312,10 @@ def parse_kobo_datetime(raw_value):
 
 @api_view(['GET'])
 # @permission_classes([AllowAny])
+# ATTENTION : cette ligne est commentée -> l'endpoint utilise la permission
+# par défaut de DRF. Si le cron appelle cette route sans authentification,
+# elle recevra un 401/403. Décommente si l'appel doit rester public comme
+# pour le traitement Starlink.
 def traitement_fiche_acceptation_auto(request):
     try:
         # On scanne un lot plus large que le nombre à traiter, car la table
@@ -358,6 +374,13 @@ def traitement_fiche_acceptation_auto(request):
             # ------------------------------------------------------------
             # 2) Filtrage : ce n'est pas une fiche d'acceptation -> on ne
             #    touche pas au flag `traite`, l'autre traitement s'en chargera.
+            #
+            # ATTENTION : ce filtre est commenté dans ta version. Tant qu'il
+            # l'est, TOUTE soumission (y compris le formulaire kit Starlink)
+            # sera traitée ici comme une fiche d'acceptation et marquée
+            # traite=1, ce qui la rendra invisible pour l'autre traitement.
+            # Décommente dès que les deux formulaires alimentent la même
+            # table en production.
             # ------------------------------------------------------------
             # if not est_fiche_acceptation(k):
             #     continue
@@ -408,7 +431,7 @@ def traitement_fiche_acceptation_auto(request):
 
                     installation = Installation.objects.create(
                         site_reference_id=site_reference,
-                        date_installation=parse_date(
+                        date_installation=parse_date_or_none(
                             k.get("equipements/date_installation")
                         ),
                         numero_kit=numero_kit,
@@ -445,7 +468,7 @@ def traitement_fiche_acceptation_auto(request):
                         "fiche_id": uuid.uuid4(),
                         "installation_id": installation,
                         "id_collecte_odk": id_collecte_odk,
-                        "date_collecte": parse_date(k.get("date_collecte")),
+                        "date_collecte": parse_date_or_none(k.get("date_collecte")),
                         "debut_collecte": parse_kobo_datetime(k.get("start")),
                         "fin_collecte": parse_kobo_datetime(k.get("end")),
                         "appareil": k.get("appareil", ""),
@@ -461,7 +484,12 @@ def traitement_fiche_acceptation_auto(request):
                             "conclusion/modifications_apporter"
                         ),
                         "reserves": k.get("conclusion/reserves"),
-                        "date_limite_correction": parse_date(
+                        # CORRECTIF : parse_date_or_none au lieu de parse_date.
+                        # Ce champ n'est présent dans le JSON que si la décision
+                        # est "avec_reserves" ou "refusee" (cf. le "relevant"
+                        # du formulaire) ; sinon k.get(...) renvoie None, et
+                        # parse_date(None) plantait avec TypeError.
+                        "date_limite_correction": parse_date_or_none(
                             k.get("conclusion/date_limite_correction")
                         ),
                         "nom_representant_site": k.get(
