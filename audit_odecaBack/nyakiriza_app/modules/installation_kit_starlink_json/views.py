@@ -151,13 +151,16 @@ BATCH_SCAN_SIZE = 100
 # Nombre de fiches d'acceptation effectivement traitées par exécution.
 BATCH_PROCESS_SIZE = 10
 
-
 def parse_data_json_field(data_json_raw, record_identifier):
     """
     Parse défensif du champ data_json (TextField), qui peut arriver
-    sous forme de dict déjà décodé, de JSON valide, ou de JSON avec
-    des guillemets doublés / ré-encodé (comportement observé côté KoBo).
-    Reprend la logique de la fonction de traitement Starlink d'origine.
+    sous forme de dict déjà décodé, de JSON valide, ou (cas plus rare)
+    de JSON ré-encodé avec des guillemets doublés.
+
+    Le JSON classique est toujours essayé en premier : le repli sur les
+    guillemets doublés ne doit s'appliquer qu'en dernier recours, car un
+    JSON valide peut légitimement contenir des valeurs vides ("") qui ne
+    doivent surtout pas être altérées par ce remplacement.
     """
     if not data_json_raw:
         raise ValueError(f"data_json vide pour record {record_identifier}")
@@ -170,30 +173,38 @@ def parse_data_json_field(data_json_raw, record_identifier):
 
     cleaned = data_json_raw.strip()
 
-    if '""' in cleaned:
-        cleaned = cleaned.replace('""', '"')
+    # Tentative 1 : JSON valide tel quel (cas normal, le plus fréquent).
+    try:
+        k = json.loads(cleaned)
+        if isinstance(k, dict):
+            return k
+        raise ValueError(f"Pas un dict: {type(k)}")
+    except JSONDecodeError:
+        pass
 
-    if cleaned.startswith('"') and cleaned.endswith('"'):
+    # Tentative 2 (repli) : JSON ré-encodé avec guillemets doublés.
+    repaired = cleaned.replace('""', '"')
+
+    if repaired.startswith('"') and repaired.endswith('"'):
         try:
-            cleaned = json.loads(cleaned)
+            repaired = json.loads(repaired)
         except JSONDecodeError:
             pass
 
-    if isinstance(cleaned, str):
+    if isinstance(repaired, str):
         try:
-            k = json.loads(cleaned)
+            k = json.loads(repaired)
         except JSONDecodeError:
             raise ValueError(
                 f"JSON invalide pour record {record_identifier}: {cleaned[:100]}"
             )
     else:
-        k = cleaned
+        k = repaired
 
     if not isinstance(k, dict):
         raise ValueError(f"Pas un dict: {type(k)}")
 
     return k
-
 
 def est_fiche_acceptation(k):
     """Détermine si un enregistrement brut correspond au formulaire
