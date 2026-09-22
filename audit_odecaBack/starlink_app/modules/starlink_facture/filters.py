@@ -50,4 +50,4 @@ class starlink_factureFilter(django_filters.FilterSet):
 
     class Meta:
         model = starlink_facture
-        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id","echeance_id","num_facture", "code_client"]
+        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id","echeance_id","site_id","num_facture", "code_client"]

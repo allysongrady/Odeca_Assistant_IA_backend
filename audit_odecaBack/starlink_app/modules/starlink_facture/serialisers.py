@@ -72,7 +72,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
     statut_id = serializers.PrimaryKeyRelatedField(read_only=True)
     abonnement_id = serializers.PrimaryKeyRelatedField(read_only=True)
     echeance_id = serializers.PrimaryKeyRelatedField(read_only=True)
-    site_id = serializers.CharField(read_only=True)
+    site_id = serializers.PrimaryKeyRelatedField(read_only=True)
 
     def to_representation(self, instance):
         """Ajouter les champs calculés à la représentation"""
@@ -193,6 +193,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'statut_id': starlink_facture_statutSerializer,
             'type_facture_id': starlink_facture_typeSerializer,
             'echeance_id': I_StarlinkEcheanceSerializer,
+            'site_id':StarlinkClientKitAbonnementSerializer,
             'kits': (J_starlink_facture_kitSerializer, {'many': True}),
             'extensions': (J_starlink_facture_extensionSerializer, {'many': True}),
             'accessoires': (J_starlink_facture_accessoireSerializer, {'many': True}),
@@ -218,7 +219,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     statut_id = serializers.IntegerField(required=False, write_only=True)
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
-    site_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    site_id = serializers.IntegerField(required=False, allow_blank=True, allow_null=True)
     is_survey = serializers.BooleanField(required=False, default=False)
     is_installation = serializers.BooleanField(required=False, allow_null=True)
     is_support = serializers.BooleanField(required=False, allow_null=True)
