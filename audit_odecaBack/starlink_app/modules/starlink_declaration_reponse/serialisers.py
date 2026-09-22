@@ -8,16 +8,16 @@ from django.conf import settings
 
 
 def save_reponse_file(uploaded_file, reponse_id):
-    """Sauvegarde le fichier et retourne le chemin"""
+    """Sauvegarde le fichier et retourne le chemin relatif attendu par FileField."""
     ext = os.path.splitext(uploaded_file.name)[1]
     filename = f"REP-{reponse_id}{ext}"
-    relative_path = os.path.join('declarations', 'reponses', filename)
+    relative_path = os.path.normpath(os.path.join('declarations', 'reponses', filename)).replace('\\', '/')
     absolute_path = os.path.join(settings.MEDIA_ROOT, relative_path)
     os.makedirs(os.path.dirname(absolute_path), exist_ok=True)
     with open(absolute_path, 'wb+') as f:
         for chunk in uploaded_file.chunks():
             f.write(chunk)
-    return f"{settings.MEDIA_URL}{relative_path}"
+    return relative_path
 
 
 class J_StarlinkDeclarationReponseSerializer(FlexFieldsModelSerializer):
