@@ -219,7 +219,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     statut_id = serializers.IntegerField(required=False, write_only=True)
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
-    site_id = serializers.IntegerField(required=False, allow_blank=True, allow_null=True)
+    site_id = serializers.IntegerField(required=False, allow_null=True)
     is_survey = serializers.BooleanField(required=False, default=False)
     is_installation = serializers.BooleanField(required=False, allow_null=True)
     is_support = serializers.BooleanField(required=False, allow_null=True)
