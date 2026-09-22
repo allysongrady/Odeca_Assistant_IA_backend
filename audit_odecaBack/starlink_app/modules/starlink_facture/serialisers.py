@@ -403,12 +403,22 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         validated_data['statut_id_id'] = statut_id
         if 'montant' not in validated_data or validated_data['montant'] is None:
             validated_data['montant'] = 0
+        # Résoudre site_id : toujours utiliser le suffixe _id pour éviter
+        # "must be a StarlinkClientKitAbonnement instance"
+        raw_site_id = validated_data.pop('site_id', None)
+
         if abonnement_id:
             validated_data['abonnement_id_id'] = abonnement_id
-            if not validated_data.get('site_id'):
+            if raw_site_id:
+                validated_data['site_id_id'] = raw_site_id
+            else:
+                # Auto-déduire le site depuis l'abonnement
                 abonnement = StarlinkClientKitAbonnement.objects.filter(id=abonnement_id).first()
                 if abonnement:
-                    validated_data['site_id'] = abonnement.site
+                    validated_data['site_id_id'] = abonnement_id
+        elif raw_site_id:
+            validated_data['site_id_id'] = raw_site_id
+
         if echeance_id:
             validated_data['echeance_id_id'] = echeance_id
 
