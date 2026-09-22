@@ -78,8 +78,8 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
         """Ajouter les champs calculés à la représentation"""
         ret = super().to_representation(instance)
 
-        # Ajouter le site
-        ret['site'] = instance.site_id
+        # Ajouter le site (ID uniquement pour éviter une erreur de sérialisation)
+        ret['site'] = instance.site_id_id
 
         # Ajouter les collections imbriquées avec support expand
         ret['kits'] = self.get_kits(instance)
