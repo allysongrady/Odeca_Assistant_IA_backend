@@ -924,10 +924,10 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
                 'YEAR': timezone.now().year,
             }
 
-                try:
-                    send_email_auto(context)
-                except Exception as e:
-                    print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+            try:
+                send_email_auto(context)
+            except Exception as e:
+                print(f"[ERREUR EMAIL] {code_declaration} : {e}")
         else:
             print(f"[INFO] Déclaration interne {reponse.id} -> email non envoyé (en_interne={reponse.en_interne})")
 
