@@ -841,7 +841,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
-        code_client=reponse.kit_id.client_id.code_new if reponse.kit_id.client_id else None
+        code_client = reponse.kit_id.client_id.code_new if (reponse and reponse.kit_id and reponse.kit_id.client_id) else None
         clientEmail = emailClient.email if emailClient else None
         clientTel = emailClient.telephone if emailClient else None
 
