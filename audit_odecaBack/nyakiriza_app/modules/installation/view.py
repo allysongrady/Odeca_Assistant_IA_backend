@@ -16,4 +16,8 @@ class InstallationAPIView(DynamicExpandMixin, ModelViewSet):
     serializer_class = InstallationSerializer
     filterset_class = InstallationFilter
     filterset_fields = ["site_reference_id", "numero_kit", "actif"]
-    permit_list_expands = ["site_reference_id", "site_reference_id.site_id"]
+    permit_list_expands = [
+        "installation_id",
+        "site_reference_id",
+        "site_reference_id.site_id",
+    ]
