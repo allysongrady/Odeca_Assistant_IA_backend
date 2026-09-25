@@ -3,6 +3,9 @@ from nyakiriza_app.modules.fiche_acceptation.models import FicheAcceptation
 from nyakiriza_app.modules.installateur.models import Installateur
 
 class FicheInstallateur(models.Model):
+    fiche_installateur_id=models.BigAutoField(
+            primary_key=True, db_column="fiche_installateur_id"
+        )
     fiche_id = models.ForeignKey(
         FicheAcceptation,
         on_delete=models.CASCADE,
