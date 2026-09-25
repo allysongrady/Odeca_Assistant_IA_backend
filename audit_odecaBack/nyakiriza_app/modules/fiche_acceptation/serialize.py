@@ -9,8 +9,5 @@ class FicheAcceptationSerializer(FlexFieldsModelSerializer):
         model = FicheAcceptation
         fields = "__all__"
         expandable_fields = {
-            "installation_id": (
-                InstallationSerializer,
-                {"source": "installation_id"},
-            )
+            "installation_id": InstallationSerializer,
         }

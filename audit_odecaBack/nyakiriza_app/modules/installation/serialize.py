@@ -9,8 +9,5 @@ class InstallationSerializer(FlexFieldsModelSerializer):
         model = Installation
         fields = "__all__"
         expandable_fields = {
-            "site_reference_id": (
-                SiteReferenceSerializer,
-                {"source": "site_reference_id"},
-            )
+            "site_reference_id": SiteReferenceSerializer,
         }
