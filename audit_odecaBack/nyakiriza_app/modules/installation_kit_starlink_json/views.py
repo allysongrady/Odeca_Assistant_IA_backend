@@ -465,7 +465,6 @@ def traitement_fiche_acceptation_auto(request):
                         )
 
                     fiche_data = {
-                        "fiche_id": uuid.uuid4(),
                         "installation_id": installation,
                         "id_collecte_odk": id_collecte_odk,
                         "date_collecte": parse_date_or_none(k.get("date_collecte")),
@@ -546,7 +545,6 @@ def traitement_fiche_acceptation_auto(request):
                             continue
 
                         PhotoAcceptation.objects.create(
-                            photo_id=uuid.uuid4(),
                             fiche_id=fiche,
                             photo_type_id=photo_type,
                             uri_fichier=image_file,
@@ -584,7 +582,6 @@ def traitement_fiche_acceptation_auto(request):
                         }.get(code_odk, "")
 
                         SignatureAcceptation.objects.create(
-                            signature_id=uuid.uuid4(),
                             fiche_id=fiche,
                             signature_type_id=signature_type,
                             uri_fichier=image_file,
@@ -631,9 +628,12 @@ def traitement_fiche_acceptation_auto(request):
                     FicheInstallateur.objects.create(
                         fiche_id=fiche,
                         installateur_id=installateur,
-                        nom_autre=k.get("conclusion/autre_installateur", "")
+                        # CORRECTIF : None (pas "") quand non "autre",
+                        # sinon ck_installateur_autre échoue car
+                        # btrim('') = '' viole "btrim(nom_autre) <> ''".
+                        nom_autre=k.get("conclusion/autre_installateur") or None
                         if code_installateur == "autre"
-                        else "",
+                        else None,
                         est_principal=True,
                     )
 
@@ -644,7 +644,11 @@ def traitement_fiche_acceptation_auto(request):
                         fiche_id=fiche,
                         entite="fiche_acceptation",
                         entite_id=str(fiche.fiche_id),
-                        action="creation",
+                        # CORRECTIF : "creation" n'est pas dans la liste
+                        # autorisée par ck_audit_action. Valeurs valides :
+                        # 'INSERT', 'UPDATE', 'DELETE', 'VALIDATION',
+                        # 'REJET', 'SYNCHRONISATION'.
+                        action="INSERT",
                         nouvelle_valeur={"source": "odk_auto"},
                         auteur="traitement_auto",
                         appareil=k.get("appareil", ""),

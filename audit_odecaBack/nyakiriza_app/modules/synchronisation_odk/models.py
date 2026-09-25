@@ -2,7 +2,7 @@ from django.db import models
 from nyakiriza_app.modules.fiche_acceptation.models import FicheAcceptation
 
 class SynchronisationOdk(models.Model):
-    synchronisation_id = models.UUIDField(primary_key=True, db_column="synchronisation_id")
+    synchronisation_id = models.BigAutoField(primary_key=True, db_column="synchronisation_id")
     fiche_id = models.ForeignKey(
         FicheAcceptation,
         on_delete=models.SET_NULL,

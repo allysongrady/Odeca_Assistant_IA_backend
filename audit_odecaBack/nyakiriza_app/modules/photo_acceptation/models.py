@@ -3,7 +3,7 @@ from nyakiriza_app.modules.fiche_acceptation.models import FicheAcceptation
 from nyakiriza_app.modules.photo_catalogue.models import PhotoCatalogue
 
 class PhotoAcceptation(models.Model):
-    photo_id = models.UUIDField(primary_key=True, db_column="photo_id")
+    photo_id = models.BigAutoField(primary_key=True, db_column="photo_id")
     fiche_id = models.ForeignKey(
         FicheAcceptation,
         on_delete=models.CASCADE,

@@ -3,7 +3,7 @@ from nyakiriza_app.modules.fiche_acceptation.models import FicheAcceptation
 from nyakiriza_app.modules.signature_catalogue.models import SignatureCatalogue
 
 class SignatureAcceptation(models.Model):
-    signature_id = models.UUIDField(primary_key=True, db_column="signature_id")
+    signature_id = models.BigAutoField(primary_key=True, db_column="signature_id")
     fiche_id = models.ForeignKey(
         FicheAcceptation,
         on_delete=models.CASCADE,

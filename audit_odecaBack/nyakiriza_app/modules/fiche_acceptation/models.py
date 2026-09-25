@@ -4,8 +4,8 @@ from nyakiriza_app.modules.installation.models import Installation
 
 
 class FicheAcceptation(models.Model):
-    fiche_id = models.UUIDField(
-        primary_key=True, default=uuid.uuid4, db_column="fiche_id"
+    fiche_id = models.BigAutoField(
+        primary_key=True, db_column="fiche_id"
     )
     installation_id = models.ForeignKey(
         Installation,

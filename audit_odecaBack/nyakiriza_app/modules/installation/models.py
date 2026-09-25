@@ -4,8 +4,8 @@ from nyakiriza_app.modules.site_reference.models import SiteReference
 
 
 class Installation(models.Model):
-    installation_id = models.UUIDField(
-        primary_key=True, default=uuid.uuid4, db_column="installation_id"
+    installation_id = models.BigAutoField(
+        primary_key=True, db_column="installation_id"
     )
     site_reference_id = models.ForeignKey(
         SiteReference,
