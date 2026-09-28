@@ -2,6 +2,10 @@ from django.db import models
 from nyakiriza_app.modules.fiche_acceptation.models import FicheAcceptation
 from nyakiriza_app.modules.photo_catalogue.models import PhotoCatalogue
 
+def photo_upload_to(instance, filename):
+    # fiche_id_id = valeur brute de la FK (la fiche existe déjà à ce stade)
+    return f"acceptation/{instance.fiche_id_id}/photos/{filename}"
+
 class PhotoAcceptation(models.Model):
     photo_id = models.BigAutoField(primary_key=True, db_column="photo_id")
     fiche_id = models.ForeignKey(
@@ -16,7 +20,7 @@ class PhotoAcceptation(models.Model):
         db_column="photo_type_id",
         related_name="photos_acceptation"
     )
-    uri_fichier = models.TextField(db_column="uri_fichier")
+    uri_fichier = models.FileField(upload_to='acceptation/', blank=True,db_column="uri_fichier")
     nom_fichier = models.CharField(max_length=255, blank=True, null=True, db_column="nom_fichier")
     mime_type = models.CharField(max_length=100, default="image/jpeg", db_column="mime_type")
     taille_octets = models.BigIntegerField(blank=True, null=True, db_column="taille_octets")
