@@ -621,7 +621,7 @@ def traitement_fiche_acceptation_auto(request):
                     # dans conclusion/autre_installateur quand code == "autre".
                     # ==========================================
                     code_installateur = k.get("conclusion/installateur")
-                    code_installateur = ... # Votre variable existante
+                    # code_installateur = ... # Votre variable existante
 
                     try:
                         installateur = Installateur.objects.get(code_odk=code_installateur)
