@@ -5,6 +5,8 @@ from django.db import transaction
 import json
 from datetime import datetime
 
+from starlink_app.services.ebms_client import generate_invoice_number
+
 from .models import starlink_facture
 from ..starlink_client.serialisers import J_StarlinkClientSerializer
 from ..starlink_client.models import StarlinkClient
@@ -55,14 +57,8 @@ def _generate_client_acronym(nom_client: str) -> str:
 
 
 def _generate_num_facture(facture_id: int, nom_client: str, annee: int = None) -> str:
-    """
-    Génère le numéro de facture au format: FN{id sur 4 chiffres}-{année}-{acronyme client}
-    Exemple: FN0893-2026-GHN
-    """
-    if annee is None:
-        annee = datetime.now().year
-    acronyme = _generate_client_acronym(nom_client)
-    return f"FN{facture_id:04d}-{annee}-{acronyme}"
+    """Génère un numéro lisible avec lettre + 4 chiffres, ex. GHN-0008."""
+    return generate_invoice_number(facture_id, nom_client)
 
 
 class J_starlink_factureSerializer(FlexFieldsModelSerializer):

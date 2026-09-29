@@ -6,10 +6,16 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import APIException
 from django.db import transaction
+from django.forms.models import model_to_dict
 from .filters import starlink_factureFilter
 from gestionUtilisateur.utils import DynamicExpandMixin
-from starlink_app.services.ebms_client import EBMSClient, EBMSError
+from starlink_app.services.ebms_client import EBMSClient, EBMSError, generate_invoice_number
 from starlink_app.services.ebms_client import send_starlink_invoice_to_ebms
+from starlink_app.modules.starlink_facture_kit.models import starlink_facture_kit
+from starlink_app.modules.starlink_facture_extension.models import starlink_facture_extension
+from starlink_app.modules.starlink_facture_autre_frais.models import starlink_facture_autre_frais
+from starlink_app.modules.starlink_facture_accessoire.models import starlink_facture_accessoire
+from starlink_app.modules.starlink_facture_abonnement.models import starlink_facture_abonnement
 
 
 class OBRIntegrationError(APIException):
@@ -123,6 +129,93 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         return Response(
             J_starlink_factureSerializer(facture).data,
             status=status.HTTP_201_CREATED
+        )
+
+    @action(detail=True, methods=["post"], url_path="corriger-obr")
+    @transaction.atomic
+    def corriger_facture_obr(self, request, pk=None):
+        """Annule la facture OBR précédente et recrée une version corrigée sans perdre la référence de vérification."""
+        facture = self.get_object()
+        updates = request.data.get("updates") or request.data.get("champs") or {}
+        if not isinstance(updates, dict):
+            raise serializers.ValidationError({"updates": "Le payload doit être un objet JSON."})
+
+        ancienne_reference = (facture.invoice_identifier or "").strip()
+        motif = request.data.get("motif") or "Correction de facture"
+
+        if facture.is_integre_obr and ancienne_reference:
+            try:
+                EBMSClient().cancel_invoice(ancienne_reference, motif)
+            except EBMSError as exc:
+                raise serializers.ValidationError({
+                    "obr": f"Annulation impossible chez l'OBR: {exc}"
+                }) from exc
+
+        facture_data = model_to_dict(
+            facture,
+            exclude=["id", "num_facture", "invoice_identifier", "is_integre_obr", "date_insertion"],
+        )
+
+        client_nom = ""
+        if getattr(facture, "client_id", None) is not None:
+            client_nom = getattr(facture.client_id, "nom", "")
+
+        facture_data.update({
+            "num_facture": generate_invoice_number(facture.id + 1, client_nom),
+            "is_integre_obr": False,
+            "invoice_identifier": None,
+        })
+
+        allowed_fields = {field.name for field in starlink_facture._meta.get_fields() if hasattr(field, "attname")}
+        for key, value in updates.items():
+            if key in allowed_fields:
+                facture_data[key] = value
+
+        corrected_facture = starlink_facture.objects.create(**facture_data)
+
+        relation_models = (
+            (starlink_facture_kit, "facture_id"),
+            (starlink_facture_extension, "facture_id"),
+            (starlink_facture_autre_frais, "facture_id"),
+            (starlink_facture_accessoire, "facture_id"),
+            (starlink_facture_abonnement, "facture_id"),
+        )
+
+        for model_class, related_field in relation_models:
+            for row in model_class.objects.filter(**{related_field: facture}):
+                row_values = {
+                    field.name: getattr(row, field.name)
+                    for field in row._meta.fields
+                    if field.name != "id"
+                    and field.name != related_field
+                    and field.name not in {"id_facture_kit", "id_facture_abonnement"}
+                }
+                row_values[related_field] = corrected_facture
+                model_class.objects.create(**row_values)
+
+        if facture.is_integre_obr and ancienne_reference:
+            try:
+                obr_response = send_starlink_invoice_to_ebms(
+                    corrected_facture,
+                    cancelled_invoice_ref=ancienne_reference,
+                )
+            except EBMSError as exc:
+                raise OBRIntegrationError(detail=str(exc)) from exc
+
+            response_payload = obr_response.get("response", {}) if isinstance(obr_response, dict) else {}
+            new_identifier = (
+                response_payload.get("invoice_identifier")
+                or response_payload.get("identifier")
+                or response_payload.get("result", {}).get("invoice_identifier")
+            )
+            if new_identifier:
+                corrected_facture.invoice_identifier = new_identifier
+            corrected_facture.is_integre_obr = True
+            corrected_facture.save(update_fields=["invoice_identifier", "is_integre_obr"])
+
+        return Response(
+            J_starlink_factureSerializer(corrected_facture).data,
+            status=status.HTTP_201_CREATED,
         )
 
     @action(detail=False, methods=["get", "post"], url_path="verifier-obr")
