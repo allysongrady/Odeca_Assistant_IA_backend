@@ -623,13 +623,13 @@ def traitement_fiche_acceptation_auto(request):
                     code_installateur = k.get("conclusion/installateur")
                     code_installateur = ... # Votre variable existante
 
-                    try:
-                        installateur = Installateur.objects.get(code_odk=code_installateur)
-                    except Installateur.DoesNotExist:
-                        return Response({
-                            "status": "error",
-                            "error": f"L'installateur avec le code ODK '{code_installateur}' n'existe pas en base de données."
-                        }, status=400)
+                    # try:
+                    #     installateur = Installateur.objects.get(code_odk=code_installateur)
+                    # except Installateur.DoesNotExist:
+                    #     return Response({
+                    #         "status": "error",
+                    #         "error": f"L'installateur avec le code ODK '{code_installateur}' n'existe pas en base de données."
+                    #     }, status=400)
  
                     FicheInstallateur.objects.create(
                         fiche_id=fiche,
