@@ -14,6 +14,9 @@ class StarlinkClientKitAbonnement(models.Model):
     type_abonnement = models.ForeignKey(StarlinkTypeAbonnement, on_delete=models.CASCADE, blank=True, null=True, db_column='type_abonnement_id')
     client_id = models.ForeignKey(StarlinkClient, on_delete=models.CASCADE, blank=True, null=True, db_column='client_id', related_name='abonnements')
     statut = models.SmallIntegerField(default=1)  # 1: Actif, 0: Inactif
+    statut_abonnement = models.SmallIntegerField(default=1,db_column="statut_abonnement")  # 1: Payer en avance, 2: SPonsor
+    periode = models.DateField(blank=True, null=True, db_column="periode")
+
     date_insertion = models.DateTimeField(auto_now_add=True, blank=True, null=True)
     # is_spidernet = models.SmallIntegerField(default=0)  # 1: Oui, 0: Non
     gestionnaire_id = models.ForeignKey(StarlinkGestionnaires, on_delete=models.CASCADE, blank=True, null=True, db_column='gestionnaire_id')
