@@ -57,7 +57,7 @@ def _generate_client_acronym(nom_client: str) -> str:
 
 
 def _generate_num_facture(facture_id: int, nom_client: str, annee: int = None) -> str:
-    """Génère un numéro lisible avec lettre + 4 chiffres, ex. GHN-0008."""
+    """Génère un numéro de facture au format FN####-YYYY-MED."""
     return generate_invoice_number(facture_id, nom_client)
 
 

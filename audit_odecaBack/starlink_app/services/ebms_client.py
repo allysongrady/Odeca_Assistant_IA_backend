@@ -135,18 +135,16 @@ def _generate_client_acronym(nom_client: str) -> str:
 
 
 def generate_invoice_number(facture_id, nom_client: str = "", prefix: str = "MB") -> str:
-    """Formate le numéro au format lettre + 4 chiffres, ex. GHN-0008."""
+    """Génère un numéro de facture au format FN####-YYYY-MED."""
     if facture_id is None:
         facture_id = 0
 
-    acronym = _generate_client_acronym(nom_client)
-    if len(acronym) > 4:
-        acronym = acronym[:4].upper()
+    try:
+        numeric_id = int(facture_id)
+    except (TypeError, ValueError):
+        numeric_id = 0
 
-    if not acronym:
-        acronym = prefix
-
-    return f"{acronym}-{int(facture_id):04d}"
+    return f"FN{numeric_id:04d}-{datetime.now().year}-MED"
 
 
 def build_invoice_identifier(facture, invoice_datetime=None):
