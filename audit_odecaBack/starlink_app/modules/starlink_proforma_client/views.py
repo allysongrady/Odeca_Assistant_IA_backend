@@ -111,7 +111,10 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='validation')
     def validation(self, request, pk=None):
         proforma = self.get_object()
-        statut = request.data.get('statut_validation')
+        try:
+            statut = int(request.data.get('statut_validation'))
+        except (TypeError, ValueError):
+            statut = None
         decisions_valides = {
             starlink_proforma_client.STATUT_VALIDATION_VALIDEE,
             starlink_proforma_client.STATUT_VALIDATION_REJETEE,
@@ -121,7 +124,7 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     'statut_validation': (
-                        'Valeur attendue: VALIDEE ou REJETEE.'
+                        'Valeurs attendues: 2 (validée) ou 3 (rejetée).'
                     )
                 },
                 status=status.HTTP_400_BAD_REQUEST,
