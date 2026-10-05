@@ -17,6 +17,9 @@ from .serialisers import StarlinkClientKitAbonnementSerializer, InsertStarlinkCl
 from .filters import StarlinkClientKitAbonnementFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
 from gestionUtilisateur.utils import DynamicExpandMixin
 
 
@@ -45,6 +48,61 @@ class StarlinkClientKitAbonnementAPIView(DynamicExpandMixin, FlexFieldsModelView
         if self.request.method in ['POST', 'PUT', 'PATCH']:
             return InsertStarlinkClientKitAbonnementSerializer
         return StarlinkClientKitAbonnementSerializer
+
+    @action(detail=True, methods=['patch'], url_path='change_statut_abonnement')
+    def change_statut_abonnement(self, request, pk=None):
+        """
+        Change le statut_abonnement d'un kit abonnement.
+
+        PATCH /starlink/starlink_client_kit_abonnement/{id}/change_statut_abonnement/
+        Body : { "statut_abonnement": 1 }  → Payé en avance
+               { "statut_abonnement": 2 }  → Sponsor
+
+        Valeurs acceptées : 1 (Payé en avance) ou 2 (Sponsor).
+        Envoyer null ou 0 pour réinitialiser (aucun statut spécial).
+        """
+        kit = self.get_object()
+
+        statut_abonnement = request.data.get('statut_abonnement')
+
+        # Valeurs autorisées
+        VALEURS_VALIDES = {1, 2, None, 0}
+        try:
+            if statut_abonnement is not None:
+                statut_abonnement = int(statut_abonnement)
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    "error": "Valeur invalide.",
+                    "detail": "statut_abonnement doit être 1 (Payé en avance), 2 (Sponsor) ou null/0 pour réinitialiser."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if statut_abonnement not in VALEURS_VALIDES:
+            return Response(
+                {
+                    "error": "Valeur non autorisée.",
+                    "detail": "statut_abonnement doit être 1 (Payé en avance), 2 (Sponsor) ou null/0 pour réinitialiser.",
+                    "valeurs_acceptees": {1: "Payé en avance", 2: "Sponsor", 0: "Aucun statut spécial"}
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Normaliser 0 → None en base
+        kit.statut_abonnement = statut_abonnement if statut_abonnement in (1, 2) else None
+        kit.save(update_fields=['statut_abonnement'])
+
+        labels = {1: "Payé en avance", 2: "Sponsor", None: "Aucun"}
+        return Response(
+            {
+                "success": True,
+                "id": kit.id,
+                "statut_abonnement": kit.statut_abonnement,
+                "statut_abonnement_label": labels.get(kit.statut_abonnement, "Inconnu"),
+            },
+            status=status.HTTP_200_OK
+        )
 
 
     

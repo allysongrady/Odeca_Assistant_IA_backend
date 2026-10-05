@@ -1007,6 +1007,8 @@ def get_client_a_notifier(echeance_id):
                 JOIN starlink.starlink_type_abonnement sat
                     ON sat.id = a.type_abonnement_id
                 WHERE a.statut = 1
+                -- Exclure les abonnements "Payé en avance" (1) et "Sponsor" (2)
+                AND a.statut_abonnement NOT IN (1, 2)
                 AND NOT EXISTS (
                     SELECT 1
                     FROM starlink.starlink_abonnement_paiement p
@@ -1045,6 +1047,8 @@ def get_all_service_lines_by_client(client_id,echeance_id):
             ON sat.id = a.type_abonnement_id
         WHERE a.statut = 1
           AND c.id = %s
+          -- Exclure les abonnements "Payé en avance" (1) et "Sponsor" (2)
+          AND a.statut_abonnement NOT IN (1, 2)
           AND NOT EXISTS (
               SELECT 1
               FROM starlink.starlink_abonnement_paiement p

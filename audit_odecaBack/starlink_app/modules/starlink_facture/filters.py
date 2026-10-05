@@ -48,6 +48,12 @@ class starlink_factureFilter(django_filters.FilterSet):
         field_name="code_client", lookup_expr="icontains"
     )
 
+    # Filtre sur le statut_abonnement du kit abonnement lié
+    # 1 = Payé en avance, 2 = Sponsor
+    statut_abonnement = django_filters.NumberFilter(
+        field_name="abonnement_id__statut_abonnement", lookup_expr="exact"
+    )
+
     class Meta:
         model = starlink_facture
-        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id","echeance_id","site_id","num_facture", "code_client"]
+        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id", "echeance_id", "site_id", "num_facture", "code_client", "statut_abonnement"]
