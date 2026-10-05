@@ -182,6 +182,7 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'code_client', 'nom_client', 'person_contact', 'adresse', 'nif',
             'telephone_client', 'email_client', 'is_survey', 'is_installation',
             'is_support', 'is_ott', 'is_support_original', 'has_remise', 'remise',
+            'proforma_client',
         ]
         expandable_fields = {
             'client_id': J_StarlinkClientSerializer,
@@ -216,6 +217,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
     abonnement_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     echeance_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     site_id = serializers.IntegerField(required=False, allow_null=True)
+    proforma_client_id = serializers.IntegerField(required=False, allow_null=True, write_only=True)
     is_survey = serializers.BooleanField(required=False, default=False)
     is_installation = serializers.BooleanField(required=False, allow_null=True)
     is_support = serializers.BooleanField(required=False, allow_null=True)
@@ -246,7 +248,8 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             'is_support', 'is_ott', 'is_support_original', 'has_remise', 'remise',
             'date_paiement', 'date_echeance', 'date_notification',
             'kits', 'abonnements', 'accessoires', 'autres_frais', 'extensions',
-            'document', 'path_facture', 'preuve_paiement', 'is_integre_obr'
+            'document', 'path_facture', 'preuve_paiement', 'is_integre_obr',
+            'proforma_client_id',
         ]
         read_only_fields = ['id', 'num_facture', 'date_insertion']
 
@@ -347,6 +350,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         statut_id = validated_data.pop('statut_id', 1)  # Défaut: statut 1
         abonnement_id = validated_data.pop('abonnement_id', None)
         echeance_id = validated_data.pop('echeance_id', None)
+        proforma_client_id = validated_data.pop('proforma_client_id', None)
 
         kits_data = validated_data.pop('kits', [])
         abonnements_data = validated_data.pop('abonnements', [])
@@ -417,6 +421,16 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
 
         if echeance_id:
             validated_data['echeance_id_id'] = echeance_id
+
+        # Lier la proforma si fournie
+        if proforma_client_id:
+            from starlink_app.modules.starlink_proforma_client.models import starlink_proforma_client
+            try:
+                validated_data['proforma_client'] = starlink_proforma_client.objects.get(
+                    pk=proforma_client_id
+                )
+            except starlink_proforma_client.DoesNotExist:
+                pass  # Proforma introuvable — on crée quand même la facture sans lien
 
         # Gérer l'upload du document (utilise le placeholder pour le nommage,
         # renommé plus bas n'est pas nécessaire car seul num_facture en base change)

@@ -5,6 +5,7 @@ from ..starlink_facture_statut.models import starlink_facture_statut
 from ..starlink_client.models import StarlinkClient
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_echeance.models import StarlinkEcheance
+from starlink_app.modules.starlink_proforma_client.models import starlink_proforma_client
 
 from datetime import date
 
@@ -81,6 +82,14 @@ class starlink_facture(models.Model):
         null=True,
         blank=True,
         db_column="invoice_identifier",
+    )
+    proforma_client = models.ForeignKey(
+        starlink_proforma_client,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="proforma_client_id",
+        related_name="factures",
     )
 
     @property
