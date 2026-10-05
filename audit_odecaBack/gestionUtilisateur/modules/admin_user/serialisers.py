@@ -37,11 +37,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     # Indique à simplejwt que le champ identifiant s'appelle "log_in"
     username_field = 'log_in'
 
+    # Déclarer explicitement le champ log_in (remplace le champ "username" de simplejwt)
+    log_in = serializers.CharField()
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Renommer le champ "username" en "log_in" dans la validation
-        if 'username' in self.fields:
-            self.fields['log_in'] = self.fields.pop('username')
+        # Supprimer le champ "username" si simplejwt l'a quand même créé
+        self.fields.pop('username', None)
 
     @classmethod
     def get_token(cls, user):
