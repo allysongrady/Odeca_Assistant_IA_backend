@@ -34,6 +34,15 @@ class J_AdminUserSerializer2(FlexFieldsModelSerializer):
         #     'fonction': I_SystFonctionSerializer,
         # }
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    # Indique à simplejwt que le champ identifiant s'appelle "log_in"
+    username_field = 'log_in'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Renommer le champ "username" en "log_in" dans la validation
+        if 'username' in self.fields:
+            self.fields['log_in'] = self.fields.pop('username')
+
     @classmethod
     def get_token(cls, user):
         token = super().get_token(user)
