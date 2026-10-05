@@ -13,7 +13,7 @@ from rest_framework import routers
 router=routers.DefaultRouter()
 router.register("new/collines",collines_oldAPIView)
 router.register("new/communes",communes_oldAPIView)
-router.register("new-provinces",provinces_oldAPIView)
+router.register("new/provinces",provinces_oldAPIView)
 router.register("new/zones",zones_oldAPIView)
 
 router.register("collines",collinesAPIView)
