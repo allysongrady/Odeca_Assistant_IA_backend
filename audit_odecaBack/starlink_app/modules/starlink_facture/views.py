@@ -16,6 +16,7 @@ from starlink_app.modules.starlink_facture_extension.models import starlink_fact
 from starlink_app.modules.starlink_facture_autre_frais.models import starlink_facture_autre_frais
 from starlink_app.modules.starlink_facture_accessoire.models import starlink_facture_accessoire
 from starlink_app.modules.starlink_facture_abonnement.models import starlink_facture_abonnement
+from starlink_app.modules.starlink_proforma_client.models import starlink_proforma_client
 
 
 class OBRIntegrationError(APIException):
@@ -104,12 +105,25 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
 
         facture.save(update_fields=update_fields)
 
+    def _marquer_proforma_facturee(self, facture):
+        """
+        Si la facture est liée à une proforma, passe celle-ci au statut Facturée (4).
+        Ne lève pas d'exception si la proforma est absente ou déjà dans un autre statut :
+        la création de la facture reste valide dans tous les cas.
+        """
+        if facture.proforma_client_id:
+            starlink_proforma_client.objects.filter(
+                id_proforma_client=facture.proforma_client_id
+            ).update(statut_validation=starlink_proforma_client.STATUT_VALIDATION_FACTUREE)
+
     @transaction.atomic
     def perform_create(self, serializer):
         facture = serializer.save()
         # Si _send_to_obr lève OBRIntegrationError, @transaction.atomic annule
         # tout (facture + lignes liées créées dans le serializer).
         self._send_to_obr(facture)
+        # Passer la proforma associée en statut "Facturée" (4)
+        self._marquer_proforma_facturee(facture)
 
     @action(detail=False, methods=["post"], url_path="create-complete")
     @transaction.atomic
@@ -124,6 +138,8 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         serializer.is_valid(raise_exception=True)
         facture = serializer.save()
         self._send_to_obr(facture)
+        # Passer la proforma associée en statut "Facturée" (4)
+        self._marquer_proforma_facturee(facture)
 
         # Retourner les données complètes de la facture créée
         return Response(

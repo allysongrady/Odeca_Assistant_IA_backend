@@ -124,10 +124,17 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     'statut_validation': (
-                        'Valeurs attendues: 2 (validée) ou 3 (rejetée).'
+                        'Valeurs attendues: 2 (validée) ou 3 (rejetée). '
+                        'Le statut 4 (Facturée) est géré automatiquement à la création d\'une facture.'
                     )
                 },
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if proforma.statut_validation == starlink_proforma_client.STATUT_VALIDATION_FACTUREE:
+            return Response(
+                {'detail': 'Cette proforma est déjà facturée et ne peut plus être modifiée manuellement.'},
+                status=status.HTTP_409_CONFLICT,
             )
 
         if proforma.statut_validation != starlink_proforma_client.STATUT_VALIDATION_EN_ATTENTE:
