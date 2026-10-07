@@ -63,12 +63,30 @@ def _generate_num_facture(facture_id: int, nom_client: str, annee: int = None) -
 
 class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
-    client_id = serializers.IntegerField(source='client_id_id', read_only=True)
-    type_facture_id = serializers.IntegerField(source='type_facture_id_id', read_only=True)
-    statut_id = serializers.IntegerField(source='statut_id_id', read_only=True)
-    abonnement_id = serializers.IntegerField(source='abonnement_id_id', read_only=True, allow_null=True)
-    echeance_id = serializers.IntegerField(source='echeance_id_id', read_only=True, allow_null=True)
-    site_id = serializers.IntegerField(source='site_id_id', read_only=True, allow_null=True)
+    client_id = serializers.SerializerMethodField()
+    type_facture_id = serializers.SerializerMethodField()
+    statut_id = serializers.SerializerMethodField()
+    abonnement_id = serializers.SerializerMethodField()
+    echeance_id = serializers.SerializerMethodField()
+    site_id = serializers.SerializerMethodField()
+
+    def get_client_id(self, obj):
+        return obj.client_id_id
+
+    def get_type_facture_id(self, obj):
+        return obj.type_facture_id_id
+
+    def get_statut_id(self, obj):
+        return obj.statut_id_id
+
+    def get_abonnement_id(self, obj):
+        return obj.abonnement_id_id
+
+    def get_echeance_id(self, obj):
+        return obj.echeance_id_id
+
+    def get_site_id(self, obj):
+        return obj.site_id_id
 
     def to_representation(self, instance):
         """Ajouter les champs calculés à la représentation"""
