@@ -200,35 +200,65 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
 
 class I_starlink_factureSerializer(serializers.ModelSerializer):
-    """Serializer de mise à jour — résout les FKs FK→_id pour éviter
-    'must be a <Model> instance' quand le frontend envoie des entiers."""
+    """
+    Serializer de mise à jour (PATCH/PUT).
+    Les champs FK (site_id, abonnement_id, echeance_id, client_id,
+    type_facture_id, statut_id) arrivent comme entiers depuis le frontend.
+    On les exclut du Meta.fields pour éviter que DRF génère automatiquement
+    des RelatedField qui attendent des instances, et on les traite manuellement.
+    """
 
-    # Déclarer les FKs FK comme IntegerField write-only pour que DRF
-    # accepte un entier et qu'on puisse les router via le suffixe _id.
-    client_id      = serializers.IntegerField(required=False, write_only=True)
-    type_facture_id = serializers.IntegerField(required=False, write_only=True)
-    statut_id      = serializers.IntegerField(required=False, write_only=True)
-    abonnement_id  = serializers.IntegerField(required=False, allow_null=True, write_only=True)
-    echeance_id    = serializers.IntegerField(required=False, allow_null=True, write_only=True)
-    site_id        = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    # Champs FK déclarés explicitement comme entiers
+    client_id       = serializers.IntegerField(required=False)
+    type_facture_id = serializers.IntegerField(required=False)
+    statut_id       = serializers.IntegerField(required=False)
+    abonnement_id   = serializers.IntegerField(required=False, allow_null=True)
+    echeance_id     = serializers.IntegerField(required=False, allow_null=True)
+    site_id         = serializers.IntegerField(required=False, allow_null=True)
+    proforma_client = serializers.IntegerField(required=False, allow_null=True, source='proforma_client_id')
 
     class Meta:
         model = starlink_facture
-        fields = '__all__'
+        # Lister tous les champs non-FK normaux + nos FK re-déclarés ci-dessus
+        fields = [
+            'id', 'num_facture',
+            'preuve_paiement', 'path_facture',
+            'date_insertion', 'date_paiement', 'date_notification', 'date_echeance',
+            'montant', 'montant_payer',
+            'code_client', 'nom_client', 'person_contact', 'adresse', 'nif',
+            'telephone_client', 'email_client',
+            'is_survey', 'is_installation', 'is_support', 'is_ott',
+            'is_support_original', 'has_remise', 'remise',
+            'is_integre_obr', 'invoice_identifier',
+            # FK re-déclarés comme IntegerField
+            'client_id', 'type_facture_id', 'statut_id',
+            'abonnement_id', 'echeance_id', 'site_id', 'proforma_client',
+        ]
 
-    def _resolve_fk(self, validated_data, field: str):
-        """Dépile 'field' et affecte 'field_id' (colonne DB) avec son entier."""
+    def _pop_fk(self, validated_data, field: str):
+        """Extrait la valeur FK et retourne son entier (PK)."""
         val = validated_data.pop(field, None)
         if val is None:
-            return
-        pk = val if isinstance(val, int) else getattr(val, 'pk', getattr(val, 'id', None))
-        if pk is not None:
-            validated_data[f'{field}_id'] = int(pk)
+            return None
+        if isinstance(val, int):
+            return val
+        return getattr(val, 'pk', None) or getattr(val, 'id', None)
+
+    def create(self, validated_data):
+        for fk in ('client_id', 'type_facture_id', 'statut_id',
+                   'abonnement_id', 'echeance_id', 'site_id'):
+            pk = self._pop_fk(validated_data, fk)
+            if pk is not None:
+                validated_data[f'{fk}_id'] = pk
+        # proforma_client est géré via source='proforma_client_id' → entier direct
+        return super().create(validated_data)
 
     def update(self, instance, validated_data):
         for fk in ('client_id', 'type_facture_id', 'statut_id',
                    'abonnement_id', 'echeance_id', 'site_id'):
-            self._resolve_fk(validated_data, fk)
+            pk = self._pop_fk(validated_data, fk)
+            if pk is not None:
+                validated_data[f'{fk}_id'] = pk
         return super().update(instance, validated_data)
 
 
