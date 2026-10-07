@@ -200,9 +200,36 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
 
 
 class I_starlink_factureSerializer(serializers.ModelSerializer):
+    """Serializer de mise à jour — résout les FKs FK→_id pour éviter
+    'must be a <Model> instance' quand le frontend envoie des entiers."""
+
+    # Déclarer les FKs FK comme IntegerField write-only pour que DRF
+    # accepte un entier et qu'on puisse les router via le suffixe _id.
+    client_id      = serializers.IntegerField(required=False, write_only=True)
+    type_facture_id = serializers.IntegerField(required=False, write_only=True)
+    statut_id      = serializers.IntegerField(required=False, write_only=True)
+    abonnement_id  = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    echeance_id    = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+    site_id        = serializers.IntegerField(required=False, allow_null=True, write_only=True)
+
     class Meta:
         model = starlink_facture
         fields = '__all__'
+
+    def _resolve_fk(self, validated_data, field: str):
+        """Dépile 'field' et affecte 'field_id' (colonne DB) avec son entier."""
+        val = validated_data.pop(field, None)
+        if val is None:
+            return
+        pk = val if isinstance(val, int) else getattr(val, 'pk', getattr(val, 'id', None))
+        if pk is not None:
+            validated_data[f'{field}_id'] = int(pk)
+
+    def update(self, instance, validated_data):
+        for fk in ('client_id', 'type_facture_id', 'statut_id',
+                   'abonnement_id', 'echeance_id', 'site_id'):
+            self._resolve_fk(validated_data, fk)
+        return super().update(instance, validated_data)
 
 
 class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
@@ -359,6 +386,23 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         extensions_data = validated_data.pop('extensions', [])
         document = validated_data.pop('document', None)
 
+        # --- Extraire TOUS les champs FK avant create() pour éviter
+        # "must be a <Model> instance" quand DRF laisse passer des objets ---
+        # site_id peut arriver soit comme entier (déclaré IntegerField)
+        # soit comme instance (champ FK natif du modèle via I_serializer).
+        raw_site_id = validated_data.pop('site_id', None)
+        if raw_site_id is not None and not isinstance(raw_site_id, int):
+            # C'est une instance FK → extraire la PK
+            raw_site_id = getattr(raw_site_id, 'pk', None) or getattr(raw_site_id, 'id', None)
+
+        # Idem pour abonnement_id s'il remonte comme instance
+        if abonnement_id is not None and not isinstance(abonnement_id, int):
+            abonnement_id = getattr(abonnement_id, 'pk', None) or getattr(abonnement_id, 'id', None)
+
+        # Idem pour echeance_id
+        if echeance_id is not None and not isinstance(echeance_id, int):
+            echeance_id = getattr(echeance_id, 'pk', None) or getattr(echeance_id, 'id', None)
+
         if type_facture_id is None and type_facture:
             try:
                 type_facture_id = starlink_facture_type.objects.get(
@@ -393,9 +437,6 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             if field_name in validated_data and validated_data[field_name] is not None:
                 validated_data[field_name] = self._to_smallint(validated_data[field_name])
 
-        # Le numéro de facture définitif dépend de l'id auto-généré (FN{id}-{année}-{acronyme}),
-        # on ne peut donc le calculer qu'APRES l'insertion. On utilise un placeholder unique
-        # temporaire pour ne pas violer une éventuelle contrainte unique/NOT NULL en base.
         import uuid
         validated_data['num_facture'] = f"TEMP-{uuid.uuid4().hex[:12]}"
         validated_data['client_id'] = client
@@ -403,24 +444,16 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
         validated_data['statut_id_id'] = statut_id
         if 'montant' not in validated_data or validated_data['montant'] is None:
             validated_data['montant'] = 0
-        # Résoudre site_id : toujours utiliser le suffixe _id pour éviter
-        # "must be a StarlinkClientKitAbonnement instance"
-        raw_site_id = validated_data.pop('site_id', None)
 
+        # Affecter les FKs via le suffixe _id (entier) — jamais via instance directe
         if abonnement_id:
-            validated_data['abonnement_id_id'] = abonnement_id
-            if raw_site_id:
-                validated_data['site_id_id'] = raw_site_id
-            else:
-                # Auto-déduire le site depuis l'abonnement
-                abonnement = StarlinkClientKitAbonnement.objects.filter(id=abonnement_id).first()
-                if abonnement:
-                    validated_data['site_id_id'] = abonnement_id
+            validated_data['abonnement_id_id'] = int(abonnement_id)
+            validated_data['site_id_id'] = int(raw_site_id) if raw_site_id else int(abonnement_id)
         elif raw_site_id:
-            validated_data['site_id_id'] = raw_site_id
+            validated_data['site_id_id'] = int(raw_site_id)
 
         if echeance_id:
-            validated_data['echeance_id_id'] = echeance_id
+            validated_data['echeance_id_id'] = int(echeance_id)
 
         # Lier la proforma si fournie
         if proforma_client_id:
@@ -432,8 +465,7 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             except starlink_proforma_client.DoesNotExist:
                 pass  # Proforma introuvable — on crée quand même la facture sans lien
 
-        # Gérer l'upload du document (utilise le placeholder pour le nommage,
-        # renommé plus bas n'est pas nécessaire car seul num_facture en base change)
+        # Gérer l'upload du document
         if document:
             try:
                 import os
@@ -454,16 +486,15 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
             except Exception as e:
                 raise serializers.ValidationError({"document": f"Erreur lors de l'upload: {str(e)}"})
 
-        # Créer la facture (num_facture = placeholder temporaire pour l'instant)
+        # Créer la facture
         facture = starlink_facture.objects.create(**validated_data)
 
-        # Générer le numéro définitif maintenant qu'on a l'id auto-incrémenté
+        # Générer le numéro définitif
         facture.num_facture = _generate_num_facture(facture.id, client.nom)
         facture.save(update_fields=['num_facture'])
 
         # ===== INSÉRER DANS LES TABLES LIÉES =====
 
-        # 1. Kits
         for kit_data in kits_data:
             starlink_facture_kit.objects.create(
                 facture_id=facture,
@@ -471,7 +502,6 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 quantite=kit_data.get('quantite', 1)
             )
 
-        # 2. Abonnements
         for abonnement_data in abonnements_data:
             starlink_facture_abonnement.objects.create(
                 facture_id=facture,
@@ -482,7 +512,6 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 periode=abonnement_data.get('periode')
             )
 
-        # 3. Accessoires
         for accessoire_data in accessoires_data:
             starlink_facture_accessoire.objects.create(
                 facture_id=facture,
@@ -490,7 +519,6 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 quantite=accessoire_data.get('quantite', 1)
             )
 
-        # 4. Autres frais
         for autre_frais_data in autres_frais_data:
             starlink_facture_autre_frais.objects.create(
                 facture_id=facture,
@@ -498,7 +526,6 @@ class StarlinkFactureCreateSerializer(serializers.ModelSerializer):
                 montant=autre_frais_data.get('montant', 0)
             )
 
-        # 5. Extensions
         for extension_data in extensions_data:
             starlink_facture_extension.objects.create(
                 facture_id=facture,
