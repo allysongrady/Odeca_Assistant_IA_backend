@@ -71,6 +71,25 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
         else:
             return J_starlink_factureSerializer
 
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        """
+        Override create pour utiliser J_starlink_factureSerializer en réponse.
+        StarlinkFactureCreateSerializer est write-only : ses IntegerField FK
+        ne peuvent pas sérialiser les instances Django en retour (TypeError).
+        """
+        serializer = StarlinkFactureCreateSerializer(
+            data=request.data, context=self.get_serializer_context()
+        )
+        serializer.is_valid(raise_exception=True)
+        facture = serializer.save()
+        self._send_to_obr(facture)
+        self._marquer_proforma_facturee(facture)
+        return Response(
+            J_starlink_factureSerializer(facture, context=self.get_serializer_context()).data,
+            status=status.HTTP_201_CREATED,
+        )
+
     def _send_to_obr(self, facture):
         """
         Envoie la facture à l'OBR. Ne catch plus EBMSError : l'appelant est
@@ -115,15 +134,6 @@ class starlink_factureAPIView(DynamicExpandMixin, FlexFieldsModelViewSet):
             starlink_proforma_client.objects.filter(
                 id_proforma_client=facture.proforma_client_id
             ).update(statut_validation=starlink_proforma_client.STATUT_VALIDATION_FACTUREE)
-
-    @transaction.atomic
-    def perform_create(self, serializer):
-        facture = serializer.save()
-        # Si _send_to_obr lève OBRIntegrationError, @transaction.atomic annule
-        # tout (facture + lignes liées créées dans le serializer).
-        self._send_to_obr(facture)
-        # Passer la proforma associée en statut "Facturée" (4)
-        self._marquer_proforma_facturee(facture)
 
     @action(detail=False, methods=["post"], url_path="create-complete")
     @transaction.atomic
