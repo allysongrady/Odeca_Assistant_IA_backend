@@ -56,4 +56,7 @@ class starlink_factureFilter(django_filters.FilterSet):
 
     class Meta:
         model = starlink_facture
-        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id", "echeance_id", "site_id", "num_facture", "code_client", "statut_abonnement"]
+        # "statut_abonnement" est déclaré explicitement ci-dessus (champ traversant),
+        # ne pas le mettre dans fields sinon django-filters tente de le résoudre
+        # comme un champ direct du modèle et lève un TypeError.
+        fields = ["client_id", "abonnement_id", "statut_id", "type_facture_id", "echeance_id", "site_id", "num_facture", "code_client"]
