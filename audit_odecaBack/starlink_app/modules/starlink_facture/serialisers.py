@@ -28,6 +28,8 @@ from ..starlink_facture_accessoire.models import starlink_facture_accessoire
 from ..starlink_facture_accessoire.serialisers import J_starlink_facture_accessoireSerializer
 from ..starlink_facture_abonnement.models import starlink_facture_abonnement
 from ..starlink_facture_abonnement.serialisers import J_starlink_facture_abonnementSerializer
+from ..starlink_facture_echeance.models import starlink_facture_echeance
+from ..starlink_facture_echeance.serializers import StarlinkFactureEcheanceSerializer
 
 
 def _generate_client_acronym(nom_client: str) -> str:
@@ -101,6 +103,18 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
         ret['accessoires'] = self.get_accessoires(instance)
         ret['autres_frais'] = self.get_autres_frais(instance)
         ret['abonnements'] = self.get_abonnements(instance)
+
+        # Ajouter les cycles multiples (M2M)
+        echeances = starlink_facture_echeance.objects.filter(
+            facture_id=instance.id
+        ).select_related('echeance_id')
+        ret['echeances'] = [
+            {
+                'id': fe.echeance_id_id,
+                'description': fe.echeance_id.description if fe.echeance_id else None,
+            }
+            for fe in echeances
+        ]
 
         return ret
 
