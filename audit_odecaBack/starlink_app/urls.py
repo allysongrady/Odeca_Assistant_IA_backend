@@ -130,6 +130,10 @@ from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvremen
 
 from starlink_app.modules.starlink.starlink_api import *
 
+#===================OCTOBER FIRST==========================
+from starlink_app.modules.oktober_first import *
+#===================OCTOBER FIRST==========================
+
 router = routers.DefaultRouter()
 router.register("starlink_installation_equipement_kit", starlink_installation_equipement_kitAPIView)
 router.register("starlink_installation_raison_instalation_partielle",starlink_installation_raison_instalation_partielleAPIView)
@@ -254,6 +258,12 @@ router.register("starlink_contact_sens", StarlinkContactSensAPIView, basename="s
 
 
 urlpatterns = [
+    
+    #======================OCTOBRE FIRST================================================
+    path('oktober-fest/images/upload/', UploadImagesView.as_view(), name='upload-images'),
+    path('oktober-fest/images/', ListImagesView.as_view(), name='list-images'),
+    #========================OCTOBER FIST==============================================
+    
     path('all-document-starlink-client/',all_document_starlink_client, name='all_document_starlink_client'),
     path('clients/trombinoscope/', StarlinkClientRechercheView.as_view(), name='starlink-client-trombinoscope'),    # path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
