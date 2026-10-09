@@ -30,6 +30,7 @@ from ..starlink_facture_abonnement.models import starlink_facture_abonnement
 from ..starlink_facture_abonnement.serialisers import J_starlink_facture_abonnementSerializer
 from ..starlink_facture_echeance.models import starlink_facture_echeance
 from ..starlink_facture_echeance.serializers import StarlinkFactureEcheanceSerializer
+from ..starlink_proforma_client.serializers import StarlinkProformaClientSerializer
 
 
 def _generate_client_acronym(nom_client: str) -> str:
@@ -222,7 +223,8 @@ class J_starlink_factureSerializer(FlexFieldsModelSerializer):
             'statut_id': starlink_facture_statutSerializer,
             'type_facture_id': starlink_facture_typeSerializer,
             'echeance_id': I_StarlinkEcheanceSerializer,
-            'site_id':StarlinkClientKitAbonnementSerializer,
+            'site_id': StarlinkClientKitAbonnementSerializer,
+            'proforma_client': StarlinkProformaClientSerializer,
             'kits': (J_starlink_facture_kitSerializer, {'many': True}),
             'extensions': (J_starlink_facture_extensionSerializer, {'many': True}),
             'accessoires': (J_starlink_facture_accessoireSerializer, {'many': True}),
