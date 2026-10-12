@@ -16,6 +16,8 @@ audit_odecaBack/.venv
 
 # Kiro specs
 .kiro/specs
+# Audit ODECA
+/.github/workflows/audit_odeca_backend.yaml
 
 # Python project config
 pyproject.toml
