@@ -100,7 +100,12 @@ class starlink_installation(models.Model):
     path_photo=models.ImageField(upload_to='path_photo/', null=True, blank=True, db_column='path_photo')
     # path_signature = models.CharField(max_length=200, null=True, blank=True)
     path_signature=models.ImageField(upload_to='path_signature/', null=True, blank=True, db_column='path_signature')
-    path_kit_installe = models.CharField(max_length=200, null=True, blank=True)
+    path_kit_installe = models.ImageField(
+        upload_to='path_kit_installe/',
+        null=True,
+        blank=True,
+        db_column='path_kit_installe',
+    )
     facture_kit = models.CharField(max_length=200, null=True, blank=True)
     
     # Références et métadonnées

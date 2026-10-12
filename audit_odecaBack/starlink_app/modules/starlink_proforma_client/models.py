@@ -2,6 +2,12 @@ from django.db import models
 
 
 class starlink_proforma_client(models.Model):
+    # 1: En attente, 2: Validée, 3: Rejetée, 4: Facturée.
+    STATUT_VALIDATION_EN_ATTENTE = 1
+    STATUT_VALIDATION_VALIDEE = 2
+    STATUT_VALIDATION_REJETEE = 3
+    STATUT_VALIDATION_FACTUREE = 4
+
     id_proforma_client = models.AutoField(primary_key=True)
     nom_client = models.CharField(max_length=255)
     person_contact = models.CharField(max_length=255, null=True, blank=True)
@@ -23,6 +29,16 @@ class starlink_proforma_client(models.Model):
     remise=models.FloatField(null=True, blank=True,db_column="remise")
     is_support_original=models.FloatField(null=True, blank=True,db_column="is_support_original")
     has_remise=models.BooleanField(default=False,db_column="has_remise")
+    statut_validation = models.SmallIntegerField(
+        choices=[
+            (STATUT_VALIDATION_EN_ATTENTE, 'En attente'),
+            (STATUT_VALIDATION_VALIDEE, 'Validée'),
+            (STATUT_VALIDATION_REJETEE, 'Rejetée'),
+            (STATUT_VALIDATION_FACTUREE, 'Facturée'),
+        ],
+        default=STATUT_VALIDATION_EN_ATTENTE,
+        db_column='statut_validation',
+    )
     
 
     class Meta:

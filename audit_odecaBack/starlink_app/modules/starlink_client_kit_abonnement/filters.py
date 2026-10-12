@@ -10,6 +10,9 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
     # Filtre pour le statut (SmallIntegerField) : 1=Actif, 0=Inactif
     statut = django_filters.NumberFilter(field_name='statut', lookup_expr='exact')
 
+    # Filtre pour le statut_abonnement : 1=Payé en avance, 2=Sponsor
+    statut_abonnement = django_filters.NumberFilter(field_name='statut_abonnement', lookup_expr='exact')
+
     # Filtres pour le client
     client_id = django_filters.NumberFilter(field_name='client_id')
     client_id__nom = django_filters.CharFilter(field_name='client_id__nom', lookup_expr='icontains')
@@ -51,6 +54,6 @@ class StarlinkClientKitAbonnementFilter(django_filters.FilterSet):
         model = StarlinkClientKitAbonnement
         fields = [
             'code_client', 'service_line', 'site', 'type_kit', 'type_abonnement',
-            'client_id', 'statut', 'gestionnaire_id', 'log_in', 'profil_id',
+            'client_id', 'statut', 'statut_abonnement', 'gestionnaire_id', 'log_in', 'profil_id',
             'non_payer', 'echeance_id',
         ]

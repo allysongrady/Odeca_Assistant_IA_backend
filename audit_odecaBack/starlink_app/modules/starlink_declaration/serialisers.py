@@ -32,7 +32,7 @@ from django.db import IntegrityError, transaction
 
 def generate_code_declaration(declaration_type_id):
     today = date.today().strftime('%Y%m%d')
-    prefix = f"DECL-{today}-"
+    prefix = f"TK-{today}-"
 
     for i in range(1, 1000):
         code = f"{prefix}{str(i).zfill(3)}"
@@ -845,6 +845,7 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
 
         # ── Infos client ──────────────────────────────────────────────────────
         emailClient = reponse.kit_id.client_id if reponse.kit_id else None
+        code_client = reponse.kit_id.client_id.code_new if (reponse and reponse.kit_id and reponse.kit_id.client_id) else None
         clientEmail = emailClient.email if emailClient else None
         clientTel = emailClient.telephone if emailClient else None
 
@@ -882,8 +883,8 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             reponse.declaration_type_id.description
             if reponse.declaration_type_id else None
         )
-        object_email = type_demande or f"Ticket {NUMERO_TICKET}"
-
+        # object_email = type_demande or f"Ticket {NUMERO_TICKET}"
+        object_email=f"{code_client}-{type_demande}"
         # ── Template selon qui crée ───────────────────────────────────────────
         DATE_OUVERTURE = None
         if not validated_data.get("created_by"):
@@ -897,39 +898,40 @@ class I_StarlinkDeclarationSerializer(serializers.ModelSerializer):
             tous_emails = [
                 'christa@mediabox.bi',
             ]
+            emailCopie = ['alexis@mediabox.bi','starlink_client_support@mediabox.bi', 'christa@mediabox.bi']
 
-            for email in tous_emails:
-                context = {
-                    'SUBJECT': object_email,
-                    'EMAIL': email,
-                    'SUJET_TICKET': object_email,
-                    'CODE_DECLARATION': code_declaration,
-                    'CC': [],
-                    'CONTACT': "(+257) 76 126 000",
-                    'STATUS': (
-                        reponse.declaration_statut_id.description
-                        if reponse.declaration_statut_id else None
-                    ),
-                    'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
-                    'PRENOM_CLIENT': PRENOM_CLIENT_1,
-                    'PERSONNE_CONTACT': PERSONNE_CONTACT,
-                    'TYPE_DEMANDE': type_demande,
-                    'TEL_CLIENT': clientTel_1,
-                    'EMAIL_CLIENT': clientEmail_1,
-                    'DATE_OUVERTURE': DATE_OUVERTURE,
-                    'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
-                    'NUMERO_TICKET': NUMERO_TICKET,
-                    'DESCRIPTION': reponse.commentaire,
-                    'SOLUTION': reponse.commentaire,
-                    'TEMPLATE': template,
-                    'ATTACHMENT': uploaded_file,
-                    'YEAR': timezone.now().year,
-                }
+            # for email in tous_emails:
+            context = {
+                'SUBJECT': object_email,
+                'EMAIL': clientEmail,
+                'SUJET_TICKET': object_email,
+                'CODE_DECLARATION': code_declaration,
+                'CC': emailCopie,
+                'CONTACT': "(+257) 76 126 000",
+                'STATUS': (
+                    reponse.declaration_statut_id.description
+                    if reponse.declaration_statut_id else None
+                ),
+                'PERSONNE_CONTACT_NOM': PERSONNE_CONTACT_NOM_1,
+                'PRENOM_CLIENT': PRENOM_CLIENT_1,
+                'PERSONNE_CONTACT': PERSONNE_CONTACT,
+                'TYPE_DEMANDE': type_demande,
+                'TEL_CLIENT': clientTel_1,
+                'EMAIL_CLIENT': clientEmail_1,
+                'DATE_OUVERTURE': DATE_OUVERTURE,
+                'DATE_CREATION': reponse.date_creation.strftime("%d/%m/%Y %H:%M:%S"),
+                'NUMERO_TICKET': NUMERO_TICKET,
+                'DESCRIPTION': reponse.commentaire,
+                'SOLUTION': reponse.commentaire,
+                'TEMPLATE': template,
+                'ATTACHMENT': uploaded_file,
+                'YEAR': timezone.now().year,
+            }
 
-                try:
-                    send_email_auto(context)
-                except Exception as e:
-                    print(f"[ERREUR EMAIL] {code_declaration} : {e}")
+            try:
+                send_email_auto(context)
+            except Exception as e:
+                print(f"[ERREUR EMAIL] {code_declaration} : {e}")
         else:
             print(f"[INFO] Déclaration interne {reponse.id} -> email non envoyé (en_interne={reponse.en_interne})")
 

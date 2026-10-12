@@ -86,7 +86,7 @@ from .modules.starlink_declaration_reponse.views import StarlinkDeclarationRepon
 from .modules.starlink_declaration_service.views import StarlinkDeclarationServiceAPIView
 from .modules.starlink_declaration_images.views import StarlinkDeclarationImagesAPIView
 from .modules.starlink_declaration_sites.views import StarlinkDeclarationSitesAPIView
-from .modules.starlink_declaration_historique.views import StarlinkDeclarationHistoriqueAPIView
+from .modules.starlink_declaration_historique.views import StarlinkDeclarationHistoriqueAPIView, rapport_declarations_cloturees_par_jour_agent
 from .modules.starlink_installation_image_kit.views import starlink_installation_image_kitAPIView
 from .modules.starlink_installation_technicien.views import starlink_installation_technicienAPIView
 from .modules.starlink_installation_validation_kit.views import starlink_installation_validation_kitAPIView
@@ -114,6 +114,7 @@ from .modules.starlink_facture_extension.views import starlink_facture_extension
 from .modules.starlink_facture_autre_frais.views import starlink_facture_autre_fraisAPIView
 from .modules.starlink_facture_accessoire.views import starlink_facture_accessoireAPIView
 from .modules.starlink_facture_abonnement.views import starlink_facture_abonnementAPIView
+from .modules.starlink_facture_echeance.views import StarLinkFactureEcheanceAPIView
 from .modules.historique_consommation.views import *
 from starlink_app.modules.starlink_installation_raison_migration.views import StarlinkInstallationRaisonMigrationAPIView
 from starlink_app.modules.starlink_audit_log.views import AuditLogViewSet
@@ -125,9 +126,13 @@ from starlink_app.modules.sites_spidernet.views import sites_spidernetAPIView
 from starlink_app.modules.starlink_type_canal.views import *
 from starlink_app.modules.starlink_type_mouvement.views import starlink_type_mouvementAPIView
 from starlink_app.modules.starlink_type_recouvrement.views import StarlinkTypeRecouvrementAPIView
-from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvrementAPIView
+from starlink_app.modules.starlink_recouvrement.views import StarlinkRecouvrementAPIView,cron_fonction_recouvrement,get_starlink_recouvrement_historique
 
 from starlink_app.modules.starlink.starlink_api import *
+
+#===================OCTOBER FIRST==========================
+from starlink_app.modules.oktober_first import *
+#===================OCTOBER FIRST==========================
 
 router = routers.DefaultRouter()
 router.register("starlink_installation_equipement_kit", starlink_installation_equipement_kitAPIView)
@@ -171,6 +176,7 @@ router.register("starlink_facture_extension", starlink_facture_extensionAPIView)
 router.register("starlink_facture_autre_frais", starlink_facture_autre_fraisAPIView)
 router.register("starlink_facture_accessoire", starlink_facture_accessoireAPIView)
 router.register("starlink_facture_abonnement", starlink_facture_abonnementAPIView)
+router.register("starlink_facture_echeance", StarLinkFactureEcheanceAPIView)
 
 router.register("starlink_type_canal", starlink_type_canalAPIView)
 router.register("starlink_type_mouvement", starlink_type_mouvementAPIView)
@@ -252,6 +258,12 @@ router.register("starlink_contact_sens", StarlinkContactSensAPIView, basename="s
 
 
 urlpatterns = [
+    
+    #======================OCTOBRE FIRST================================================
+    path('oktober-fest/images/upload/', UploadImagesView.as_view(), name='upload-images'),
+    path('oktober-fest/images/', ListImagesView.as_view(), name='list-images'),
+    #========================OCTOBER FIST==============================================
+    
     path('all-document-starlink-client/',all_document_starlink_client, name='all_document_starlink_client'),
     path('clients/trombinoscope/', StarlinkClientRechercheView.as_view(), name='starlink-client-trombinoscope'),    # path('', include(router.urls)),
     path('send_email_clients/', SendEmailView.as_view(), name='send_email'),
@@ -266,6 +278,8 @@ urlpatterns = [
     path('minimal/', minimal_debug_view, name='starlink-minimal'),
     path('create_users_from_clients/', create_users_from_clients, name='create_users_from_clients'),
     path('test/', ultra_minimal_view, name='starlink-test'),
+    path('cron_fonction_recouvrement/', cron_fonction_recouvrement, name='cron_fonction_recouvrement'),
+    path('get_starlink_recouvrement_historique/', get_starlink_recouvrement_historique, name='get_starlink_recouvrement_historique'),
     path('cron_job_notification_client/', cron_job_notification_client, name='cron_job_notification_client'),
     path('send_payment_reminder_to_client/', send_payment_reminder_to_client, name='send_payment_reminder_to_client'),
     path('cron_job_notification_client_auto/', cron_job_notification_client_auto, name='cron_job_notification_client_auto'),
@@ -306,6 +320,7 @@ urlpatterns = [
     path("insert_abonnement_paiement_starlink/",insert_abonnement_paiement_starlink, name="insert_abonnement_paiement_starlink"),
     path("traiter_paiement/", traiter_paiement, name="traiter_paiement"),
     path("test_email_template/", test_email_template, name="test_email_template"),
+    path("rapport_declarations_cloturees/", rapport_declarations_cloturees_par_jour_agent, name="rapport_declarations_cloturees"),
     path("factures_paiement_partiel/", FacturesPaiementPartielAPIView.as_view(), name="factures_paiement_partiel"),
 
     #==========================================================================================

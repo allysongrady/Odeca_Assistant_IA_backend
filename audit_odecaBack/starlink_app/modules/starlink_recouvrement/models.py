@@ -37,3 +37,32 @@ class StarlinkRecouvrement(models.Model):
 
     def __str__(self):
         return self.nom or f"Recouvrement {self.id}"
+
+
+
+from django.db import models
+from ..starlink_recouvrement.models import StarlinkRecouvrement  # ADAPTER le chemin si besoin
+
+
+class StarlinkRecouvrementHistorique(models.Model):
+    id = models.BigAutoField(primary_key=True, db_column='id')
+    id_recouvrement = models.ForeignKey(
+        StarlinkRecouvrement,
+        on_delete=models.DO_NOTHING,
+        null=True,
+        blank=True,
+        db_column='id_recouvrement'
+    )
+    contenu = models.TextField(null=True, blank=True, db_column='contenu')
+    montant_restant = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True, db_column='montant_restant'
+    )
+    date_insertion = models.DateTimeField(auto_now_add=True, db_column='date_insertion')
+
+    class Meta:
+        db_table = 'starlink_recouvrement_historique'
+        managed = False
+        ordering = ['-date_insertion']
+
+    def __str__(self):
+        return f"Historique #{self.id} - Recouvrement {self.id_recouvrement.nom}"

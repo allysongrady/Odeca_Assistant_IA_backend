@@ -5,6 +5,7 @@ from ..starlink_facture_statut.models import starlink_facture_statut
 from ..starlink_client.models import StarlinkClient
 from starlink_app.modules.starlink_client_kit_abonnement.models import StarlinkClientKitAbonnement
 from starlink_app.modules.starlink_echeance.models import StarlinkEcheance
+from starlink_app.modules.starlink_proforma_client.models import starlink_proforma_client
 
 from datetime import date
 
@@ -41,9 +42,24 @@ class starlink_facture(models.Model):
     client_id = models.ForeignKey(StarlinkClient,on_delete=models.CASCADE,db_column="client_id")
     type_facture_id = models.ForeignKey(starlink_facture_type,on_delete=models.CASCADE,db_column="type_facture_id")
     statut_id = models.ForeignKey(starlink_facture_statut,on_delete=models.CASCADE,db_column="statut_id")
-    abonnement_id = models.ForeignKey(StarlinkClientKitAbonnement,on_delete=models.CASCADE,null=True,blank=True,db_column="abonnement_id")
+    abonnement_id = models.ForeignKey(
+        StarlinkClientKitAbonnement,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        db_column="abonnement_id",
+        related_name="factures_abonnement",
+    )
     echeance_id = models.ForeignKey(StarlinkEcheance,on_delete=models.CASCADE,null=True,blank=True,db_column="echeance_id")
-    site_id = models.CharField(max_length=255, null=True, blank=True, db_column="site_id")
+    # site_id = models.CharField(max_length=255, null=True, blank=True, db_column="site_id")
+    site_id = models.ForeignKey(
+        StarlinkClientKitAbonnement,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        db_column="site_id",
+        related_name="factures_site",
+    )
     code_client = models.CharField(max_length=255, null=True, blank=True, db_column="code_client")
     nom_client = models.CharField(max_length=255, null=True, blank=True, db_column="nom_client")
     person_contact = models.CharField(max_length=255, null=True, blank=True, db_column="person_contact")
@@ -66,6 +82,14 @@ class starlink_facture(models.Model):
         null=True,
         blank=True,
         db_column="invoice_identifier",
+    )
+    proforma_client = models.ForeignKey(
+        starlink_proforma_client,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="proforma_client_id",
+        related_name="factures",
     )
 
     @property

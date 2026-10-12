@@ -152,7 +152,8 @@ WSGI_APPLICATION = 'audit_odecaBack.wsgi.application'
 # }
 
 # Database configuration - Using remote server
-DATABASES = {
+if DB_NAME:
+    DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': DB_NAME,
@@ -170,9 +171,15 @@ DATABASES = {
         },
         'CONN_MAX_AGE': 0,  # Désactiver le pooling pour tester
         'CONN_HEALTH_CHECKS': True,
+        }
     }
-}
-
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.getenv("DB_NAME", BASE_DIR / 'db.sqlite3'),
+        }
+    }
 
 # DATABASES = {
 #     "default": {
@@ -310,15 +317,15 @@ STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
 STARLINK_CLIENT_SECRET = "aZ9Tq7BvX3LpN6mRcY0k"
 
 # ************************* CONFIGURATION OBR EBMS *********************************
-EBMS_API_BASE_URL = os.getenv("EBMS_API_BASE_URL", "https://ebms.obr.gov.bi:9443/ebms_api")
-EBMS_USERNAME = "ws400063150901368"
-EBMS_PASSWORD = "Z0VD9>#n"
+EBMS_API_BASE_URL = os.getenv("EBMS_API_BASE_URL", "https://ebms.obr.gov.bi:8443/ebms_api")
+EBMS_USERNAME = os.getenv("EBMS_USERNAME")
+EBMS_PASSWORD = os.getenv("EBMS_PASSWORD")
 EBMS_TIMEOUT = int(os.getenv("EBMS_TIMEOUT", "30"))
 EBMS_VERIFY_SSL = os.getenv("EBMS_VERIFY_SSL", "true").lower() in ("1", "true", "yes", "on")
 
 EBMS_TAXPAYER_NAME = os.getenv("EBMS_TAXPAYER_NAME", "Mediabox Burundi")
 EBMS_TAXPAYER_TIN = os.getenv("EBMS_TAXPAYER_TIN", "4000631509")
-EBMS_SYSTEM_IDENTIFICATION = "ws400063150901368"
+EBMS_SYSTEM_IDENTIFICATION = os.getenv("EBMS_SYSTEM_IDENTIFICATION", "ws400063150901368")
 EBMS_TAXPAYER_TYPE = int(os.getenv("EBMS_TAXPAYER_TYPE", "2"))
 EBMS_TAXPAYER_PROVINCE = os.getenv("EBMS_TAXPAYER_PROVINCE", "Bujumbura-mairie")
 EBMS_TAXPAYER_COMMUNE = os.getenv("EBMS_TAXPAYER_COMMUNE", "Mukaza")

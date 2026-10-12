@@ -1,6 +1,7 @@
 from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.decorators import action
 from django.db.models import Q
 from django_filters import rest_framework as filters
 from .models import starlink_proforma_client
@@ -23,6 +24,7 @@ class StarlinkProformaClientFilter(filters.FilterSet):
             'is_support': ['exact'],
             'is_ott': ['exact'],
             'est_notifier': ['exact'],
+            'statut_validation': ['exact'],
             'code_user': ['exact'],
             'proforma_type': ['exact'],
             'reference_proforma': ['exact', 'icontains'],
@@ -47,7 +49,8 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         'id_proforma_client',
         'nom_client',
         'date_insertion',
-        'reference_proforma'
+        'reference_proforma',
+        'statut_validation',
     ]
 
     def get_queryset(self):
@@ -104,3 +107,48 @@ class StarlinkProformaClientViewSet(viewsets.ModelViewSet):
         # Retourner avec le serializer de lecture pour inclure les relations
         output_serializer = StarlinkProformaClientSerializer(serializer.instance, context={'request': request})
         return Response(output_serializer.data)
+
+    @action(detail=True, methods=['post'], url_path='validation')
+    def validation(self, request, pk=None):
+        proforma = self.get_object()
+        try:
+            statut = int(request.data.get('statut_validation'))
+        except (TypeError, ValueError):
+            statut = None
+        decisions_valides = {
+            starlink_proforma_client.STATUT_VALIDATION_VALIDEE,
+            starlink_proforma_client.STATUT_VALIDATION_REJETEE,
+        }
+
+        if statut not in decisions_valides:
+            return Response(
+                {
+                    'statut_validation': (
+                        'Valeurs attendues: 2 (validée) ou 3 (rejetée). '
+                        'Le statut 4 (Facturée) est géré automatiquement à la création d\'une facture.'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if proforma.statut_validation == starlink_proforma_client.STATUT_VALIDATION_FACTUREE:
+            return Response(
+                {'detail': 'Cette proforma est déjà facturée et ne peut plus être modifiée manuellement.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        if proforma.statut_validation != starlink_proforma_client.STATUT_VALIDATION_EN_ATTENTE:
+            return Response(
+                {'detail': 'Cette proforma a déjà été traitée.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        proforma.statut_validation = statut
+        proforma.save(update_fields=['statut_validation'])
+        return Response(
+            StarlinkProformaClientSerializer(
+                proforma,
+                context={'request': request},
+            ).data,
+            status=status.HTTP_200_OK,
+        )

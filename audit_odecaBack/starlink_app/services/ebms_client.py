@@ -101,15 +101,50 @@ class EBMSClient:
     def check_tin(self, tin):
         return self._post("check_tin", {"tp_TIN": tin}, headers=self.headers())
 
-    def cancel_invoice(self, invoice_signature, motif):
+    def cancel_invoice(self, invoice_identifier, motif):
         return self._post(
             "cancel_invoice",
-            {"invoice_signature": invoice_signature, "cn_motif": motif},
+            {"invoice_identifier": invoice_identifier, "cn_motif": motif},
             headers=self.headers(),
         )
 
     def add_stock_movement(self, payload):
         return self._post("stock_movement", payload, headers=self.headers())
+
+
+def _generate_client_acronym(nom_client: str) -> str:
+    """Génère un acronyme lisible basé sur le nom du client."""
+    if not nom_client:
+        return "MB"
+
+    import re
+
+    stopwords = {"de", "du", "des", "la", "le", "les", "et", "and", "of", "the"}
+    mots = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ]+", nom_client)
+    mots_utiles = [m for m in mots if m.lower() not in stopwords]
+
+    if not mots_utiles:
+        mots_utiles = mots
+    if not mots_utiles:
+        return "MB"
+
+    if len(mots_utiles) == 1:
+        return mots_utiles[0][:3].upper()
+
+    return "".join(m[0].upper() for m in mots_utiles)
+
+
+def generate_invoice_number(facture_id, nom_client: str = "", prefix: str = "MB") -> str:
+    """Génère un numéro de facture au format FN####-YYYY-MED."""
+    if facture_id is None:
+        facture_id = 0
+
+    try:
+        numeric_id = int(facture_id)
+    except (TypeError, ValueError):
+        numeric_id = 0
+
+    return f"FN{numeric_id:04d}-{datetime.now().year}-MED"
 
 
 def build_invoice_identifier(facture, invoice_datetime=None):
@@ -183,7 +218,12 @@ def validate_starlink_invoice_payload(payload):
             raise EBMSError(f"item_designation dépasse 500 caractères sur la ligne {index}.")
 
 
-def build_starlink_invoice_payload(facture, paiement=None, payload_override=None):
+def build_starlink_invoice_payload(
+    facture,
+    paiement=None,
+    payload_override=None,
+    cancelled_invoice_ref="",
+):
     if payload_override:
         return payload_override
 
@@ -236,7 +276,7 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
         "customer_TIN": customer_tin,
         "customer_address": client.adresse if client and client.adresse else "",
         "vat_customer_payer": str(settings.EBMS_DEFAULT_CUSTOMER_VAT_PAYER),
-        "cancelled_invoice_ref": "",
+        "cancelled_invoice_ref": cancelled_invoice_ref,
         "invoice_ref": "",
         "cn_motif": "",
         "invoice_identifier": build_invoice_identifier(facture, invoice_datetime),
@@ -260,8 +300,18 @@ def build_starlink_invoice_payload(facture, paiement=None, payload_override=None
     return payload
 
 
-def send_starlink_invoice_to_ebms(facture, paiement=None, payload_override=None):
-    payload = build_starlink_invoice_payload(facture, paiement, payload_override)
+def send_starlink_invoice_to_ebms(
+    facture,
+    paiement=None,
+    payload_override=None,
+    cancelled_invoice_ref="",
+):
+    payload = build_starlink_invoice_payload(
+        facture,
+        paiement,
+        payload_override,
+        cancelled_invoice_ref,
+    )
     validate_starlink_invoice_payload(payload)
     logger.info("Sending facture %s to eBMS", facture.id)
     client = EBMSClient()

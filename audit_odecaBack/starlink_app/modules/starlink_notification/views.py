@@ -1007,6 +1007,8 @@ def get_client_a_notifier(echeance_id):
                 JOIN starlink.starlink_type_abonnement sat
                     ON sat.id = a.type_abonnement_id
                 WHERE a.statut = 1
+                -- Exclure les abonnements "Payé en avance" (1) et "Sponsor" (2)
+                AND a.statut_abonnement NOT IN (1, 2)
                 AND NOT EXISTS (
                     SELECT 1
                     FROM starlink.starlink_abonnement_paiement p
@@ -1045,6 +1047,8 @@ def get_all_service_lines_by_client(client_id,echeance_id):
             ON sat.id = a.type_abonnement_id
         WHERE a.statut = 1
           AND c.id = %s
+          -- Exclure les abonnements "Payé en avance" (1) et "Sponsor" (2)
+          AND a.statut_abonnement NOT IN (1, 2)
           AND NOT EXISTS (
               SELECT 1
               FROM starlink.starlink_abonnement_paiement p
@@ -1536,6 +1540,23 @@ def cron_job_notification_client_auto(request):
                 # Si la facture existe déjà, passer au client suivant
                 if existing_facture:
                     stats["clients_deja_factures"] += 1
+                    if not existing_facture.is_integre_obr:
+                        try:
+                            send_starlink_invoice_to_ebms(facture=existing_facture)
+                            existing_facture.is_integre_obr = True
+                            existing_facture.save(update_fields=["is_integre_obr"])
+                            stats["factures_envoyees_obr"] += 1
+                        except EBMSError as exc:
+                            stats["erreurs_obr"] += 1
+                            error_details = {
+                                "facture_id": existing_facture.id,
+                                "message": str(exc),
+                            }
+                            stats["erreurs_obr_details"].append(error_details)
+                            logger.exception(
+                                "Erreur OBR lors de la reprise de la facture %s",
+                                existing_facture.id,
+                            )
                     continue
 
                 # Récupération des articles du client
