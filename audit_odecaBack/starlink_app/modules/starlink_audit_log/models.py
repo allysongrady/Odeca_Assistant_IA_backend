@@ -4,6 +4,26 @@ Enregistre automatiquement : CREATE, UPDATE, DELETE, LOGIN, LOGOUT
 """
 from django.db import models
 from django.conf import settings
+from django.contrib.auth import get_user_model
+
+
+def resolve_audit_user(user):
+    if user is None:
+        return None
+
+    user_model = get_user_model()
+    if isinstance(user, user_model):
+        return user
+
+    if isinstance(user, models.Model) and user._meta.db_table == user_model._meta.db_table:
+        if user.pk is None:
+            raise ValueError("Cannot resolve an unsaved audit user.")
+        return user_model._default_manager.get(pk=user.pk)
+
+    user_label = user._meta.label if isinstance(user, models.Model) else type(user).__name__
+    raise TypeError(
+        f"Audit user must be an instance of {user_model._meta.label}; got {user_label}."
+    )
 
 
 class AuditLog(models.Model):
@@ -184,7 +204,7 @@ class AuditLog(models.Model):
             action=action,
             entity_type=entity_type,
             entity_id=str(entity_id) if entity_id else None,
-            user_id=user,
+            user_id=resolve_audit_user(user),
             username=username or (user.log_in if user else None),
             old_values=old_values,
             new_values=new_values,

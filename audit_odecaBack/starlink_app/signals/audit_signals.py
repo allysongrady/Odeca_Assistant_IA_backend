@@ -84,7 +84,7 @@ def log_model_save(sender, instance, created, **kwargs):
         return
 
     # Importer ici pour éviter les imports circulaires
-    from starlink_app.modules.starlink_audit_log.models import AuditLog
+    from starlink_app.modules.starlink_audit_log.models import AuditLog, resolve_audit_user
 
     # Récupérer le contexte de la requête
     request = get_current_request()
@@ -110,11 +110,12 @@ def log_model_save(sender, instance, created, **kwargs):
 
     # Créer le log d'audit
     try:
+        audit_user = resolve_audit_user(user)
         AuditLog.objects.create(
             action=action,
             entity_type=sender.__name__,
             entity_id=str(instance.pk),
-            user_id=user,
+            user_id=audit_user,
             username=username,
             old_values=old_values,
             new_values=new_values,
@@ -162,7 +163,7 @@ def log_model_delete(sender, instance, **kwargs):
         return
 
     # Importer ici pour éviter les imports circulaires
-    from starlink_app.modules.starlink_audit_log.models import AuditLog
+    from starlink_app.modules.starlink_audit_log.models import AuditLog, resolve_audit_user
 
     # Récupérer le contexte de la requête
     request = get_current_request()
@@ -179,11 +180,12 @@ def log_model_delete(sender, instance, **kwargs):
 
     # Créer le log d'audit
     try:
+        audit_user = resolve_audit_user(user)
         AuditLog.objects.create(
             action='DELETE',
             entity_type=sender.__name__,
             entity_id=str(instance.pk),
-            user_id=user,
+            user_id=audit_user,
             username=username,
             old_values=old_values,
             new_values=None,
@@ -208,7 +210,7 @@ def log_user_login(sender, request, user, **kwargs):
         return
 
     # Importer ici pour éviter les imports circulaires
-    from starlink_app.modules.starlink_audit_log.models import AuditLog
+    from starlink_app.modules.starlink_audit_log.models import AuditLog, resolve_audit_user
 
     # Récupérer les informations de contexte
     ip_address = get_client_ip(request)
@@ -220,11 +222,12 @@ def log_user_login(sender, request, user, **kwargs):
 
     # Créer le log d'audit
     try:
+        audit_user = resolve_audit_user(user)
         AuditLog.objects.create(
             action='LOGIN',
             entity_type='User',
             entity_id=str(user.pk),
-            user_id=user,
+            user_id=audit_user,
             username=username,
             old_values=None,
             new_values={'login_time': request.META.get('HTTP_DATE')},
@@ -252,7 +255,7 @@ def log_user_logout(sender, request, user, **kwargs):
         return
 
     # Importer ici pour éviter les imports circulaires
-    from starlink_app.modules.starlink_audit_log.models import AuditLog
+    from starlink_app.modules.starlink_audit_log.models import AuditLog, resolve_audit_user
 
     # Récupérer les informations de contexte
     ip_address = get_client_ip(request)
@@ -264,11 +267,12 @@ def log_user_logout(sender, request, user, **kwargs):
 
     # Créer le log d'audit
     try:
+        audit_user = resolve_audit_user(user)
         AuditLog.objects.create(
             action='LOGOUT',
             entity_type='User',
             entity_id=str(user.pk),
-            user_id=user,
+            user_id=audit_user,
             username=username,
             old_values=None,
             new_values={'logout_time': request.META.get('HTTP_DATE')},
@@ -302,7 +306,7 @@ def log_custom_action(action, entity_type=None, entity_id=None,
         return
 
     # Importer ici pour éviter les imports circulaires
-    from starlink_app.modules.starlink_audit_log.models import AuditLog
+    from starlink_app.modules.starlink_audit_log.models import AuditLog, resolve_audit_user
 
     # Récupérer le contexte de la requête
     request = get_current_request()
@@ -311,11 +315,12 @@ def log_custom_action(action, entity_type=None, entity_id=None,
 
     # Créer le log d'audit
     try:
+        audit_user = resolve_audit_user(user)
         AuditLog.objects.create(
             action=action,
             entity_type=entity_type,
             entity_id=str(entity_id) if entity_id else None,
-            user_id=user,
+            user_id=audit_user,
             username=username,
             old_values=old_values,
             new_values=new_values,
