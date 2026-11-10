@@ -58,6 +58,7 @@ urlpatterns = [
     path('nyakiriza_app/',include('nyakiriza_app.urls')),
     path('starlink/', include('starlink_app.urls')),
     path('meteo/',    include('meteo_app.urls')),
+    path('starlink_assistant/', include('starlink_assistant.api.urls')),
 
     # ── Documentation API ───────────────────────────────────────────────────────
     path('api/schema/', CustomSpectacularAPIView.as_view(),                         name='schema'),

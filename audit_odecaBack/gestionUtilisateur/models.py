@@ -3,6 +3,7 @@ from gestionUtilisateur.modules.admin_profil_user.models import admin_profil_use
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager, Group, Permission
 from localisation_app.modules.syst_fonction.models import SystFonction
 from starlink_app.modules.starlink_client.models import StarlinkClient
+
 class AdminUserManager(BaseUserManager):
     def create_user(self, log_in,password=None, **extra_fields):
         if not log_in:
@@ -40,6 +41,7 @@ class admin_user(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'log_in'
 
     objects = AdminUserManager()
+    
     class Meta:
         db_table = 'admin_user'
 

@@ -32,6 +32,11 @@ tests/
 test_*.py
 *_test.py
 
+# schema
+starlink_schema.sql
+schema.sql
+table_schema.sql
+
 # Media files (uploaded content)
 media/
 audit_odecaBack/media/

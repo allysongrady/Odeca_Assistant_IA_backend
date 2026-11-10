@@ -2,7 +2,17 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+from django.db.migrations.loader import MigrationLoader
 
+_original_load_disk = MigrationLoader.load_disk
+def _patched_load_disk(self):
+    _original_load_disk(self)
+    
+    if ('gestionUtilisateur', '0001_initial') in self.disk_migrations:
+        mig = self.disk_migrations[('gestionUtilisateur', '0001_initial')]
+        mig.dependencies = [d for d in mig.dependencies if d != ('starlink_app', '0021_initial')]
+
+MigrationLoader.load_disk = _patched_load_disk
 
 def main():
     """Run administrative tasks."""

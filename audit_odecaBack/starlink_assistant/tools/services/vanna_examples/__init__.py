@@ -1,0 +1,1 @@
+"""Training examples grouped by Vanna domain."""

@@ -180,11 +180,8 @@ class J_StarlinkDeclarationSerializer(FlexFieldsModelSerializer):
 
 
     def get_declaration_images(self, obj):
-<<<<<<< HEAD
-        # ✅ CORRECTION : on passe la request (via context), pas le serializer lui-même
-=======
+
         # CORRECTION : on passe la request (via context), pas le serializer lui-même
->>>>>>> develop
         request = self.context.get('request')
         if request is not None and not is_expanded(request, 'declaration_images'):
             return None

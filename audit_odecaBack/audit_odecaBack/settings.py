@@ -43,9 +43,14 @@ DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
 DB_HOST = os.getenv("POSTGRES_HOST")
 DB_PORT = os.getenv("POSTGRES_PORT")
 
-
-
 ALLOWED_HOSTS = ["*"]
+
+# CONFIGURATION DE L'API GROQ
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv("GROQ_MODEL", default="openai/gpt-oss-120b")
+
+# CONFIGURATION DE LA BASE DE DONNEES CHROMA
+CHROMA_DB_PATH = os.getenv("CHROMA_DB_PATH", default="./chroma_vanna_db")
 
 # PARAMETRAGE DES ENVOIS D'EMAIL
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
@@ -86,9 +91,9 @@ INSTALLED_APPS = [
     'django.contrib.postgres',
     'vison_app',
     'starlink_app',
+    'starlink_assistant',
     'meteo_app',
     'nyakiriza_app',
-
 ]
 
 
@@ -128,7 +133,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'audit_odecaBack.wsgi.application'
-
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
