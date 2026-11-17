@@ -14,9 +14,13 @@ from starlink_assistant.tools.services.schema_loader import DOMAIN_SCHEMAS, DOMA
 def _get_supported_questions() -> tuple[str, ...]:
     questions = []
     for domain in DOMAIN_TABLES:
-        examples_module = import_module(
-            f"starlink_assistant.tools.services.vanna_examples.{domain}"
-        )
+        try:
+            examples_module = import_module(
+                f"starlink_assistant.tools.services.vanna_examples.{domain}"
+            )
+        except ModuleNotFoundError:
+            # Domaine sans module d'exemples : on l'ignore pour la liste des exemples
+            continue
         questions.extend(
             example["question"]
             for example in examples_module.EXAMPLES
@@ -26,13 +30,10 @@ def _get_supported_questions() -> tuple[str, ...]:
 
 
 def get_refusal_message() -> str:
-    questions = _get_supported_questions()
-    examples = sample(questions, k=min(5, len(questions)))
     return (
-        "Aucune information disponible ne correspond à votre requête. "
-        "Je peux répondre à des questions sur les données Starlink et Nyakiriza. "
-        "Voici quelques exemples :\n"
-        + "\n".join(f"- {question}" for question in examples)
+        "Je n'ai pas trouvé d'information correspondant à votre demande dans les données "
+        "Starlink. Vous pouvez reformuler votre question ou me demander "
+        "des informations sur les factures, clients, stock, installations ou tickets de support."
     )
 
 
@@ -79,16 +80,21 @@ class VannaGroq(ChromaDB_VectorStore, VannaBase):
 
         strict_guardrail = (
             "\n\n[RÈGLE ABSOLUE ET STRICTE] :\n"
-            "Tu es un générateur de requêtes SQL PostgreSQL dédié aux données Starlink et Nyakiriza.\n"
+
+            "Tu es un générateur de requêtes SQL PostgreSQL dédié aux données Starlink.\n"
             "- Génère UNIQUEMENT une requête SQL (commençant par SELECT ou WITH) correspondant à la question.\n"
             "- Ne donne AUCUNE explication, AUCUN texte d'introduction ni de conclusion.\n"
             "- Respecte exactement les noms de tables et de colonnes fournis dans le schéma.\n"
             "- Les identifiants en majuscules doivent être entourés de guillemets doubles, par exemple \"PROVINCE_ID\".\n"
             "- N'invente jamais de colonne ni de jointure. Utilise uniquement les relations listées dans 'Database foreign keys'.\n"
             "- Respecte le schéma indiqué pour le domaine demandé et qualifie les tables avec leur schéma.\n"
+            "- Lorsque l'utilisateur demande les informations ou les détails d'un client (ou d'une autre entité du schéma) "
+            "à partir de son ID, code ou nom (ex: 'client 12', 'ID 12'), ne refuse PAS : génère un SELECT sur la table "
+            "correspondante en filtrant sur sa colonne d'identifiant (clé primaire ou code métier) définie dans le schéma, "
+            "en respectant son type (entier ou chaîne de caractères entre guillemets simples).\n"
             "- Si la question nécessite une table, une colonne ou une relation absente du schéma, refuse au lieu de deviner.\n"
             f'- Dans ce cas, réponds exactement : "{refusal_message}"\n'
-            "- Si la question est hors des domaines Starlink et Nyakiriza, tu NE DOIS PAS générer de SQL "
+            "- Si la question est hors des domaines Starlink, tu NE DOIS PAS générer de SQL "
             "ni de texte conversationnel. Réponds STRICTEMENT avec la phrase exacte :\n"
             f'"{refusal_message}"'
         )
