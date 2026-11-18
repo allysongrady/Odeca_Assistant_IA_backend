@@ -102,3 +102,12 @@ class AssistantConversationDetailView(APIView):
         )
         serializer = AssistantConversationDetailSerializer(conversation)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, conversation_id, *args, **kwargs):
+        conversation = get_object_or_404(
+            AssistantConversation,
+            pk=conversation_id,
+            user=request.user,
+        )
+        conversation.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -19,6 +19,7 @@ def _ask_domain_database(question: str, domain: str) -> str:
     try:
         client = get_vanna_client(domain)
         sql_query = client.generate_sql(question=question)
+        
         if not sql_query or not sql_query.strip():
             return get_refusal_message()
         if not sql_query.strip().lower().startswith(("select", "with")):

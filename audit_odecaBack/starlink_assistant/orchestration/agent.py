@@ -5,12 +5,10 @@ from starlink_assistant.domains.clients.tools import ask_clients_database
 from starlink_assistant.domains.facture.tools import ask_facture_database
 from starlink_assistant.domains.installations.tools import ask_installations_database
 from starlink_assistant.domains.kits_abonnements.tools import ask_kits_abonnements_database
-from starlink_assistant.domains.stock.tools import ask_stock_database
 from starlink_assistant.domains.support_tickets.tools import ask_support_tickets_database
 from starlink_assistant.models import AssistantConversation, AssistantMessage
 
 
-# Salutations reconnues : l'assistant répond directement sans appeler d'outil
 _GREETINGS = {
     "bonjour", "bonsoir", "salut", "hello", "hey", "coucou",
     "bonjour!", "bonsoir!", "salut!", "hello!", "hey!", "coucou!",
@@ -20,7 +18,6 @@ _GREETINGS = {
 
 
 def _is_greeting(text: str) -> bool:
-    """Détecte si le message est une salutation simple."""
     cleaned = text.strip().lower().rstrip("!.,?")
     return cleaned in _GREETINGS
 
@@ -43,7 +40,6 @@ class AssistantAgentService:
             ask_facture_database,
             ask_installations_database,
             ask_kits_abonnements_database,
-            ask_stock_database,
             ask_support_tickets_database,
         ]
 
@@ -55,11 +51,13 @@ class AssistantAgentService:
         self.llm_with_tools = self.llm.bind_tools(self.tools)
 
     def _get_conversation_history(self, conversation_id):
+        
         """
-        Récupère les messages précédents d'une conversation pour la mémoire
-        contextuelle. Retourne une liste de tuples (role, content) compatibles
-        avec LangChain (role: 'human' ou 'ai').
+            Récupère les messages précédents d'une conversation pour la mémoire
+            contextuelle. Retourne une liste de tuples (role, content) compatibles
+            avec LangChain (role: 'human' ou 'ai').
         """
+        
         if not conversation_id:
             return []
 

@@ -78,24 +78,40 @@ class VannaGroq(ChromaDB_VectorStore, VannaBase):
     def submit_prompt(self, prompt, **kwargs) -> str:
         refusal_message = get_refusal_message()
 
-        strict_guardrail = (
-            "\n\n[RÈGLE ABSOLUE ET STRICTE] :\n"
+        schema_context = (
+            "\n\n[SCHÉMA POSTGRESQL EXACT — TOUTES LES TABLES SONT DANS LE SCHÉMA \"starlink\"] :\n"
+            "1. \"starlink\".\"starlink_client\" (id, code, code_new, nom, telephone, email, nif, adresse, personne_contact, is_active, type_client, nature_client_id)\n"
+            "   - Note : dans starlink_client, l'identifiant métier s'appelle 'code' (ou 'code_new'), PAS 'code_client'.\n"
+            "2. \"starlink\".\"starlink_client_kit_abonnement\" (id, client_id, code_client, kit_number, device_id, service_line, site, statut, statut_abonnement, periode, date_insertion, type_kit_id, type_abonnement_id)\n"
+            "   - FK : client_id -> starlink_client.id | type_kit_id -> starlink_type_kit.id | type_abonnement_id -> starlink_type_abonnement.id\n"
+            "3. \"starlink\".\"starlink_type_kit\" (id, nom, description, prix, htva, tva, ttc)\n"
+            "4. \"starlink\".\"starlink_type_abonnement\" (id, description, prix_htva, tva, prix_ttc, prix_bif)\n"
+            "5. \"starlink\".\"starlink_facture\" (id, num_facture, client_id, code_client, nom_client, montant, montant_payer, date_insertion, date_paiement, date_echeance, statut_id, type_facture_id, abonnement_id, is_integre_obr)\n"
+            "   - FK : client_id -> starlink_client.id | statut_id -> starlink_facture_statut.id | type_facture_id -> starlink_facture_type.id\n"
+            "6. \"starlink\".\"starlink_facture_statut\" (id, description) et \"starlink\".\"starlink_facture_type\" (id, description)\n"
+            "7. \"starlink\".\"starlink_abonnement_paiement\" (id, client_id, code_client, montant, date_insertion, num_facture, source, commentaire, facture_id, client_kit_abonnement_id, statut_validation_paiement_id, recouvrement_id)\n"
+            "   - FK : client_id -> starlink_client.id | facture_id -> starlink_facture.id | statut_validation_paiement_id -> starlink_statut_validation_paiement.id\n"
+            "8. \"starlink\".\"starlink_statut_validation_paiement\" (id, description)\n"
+            "9. \"starlink\".\"starlink_recouvrement\" (id, client_id, code, nom, mois, periode, montant_du, montant_paye, date_paiement, montant_rembourse, date_remboursement, type_recouvrement_id)\n"
+            "   - FK : client_id -> starlink_client.id | type_recouvrement_id -> starlink_type_recouvrement.id\n"
+            "10. \"starlink\".\"starlink_declaration\" (id, sujet, date_creation, client_id, declaration_statut_id) et \"starlink\".\"starlink_declaration_statut\" (id, description)\n"
+            "- RÈGLE DE RECHERCHE PAR CODE : Pour chercher un client par code (ex: CLI-ISP-MBX-00134), filtre toujours avec ILIKE '%<code_partiel>%' (ex: c.code ILIKE '%CLI-ISP-MBX-00134%' OR c.code_new ILIKE '%CLI-ISP-MBX-00134%').\n"
+        )
 
-            "Tu es un générateur de requêtes SQL PostgreSQL dédié aux données Starlink.\n"
-            "- Génère UNIQUEMENT une requête SQL (commençant par SELECT ou WITH) correspondant à la question.\n"
-            "- Ne donne AUCUNE explication, AUCUN texte d'introduction ni de conclusion.\n"
+        strict_guardrail = (
+            schema_context
+            + "\n\n[RÈGLE ABSOLUE ET STRICTE] :\n"
+            "Tu es un générateur de requêtes SQL PostgreSQL en lecture seule dédié aux données Starlink.\n"
+            "- Génère UNIQUEMENT une requête SQL valide (commençant par SELECT ou WITH) correspondant à la question, sans blocs Markdown (```sql), sans explication, sans texte d'introduction ni de conclusion.\n"
             "- Respecte exactement les noms de tables et de colonnes fournis dans le schéma.\n"
-            "- Les identifiants en majuscules doivent être entourés de guillemets doubles, par exemple \"PROVINCE_ID\".\n"
-            "- N'invente jamais de colonne ni de jointure. Utilise uniquement les relations listées dans 'Database foreign keys'.\n"
-            "- Respecte le schéma indiqué pour le domaine demandé et qualifie les tables avec leur schéma.\n"
-            "- Lorsque l'utilisateur demande les informations ou les détails d'un client (ou d'une autre entité du schéma) "
-            "à partir de son ID, code ou nom (ex: 'client 12', 'ID 12'), ne refuse PAS : génère un SELECT sur la table "
-            "correspondante en filtrant sur sa colonne d'identifiant (clé primaire ou code métier) définie dans le schéma, "
-            "en respectant son type (entier ou chaîne de caractères entre guillemets simples).\n"
-            "- Si la question nécessite une table, une colonne ou une relation absente du schéma, refuse au lieu de deviner.\n"
-            f'- Dans ce cas, réponds exactement : "{refusal_message}"\n'
-            "- Si la question est hors des domaines Starlink, tu NE DOIS PAS générer de SQL "
-            "ni de texte conversationnel. Réponds STRICTEMENT avec la phrase exacte :\n"
+            "- Qualifie toujours chaque table avec son schéma exact tel qu'indiqué dans le contexte : \"starlink\" pour les tables Starlink (ex: \"starlink\".\"starlink_client\") et \"public\" pour les tables système (ex: \"public\".\"syst_provinces\", \"public\".\"syst_communes\").\n"
+            "- Entoure toujours les identifiants en majuscules de guillemets doubles (ex: \"PROVINCE_ID\", \"PROVINCE_NAME\", \"COMMUNE_ID\").\n"
+            "- N'invente jamais de table ni de colonne absente du schéma. Pour les jointures, utilise les relations listées dans 'Database foreign keys', les exemples fournis, ou les clés étrangères standard du schéma (ex: client_id = starlink_client.id, statut_id = starlink_facture_statut.id, type_abonnement_id = starlink_type_abonnement.id, type_kit_id = starlink_type_kit.id).\n"
+            "- RÈGLE MÉTIER PAIEMENTS (CRITIQUE) : Dans \"starlink\".\"starlink_facture\", les colonnes 'montant_payer' et 'date_paiement' ne reflètent pas les paiements encaissés. Les paiements réels sont enregistrés UNIQUEMENT dans \"starlink\".\"starlink_abonnement_paiement\" (colonne 'montant'). Pour lister les clients qui ont payé, ceux qui n'ont pas payé, ou calculer le montant payé, interroge toujours \"starlink\".\"starlink_abonnement_paiement\" (COALESCE(p.montant, 0) > 0).\n"
+            "- RÈGLE IDENTIFIANTS CLIENTS & ENTITÉS : Lorsqu'on recherche un client par code (ex: 'CLI-ISP-MBX-00134' ou 'CLI0000-MBX'), filtre systématiquement sur (c.code ILIKE '%...%' OR c.code_new ILIKE '%...%'). Utilise '=' pour les IDs numériques entiers et 'ILIKE' avec '%' pour les codes, numéros de facture, numéros de kit ou noms.\n"
+            "- Ne refuse JAMAIS une question portant sur une entité présente dans le schéma (client, facture, paiement, kit, abonnement, installation, ticket, déclaration). Génère le SELECT correspondant.\n"
+            "- Interdiction absolue de générer INSERT, UPDATE, DELETE, DROP, ALTER ou TRUNCATE.\n"
+            "- Si et seulement si la question porte sur un domaine totalement étranger aux tables fournies (ex: stock Nyakiriza, météo, culture générale) ou exige une donnée inexistante dans le schéma, ne génère AUCUN SQL et réponds STRICTEMENT avec la phrase exacte :\n"
             f'"{refusal_message}"'
         )
 
