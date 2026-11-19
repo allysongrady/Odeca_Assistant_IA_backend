@@ -1,6 +1,8 @@
 from django.conf import settings
 from langchain_groq import ChatGroq
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from starlink_assistant.core.vanna_client import get_refusal_message
+from starlink_assistant.domains.client_full_profil import get_client_full_profile
 from starlink_assistant.domains.clients.tools import ask_clients_database
 from starlink_assistant.domains.facture.tools import ask_facture_database
 from starlink_assistant.domains.installations.tools import ask_installations_database
@@ -16,11 +18,9 @@ _GREETINGS = {
     "bnj", "bsr", "slt",
 }
 
-
 def _is_greeting(text: str) -> bool:
     cleaned = text.strip().lower().rstrip("!.,?")
     return cleaned in _GREETINGS
-
 
 _GREETING_REPLIES = [
     "Bonjour ! Comment puis-je vous aider aujourd'hui ?",
@@ -29,35 +29,28 @@ _GREETING_REPLIES = [
     "Bonjour ! Posez-moi vos questions sur les données Starlink et Nyakiriza.",
 ]
 
-
 class AssistantAgentService:
-    MAX_HISTORY_MESSAGES = 20
+    MAX_HISTORY_MESSAGES = 6
 
     def __init__(self):
-
         self.tools = [
+            get_client_full_profile,
             ask_clients_database,
             ask_facture_database,
             ask_installations_database,
             ask_kits_abonnements_database,
             ask_support_tickets_database,
         ]
+        self.tools_by_name = {t.name: t for t in self.tools}
 
         self.llm = ChatGroq(
             temperature=0,
             model_name=settings.GROQ_MODEL,
-            api_key=settings.GROQ_API_KEY
+            api_key=settings.GROQ_API_KEY,
         )
         self.llm_with_tools = self.llm.bind_tools(self.tools)
 
     def _get_conversation_history(self, conversation_id):
-        
-        """
-            Récupère les messages précédents d'une conversation pour la mémoire
-            contextuelle. Retourne une liste de tuples (role, content) compatibles
-            avec LangChain (role: 'human' ou 'ai').
-        """
-        
         if not conversation_id:
             return []
 
@@ -66,59 +59,62 @@ class AssistantAgentService:
         except AssistantConversation.DoesNotExist:
             return []
 
-        # Récupère les derniers messages, limités à MAX_HISTORY_MESSAGES
         messages = (
             conversation.messages
             .order_by("-created_at", "-id")[: self.MAX_HISTORY_MESSAGES]
         )
-        # Inverse pour ordre chronologique (plus ancien en premier)
         messages = list(reversed(messages))
 
         history = []
         for msg in messages:
             role = "human" if msg.role == AssistantMessage.Role.USER else "ai"
-            history.append((role, msg.content))
+            content = msg.content[:500] + "..." if len(msg.content) > 500 else msg.content
+            history.append((role, content))
         return history
 
     def run(self, user_question: str, conversation_id: str | None = None) -> str:
         refusal_message = get_refusal_message()
 
-        # Réponse directe pour les salutations (pas d'appel d'outil)
         if _is_greeting(user_question):
             return _GREETING_REPLIES[0]
 
         messages = [
-            (
-                "system",
-                "Tu réponds uniquement aux questions sur les données Starlink et Nyakiriza "
-                "disponibles via les outils correspondants. Pour toute question "
-                "dans ce périmètre, utilise l'outil correspondant et restitue uniquement les "
-                "informations qu'il retourne. Pour toute question sur des tickets ou des demandes de support, "
-                "appelle ask_support_tickets_database. Pour les stocks et mouvements d'équipements, "
-                "appelle ask_stock_database. "
-                "N'utilise jamais tes connaissances générales, "
-                "n'invente aucune donnée et ne réponds pas directement. Si la question est "
-                f"hors périmètre ou qu'aucun outil ne peut y répondre, réponds exactement : {refusal_message}",
-            ),
+            SystemMessage(
+                content=(
+                    "Tu es un assistant intelligent dédié aux données Starlink. "
+                    "Appelle OBLIGATOIREMENT l'outil le plus pertinent avec une question autonome "
+                    "(en résolvant les pronoms grâce à l'historique).\n"
+                    "Règles de choix d'outil :\n"
+                    "- get_client_full_profile : dès que l'utilisateur demande toutes les informations, "
+                    "un récapitulatif global, une fiche complète ou tout ce qu'on sait sur un client.\n"
+                    "- ask_clients_database : uniquement identité, coordonnées, NIF, adresse, province d'un client.\n"
+                    "- ask_kits_abonnements_database : uniquement kits Starlink, service_line, abonnements.\n"
+                    "- ask_facture_database : uniquement factures, paiements, montants payés/impayés, soldes.\n"
+                    "- ask_installations_database : uniquement installations, techniciens, validations.\n"
+                    "- ask_support_tickets_database : uniquement tickets de support, incidents.\n"
+                    "N'invente aucune donnée. "
+                    f"Si la question est hors périmètre, réponds exactement : {refusal_message}"
+                )
+            )
         ]
 
-        # Injection de la mémoire conversationnelle
         if conversation_id:
-            history = self._get_conversation_history(conversation_id)
-            messages.extend(history)
+            for role, content in self._get_conversation_history(conversation_id):
+                if role == "human":
+                    messages.append(HumanMessage(content=content))
+                else:
+                    messages.append(AIMessage(content=content))
 
-        messages.append(("human", user_question))
-
+        messages.append(HumanMessage(content=user_question))
+        
         response = self.llm_with_tools.invoke(messages)
 
         if response.tool_calls:
-            for tool_call in response.tool_calls:
-                selected_tool = next((t for t in self.tools if t.name == tool_call["name"]), None)
-                if selected_tool:
-                    tool_output = selected_tool.invoke(tool_call["args"])
-                    return str(tool_output)
+            tool_call = response.tool_calls[0]
+            selected_tool = self.tools_by_name.get(tool_call["name"])
+            if selected_tool:
+                return str(selected_tool.invoke(tool_call["args"]))
 
-        # Aucun outil appelé : laisser le LLM répondre naturellement
         if response.content and response.content.strip():
             return response.content.strip()
 

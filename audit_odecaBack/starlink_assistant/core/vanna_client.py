@@ -1,3 +1,4 @@
+import time
 from functools import lru_cache
 from importlib import import_module
 from pathlib import Path
@@ -6,7 +7,7 @@ from random import sample
 from django.conf import settings
 from vanna.chromadb.chromadb_vector import ChromaDB_VectorStore
 from vanna.base import VannaBase
-from groq import Groq
+from groq import Groq, RateLimitError
 
 from starlink_assistant.tools.services.schema_loader import DOMAIN_SCHEMAS, DOMAIN_TABLES
 
@@ -19,7 +20,6 @@ def _get_supported_questions() -> tuple[str, ...]:
                 f"starlink_assistant.tools.services.vanna_examples.{domain}"
             )
         except ModuleNotFoundError:
-            # Domaine sans module d'exemples : on l'ignore pour la liste des exemples
             continue
         questions.extend(
             example["question"]
@@ -108,6 +108,8 @@ class VannaGroq(ChromaDB_VectorStore, VannaBase):
             "- Entoure toujours les identifiants en majuscules de guillemets doubles (ex: \"PROVINCE_ID\", \"PROVINCE_NAME\", \"COMMUNE_ID\").\n"
             "- N'invente jamais de table ni de colonne absente du schéma. Pour les jointures, utilise les relations listées dans 'Database foreign keys', les exemples fournis, ou les clés étrangères standard du schéma (ex: client_id = starlink_client.id, statut_id = starlink_facture_statut.id, type_abonnement_id = starlink_type_abonnement.id, type_kit_id = starlink_type_kit.id).\n"
             "- RÈGLE MÉTIER PAIEMENTS (CRITIQUE) : Dans \"starlink\".\"starlink_facture\", les colonnes 'montant_payer' et 'date_paiement' ne reflètent pas les paiements encaissés. Les paiements réels sont enregistrés UNIQUEMENT dans \"starlink\".\"starlink_abonnement_paiement\" (colonne 'montant'). Pour lister les clients qui ont payé, ceux qui n'ont pas payé, ou calculer le montant payé, interroge toujours \"starlink\".\"starlink_abonnement_paiement\" (COALESCE(p.montant, 0) > 0).\n"
+            "- RÈGLE UNIVERSELLE DE RECHERCHE TEXTE (ESPACES & CASSE) : Sur TOUTE colonne de type texte (nom, description, libellé, site, adresse, province, commune, statut, type, etc.), n'utilise JAMAIS '=' ni un simple ILIKE brut. "
+            "- Applique systématiquement REPLACE(COALESCE(colonne::text, ''), ' ', '') ILIKE REPLACE('%valeur%', ' ', '') afin que la recherche soit toujours insensible à la casse et aux espaces.\n"
             "- RÈGLE IDENTIFIANTS CLIENTS & ENTITÉS : Lorsqu'on recherche un client par code (ex: 'CLI-ISP-MBX-00134' ou 'CLI0000-MBX'), filtre systématiquement sur (c.code ILIKE '%...%' OR c.code_new ILIKE '%...%'). Utilise '=' pour les IDs numériques entiers et 'ILIKE' avec '%' pour les codes, numéros de facture, numéros de kit ou noms.\n"
             "- Ne refuse JAMAIS une question portant sur une entité présente dans le schéma (client, facture, paiement, kit, abonnement, installation, ticket, déclaration). Génère le SELECT correspondant.\n"
             "- Interdiction absolue de générer INSERT, UPDATE, DELETE, DROP, ALTER ou TRUNCATE.\n"
@@ -123,11 +125,21 @@ class VannaGroq(ChromaDB_VectorStore, VannaBase):
             else:
                 prompt.insert(0, {"role": "system", "content": strict_guardrail})
 
-        chat_completion = self.client.chat.completions.create(
-            messages=prompt,
-            model=self.model,
-        )
-        return chat_completion.choices[0].message.content
+        max_retries = 4
+        for attempt in range(max_retries):
+            try:
+                chat_completion = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=prompt,
+                    temperature=0,
+                )
+                return chat_completion.choices[0].message.content
+            except RateLimitError as e:
+                if attempt == max_retries - 1:
+                    raise
+
+                wait_seconds = 2.0 * (attempt + 1)
+                time.sleep(wait_seconds)
 
 
 def init_vanna(domain: str):

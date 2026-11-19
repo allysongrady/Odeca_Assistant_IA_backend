@@ -1,4 +1,5 @@
 import logging
+from starlink_assistant.utils import normalize_all_text_filters
 from starlink_assistant.core.vanna_client import get_refusal_message, get_vanna_client
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,8 @@ def _ask_domain_database(question: str, domain: str) -> str:
             return get_refusal_message()
         if not sql_query.strip().lower().startswith(("select", "with")):
             return get_refusal_message()
+
+        sql_query = normalize_all_text_filters(sql_query)
 
         result = client.run_sql(sql=sql_query)
 
