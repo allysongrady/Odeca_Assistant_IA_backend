@@ -1,4 +1,5 @@
 import time
+import pandas as pd
 from functools import lru_cache
 from importlib import import_module
 from pathlib import Path
@@ -9,7 +10,21 @@ from vanna.chromadb.chromadb_vector import ChromaDB_VectorStore
 from vanna.base import VannaBase
 from groq import Groq, RateLimitError
 
-from starlink_assistant.tools.services.schema_loader import DOMAIN_SCHEMAS, DOMAIN_TABLES
+from starlink_assistant.core.sql_permissions import (
+    check_sql_permissions,
+    current_assistant_user,
+)
+
+from starlink_assistant.tools.services.schema_loader import (
+    DOMAIN_SCHEMAS,
+    DOMAIN_TABLES
+)
+
+
+class PermissionDeniedSQLError(PermissionError):
+    """
+        Levée quand l'utilisateur n'a pas la permission Django sur une table SQL.
+    """
 
 @lru_cache(maxsize=1)
 def _get_supported_questions() -> tuple[str, ...]:
@@ -27,7 +42,6 @@ def _get_supported_questions() -> tuple[str, ...]:
             if isinstance(example.get("question"), str)
         )
     return tuple(dict.fromkeys(questions))
-
 
 def get_refusal_message() -> str:
     return (
@@ -74,6 +88,15 @@ class VannaGroq(ChromaDB_VectorStore, VannaBase):
             return get_refusal_message()
 
         return sql
+
+    def run_sql(self, sql: str, **kwargs) -> pd.DataFrame:
+        user = current_assistant_user.get()
+        allowed, error_msg = check_sql_permissions(user, sql)
+        
+        if not allowed:
+            raise PermissionDeniedSQLError(error_msg)
+
+        return super().run_sql(sql, **kwargs)
 
     def submit_prompt(self, prompt, **kwargs) -> str:
         refusal_message = get_refusal_message()

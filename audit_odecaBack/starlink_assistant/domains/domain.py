@@ -1,9 +1,16 @@
+import re
 import logging
 from starlink_assistant.utils import normalize_all_text_filters
 from starlink_assistant.core.vanna_client import get_refusal_message, get_vanna_client
+from starlink_assistant.core.sql_permissions import (
+    check_sql_permissions,
+    current_assistant_user,
+)
 
 logger = logging.getLogger(__name__)
 
+def _normalize_pg_identifiers(sql: str) -> str:
+    return re.sub(r'"([A-Z0-9_]+)"', lambda m: f'"{m.group(1).lower()}"', sql)
 
 def remove_id_columns(df) -> object:
     if df is None or df.empty:
@@ -27,6 +34,12 @@ def _ask_domain_database(question: str, domain: str) -> str:
             return get_refusal_message()
 
         sql_query = normalize_all_text_filters(sql_query)
+
+        user = current_assistant_user.get()
+        allowed, error_msg = check_sql_permissions(user, sql_query)
+
+        if not allowed:
+            return error_msg
 
         result = client.run_sql(sql=sql_query)
 

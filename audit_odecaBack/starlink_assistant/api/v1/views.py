@@ -57,7 +57,11 @@ class AssistantQueryView(APIView):
         )
         
         try:
-            ai_response = self.agent_service.run(question)
+            ai_response = self.agent_service.run(
+                user_question=question,
+                conversation_id=conversation.pk,
+                user=request.user
+            )
             AssistantMessage.objects.create(
                 conversation=conversation,
                 role=AssistantMessage.Role.ASSISTANT,

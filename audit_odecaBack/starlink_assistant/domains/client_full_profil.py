@@ -1,12 +1,25 @@
 import json
+import contextvars
 from concurrent.futures import ThreadPoolExecutor
 from langchain_core.tools import tool
+from starlink_assistant.core.sql_permissions import (
+    current_assistant_user,
+    get_user_allowed_tables,
+)   
 from starlink_assistant.domains.clients.tools import ask_clients_database
 from starlink_assistant.domains.facture.tools import ask_facture_database
 from starlink_assistant.domains.installations.tools import ask_installations_database
 from starlink_assistant.domains.kits_abonnements.tools import ask_kits_abonnements_database
 from starlink_assistant.domains.support_tickets.tools import ask_support_tickets_database
 
+
+SECTION_MAIN_TABLE = {
+    "identity": "starlink_client",
+    "kits": "starlink_client_kit_abonnement",
+    "invoices": "starlink_facture",
+    "installations": "starlink_installation",
+    "support": "starlink_declaration",
+}
 
 def _parse_domain_json(raw_text: str) -> dict:
 
@@ -59,6 +72,9 @@ def get_client_full_profile(client_identifier: str) -> str:
         Paramètre client_identifier : le nom, le code (CLI...) ou le code_new du client.
     """
 
+    user = current_assistant_user.get()
+    allowed_tables = get_user_allowed_tables(user)
+
     domain_tasks = [
         (
             "identity",
@@ -87,6 +103,22 @@ def get_client_full_profile(client_identifier: str) -> str:
         ),
     ]
 
+    sections: dict[str, dict] = {}
+    authorized_tasks = []
+
+    for key, fn, domain_question in domain_tasks:
+        main_table = SECTION_MAIN_TABLE[key]
+        if allowed_tables is not None and main_table not in allowed_tables:
+            sections[key] = {
+                "status": "forbidden",
+                "message": f"Accès non autorisé pour le module '{main_table}'.",
+                "total": 0,
+                "rows": [],
+                "truncated": False,
+            }
+        else:
+            authorized_tasks.append((key, fn, domain_question))
+
     def call_domain(task):
         key, fn, domain_question = task
         try:
@@ -101,12 +133,22 @@ def get_client_full_profile(client_identifier: str) -> str:
                 "truncated": False,
             }
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        sections = dict(executor.map(call_domain, domain_tasks))
+    if authorized_tasks:
+        tasks_with_ctx = [(contextvars.copy_context(), task) for task in authorized_tasks]
+
+        def run_in_context(item):
+            ctx, task = item
+            return ctx.run(call_domain, task)
+
+        with ThreadPoolExecutor(max_workers=len(authorized_tasks)) as executor:
+            for key, section_data in executor.map(run_in_context, tasks_with_ctx):
+                sections[key] = section_data
+
+    ordered_sections = {key: sections[key] for key, _, _ in domain_tasks if key in sections}
 
     payload = {
         "__type__": "client_360_report",
         "client_identifier": client_identifier,
-        "sections": sections,
+        "sections": ordered_sections,
     }
     return json.dumps(payload, ensure_ascii=False)

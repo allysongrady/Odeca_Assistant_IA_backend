@@ -7,3 +7,4 @@ class IsAssistantUser(BasePermission):
             request.user
             and request.user.is_authenticated
         )
+        

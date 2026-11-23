@@ -1,4 +1,7 @@
 import re
+import sqlglot
+from sqlglot import exp
+
 
 def normalize_all_text_filters(sql: str) -> str:
 
@@ -20,3 +23,16 @@ def normalize_all_text_filters(sql: str) -> str:
         return f"REPLACE(COALESCE({col}::text, ''), ' ', '') ILIKE REPLACE('%{val}%', ' ', '')"
 
     return pattern.sub(replacer, sql)
+
+
+def extract_tables_from_sql(sql_query: str) -> set[str]:
+    parsed = sqlglot.parse_one(sql_query, read="postgres")
+
+    cte_names = {cte.alias_or_name.lower() for cte in parsed.find_all(exp.CTE)}
+
+    tables = {
+        table.name.lower()
+        for table in parsed.find_all(exp.Table)
+        if table.name and table.name.lower() not in cte_names
+    }
+    return tables
