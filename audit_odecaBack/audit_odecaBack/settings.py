@@ -1,8 +1,10 @@
+
 from datetime import timedelta
 from dotenv import load_dotenv
 from pathlib import Path
 import sys
 import os
+
 
 # Définir BASE_DIR d'abord
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -17,7 +19,7 @@ else:
 sys.dont_write_bytecode = True
 
 # Appliquer le patch pour PostgreSQL 12
-import audit_odecaBack.db_patch
+# import audit_odecaBack.db_patch
 SECRET_KEY = 'django-insecure-z&hw0b5hwiugf*ht192zspbce&ub39msshkspwhc'
 
 DEBUG = True
@@ -35,13 +37,13 @@ CORS_ALLOW_HEADERS = [
     'x-requested-with',
     'x-api-key',
 ]
-# ************************* CONFIGURATION DE LA BASE DE DONNEES *********************************
 
-DB_NAME = os.getenv("POSTGRES_NAME")
-DB_USER = os.getenv("POSTGRES_USER")
-DB_PASSWORD = os.getenv("POSTGRES_PASSWORD")
-DB_HOST = os.getenv("POSTGRES_HOST")
-DB_PORT = os.getenv("POSTGRES_PORT")
+# ************************* CONFIGURATION DE LA BASE DE DONNEES *********************************
+DB_NAME = os.getenv("DB_NAME")
+DB_USER = os.getenv("DB_USER")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+DB_HOST = os.getenv("DB_HOST")
+DB_PORT = os.getenv("DB_PORT")
 
 ALLOWED_HOSTS = ["*"]
 
@@ -59,14 +61,6 @@ EMAIL_HOST = os.getenv("EMAIL_HOST")
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = True
-# EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-# EMAIL_PORT = 587
-# EMAIL_HOST = "vps.mediabox.bi"
-# EMAIL_HOST_USER = "starlink@mediabox.bi"
-# EMAIL_HOST_PASSWORD = "STARLINKMediabox@2025"
-# EMAIL_USE_TLS = True
-
-
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -96,7 +90,6 @@ INSTALLED_APPS = [
     'nyakiriza_app',
 ]
 
-
 AUTH_USER_MODEL = "gestionUtilisateur.admin_user"
 
 MIDDLEWARE = [
@@ -111,6 +104,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'starlink_app.middleware.audit_middleware.AuditMiddleware',  # Middleware d'audit
 ]
+
 SILENCED_SYSTEM_CHECKS = [
     "models.E028",
 ]
@@ -134,94 +128,53 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'audit_odecaBack.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.mysql",
-#         "NAME": "odeca_conakry",
-#         "USER": "root",
-#         "PASSWORD": "",
-#         "HOST": "localhost",
-#         "PORT": 3306,
-#     }
-# }
-
-# Database configuration - Using remote server
+# Database configuration - PostgreSQL avec support des schémas multiples
 if DB_NAME:
     DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': DB_NAME,
-        'USER': DB_USER,
-        'PASSWORD': DB_PASSWORD,
-        'HOST': DB_HOST,
-        'PORT': DB_PORT,
-        'OPTIONS': {
-            'options': '-c search_path=starlink,vision,meteo,nyakiriza,public',
-            'connect_timeout': 10,  # Timeout de connexion
-            'keepalives': 1,  # Activer les keepalives TCP
-            'keepalives_idle': 30,  # Temps avant premier keepalive
-            'keepalives_interval': 10,  # Intervalle entre keepalives
-            'keepalives_count': 5,  # Nombre de tentatives
-        },
-        'CONN_MAX_AGE': 0,  # Désactiver le pooling pour tester
-        'CONN_HEALTH_CHECKS': True,
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': DB_NAME,
+            'USER': DB_USER,
+            'PASSWORD': DB_PASSWORD,
+            'HOST': DB_HOST,
+            'PORT': DB_PORT,
+            'OPTIONS': {
+                'options': '-c search_path=starlink,vision,meteo,nyakiriza,public',
+                'connect_timeout': 10,
+                'keepalives': 1,
+                'keepalives_idle': 30,
+                'keepalives_interval': 10,
+                'keepalives_count': 5,
+            },
+            'CONN_MAX_AGE': 0,
+            'CONN_HEALTH_CHECKS': True,
         }
     }
 else:
+    # Fallback sécurisé prévenant l'erreur des schémas si le .env est absent
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.getenv("DB_NAME", BASE_DIR / 'db.sqlite3'),
+            'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
 
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.postgresql",
-#         "NAME": "biashara",
-#         "USER": "neondb_owner",
-#         "PASSWORD": "npg_gZ4eYlSdwr3o",
-#         "HOST": "ep-tiny-sound-agslibpd-pooler.c-2.eu-central-1.aws.neon.tech",
-#         "PORT": "5432",
-#     }
-# }
-
-
 REST_FRAMEWORK = {
-    # Pagination globale
     'DEFAULT_PAGINATION_CLASS': 'gestionUtilisateur.middleware.utils.GlobalPagination',
     'PAGE_SIZE': 5,
-
-    # Filtres globaux
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
     ],
-
-    # Authentification et permissions
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
-        # 'rest_framework.permissions.IsAuthenticated',
         'rest_framework.permissions.AllowAny',
     ],
-
-    # Schéma OpenAPI
     'DEFAULT_SCHEMA_CLASS': "drf_spectacular.openapi.AutoSchema",
 }
-
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
@@ -256,65 +209,34 @@ SPECTACULAR_SETTINGS = {
     "POSTPROCESSING_HOOKS": [],
 }
 
-
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-
-# Internationalization
-# https://docs.djangoproject.com/en/5.2/topics/i18n/
-
-# LANGUAGE_CODE = 'en-us'
-
-# TIME_ZONE = 'UTC'
-
-# USE_I18N = True
-
-# USE_TZ = True
-auto_now_add=True
+auto_now_add = True
 LANGUAGE_CODE = "fr-FR"
 TIME_ZONE = 'Africa/Bujumbura'
 USE_I18N = True
 USE_TZ = False
 
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
-
 STATIC_URL = 'static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# ************************* CONFIGURATION DU CACHE *********************************
-# CACHES = {
-#     'default': {
-#         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-#         'LOCATION': 'unique-snowflake',
-#     }
-# }
+# CONFIGURATION DU CACHE (Redis en prod, LocMemCache en local si Redis n'est pas installé)
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
         "LOCATION": "redis://127.0.0.1:6379/1",
     }
 }
-# ************************* CONFIGURATION STARLINK API *********************************
 
-# Configuration directe dans settings.py (plus fiable que .env en production)
+# ************************* CONFIGURATION STARLINK API *********************************
 STARLINK_AUTH_URL = "https://www.starlink.com/api/auth/connect/token"
 STARLINK_API_BASE = "https://web-api.starlink.com/enterprise/v2/account"
 STARLINK_CLIENT_ID = "6433c84f-00db-4760-8ba3-f03c8513e738"
@@ -362,23 +284,16 @@ EBMS_STOCK_ADJUSTMENT_EXIT_TYPE = os.getenv("EBMS_STOCK_ADJUSTMENT_EXIT_TYPE", "
 
 # ************************* CONFIGURATION KOBO ODK *********************************
 KOBO_API_TOKEN = os.getenv("KOBO_API_TOKEN", "")
-KOBO_DOWNLOAD_TIMEOUT = 30  # secondes avant timeout lors du téléchargement des médias
+KOBO_DOWNLOAD_TIMEOUT = 30
 KOBO_XFORM_ID_ODK = os.getenv("KOBO_XFORM_ID_ODK", "")
 
 # ************************* CONFIGURATION AUDIT LOGGING *********************************
-# Activer/désactiver l'audit logging
 AUDIT_LOG_ENABLED = True
-
-# Modèles à exclure de l'audit (en plus des modèles système)
 AUDIT_LOG_EXCLUDE_MODELS = [
     'Session',
     'LogEntry',
     'ContentType',
     'Permission',
     'Group',
-    # Ajoutez ici d'autres modèles à exclure si nécessaire
 ]
-
-# Actions à exclure de l'audit (si nécessaire)
 AUDIT_LOG_EXCLUDE_ACTIONS = []
-

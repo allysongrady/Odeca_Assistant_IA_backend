@@ -41,6 +41,7 @@ table_schema.sql
 media/
 audit_odecaBack/media/
 
+
 audit_odecaBack/societe_app/__init__.py
 audit_odecaBack/societe_app/migrations/__init__.py
 audit_odecaBack/station_app/__init__.py
